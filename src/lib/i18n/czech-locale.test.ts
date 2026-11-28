@@ -109,3 +109,22 @@ describe("Czech campaign theme presets", () => {
     expect(typeInPlan(typed, "horror", "cs")).toBeNull();
   });
 });
+
+describe("Compact Czech campaign controls", () => {
+  it("keeps mobile action labels concise and context-specific", () => {
+    expect(translate("cs", "Coordinate", { context: "lead.floor.coordinate" })).toBe("Společná akce");
+    expect(translate("cs", "Open floor", { context: "lead.floor.open" })).toBe("Povolit všem");
+    expect(translate("cs", "Floor mode", { context: "lead.floor.mode" })).toBe("Režim tahů");
+    expect(translate("cs", "Resolve now")).toBe("Vyhodnotit hned");
+    expect(translate("cs", "waiting on {count}", { count: 3 })).toBe("Čeká: 3");
+    expect(translate("en", "Coordinate", { context: "lead.floor.coordinate" })).toBe("Coordinate");
+  });
+
+  it("preserves the meaning and grammar of narration counts", () => {
+    const one = "Table menu ({n} narration waiting)";
+    const many = "Table menu ({n} narrations waiting)";
+    expect(translatePlural("cs", one, many, { count: 1, n: 1 })).toBe("Nabídka hry (1 čekající vyprávění)");
+    expect(translatePlural("cs", one, many, { count: 3, n: 3 })).toBe("Nabídka hry (3 čekající vyprávění)");
+    expect(translatePlural("cs", one, many, { count: 5, n: 5 })).toBe("Nabídka hry (5 čekajících vyprávění)");
+  });
+});
