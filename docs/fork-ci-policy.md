@@ -8,7 +8,10 @@ GitHub can still suspend Actions; a maintainer must re-enable them when required
 
 Moving a draft PR to Ready for review runs full Linux validation once for
 that transition. Opening, updating or pushing to a PR does not trigger it.
-Windows remains manual. If the candidate changes after validation, dispatch
+Windows remains opt-in: apply the `ci:windows` label to a ready PR from this
+repository to run full Windows validation without repeating Linux. Other labels
+skip all Windows jobs. Remove and reapply the label to request a new run.
+Manual dispatch remains available. If the candidate changes after validation, dispatch
 Linux again manually. The commands for the actual candidate branch or tag are:
 
 ```sh
