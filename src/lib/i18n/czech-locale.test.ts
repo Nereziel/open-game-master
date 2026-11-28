@@ -147,3 +147,26 @@ describe("Czech character sheet and action cards", () => {
     expect(translate("cs", "Save DC: {dc}. To hit: {attack}", { dc: 14, attack: "+6" })).toBe("SO záchrany: 14. Bonus k útoku: +6");
   });
 });
+
+describe("Czech combat and dice controls", () => {
+  it("uses concise roll and initiative controls without changing the English fallback", () => {
+    const labels = [
+      ["Roll now", "Hodit hned"],
+      ["Roll digitally instead", "Hodit digitálně"],
+      ["Keep this roll", "Ponechat hod"],
+      ["Choose which die counts", "Vyber platnou kostku"],
+      ["On a turn", "Na tahu"],
+      ["Done, hand on the turn", "Předat tah"],
+      ["End encounter", "Ukončit střetnutí"],
+      ["Dice sources", "Způsob házení"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+    expect(translate("cs", "Difficulty Class: {dc}", { dc: 15 })).toBe("SO 15");
+    expect(translate("cs", "The roll stands in {left}s", { left: 5 })).toBe("Potvrzení hodu za 5 s");
+    expect(translate("cs", "{name}, a reaction", { name: "Kara" })).toBe("Kara · reakce");
+    expect(translate("cs", "As it stands, the attack misses.{still}", { still: " Ještě to můžeš změnit." })).toBe("Útok zatím míjí. Ještě to můžeš změnit.");
+  });
+});
