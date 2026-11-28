@@ -14600,10 +14600,10 @@
     "rider": {
       "roll.note": "dodatečný účinek"
     },
-    "Coordinate": {"lead.floor.coordinate":"Naplánovat společnou akci"},
+    "Coordinate": {"lead.floor.coordinate":"Společná akce"},
     "The floor": {"lead.floor.title":"Řízení tahů"},
-    "Floor mode": {"lead.floor.mode":"Režim řízení tahů"},
-    "Open floor": {"lead.floor.open":"Povolit akce všem"},
+    "Floor mode": {"lead.floor.mode":"Režim tahů"},
+    "Open floor": {"lead.floor.open":"Povolit všem"},
     "then": {
       "roll.steps": "poté"
     },
@@ -17479,9 +17479,9 @@
       "Odebere {count} kouzel, na která na této úrovni nemáš nárok: {spells}."
     ],
     "Table menu ({n} narration waiting)\u0000Table menu ({n} narrations waiting)": [
-      "Nabídka hry (čeká: {n})",
-      "Nabídka hry (čekají: {n})",
-      "Nabídka hry (čeká: {n})"
+      "Nabídka hry ({n} čekající vyprávění)",
+      "Nabídka hry ({n} čekající vyprávění)",
+      "Nabídka hry ({n} čekajících vyprávění)"
     ],
     "{names} comes from another setting; this table plays {setting}.\u0000{names} come from another setting; this table plays {setting}.": [
       "{names} pochází z jiného prostředí; tato hra používá {setting}.",
