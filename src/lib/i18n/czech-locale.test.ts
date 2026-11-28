@@ -128,3 +128,22 @@ describe("Compact Czech campaign controls", () => {
     expect(translatePlural("cs", one, many, { count: 5, n: 5 })).toBe("Nabídka hry (5 čekajících vyprávění)");
   });
 });
+
+describe("Czech character sheet and action cards", () => {
+  it("uses compact labels for equipment, spell limits and card controls", () => {
+    const labels = [
+      ["attuning", "sladění"],
+      ["Prepared list full", "Limit přípravy dosažen"],
+      ["Customize your hand", "Upravit karty"],
+      ["The rest of your hand", "Další karty"],
+      ["In More", "Další karty"],
+      ["Show what makes up this load", "Rozpis zátěže"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+    expect(translate("cs", "In Hand · seat {seat}", { seat: 3 })).toBe("V ruce · 3");
+    expect(translate("cs", "Save DC: {dc}. To hit: {attack}", { dc: 14, attack: "+6" })).toBe("SO záchrany: 14. Bonus k útoku: +6");
+  });
+});
