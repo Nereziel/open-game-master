@@ -30,7 +30,13 @@
         "a creature's action carried under more than its own name (a beast form's \"Wolf Bite\", a pet's \"Rex's Bite\"): the attack the name ends with is the one whose key its roll stored, textKey on both sides, and a name that does not end with it is shown as written; and a names table's answer told from a miss, which hands the same name back"
       ]
     ],
-    "lib/image-variants.ts#number": [["parse",1,"the time this server first wrote WebP copies with the plain encoder, read back from the marker file it wrote into the picture folder: no record name"]],
+    "lib/image-variants.ts#number": [
+      [
+        "parse",
+        1,
+        "the time this server first wrote WebP copies with the plain encoder, read back from the marker file it wrote into the picture folder: no record name"
+      ]
+    ],
     "app/AuthForm.tsx#normalizer": [
       [
         "key",
@@ -13740,6 +13746,11 @@
       ],
       [
         "identity",
+        2,
+        "the Cast member one enemy is fielded under the name of, by whole name or alias (textKey), nobody when two answer to it"
+      ],
+      [
+        "identity",
         1,
         "a character the roster names as a foe is fielded once, by whole name (textKey)"
       ],
@@ -21619,6 +21630,11 @@
         "identity",
         2,
         "whom a roll is against, among the creatures kept from the table: by the target's id where it says one, and for a waiting card's target, sent by name alone, by its whole name through textKey among the hidden creatures' names, never a part of it"
+      ],
+      [
+        "key",
+        1,
+        "the kind of what a roll was made with, among the kinds whose key is one of a closed list of the engine's own ids (an ability, a skill, what nobody named): the engine's vocabulary, never a name"
       ]
     ],
     "lib/hidden-names-logic.ts#partial": [
@@ -21626,6 +21642,11 @@
         "search",
         3,
         "a hidden creature's names kept out of the prose and entries the table is sent: names in prose, a miss leaves the words as they were"
+      ],
+      [
+        "parse",
+        2,
+        "the engine's own words for a creature kept from the table, where the replacement just wrote them at the start of what forces a save, or where a GM's own words already opened with them: found by the words this module wrote, to put them in lower case in the middle of the save's sentence, and no record is chosen by it"
       ]
     ],
     "lib/homebrew/class-data.ts#keyed": [
@@ -23199,6 +23220,11 @@
         "key",
         10,
         "ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"
+      ],
+      [
+        "key",
+        3,
+        "plate tables read by a key the code built: a genre's reused plates and a revealed enemy's own plate by the genre slug and the whole name on the card (familyKey, as the genre tokens are), and the SRD NPC role plates by the stat block's slug or whole name, as MONSTER_FAMILIES is; a miss draws the next plate in the order, never another record"
       ]
     ],
     "lib/placeholders.ts#normalizer": [
@@ -23218,6 +23244,11 @@
         "key",
         1,
         "the homebrew slug prefix"
+      ],
+      [
+        "key",
+        1,
+        "a plate stem that names its group (npc/guard): the slash in the code's own key"
       ]
     ],
     "lib/player-characters.ts#fallback": [
@@ -28861,6 +28892,55 @@
         "key",
         1,
         "request paths against the data roots"
+      ]
+    ],
+    "lib/roll-words.ts#keyed": [
+      [
+        "key",
+        1,
+        "the engine's own name for what a roll was made with where nobody named it (\"area effect\"), by the id its roll stored as its key: an id from a closed list, never a name, and one this build does not know reads as the roll stored it"
+      ]
+    ],
+    "lib/theme-arrival/effects-elements.ts#first": [
+      [
+        "key",
+        1,
+        "the first fire of the arrival's own list (the one under the press, whose sparks are drawn), not a record a text names"
+      ]
+    ],
+    "lib/theme-arrival/run.ts#number": [
+      [
+        "key",
+        2,
+        "the computed width and height of the view transition's picture, CSS lengths the browser writes"
+      ]
+    ],
+    "lib/theme-arrival/run.ts#partial": [
+      [
+        "key",
+        1,
+        "a theme's colour token checked to be a six-digit hex before it is painted with"
+      ]
+    ],
+    "lib/theme-arrival/shapes.ts#number": [
+      [
+        "key",
+        1,
+        "a six-digit hex colour read to its three channels"
+      ]
+    ],
+    "lib/dm/reveal-tools.ts#whole-single": [
+      [
+        "key",
+        1,
+        "two plate paths the resolver returned for one enemy, compared to say whether its token changes"
+      ]
+    ],
+    "lib/enemy-face-logic.ts#whole-single": [
+      [
+        "identity",
+        1,
+        "the name an enemy fights under against its own Cast record's whole name through textKey: the row is already found by its npcId, and a different name only withholds the portrait from the players"
       ]
     ]
   }
