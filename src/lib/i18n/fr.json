@@ -12430,7 +12430,17 @@
     "roll the damage a second time and keep the better total (Brutal Attack)": "lance les dégâts une seconde fois et garde le meilleur total (Brutal Attack)",
     "roll the weapon's dice a second time and keep the better total (Savage Attacker)": "lance les dés de l’arme une seconde fois et garde le meilleur total (Savage Attacker)",
     "reroll the lowest damage die once and keep the new roll (Piercer)": "relance une fois le dé de dégâts le plus bas et garde le nouveau résultat (Piercer)",
-    "reroll up to {dice} of the damage dice and keep the new rolls (Empowered Spell)": "relance jusqu’à {dice} des dés de dégâts et garde les nouveaux résultats (Empowered Spell)"
+    "reroll up to {dice} of the damage dice and keep the new rolls (Empowered Spell)": "relance jusqu’à {dice} des dés de dégâts et garde les nouveaux résultats (Empowered Spell)",
+    "area effect": "effet de zone",
+    "{ability} save against {source}": "jet de sauvegarde de {ability} contre {source}",
+    "{ability} save vs {source}": "jet de sauvegarde de {ability} contre {source}",
+    "{ability} save to keep concentrating": "jet de sauvegarde de {ability} pour maintenir la concentration",
+    "{ability} save to keep concentration in {source}": "jet de sauvegarde de {ability} pour maintenir la concentration dans {source}",
+    "{ability} save against a fissure of {source}": "jet de sauvegarde de {ability} contre une fissure de {source}",
+    "{ability} save against {source}'s violet ray": "jet de sauvegarde de {ability} contre le rayon violet de {source}",
+    "{owner}'s {thing}": "{thing} de {owner}",
+    "{who}: {words}": "{who} : {words}",
+    "the effect": "l’effet"
   },
   "contexts": {
     "rider": {
@@ -14050,6 +14060,33 @@
     },
     "then": {
       "roll.steps": "puis"
+    },
+    "second burn": {
+      "roll.note": "seconde brûlure"
+    },
+    "hurt": {
+      "roll.note": "blessé"
+    },
+    "red": {
+      "roll.note": "rouge"
+    },
+    "orange": {
+      "roll.note": "orange"
+    },
+    "yellow": {
+      "roll.note": "jaune"
+    },
+    "green": {
+      "roll.note": "vert"
+    },
+    "blue": {
+      "roll.note": "bleu"
+    },
+    "indigo": {
+      "roll.note": "indigo"
+    },
+    "violet": {
+      "roll.note": "violet"
     }
   },
   "plurals": {
