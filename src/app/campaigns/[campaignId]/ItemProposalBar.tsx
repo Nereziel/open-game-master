@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
 import { heroFell } from "@/lib/characters/fallen-logic";
+import { tradeOfferDisplay, tradeSummaryDisplay } from "@/lib/i18n/trade-display";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { KitButton, PanelError } from "./PanelKit";
 import type { ItemProposal } from "@/app/campaigns/[campaignId]/useCampaignStream";
@@ -111,7 +112,7 @@ export function ItemProposalBar({
                   className="shrink-0"
                 />
                 <span className="min-w-0 flex-1">
-                  {proposal.summary}
+                  {trade ? (proposal.offer && from && counterparty ? tradeOfferDisplay(proposal.offer, from, counterparty, t.locale) : tradeSummaryDisplay(proposal.summary, t.locale)) : proposal.summary}
                   {invalidTrade ? <span className="block text-stone-500">{t("The trade is no longer available.")}</span> : null}
                   {proposal.reason ? (
                     <span className="text-stone-500"> ({proposal.reason})</span>
