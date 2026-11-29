@@ -88,6 +88,27 @@ const reviewedLabels = [
   ["Could not regenerate the invite code.", "Nový kód pozvánky se nepodařilo vytvořit."],
   ["Scan to join", "Naskenuj kód a připoj se"],
   ["While you are sharing, a friend can type this code into the app and land here.", "Když sdílíš hru, ostatní se k ní mohou připojit zadáním tohoto kódu v aplikaci."],
+  ["Spend a luck point: roll another d20, then choose which die counts.", "Použij bod štěstí: hoď další k20 a vyber, která kostka platí."],
+  ["Add 1{die} to this check or save.", "K ověření vlastnosti nebo záchrannému hodu přičti 1{die}."],
+  ["Chronal Shift: make {who} roll again", "Časový posun: nový hod postavy {who}"],
+  ["Spend a use of Channel Divinity: add {bonus} to this attack roll.", "Použij Božskou přízeň a k hodu na útok přičti {bonus}."],
+  ["Spend your use of Master Duelist: roll this attack again with advantage, and the new roll stands.", "Použij schopnost Mistr duelant: zopakuj hod na útok s výhodou. Platí nový výsledek."],
+  ["Favored by the Gods: add {dice}", "Oblíbenec bohů: přidat {dice}"],
+  ["Spend your use of Favored by the Gods: add {dice} to this {what}.", "Použij schopnost Oblíbenec bohů a zvyš výsledek o {dice} ({what})."],
+  ["Use your reaction and a use of Channel Divinity: add {bonus} to this attack roll.", "Použij svou reakci a Božskou přízeň. K hodu na útok přičti {bonus}."],
+  ["Use your reaction and a use of Flash of Genius: add {bonus} to this roll.", "Použij svou reakci a Záblesk geniality. K hodu přičti {bonus}."],
+  ["Spend a use of Channel Divinity: this hit deals {damage} extra necrotic damage.", "Použij Božskou přízeň: zásah způsobí navíc nekrotické zranění ve výši {damage}."],
+  ["Spend a use of Channel Divinity: this hit's lightning and thunder dice are dealt at their maximum instead of rolled.", "Použij Božskou přízeň: místo hodu použij nejvyšší možné hodnoty všech kostek bleskového a hromového zranění tohoto zásahu."],
+  ["and may still fail", "a výsledek ještě nemusí stačit"],
+  ["The roll stands in {left}s", "Hod se potvrdí za {left} s"],
+  ["The roll stands in {left}s.", "Hod se potvrdí za {left} s."],
+  ["Use Chronal Shift on {name}'s roll, or let it stand", "Použít Časový posun na hod postavy {name}, nebo ho ponechat"],
+  ["Help {name}'s roll, or let it stand", "Upravit hod postavy {name}, nebo ho ponechat"],
+  ["Let it stand ({name})", "Ponechat hod ({name})"],
+  ["Keep the roll for them", "Potvrdit hod za hráče"],
+  ["{who} can still make you roll it again with Chronal Shift.", "Kdo ještě může pomocí Časového posunu vynutit nový hod: {who}."],
+  ["{who} can still help with this roll.", "Kdo ti ještě může pomoci s hodem: {who}."],
+  ["The higher die counts in {left}s", "Za {left} s se použije vyšší výsledek na kostce"],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -306,6 +327,71 @@ describe("Czech runtime wording refinements", () => {
     assert.equal(
       `${warning} ${translate("cs", "Ask the table's lead for a new code.")}`,
       "Pomocí tohoto kódu se ke tvé hře nikdo nepřipojí. Požádej vedoucího hry o nový kód.",
+    );
+  });
+
+  for (const [left, expected] of [
+    [0, "Hod se potvrdí za 0 s"],
+    [1, "Hod se potvrdí za 1 s"],
+    [12, "Hod se potvrdí za 12 s"],
+  ] as const) {
+    it(`preserves the countdown of ${left} seconds in both roll-confirmation variants`, () => {
+      assert.equal(translate("cs", "The roll stands in {left}s", { left }), expected);
+      assert.equal(translate("cs", "The roll stands in {left}s.", { left }), `${expected}.`);
+      assert.equal(translate("en", "The roll stands in {left}s", { left }), `The roll stands in ${left}s`);
+    });
+  }
+
+  it("distinguishes selecting the higher die from keeping the roll total", () => {
+    assert.equal(
+      translate("cs", "The higher die counts in {left}s", { left: 3 }),
+      "Za 3 s se použije vyšší výsledek na kostce",
+    );
+  });
+
+  for (const who of ["Kara", "Kara a Arin"]) {
+    it(`keeps the names of all available helpers: ${who}`, () => {
+      assert.equal(
+        translate("cs", "{who} can still make you roll it again with Chronal Shift.", { who }),
+        `Kdo ještě může pomocí Časového posunu vynutit nový hod: ${who}.`,
+      );
+      assert.equal(
+        translate("cs", "{who} can still help with this roll.", { who }),
+        `Kdo ti ještě může pomoci s hodem: ${who}.`,
+      );
+    });
+  }
+
+  it("retains the dice expression and roll type without imposing a Czech case on the substituted label", () => {
+    assert.equal(
+      translate("cs", "Spend your use of Favored by the Gods: add {dice} to this {what}.", { dice: "2d4", what: "záchranný hod" }),
+      "Použij schopnost Oblíbenec bohů a zvyš výsledek o 2d4 (záchranný hod).",
+    );
+    assert.equal(
+      translate("cs", "Add 1{die} to this check or save.", { die: "d10" }),
+      "K ověření vlastnosti nebo záchrannému hodu přičti 1d10.",
+    );
+  });
+
+  it("retains signed attack bonuses and distinguishes the reaction cost", () => {
+    assert.equal(
+      translate("cs", "Spend a use of Channel Divinity: add {bonus} to this attack roll.", { bonus: "+10" }),
+      "Použij Božskou přízeň a k hodu na útok přičti +10.",
+    );
+    assert.equal(
+      translate("cs", "Use your reaction and a use of Channel Divinity: add {bonus} to this attack roll.", { bonus: "+10" }),
+      "Použij svou reakci a Božskou přízeň. K hodu na útok přičti +10.",
+    );
+    assert.equal(
+      translate("cs", "Use your reaction and a use of Flash of Genius: add {bonus} to this roll.", { bonus: "+3" }),
+      "Použij svou reakci a Záblesk geniality. K hodu přičti +3.",
+    );
+  });
+
+  it("preserves additional necrotic damage and its amount", () => {
+    assert.equal(
+      translate("cs", "Spend a use of Channel Divinity: this hit deals {damage} extra necrotic damage.", { damage: 15 }),
+      "Použij Božskou přízeň: zásah způsobí navíc nekrotické zranění ve výši 15.",
     );
   });
 
