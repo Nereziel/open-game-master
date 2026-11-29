@@ -309,3 +309,31 @@ describe("Czech workshop and map editor UI", () => {
     expect(translate("cs", "Forget {name}? It leaves the bestiary and its pickers. An NPC, a prepared fight or a template that already names it still fights with its stat block as it is now.", { name: "Goblin" })).toBe("Odebrat Goblin z bestiáře i výběrových nabídek? NPC, připravená střetnutí a šablony, které tento záznam už používají, si ponechají jeho současné statistiky.");
   });
 });
+
+describe("Czech trade and rest UI", () => {
+  it("uses concise inventory, shop and rest labels", () => {
+    const labels = [
+      ["Offer the trade", "Odeslat nabídku obchodu"],
+      ["Nothing carried.", "Prázdný inventář."],
+      ["Bare shelves.", "Bez zboží."],
+      ["Edit the shop and its shelf", "Upravit obchod a zboží"],
+      ["No hit dice left", "Žádné kostky životů"],
+      ["Short rest", "Krátký odpočinek"],
+      ["Long rest", "Důkladný odpočinek"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves shop prices and resource counts", () => {
+    expect(translate("cs", "You haggled here: your prices are {prices}.", { prices: "80 %" })).toBe("Výsledek smlouvání: tvoje ceny jsou 80 %.");
+    expect(translate("cs", "{spend} has no use left ({left}/{max}). It comes back after a rest.", { spend: "Druhý dech", left: 0, max: 1 })).toBe("Druhý dech: zbývá 0/1 použití. Obnoví se po odpočinku.");
+  });
+
+  it("keeps the timing restrictions on hit dice and attunement", () => {
+    expect(translate("cs", "Hit dice are spent at the end of a short rest, and a fight is going on.")).toBe("Kostky životů lze využít na konci krátkého odpočinku, ne během boje.");
+    expect(translate("cs", "Attuning to an item, or ending it, takes a short rest, so not during a fight.")).toBe("Zahájení i ukončení sladění s předmětem vyžaduje krátký odpočinek. V boji to nelze.");
+  });
+});
