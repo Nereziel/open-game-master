@@ -98,6 +98,8 @@ import { describeIntent } from "@/lib/dm/intent-logic";
 import { withoutServerLines } from "@/lib/dm/tool-text";
 import { withoutWrittenCalls } from "@/lib/dm/written-calls";
 import { describeEquipmentItem } from "@/lib/dm/equipment-line";
+import { narrationItemAlias } from "@/lib/dm/czech-narration-item";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 import { summonStateLine } from "@/lib/dm/summon-rules";
 import { dmSystemText, encounterRulesText, tracksAmmunition, type RuleContext } from "@/lib/dm/prompt-rules";
 import { healthState } from "@/lib/bestiary/health";
@@ -648,7 +650,7 @@ export function describeSheet(
   // backstory keeps its start there, and says it was cut.
   // `romance`: the table plays romance, so who they are drawn to rides, and
   // `advances`: the safety tools allow NPC advances, so the opt-in does.
-  options: { encumbrance?: boolean; ownerUserId?: string; authors?: string[]; compact?: boolean; romance?: boolean; advances?: boolean } = {},
+  options: { encumbrance?: boolean; ownerUserId?: string; authors?: string[]; compact?: boolean; romance?: boolean; advances?: boolean; tableLanguage?: TableLanguage } = {},
 ): string {
   const derived = computeSheetDerived(sheet);
   // A workshop or pack subclass's features carry their own text.
@@ -924,7 +926,7 @@ export function describeSheet(
   lines.push(
     `  Equipment (complete inventory, they carry nothing else): ${
       sheet.equipment.length
-        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment)).join(", ")
+        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment) + narrationItemAlias(item, options.tableLanguage)).join(", ")
         : "none"
     } | Purse: ${formatPrice(purseCopper({ gold: sheet.gold, copper: sheet.copper ?? 0 }))}`,
   );
@@ -1113,6 +1115,13 @@ export function buildGameStateBlock(state: DmGameState): string {
   );
   if (partyBlock) {
     sections.push(partyBlock);
+    if (campaign.gameSettings?.tableLanguage === "czech") {
+      const aliases = normalizeParty(campaign.party).inventory.flatMap((item) => {
+        const alias = narrationItemAlias(item, "czech");
+        return alias ? [item.name + alias] : [];
+      });
+      if (aliases.length) sections.push("Shared pack vocabulary (for Czech narration only): " + aliases.join(", "));
+    }
   }
   // A structured non-combat scene, if one is running: the clock, the stakes
   // and what has been tried (src/lib/dm/scene-tracker-logic.ts). Empty when
@@ -1533,6 +1542,7 @@ export function buildGameStateBlock(state: DmGameState): string {
             authors: spellAuthorsFor(state.campaign),
             compact: Boolean(state.ruleContext),
             romance: romanceOn,
+            tableLanguage: state.campaign.gameSettings?.tableLanguage,
           },
         );
         const events = state.recentEventsByCharacter?.get(sheet.id);
