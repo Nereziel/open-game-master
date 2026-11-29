@@ -428,3 +428,33 @@ describe("Czech spellcasting and target selection UI", () => {
     expect(translate("cs", "Casting {next} ends concentration on {current} and its effects. Keep it to spend nothing.", {"next":"Ticho","current":"Požehnání"})).toBe("Seslání kouzla Ticho ukončí soustředění na Požehnání i jeho účinky. Pokud ponecháš původní kouzlo, nic se nespotřebuje.");
   });
 });
+
+describe("Czech equipment and magic item UI", () => {
+  it("uses concise equipment and attunement labels", () => {
+    const labels = [
+      ["Worn on", "Umístění na těle"],
+      ["Places on the body", "Části těla"],
+      ["Not worn (carried or held)", "Nenasazuje se (v inventáři či v ruce)"],
+      ["Draw a weapon", "Tasit zbraň"],
+      ["Stow a weapon", "Uložit zbraň"],
+      ["Who may attune, and a curse", "Podmínky sladění a prokletí"],
+      ["Each charge more, a level up", "Každý další náboj zvýší stupeň kouzla o 1"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves remaining charges, maximum and activation cost", () => {
+    expect(translate("cs", "Charges {left}/{most}, costs {charges}", {"left":3,"most":5,"charges":2})).toBe("Náboje: 3/5 · spotřeba: 2");
+  });
+
+  it("preserves item and spell names and confirms that failed activation spends nothing", () => {
+    expect(translate("cs", "{item} holds no charges, and {spell} from it costs {charges}. Nothing was spent.", {"item":"Hůl","spell":"Ohnivá koule","charges":2})).toBe("Předmět Hůl nemá žádné náboje. Seslání kouzla Ohnivá koule vyžaduje 2. Nic se nespotřebovalo.");
+  });
+
+  it("preserves both items when swapping equipment", () => {
+    expect(translate("cs", "Put away {off}, take up {name}", {"off":"meč","name":"dýku"})).toBe("Uložit meč, vzít dýku do ruky");
+  });
+});
