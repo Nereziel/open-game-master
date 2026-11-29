@@ -1468,7 +1468,7 @@
     "Drawing or stowing a weapon happens on your own turn; it is not your turn.": "Tasení či uložení zbraně je možné ve vlastním tahu; právě nejsi na tahu.",
     "Nobody has said which weapon is out yet, so the first change is free.": "Dosud nebylo určeno, která zbraň je tasená, takže první změna je zdarma.",
     "Drawing or stowing a weapon takes your free object interaction, on your own turn.": "Tasení či uložení zbraně spotřebuje bezplatnou manipulaci s předmětem ve vlastním tahu.",
-    "Could not reach the server to search. Type again to retry.": "Vyhledávání selhalo. Změň dotaz a zkus to znovu.",
+    "Could not reach the server to search. Type again to retry.": "Server je nedostupný. Změň dotaz a zkus to znovu.",
     "Nothing matched \"{query}\". Try fewer letters.": "Dotazu „{query}“ nic neodpovídá. Zkus méně písmen.",
     "fully restored": "plně zotaveno",
     "{hp}/{max} hit points": "{hp}/{max} životů",
@@ -5344,7 +5344,7 @@
     "{class} level": "úroveň povolání {class}",
     "What your {class} gains by its level {level}": "Co získá {class} na úrovni {level}",
     "What you gain at level {level}": "Co získáš na úrovni {level}",
-    "Class skills (pick {count})": "Dovednosti povolání ({count})",
+    "Class skills (pick {count})": "Dovednosti (vyber {count})",
     "{count} still to choose. ": "Zbývá vybrat {count}. ",
     "{count} still to choose": "Zbývá vybrat {count}",
     "and one more humanoid race to pair": "a ještě jeden humanoidní druh do kombinace",
@@ -5377,7 +5377,7 @@
     "More than one class": "Kombinace povolání",
     "Close the class list": "Zavřít seznam povolání",
     "Add a {ordinal} class": "Přidat {ordinal} povolání",
-    "Classes you could add as your {ordinal}": "Dostupná povolání – výběr {ordinal} v pořadí",
+    "Classes you could add as your {ordinal}": "Možnosti pro {ordinal} povolání",
     "Needs {needs}.": "Vyžaduje {needs}.",
     "Show fewer classes": "Zobrazit méně povolání",
     "Show {count} more from other books and settings": "Zobrazit dalších {count} z jiných knih a světů",
@@ -12781,7 +12781,7 @@
     "Written for {system}. Its creatures, items and spells are matched to their SRD 5.1 equivalents; the ones that have none are converted and marked to check.": "Napsáno pro {system}. Tvorové, předměty a kouzla se přiřadí k SRD 5.1; ostatní se převedou a označí ke kontrole.",
     "Drag to pan, scroll or pinch to zoom, tap a place to name it. At a table made from this workshop, a place appears to the players as the party discovers it.": "Tažením posunuj, kolečkem či gestem přibližuj, klepnutím pojmenuj místo. V kampani se objeví, až ho družina objeví.",
     "Named by its Cast, fights, roll tables, shops or Homebrew but found nowhere, here or in the books: {names}. The importer's table will not find them either.": "Zmíněno v sesílání, bojích, tabulkách, obchodech či domácích pravidlech, ale nenalezeno: {names}. Po importu také nebude dostupné.",
-    "This is how higher-level characters raise their stats. Each earned level grants +2 to one {abilityScore}, +1 to two of them, or a feat. Scores cap at {cap}.": "Při získání zvýšení vlastností můžeš přidat +2 k jedné {abilityScore}, +1 ke dvěma, nebo si vybrat odbornost. Hodnoty nesmí přesáhnout {cap}.",
+    "This is how higher-level characters raise their stats. Each earned level grants +2 to one {abilityScore}, +1 to two of them, or a feat. Scores cap at {cap}.": "Při získání zvýšení vlastností uprav „{abilityScore}“: +2 k jedné vlastnosti, +1 ke dvěma, nebo místo toho vyber odbornost. Maximum je {cap}.",
     "Can't attack the charmer or target them with harmful abilities or magical effects. The charmer has advantage on ability checks to interact socially with it.": "Nemůže útočit na očarovatele ani mu škodit schopnostmi či kouzly. Očarovatel má výhodu při sociálních ověřeních.",
     "Read from the book's layout. With a story model set up, an import also finds the book's people, places, factions, treasure, fights and how they tie together.": "Načteno z rozvržení knihy. S příběhovým modelem import najde postavy, místa, frakce, poklady, boje a jejich vazby.",
     "A character has two hands: a two-handed weapon takes both, and a shield takes one. A wand, staff or rod held to cast with does not stop a weapon being drawn.": "Postava má dvě ruce: obouruční zbraň zabere obě, štít jednu. Hůlka či hůl při sesílání nebrání tasení zbraně.",
@@ -14597,6 +14597,8 @@
     "Unlimited": "Neomezený"
   },
   "contexts": {
+    "second": {"builder.multiclass.ordinal":"druhé"},
+    "third": {"builder.multiclass.ordinal":"třetí"},
     "rider": {
       "roll.note": "dodatečný účinek"
     },
