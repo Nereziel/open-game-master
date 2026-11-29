@@ -280,3 +280,32 @@ describe("Czech sign-in and sharing UI", () => {
     expect(translate("cs", "The server could not be reached, so it is not known yet whether the card was added. Look at the board before adding it again.")).toBe("Server není dostupný. Není jisté, zda byla karta přidána. Než to zkusíš znovu, zkontroluj přehled karet.");
   });
 });
+
+describe("Czech workshop and map editor UI", () => {
+  it("uses consistent names for preparation tools and custom content", () => {
+    const labels = [
+      ["The workshop shelf", "Přehled dílen"],
+      ["Workshop commands", "Akce dílny"],
+      ["Storyboard", "Dějová osnova"],
+      ["The storyboard", "Dějová osnova"],
+      ["The map drawer", "Knihovna map"],
+      ["homebrew", "vlastní obsah"],
+      ["Your homebrew", "Tvůj vlastní obsah"],
+      ["From Homebrew", "Z vlastního obsahu"],
+      ["Your stat blocks", "Vlastní bloky statistik"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves counts and imported spell names", () => {
+    expect(translate("cs", "{count} in the drawer", { count: 3 })).toBe("V knihovně: 3");
+    expect(translate("cs", "Spells copied into this table's Homebrew: {list}.", { list: "Fireball" })).toBe("Kouzla zkopírována do vlastního obsahu této kampaně: Fireball.");
+  });
+
+  it("keeps the warning that existing encounters retain their stats", () => {
+    expect(translate("cs", "Forget {name}? It leaves the bestiary and its pickers. An NPC, a prepared fight or a template that already names it still fights with its stat block as it is now.", { name: "Goblin" })).toBe("Odebrat Goblin z bestiáře i výběrových nabídek? NPC, připravená střetnutí a šablony, které tento záznam už používají, si ponechají jeho současné statistiky.");
+  });
+});
