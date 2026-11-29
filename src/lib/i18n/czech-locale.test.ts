@@ -365,3 +365,36 @@ describe("Czech GM console and travel UI", () => {
     expect(translate("cs", "Relationship tracking is off for this campaign. Whoever runs the story can turn it on in Settings, under Bonds and romance.")).toContain("Nastavení > Vztahy a romantika");
   });
 });
+
+describe("Czech combat movement and turn control UI", () => {
+  it("uses clear, compact turn labels", () => {
+    const labels = [
+      ["Turn floor", "Řízení tahů"],
+      ["turns enforced", "tahy v pevném pořadí"],
+      ["Turns: enforced", "Tahy: pevné pořadí"],
+      ["Temp HP each turn", "Dočasné životy za tah"],
+      ["You cannot reach that tile this turn.", "Na toto pole se v tomto tahu nedostaneš."],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves character, spell and target names", () => {
+    expect(translate("cs", "It is {name}'s turn to move.", { name: "Kara" })).toBe("Na tahu je Kara.");
+    expect(translate("cs", "Cast {spell} at {target}. Your reaction is spent until your next turn.", {
+      spell: "Štít", target: "Kara",
+    })).toBe("Sešli Štít na cíl Kara. Další reakci můžeš použít až ve svém příštím tahu.");
+  });
+
+  it("keeps the card capacity and the reserved end-turn slot", () => {
+    expect(translate("cs", "A hand holds {count} chosen cards; End turn keeps the ninth seat. Move a card to More first.", {
+      count: 8,
+    })).toBe("Do nabídky se vejde 8 vybraných karet. Deváté místo je vyhrazeno pro ukončení tahu. Nejprve přesuň jednu kartu do nabídky Další.");
+  });
+
+  it("makes clear that out-of-character chat remains available", () => {
+    expect(translate("cs", "Table talk. The GM does not respond, and it works even when the floor is locked.")).toBe("Chat mimo hru. PJ na něj nereaguje. Funguje i při pozastavených tazích.");
+  });
+});
