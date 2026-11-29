@@ -109,6 +109,31 @@ const reviewedLabels = [
   ["{who} can still make you roll it again with Chronal Shift.", "Kdo ještě může pomocí Časového posunu vynutit nový hod: {who}."],
   ["{who} can still help with this roll.", "Kdo ti ještě může pomoci s hodem: {who}."],
   ["The higher die counts in {left}s", "Za {left} s se použije vyšší výsledek na kostce"],
+  ["Could not reach the table.", "Nepodařilo se spojit s hrou."],
+  ["Every player has been asked for initiative; the order locks once the last roll is in. The monsters have already rolled.", "Všichni hráči dostali výzvu k hodu na iniciativu. Pořadí tahů se stanoví po posledním hodu. Nestvůry už mají odhozeno."],
+  ["In so far: {list}", "Přijaté hody: {list}"],
+  ["On a turn", "O tah vpřed"],
+  ["Reset initiative", "Přehodit iniciativu"],
+  ["Enemy turns before {name}: ", "Tahy nepřátel před tahem ({name}): "],
+  ["Play them with the cards above the message box (or from the console), then hand on the turn. The players wait until you do.", "Odehraj tahy nepřátel pomocí karet nad polem pro zprávu nebo z konzole. Potom předej tah. Do té doby hráči čekají."],
+  ["Done, hand on the turn", "Hotovo, předat tah"],
+  ["{name} fights against the party: play their turn from the console, or", "Postava {name} bojuje proti družině. Odehraj její tah z konzole, nebo"],
+  ["{name} is an AI companion: run their turn from the console, or", "Postava {name} je společník ovládaný AI. Spusť její tah z konzole, nebo"],
+  ["The turn rests on players only", "Přímo lze předat tah jen hráčským postavám"],
+  ["Order controls for {name}", "Ovládání pořadí: {name}"],
+  ["Move {name} up the order", "Posunout v pořadí výš: {name}"],
+  ["Move {name} down the order", "Posunout v pořadí níž: {name}"],
+  ["Delay {name} to the bottom of the round", "Odložit tah na konec kola: {name}"],
+  ["Take {name} out of the order? They get no more turns in this fight.", "Vyřadit z pořadí iniciativy: {name}? V tomto boji už nebude na tahu."],
+  ["Take {name} out of the order", "Vyřadit z pořadí: {name}"],
+  ["A slot of your own", "Přidat účastníka do iniciativy"],
+  ["Stepping back moves the turn, not the world: hit points and conditions stay where the fight left them.", "Návrat o tah zpět nevrací průběh boje. Aktuální životy a stavy postav zůstávají beze změny."],
+  ["{name} rolls a natural 20 on their death save and regains 1 HP!", "Postavě {name} padla při záchranném hodu proti smrti na kostce 20. Obnovuje si 1 život!"],
+  ["{name} succeeds their third death save and is stable (unconscious at 0 HP). They regain 1 hit point in {hours} hour.", "Postava {name} uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (v bezvědomí, 0 životů). Obnoví si 1 život za {hours} h."],
+  ["{name} succeeds their third death save and is stable (unconscious at 0 HP). They regain 1 hit point in {hours} hours.", "Postava {name} uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (v bezvědomí, 0 životů). Obnoví si 1 život za {hours} h."],
+  ["{name} succeeds their third death save and is stable at 0 HP, still raging on their feet.", "Postava {name} uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (0 životů). Stále stojí na nohou a zuří."],
+  ["{name} fails their third death save. Rage Beyond Death holds the death off: they die when the rage ends, if they are still at 0 hit points then.", "Postava {name} neuspěla ve třetím záchranném hodu proti smrti. Zuřivost za hranicí smrti oddaluje její smrt: zemře, až zuřivost skončí, pokud bude mít stále 0 životů."],
+  ["{name} fails their final death save and dies.", "Postava {name} neuspěla v posledním záchranném hodu proti smrti a umírá."],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -392,6 +417,56 @@ describe("Czech runtime wording refinements", () => {
     assert.equal(
       translate("cs", "Spend a use of Channel Divinity: this hit deals {damage} extra necrotic damage.", { damage: 15 }),
       "Použij Božskou přízeň: zásah způsobí navíc nekrotické zranění ve výši 15.",
+    );
+  });
+
+  it("renders the forward-turn control as an action rather than a status", () => {
+    assert.equal(translate("cs", "On a turn"), "O tah vpřed");
+    assert.equal(translate("en", "On a turn"), "On a turn");
+  });
+
+  it("keeps staged initiatives in the order they were reported", () => {
+    assert.equal(
+      translate("cs", "In so far: {list}", { list: "Kara 19, Arin 12" }),
+      "Přijaté hody: Kara 19, Arin 12",
+    );
+  });
+
+  it("keeps the space joining the enemy list to the next turn's name", () => {
+    const key = "Enemy turns before {name}: ";
+    assert.equal(translate("cs", key, { name: "Kara" }) + "Vlk, Skřet", "Tahy nepřátel před tahem (Kara): Vlk, Skřet");
+    assert.equal(translate("cs", key, { name: "další hráč" }) + "Vlk", "Tahy nepřátel před tahem (další hráč): Vlk");
+  });
+
+  it("keeps names unchanged when moving, delaying or removing an initiative entry", () => {
+    const vars = { name: "Kara {count}", count: 2 };
+    assert.equal(translate("cs", "Move {name} up the order", vars), "Posunout v pořadí výš: Kara {count}");
+    assert.equal(translate("cs", "Move {name} down the order", vars), "Posunout v pořadí níž: Kara {count}");
+    assert.equal(translate("cs", "Delay {name} to the bottom of the round", vars), "Odložit tah na konec kola: Kara {count}");
+    assert.equal(translate("cs", "Take {name} out of the order? They get no more turns in this fight.", vars), "Vyřadit z pořadí iniciativy: Kara {count}? V tomto boji už nebude na tahu.");
+  });
+
+  for (const [hours, expected] of [
+    [1, "Postava Kara uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (v bezvědomí, 0 životů). Obnoví si 1 život za 1 h."],
+    [2, "Postava Kara uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (v bezvědomí, 0 životů). Obnoví si 1 život za 2 h."],
+    [4, "Postava Kara uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (v bezvědomí, 0 životů). Obnoví si 1 život za 4 h."],
+  ] as const) {
+    it(`preserves the ${hours}-hour recovery time after the third successful death save`, () => {
+      const key = hours === 1
+        ? "{name} succeeds their third death save and is stable (unconscious at 0 HP). They regain 1 hit point in {hours} hour."
+        : "{name} succeeds their third death save and is stable (unconscious at 0 HP). They regain 1 hit point in {hours} hours.";
+      assert.equal(translate("cs", key, { name: "Kara", hours }), expected);
+    });
+  }
+
+  it("distinguishes a fatal death save from death held off until rage ends", () => {
+    assert.equal(
+      translate("cs", "{name} fails their final death save and dies.", { name: "Arin" }),
+      "Postava Arin neuspěla v posledním záchranném hodu proti smrti a umírá.",
+    );
+    assert.equal(
+      translate("cs", "{name} fails their third death save. Rage Beyond Death holds the death off: they die when the rage ends, if they are still at 0 hit points then.", { name: "Arin" }),
+      "Postava Arin neuspěla ve třetím záchranném hodu proti smrti. Zuřivost za hranicí smrti oddaluje její smrt: zemře, až zuřivost skončí, pokud bude mít stále 0 životů.",
     );
   });
 
