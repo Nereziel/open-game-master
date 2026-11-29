@@ -539,3 +539,27 @@ describe("Czech battle map and movement controls", () => {
     expect(translate("cs", "Tap where it should stand. The round's movement is not charged for this.")).toBe("Vyber cílové pole. Přesun se neodečítá z pohybu v tomto kole.");
   });
 });
+
+describe("Czech bestiary and encounter preparation", () => {
+  it("uses consistent encounter and bestiary labels", () => {
+    const labels = [
+      ["Who is in it", "Účastníci střetnutí"],
+      ["Where it happens", "Místo střetnutí"],
+      ["Fights, budgeted", "Plánování střetnutí"],
+      ["Legendary action cost", "Spotřeba legendárních akcí"],
+      ["Uses a day", "Použití za den"],
+      ["Test fight", "Testovací boj"],
+      ["The test fight", "Testovací boj"],
+      ["Forget this monster?", "Odebrat tuto nestvůru?"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves creature rating and all encounter XP thresholds", () => {
+    expect(translate("cs", "Creature, CR {cr}, built on the {basis} · Bestiary", {"cr":2,"basis":"Goblin"})).toBe("Tvor · nebezpečnost 2 · podle Goblin · Bestiář");
+    expect(translate("cs", "{adjusted} adjusted XP against thresholds of {easy} easy, {medium} medium, {hard} hard, {deadly} deadly. Raw XP is {raw}; the rest is the many-enemies multiplier.", {"adjusted":600,"easy":200,"medium":400,"hard":600,"deadly":800,"raw":300})).toBe("Upravené ZK: 600. Hranice obtížnosti: snadná 200, střední 400, těžká 600, smrtící 800. Základní ZK: 300; rozdíl vzniká násobitelem za počet protivníků.");
+  });
+});
