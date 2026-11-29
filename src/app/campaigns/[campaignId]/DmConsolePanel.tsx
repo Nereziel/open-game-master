@@ -73,11 +73,11 @@ function FloorControl({
 
   return (
     <DeskCard
-      title={t("The floor")}
+      title={t("The floor", { context: "lead.floor.title" })}
       glyph="tab-session"
       aside={
         <span key={mode} className="count-pop rounded-full border border-amber-500/40 bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-100">
-          {t(FLOOR_STATUS_KEYS[mode])}
+          {t(FLOOR_STATUS_KEYS[mode], { context: "table.floor.status" })}
         </span>
       }
     >
@@ -107,7 +107,7 @@ function FloorControl({
           {mode === "spotlight" ? (
             <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-amber-500/70 bg-amber-400/10 px-3 text-xs text-amber-100">
               <GameIcon icon={{ kind: "glyph", key: "tab-lead" }} size="size-5" />
-              {t("Spotlight")}
+              {t("Spotlight", { context: "table.floor.status" })}
             </span>
           ) : (
             <span className="basis-full text-[11px] leading-snug text-stone-500">
@@ -281,7 +281,7 @@ export function DmConsolePanel({
     reveal("dm-console-tabs");
   }
   const sections: Array<[anchor: string, label: string, hint: string, glyph: string]> = [
-    ["dm-floor", t("The floor"), t("Who may speak right now"), "tab-session"],
+    ["dm-floor", t("The floor", { context: "lead.floor.title" }), t("Who may speak right now"), "tab-session"],
     ["dm-beats", t("Write the story"), t("The beat composer"), "tab-journal"],
     ...(delegations.monsters || delegations.cover
       ? [["dm-delegation", t("Hand things to the AI"), t("Monsters and cover"), "tab-dm"] as [string, string, string, string]]

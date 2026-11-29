@@ -5,6 +5,7 @@ import generatedCatalog from "./cs.json";
 import authoredSubclassText from "./authored-subclass-text-cs.json";
 import { installCatalog, translate } from "./translate";
 import { CS_SESSION_MESSAGES } from "./cs-session-messages";
+import { CS_FLOOR_MESSAGES, CS_FLOOR_CONTEXTS } from "./cs-floor-messages";
 
 const reviewedLabels = [
   ["Prepared list full", "Více kouzel připravit nelze"],
@@ -598,7 +599,7 @@ describe("Czech runtime wording refinements", () => {
   });
 
   it("preserves every other generated message", () => {
-    const reviewed = new Set<string>([...reviewedLabels.map(([english]) => english), ...Object.keys(CS_SESSION_MESSAGES)]);
+    const reviewed = new Set<string>([...reviewedLabels.map(([english]) => english), ...Object.keys(CS_SESSION_MESSAGES), ...Object.keys(CS_FLOOR_MESSAGES)]);
     const messages: Record<string, string> = catalog.messages;
     for (const [key, text] of Object.entries(generatedCatalog.messages)) {
       if (!reviewed.has(key)) assert.equal(messages[key], text, key);
@@ -614,8 +615,44 @@ describe("Czech runtime wording refinements", () => {
     }
   });
 
-  it("preserves the generated contextual translations and plural forms", () => {
-    assert.deepEqual(catalog.contexts, generatedCatalog.contexts);
+  it("uses natural Czech at the table, preserving every field and the English source", () => {
+    const placeholders = (text: string) => text.match(/\{[a-zA-Z0-9_]+\}/g)?.sort() ?? [];
+    for (const [english, czech] of Object.entries(CS_FLOOR_MESSAGES)) {
+      assert.equal(translate("cs", english), czech);
+      assert.equal(translate("en", english), english);
+      assert.deepEqual(placeholders(czech), placeholders(english), english);
+    }
+    for (const [english, entries] of Object.entries(CS_FLOOR_CONTEXTS)) {
+      for (const [context, czech] of Object.entries(entries)) {
+        assert.equal(translate("cs", english, { context }), czech);
+        assert.equal(translate("en", english, { context }), english);
+        assert.deepEqual(placeholders(czech), placeholders(english), english);
+      }
+    }
+    assert.equal(translate("cs", "Spotlight", { context: "table.floor.banner" }), "Na řadě");
+    assert.equal(translate("cs", "Spotlight", { context: "table.floor.action" }), "Předat slovo");
+    assert.equal(translate("cs", "Release", { context: "table.floor.release" }), "Umožnit jednat všem");
+    assert.equal(translate("cs", "Release", { context: "table.floor.releaseCombat" }), "Vrátit se k iniciativě");
+    assert.equal(translate("cs", "Waiting on {names}... (OOC still open)", { names: "Sera, Liora" }), "Čeká se na: Sera, Liora. Mimo postavu můžeš psát dál.");
+    assert.equal(translate("cs", "Next: spotlight on {names}", { names: "Sera" }), "Potom dostanou slovo: Sera");
+    const generatedMessages: Record<string, string> = generatedCatalog.messages;
+    assert.equal(translate("cs", "Release"), generatedMessages.Release ?? "Release");
+  });
+
+  it("preserves all other generated contextual translations and all plural forms", () => {
+    const original: Record<string, Record<string, string>> = generatedCatalog.contexts;
+    const merged: Record<string, Record<string, string>> = catalog.contexts;
+    const reviewed: Record<string, Record<string, string>> = CS_FLOOR_CONTEXTS;
+    for (const [english, entries] of Object.entries(original)) {
+      for (const [context, value] of Object.entries(entries)) {
+        assert.equal(merged[english]?.[context], reviewed[english]?.[context] ?? value, english + ": " + context);
+      }
+    }
+    for (const [english, entries] of Object.entries(merged)) {
+      for (const [context, value] of Object.entries(entries)) {
+        assert.equal(value, reviewed[english]?.[context] ?? original[english]?.[context], english + ": " + context);
+      }
+    }
     assert.deepEqual(catalog.plurals, generatedCatalog.plurals);
   });
 });

@@ -3,13 +3,21 @@
 import catalog from "./cs.json";
 import authoredSubclassText from "./authored-subclass-text-cs.json";
 import { CS_SESSION_MESSAGES } from "./cs-session-messages.ts";
+import { CS_FLOOR_MESSAGES, CS_FLOOR_CONTEXTS } from "./cs-floor-messages.ts";
+
+const generatedContexts: Record<string, Record<string, string>> = catalog.contexts;
 
 const combinedCatalog = {
   ...catalog,
+  contexts: {
+    ...catalog.contexts,
+    ...Object.fromEntries(Object.entries(CS_FLOOR_CONTEXTS).map(([key, contexts]) => [key, { ...generatedContexts[key], ...contexts }])),
+  },
   messages: {
     ...authoredSubclassText,
     ...catalog.messages,
     ...CS_SESSION_MESSAGES,
+    ...CS_FLOOR_MESSAGES,
     // Reviewed wording wins even after the generated catalog is refreshed.
     "Prepared list full": "Více kouzel připravit nelze",
     "Choose which die counts": "Vyber, která kostka platí",
