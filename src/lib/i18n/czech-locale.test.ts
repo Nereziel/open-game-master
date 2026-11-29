@@ -232,3 +232,28 @@ describe("Czech session planning and world lore", () => {
     })).toBe("Sezení 3 skončilo. Do příště můžeš psát do chatu mimo hru (OOC).");
   });
 });
+
+describe("Czech AI settings and diagnostics", () => {
+  it("distinguishes the storyteller, speech and reasoning controls", () => {
+    const labels = [
+      ["Effort", "Míra uvažování"],
+      ["Bookkeeping effort", "Uvažování pomocného modelu"],
+      ["Story model", "Model vypravěče"],
+      ["Narration model", "Model předčítání"],
+      ["API key", "API klíč"],
+      ["Image model", "Model pro obrázky"],
+      ["Test backend", "Otestovat AI službu"],
+      ["Set up, but not answering", "Nastaveno, bez odezvy"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("keeps model and provider names in diagnostic messages", () => {
+    expect(translate("cs", "{model} can run the storyteller loop", { model: "Qwen" })).toBe("Qwen zvládá herní tahy vypravěče");
+    expect(translate("cs", "{model} cannot run the storyteller loop", { model: "Qwen" })).toBe("Qwen nezvládá herní tahy vypravěče");
+    expect(translate("cs", "That looks like an {provider} key, so {provider} is chosen.", { provider: "OpenRouter" })).toBe("Klíč zřejmě patří poskytovateli OpenRouter. Automaticky byl vybrán OpenRouter.");
+  });
+});
