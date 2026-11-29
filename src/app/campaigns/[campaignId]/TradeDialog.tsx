@@ -6,8 +6,10 @@ import { Dialog } from "@/components/ui/Dialog";
 import { NumberStepper } from "@/components/ui/NumberStepper";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
+import { heroFell } from "@/lib/characters/fallen-logic";
+import { itemDisplayName } from "@/lib/content/item-display";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
-import { DENOMINATION_COPPER, formatPrice, purseCopper } from "@/lib/srd/currency";
+import { DENOMINATION_COPPER, formatPrice, localizeCoins, purseCopper } from "@/lib/srd/currency";
 
 // Player-to-player trade (docs/vtt-parity-implementation-plan.md 11.2): two
 // columns, what I hand over and what I ask for, coins under each. The
@@ -32,7 +34,7 @@ function ItemPicker({ sheet, picked, onChange, title }: { sheet: CharacterSheet;
                   onClick={() => onChange({ ...picked, [item.name]: qty > 0 ? 0 : 1 })}
                   className={cn("min-w-0 flex-1 truncate rounded border px-1.5 py-0.5 text-left", qty > 0 ? "border-amber-700 bg-amber-950/40 text-amber-100" : "border-stone-800 text-stone-400 hover:text-stone-200")}
                 >
-                  {item.name}
+                  {itemDisplayName(item, t.locale)}
                   {item.qty > 1 ? <span className="text-stone-500"> x{item.qty}</span> : null}
                 </button>
                 {qty > 0 && item.qty > 1 ? (
@@ -41,7 +43,7 @@ function ItemPicker({ sheet, picked, onChange, title }: { sheet: CharacterSheet;
                     max={item.qty}
                     value={qty}
                     onChange={(next) => onChange({ ...picked, [item.name]: Math.max(1, Math.min(item.qty, next || 1)) })}
-                    label={t("How many {name}", { name: item.name, context: "table.trade.howMany" })}
+                    label={t("How many {name}", { name: itemDisplayName(item, t.locale), context: "table.trade.howMany" })}
                     size="sm"
                   />
                 ) : null}
@@ -75,7 +77,7 @@ function CoinField({ who, sheet, value, onChange }: { who: string; sheet: Charac
   const over = coinsCopper(value) > purse;
   return (
     <div className="space-y-1 text-[11px] text-stone-400">
-      <p className="text-[10px] uppercase tracking-wide text-stone-500">{t("Coin, of {purse}", { purse: formatPrice(purse) })}</p>
+      <p className="text-[10px] uppercase tracking-wide text-stone-500">{t("Coin, of {purse}", { purse: localizeCoins(formatPrice(purse), t.locale) })}</p>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {COINS.map(([code, each]) => (
           <span key={code} className="flex items-center gap-1">
@@ -87,11 +89,11 @@ function CoinField({ who, sheet, value, onChange }: { who: string; sheet: Charac
               label={({ gp: t("Gold {who} gives", { who }), sp: t("Silver {who} gives", { who }), cp: t("Copper {who} gives", { who }) } as Record<string, string>)[code] ?? code}
               size="sm"
             />
-            <span className="text-stone-500">{code}</span>
+            <span className="text-stone-500">{localizeCoins(code, t.locale)}</span>
           </span>
         ))}
       </div>
-      {over ? <p className="reveal text-amber-300/90">{t("{who} has only {purse}.", { who, purse: formatPrice(purse) })}</p> : null}
+      {over ? <p className="reveal text-amber-300/90">{t("{who} has only {purse}.", { who, purse: localizeCoins(formatPrice(purse), t.locale) })}</p> : null}
     </div>
   );
 }
@@ -105,12 +107,14 @@ export function TradeDialog({ campaignId, me, them, onClose }: { campaignId: str
   const giveCp = coinsCopper(giveCoins);
   const wantCp = coinsCopper(wantCoins);
   const short = giveCp > purseCopper(me) || wantCp > purseCopper(them);
+  const fallen = heroFell(me) || heroFell(them);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lines = (picked: Picked) => Object.entries(picked).filter(([, qty]) => qty > 0).map(([name, qty]) => ({ name, qty }));
   const empty = !lines(give).length && !lines(want).length && !giveCp && !wantCp;
 
   async function offer() {
+    if (fallen) return;
     setBusy(true);
     setError("");
     try {
@@ -121,7 +125,7 @@ export function TradeDialog({ campaignId, me, them, onClose }: { campaignId: str
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(String(data.error ?? t("The offer could not be made.")));
+        setError(t(String(data.error ?? "The offer could not be made.")));
         return;
       }
       onClose();
@@ -144,12 +148,12 @@ export function TradeDialog({ campaignId, me, them, onClose }: { campaignId: str
           <CoinField who={them.name} sheet={them} value={wantCoins} onChange={setWantCoins} />
         </div>
       </div>
-      {error ? <p className="motion-shake mt-2 text-[11px] text-red-400">{error}</p> : null}
+      {fallen || error ? <p className="motion-shake mt-2 text-[11px] text-red-400">{fallen ? t("Fallen characters cannot trade.") : error}</p> : null}
       <div className="mt-3 flex justify-end gap-2">
         <button type="button" onClick={onClose} className="rounded border border-stone-700 px-3 py-1 text-xs text-stone-400 hover:bg-stone-900">
           {t("Never mind")}
         </button>
-        <button type="button" disabled={busy || empty || short} onClick={() => void offer()} className="flex items-center gap-1 rounded border border-amber-700 bg-amber-950/50 px-3 py-1 text-xs text-amber-100 disabled:opacity-50">
+        <button type="button" disabled={busy || empty || short || fallen} onClick={() => void offer()} className="flex items-center gap-1 rounded border border-amber-700 bg-amber-950/50 px-3 py-1 text-xs text-amber-100 disabled:opacity-50">
           {busy ? <Loader2 className="size-3 animate-spin" /> : <ArrowLeftRight className="size-3" />} {t("Offer the trade")}
         </button>
       </div>

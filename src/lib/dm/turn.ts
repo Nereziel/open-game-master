@@ -1120,7 +1120,7 @@ async function openTurn(
         body: note.body,
       })),
       dmPrepNotes: listDmPrepNotes(campaignId, 8).map((note) => ({ title: note.title, body: note.body })),
-      groundItems: describeGround(campaignId),
+      groundItems: describeGround(campaignId, campaign.gameSettings.tableLanguage),
       // An out-of-character answer goes to the whole table, so its prompt
       // carries none of the storyteller's own secrets (src/lib/dm/viewer.ts).
       facts: listActiveFacts(campaignId)
