@@ -257,3 +257,26 @@ describe("Czech AI settings and diagnostics", () => {
     expect(translate("cs", "That looks like an {provider} key, so {provider} is chosen.", { provider: "OpenRouter" })).toBe("Klíč zřejmě patří poskytovateli OpenRouter. Automaticky byl vybrán OpenRouter.");
   });
 });
+
+describe("Czech sign-in and sharing UI", () => {
+  it("uses compact labels for joining and player management", () => {
+    const labels = [
+      ["Host for friends", "Založit hru pro přátele"],
+      ["Join with a code", "Připojit se kódem"],
+      ["Invite code", "Kód pozvánky"],
+      ["Requests for you", "Příchozí žádosti"],
+      ["Checking your session", "Ověřuji přihlášení…"],
+      ["Moderation queue", "Hlášení k vyřízení"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves the network address and warns about uncertain operations", () => {
+    expect(translate("cs", "Only friends on your Wi-Fi can reach {url} until you share online.", { url: "http://localhost:3000" })).toBe("Bez online sdílení je adresa http://localhost:3000 dostupná jen ve stejné Wi-Fi síti.");
+    expect(translate("cs", "The server could not be reached, so it is not known yet whether the copy was made. Check the list before duplicating it again.")).toBe("Server není dostupný. Není jisté, zda vznikla kopie. Než to zkusíš znovu, zkontroluj seznam.");
+    expect(translate("cs", "The server could not be reached, so it is not known yet whether the card was added. Look at the board before adding it again.")).toBe("Server není dostupný. Není jisté, zda byla karta přidána. Než to zkusíš znovu, zkontroluj přehled karet.");
+  });
+});
