@@ -46,6 +46,26 @@ const reviewedLabels = [
   ["You can prepare {count} spells{why}. Unprepare one to prepare {name}.", "Limit připravených kouzel: {count}{why}. Než připravíš kouzlo {name}, zruš přípravu jiného."],
   ["Starts on feats; the editor's kind picker has backgrounds, species and subclasses.", "Nejprve se zobrazí odbornosti. V editoru můžeš přepnout také na zázemí, druhy a podpovolání."],
   ["A {class} can prepare any spell on the {class} list. Choose what you start with prepared; in play you change them after a long rest.", "Jako {class} si můžeš připravit libovolné kouzlo ze seznamu povolání {class}. Vyber, která budeš mít na začátku připravená. Během hry můžeš připravená kouzla měnit po důkladném odpočinku."],
+  ["Take {name} off the shelf", "Odebrat z nabídky: {name}"],
+  ["Name every line, or take it off the shelf.", "Pojmenuj každou položku, nebo ji z nabídky odeber."],
+  ["The shelf is kept here; save again.", "Seznam zboží zůstal zachovaný. Zkus ho uložit znovu."],
+  ["The party is not at {place}. Its shelf is for looking until they get there.", "Družina zatím není na místě {place}. Do jejího příchodu si můžeš zboží jen prohlížet."],
+  ["The server could not be reached, so it is not known yet whether the shop was opened. What you typed is kept. Look at the market before opening it again.", "Se serverem se nepodařilo spojit. Není jisté, zda byl obchod vytvořen. Zadané údaje zůstaly zachované. Než to zkusíš znovu, zkontroluj tržiště."],
+  ["{shop} has only {qty} of {item}.", "Obchod {shop}: {item}, skladem jen {qty} ks."],
+  ["{shop} does not stock {item}.", "Obchod {shop} nemá v nabídce předmět {item}."],
+  ["Not enough money: {item} x{qty} costs {price}; {name} has {purse}.", "Nedostatek peněz: {item} × {qty} stojí {price}, ale postava {name} má jen {purse}."],
+  ["{name} does not carry {item}.", "Postava {name} nemá v inventáři předmět {item}."],
+  ["You haggled here: the keeper held firm.", "Smlouvání už proběhlo, ale obchodník na slevu nepřistoupil."],
+  ["The keeper holds firm: your prices stay where they were.", "Obchodník na slevu nepřistoupil. Ceny pro tebe zůstávají stejné."],
+  ["You talked the keeper down: your prices here are {prices}.", "Sleva domluvena. Tvoje ceny v tomto obchodě: {prices}."],
+  ["You talked the keeper down, but your prices here are already at their lowest.", "Obchodník by na slevu přistoupil, ale ceny pro tebe už jsou na minimu."],
+  ["A bad failure (you missed the DC by 5 or more), but your prices here are already at their highest.", "Výrazný neúspěch: výsledek hodu je alespoň o 5 nižší než SO. Ceny pro tebe už ale jsou na maximu."],
+  ["{who} has only {purse}.", "Postava {who} má k dispozici jen {purse}."],
+  ["Gold {who} gives", "Zlaté mince od postavy {who}"],
+  ["Silver {who} gives", "Stříbrné mince od postavy {who}"],
+  ["Copper {who} gives", "Měděné mince od postavy {who}"],
+  ["Nothing you carry goes here.", "Na toto místo nepatří žádný předmět z tvé výbavy."],
+  ["Nothing {name} carries goes here.", "Na toto místo nepatří žádný předmět z výbavy postavy {name}."],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -137,6 +157,80 @@ describe("Czech runtime wording refinements", () => {
     assert.equal(
       translate("cs", "A {class} can prepare any spell on the {class} list. Choose what you start with prepared; in play you change them after a long rest.", { class: "klerik" }),
       "Jako klerik si můžeš připravit libovolné kouzlo ze seznamu povolání klerik. Vyber, která budeš mít na začátku připravená. Během hry můžeš připravená kouzla měnit po důkladném odpočinku.",
+    );
+  });
+
+  for (const [qty, expected] of [
+    [0, "Obchod U kovadliny: Šíp, skladem jen 0 ks."],
+    [1, "Obchod U kovadliny: Šíp, skladem jen 1 ks."],
+    [3, "Obchod U kovadliny: Šíp, skladem jen 3 ks."],
+    [5, "Obchod U kovadliny: Šíp, skladem jen 5 ks."],
+    [20, "Obchod U kovadliny: Šíp, skladem jen 20 ks."],
+  ] as const) {
+    it(`keeps the shop, item and stock quantity ${qty}`, () => {
+      assert.equal(
+        translate("cs", "{shop} has only {qty} of {item}.", { shop: "U kovadliny", item: "Šíp", qty }),
+        expected,
+      );
+    });
+  }
+
+  it("keeps all purchase amounts and the buyer in an insufficient-money warning", () => {
+    const key = "Not enough money: {item} x{qty} costs {price}; {name} has {purse}.";
+    const vars = { item: "Lektvar", qty: 3, price: "15 zl", name: "Kara", purse: "2 st 5 md" };
+    assert.equal(
+      translate("cs", key, vars),
+      "Nedostatek peněz: Lektvar × 3 stojí 15 zl, ale postava Kara má jen 2 st 5 md.",
+    );
+    assert.equal(
+      translate("en", key, vars),
+      "Not enough money: Lektvar x3 costs 15 zl; Kara has 2 st 5 md.",
+    );
+  });
+
+  it("names the offered coin denominations and the character whose purse limits them", () => {
+    assert.equal(translate("cs", "Gold {who} gives", { who: "Kara" }), "Zlaté mince od postavy Kara");
+    assert.equal(translate("cs", "Silver {who} gives", { who: "Arin" }), "Stříbrné mince od postavy Arin");
+    assert.equal(translate("cs", "Copper {who} gives", { who: "Kara" }), "Měděné mince od postavy Kara");
+    assert.equal(
+      translate("cs", "{who} has only {purse}.", { who: "Arin", purse: "7 st" }),
+      "Postava Arin má k dispozici jen 7 st.",
+    );
+  });
+
+  it("keeps an item name in stock-removal and unavailable-stock messages", () => {
+    assert.equal(
+      translate("cs", "Take {name} off the shelf", { name: "Dýka" }),
+      "Odebrat z nabídky: Dýka",
+    );
+    assert.equal(
+      translate("cs", "{shop} does not stock {item}.", { shop: "U kovadliny", item: "Dýka" }),
+      "Obchod U kovadliny nemá v nabídce předmět Dýka.",
+    );
+  });
+
+  it("keeps the shop location and the browsing-only restriction until the party arrives", () => {
+    assert.equal(
+      translate("cs", "The party is not at {place}. Its shelf is for looking until they get there.", { place: "Starý most" }),
+      "Družina zatím není na místě Starý most. Do jejího příchodu si můžeš zboží jen prohlížet.",
+    );
+  });
+
+  it("keeps character and item names in inventory refusals", () => {
+    assert.equal(
+      translate("cs", "{name} does not carry {item}.", { name: "Kara", item: "Dýka" }),
+      "Postava Kara nemá v inventáři předmět Dýka.",
+    );
+    assert.equal(
+      translate("cs", "Nothing {name} carries goes here.", { name: "Kara" }),
+      "Na toto místo nepatří žádný předmět z výbavy postavy Kara.",
+    );
+  });
+
+  it("retains the negotiated price description verbatim", () => {
+    assert.equal(
+      translate("cs", "You talked the keeper down: your prices here are {prices}.", { prices: "o stupeň nižší" }),
+      "Sleva domluvena. Tvoje ceny v tomto obchodě: o stupeň nižší.",
     );
   });
 
