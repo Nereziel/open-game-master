@@ -4,6 +4,7 @@ import catalog from "./cs-catalog-data";
 import generatedCatalog from "./cs.json";
 import authoredSubclassText from "./authored-subclass-text-cs.json";
 import { installCatalog, translate } from "./translate";
+import { CS_SESSION_MESSAGES } from "./cs-session-messages";
 
 const reviewedLabels = [
   ["Prepared list full", "Více kouzel připravit nelze"],
@@ -588,8 +589,16 @@ describe("Czech runtime wording refinements", () => {
       "Poslední uložení: Kara. Nepovinné. PJ text čte od dalšího tahu. V plánu příběhu se zohlední, až vedoucí družiny znovu vytvoří příběhový oblouk. Text může upravit vedoucí družiny, PJ i každý hráč, který má v kampani postavu. Platí poslední uložená verze.");
   });
 
+  it("localizes the table notices without losing any template fields", () => {
+    for (const [english, czech] of Object.entries(CS_SESSION_MESSAGES)) {
+      assert.equal(translate("cs", english), czech);
+      assert.equal(translate("en", english), english);
+      assert.deepEqual(czech.match(/\{[a-zA-Z0-9_]+\}/g)?.sort() ?? [], english.match(/\{[a-zA-Z0-9_]+\}/g)?.sort() ?? [], english);
+    }
+  });
+
   it("preserves every other generated message", () => {
-    const reviewed = new Set<string>(reviewedLabels.map(([english]) => english));
+    const reviewed = new Set<string>([...reviewedLabels.map(([english]) => english), ...Object.keys(CS_SESSION_MESSAGES)]);
     const messages: Record<string, string> = catalog.messages;
     for (const [key, text] of Object.entries(generatedCatalog.messages)) {
       if (!reviewed.has(key)) assert.equal(messages[key], text, key);
