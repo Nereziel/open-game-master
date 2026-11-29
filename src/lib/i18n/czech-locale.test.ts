@@ -143,7 +143,7 @@ describe("Czech character sheet and action cards", () => {
       expect(translate("cs", key)).toBe(label);
       expect(translate("en", key)).toBe(key);
     }
-    expect(translate("cs", "In Hand · seat {seat}", { seat: 3 })).toBe("V ruce · 3");
+    expect(translate("cs", "In Hand · seat {seat}", { seat: 3 })).toBe("Hlavní · 3");
     expect(translate("cs", "Save DC: {dc}. To hit: {attack}", { dc: 14, attack: "+6" })).toBe("SO záchrany: 14. Bonus k útoku: +6");
   });
 });
@@ -456,5 +456,56 @@ describe("Czech equipment and magic item UI", () => {
 
   it("preserves both items when swapping equipment", () => {
     expect(translate("cs", "Put away {off}, take up {name}", {"off":"meč","name":"dýku"})).toBe("Uložit meč, vzít dýku do ruky");
+  });
+});
+
+describe("Czech roll results and condition UI", () => {
+  it("uses clear labels and keeps English unchanged", () => {
+    const labels = [
+      ["Natural 20", "20 na kostce"],
+      ["Natural 1", "1 na kostce"],
+      ["Condition it shows as", "Zobrazený stav"],
+      ["Condition granted", "Získaný stav"],
+      ["Save again each turn", "Opakovat záchranný hod každý tah"],
+      ["Reroll this narration", "Přepsat vyprávění"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves interpolation and gameplay meaning", () => {
+    expect(translate("cs", "Death saves: {successes}, {failures}. Three successes stabilize, three failures kill.", {"successes":1,"failures":2})).toBe("Záchranné hody proti smrti: úspěchy 1, neúspěchy 2. Tři úspěchy postavu stabilizují, tři neúspěchy znamenají smrt.");
+    expect(translate("cs", "{name}'s death saves: {successes}, {failures}", {"name":"Kara","successes":0,"failures":1})).toBe("Záchranné hody proti smrti (Kara): úspěchy 0, neúspěchy 1");
+    expect(translate("cs", "{name} rolls a natural 20 on their death save and regains 1 HP!", {"name":"Kara"})).toBe("Postavě Kara padla při záchranném hodu proti smrti 20 na kostce. Obnovuje si 1 život!");
+    expect(translate("cs", "Reroll: have the GM write this moment again, with the same dice and outcome")).toBe("Přepsat vyprávění: PJ popíše situaci znovu, ale hody a jejich výsledek zůstanou stejné.");
+  });
+});
+
+describe("Czech action card layout", () => {
+  it("uses clear labels and keeps English unchanged", () => {
+    const labels = [
+      ["To Hand", "Mezi hlavní"],
+      ["To More", "Mezi další"],
+      ["In your hand", "Hlavní karty"],
+      ["Show hand", "Zobrazit karty"],
+      ["Hide your hand", "Skrýt karty"],
+      ["Your turn, two ways", "Dvě možnosti, jak odehrát tah"],
+      ["In hand", "V ruce"],
+      ["in hand", "v ruce"],
+      ["To hit", "Bonus k zásahu"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves interpolation and gameplay meaning", () => {
+    expect(translate("cs", "In Hand · seat {seat}", {"seat":3})).toBe("Hlavní · 3");
+    expect(translate("cs", "Back to your hand from {name}", {"name":"Kouzla"})).toBe("Zpět ke kartám z nabídky Kouzla");
+    expect(translate("cs", "This did not happen. It went back to {name}'s hand.", {"name":"Kara"})).toBe("Akce neproběhla. Karta se vrátila do nabídky postavy Kara.");
+    expect(translate("cs", "No cards chosen: only End turn sits in the hand. Add some below.")).toBe("Hlavní nabídka obsahuje jen tlačítko Ukončit tah. Další karty přidáš níže.");
   });
 });
