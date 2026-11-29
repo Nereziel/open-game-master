@@ -398,3 +398,33 @@ describe("Czech combat movement and turn control UI", () => {
     expect(translate("cs", "Table talk. The GM does not respond, and it works even when the floor is locked.")).toBe("Chat mimo hru. PJ na něj nereaguje. Funguje i při pozastavených tazích.");
   });
 });
+
+describe("Czech spellcasting and target selection UI", () => {
+  it("uses compact and consistent spell controls", () => {
+    const labels = [
+      ["Pact spell slots", "Pozice paktové magie"],
+      ["Spell slots used / max", "Využito / celkem"],
+      ["Cast at level", "Stupeň seslání"],
+      ["Target AC", "OČ cíle"],
+      ["Pick a target, here or on the board.", "Vyber cíl v nabídce nebo na mapě."],
+      ["A cantrip: no slot, cast it as often as you like", "Trik: bez pozice kouzel, neomezené sesílání"],
+      ["Spend a use", "Využít schopnost"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves the caster and both spells in the concentration warning", () => {
+    expect(translate("cs", "Casting {next} will end {name}'s concentration on {current}. Replace {current}?", {"next":"Ticho","name":"Kara","current":"Požehnání"})).toBe("Sesláním kouzla Ticho přestane postava Kara udržovat kouzlo Požehnání. Nahradit Požehnání?");
+  });
+
+  it("preserves slot level and the different rest requirements", () => {
+    expect(translate("cs", "{name} has no spell slot of level {level} or higher left for {spell}; spent slots come back on a long rest (a Pact Magic slot on a short one).", {"name":"Kara","level":2,"spell":"Ticho"})).toBe("Postava Kara nemá pro kouzlo Ticho volnou pozici 2. ani vyššího stupně. Pozice se obnovují po důkladném odpočinku, pozice paktové magie po krátkém.");
+  });
+
+  it("makes clear that keeping concentration spends nothing", () => {
+    expect(translate("cs", "Casting {next} ends concentration on {current} and its effects. Keep it to spend nothing.", {"next":"Ticho","current":"Požehnání"})).toBe("Seslání kouzla Ticho ukončí soustředění na Požehnání i jeho účinky. Pokud ponecháš původní kouzlo, nic se nespotřebuje.");
+  });
+});
