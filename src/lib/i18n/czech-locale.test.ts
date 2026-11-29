@@ -509,3 +509,33 @@ describe("Czech action card layout", () => {
     expect(translate("cs", "No cards chosen: only End turn sits in the hand. Add some below.")).toBe("Hlavní nabídka obsahuje jen tlačítko Ukončit tah. Další karty přidáš níže.");
   });
 });
+
+describe("Czech battle map and movement controls", () => {
+  it("uses consistent map terminology and preserves English labels", () => {
+    const labels = [
+      ["Board", "Mapa"],
+      ["Board controls", "Ovládání mapy"],
+      ["Board view", "Zobrazení mapy"],
+      ["Squares across", "Počet polí na šířku"],
+      ["Squares down", "Počet polí na výšku"],
+      ["No line of sight", "Bez přímého výhledu"],
+      ["Measure an area", "Změřit plochu"],
+      ["Tap another square to turn it.", "Klepnutím na jiné pole změň směr."],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves affected creatures, round and movement distances", () => {
+    expect(translate("cs", "Battle map, round {round}", {"round":3})).toBe("Bojová mapa, kolo 3");
+    expect(translate("cs", "Area catches: {names}", {"names":"Kara, Arin"})).toBe("V oblasti účinku: Kara, Arin");
+    expect(translate("cs", "Undo move, {feet} feet", {"feet":10})).toBe("Vrátit pohyb · 10 stop");
+  });
+
+  it("preserves the movement cost and distinguishes free placement", () => {
+    expect(translate("cs", "Moving carefully at half speed doubles every square: that move costs {cost} feet and {left} are left this turn.", {"cost":10,"left":20})).toBe("Při opatrném pohybu poloviční rychlostí stojí každé pole dvojnásobek pohybu. Spotřebováno: 10 stop, zbývá: 20 stop.");
+    expect(translate("cs", "Tap where it should stand. The round's movement is not charged for this.")).toBe("Vyber cílové pole. Přesun se neodečítá z pohybu v tomto kole.");
+  });
+});
