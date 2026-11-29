@@ -154,6 +154,32 @@ const reviewedLabels = [
   ["Minus spends, plus hands a use back as a correction.", "Mínusem odečteš jedno použití, plusem ho vrátíš při opravě počtu."],
   ["Correction: mark a hit die as spent", "Oprava: označit kostku životů za spotřebovanou"],
   ["The server does not know how to change prepared spells yet (HTTP 404). Restart or update the server this table runs on.", "Server zatím neumí měnit připravená kouzla (HTTP 404). Restartuj nebo aktualizuj server, na kterém hra běží."],
+  ["Take \"{title}\" off the log?", "Odebrat z deníku „{title}“?"],
+  ["Take it off", "Odebrat"],
+  ["Opening the log...", "Načítání deníku..."],
+  ["Write one", "Přidat záznam"],
+  ["Objectives, one per line:\nAsk at the mill\nSearch the weir", "Cíle (každý na samostatný řádek):\nVyptat se ve mlýně\nProhledat jez"],
+  ["Nothing on the log yet.", "Deník je zatím prázdný."],
+  ["Mark {status}", "Nastavit stav: {status}"],
+  ["Done: {text}", "Splněno: {text}"],
+  ["Approve: publish to the whole party", "Schválit a zpřístupnit celé družině"],
+  ["Pin to the top (the GM treats pinned notes as key canon)", "Připnout nahoru (PJ bere připnuté poznámky jako závazné informace)"],
+  ["Suggest party note", "Navrhnout poznámku pro družinu"],
+  ["Sent to the party lead for approval", "Poznámka bude odeslána vedoucímu družiny ke schválení"],
+  ["Suggestions awaiting you", "Návrhy ke schválení"],
+  ["My suggestions (awaiting the lead)", "Moje návrhy (čekají na schválení)"],
+  ["Nothing recorded yet. Suggest a note and the party lead can publish it.", "Zatím žádné poznámky. Navrhni vlastní, vedoucí družiny ji může zveřejnit."],
+  ["Laying out the years...", "Načítání časové osy..."],
+  ["Show on the line", "Zobrazit na časové ose"],
+  ["Nothing has happened yet. The first closed chapter starts the line.", "Časová osa je zatím prázdná. Začne první uzavřenou kapitolou."],
+  ["Saved. The GM reads it from the next turn.", "Uloženo. PJ bude text číst od dalšího tahu."],
+  ["A draft from your characters' backstories. Edit it, then save; nothing is kept until you do.", "Návrh vychází z minulosti jednotlivých postav. Uprav ho a ulož. Do té doby se nic neuloží."],
+  ["{name} saved a newer version while you were editing. Your text is still here; saving it replaces theirs.", "Během tvých úprav byla uložena novější verze (autor: {name}). Tvůj text zůstal zachovaný. Uložením novější verzi přepíšeš."],
+  ["Last saved by {name} on {date}. ", "Poslední uložení: {name}, {date}. "],
+  ["Last saved by {name}. ", "Poslední uložení: {name}. "],
+  ["Optional. The GM reads it from the next turn; the story plan takes it in when the lead regenerates the arc. ", "Nepovinné. PJ text čte od dalšího tahu. V plánu příběhu se zohlední, až vedoucí družiny znovu vytvoří příběhový oblouk. "],
+  ["Optional. The GM reads it every turn and the story plan is built around it when the adventure begins. ", "Nepovinné. PJ text čte při každém tahu. Při zahájení dobrodružství podle něj sestaví plán příběhu. "],
+  ["The lead, the GM and anyone with a character here can edit it; the latest save wins.", "Text může upravit vedoucí družiny, PJ i každý hráč, který má v kampani postavu. Platí poslední uložená verze."],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -520,6 +546,46 @@ describe("Czech runtime wording refinements", () => {
   it("keeps the joiner for the GM's correction instruction", () => {
     const prefix = "Konec nápovědy.";
     assert.equal(prefix + translate("cs", " The GM marks them as spells are cast; the buttons correct the count."), "Konec nápovědy. PJ zaznamenává spotřebované pozice při sesílání kouzel. Tlačítka slouží k opravě počtu.");
+  });
+
+  it("keeps the quest title verbatim in the removal confirmation", () => {
+    const title = "Ztracená věž {count}";
+    assert.equal(translate("cs", "Take \"{title}\" off the log?", { title, count: 2 }), "Odebrat z deníku „Ztracená věž {count}“?");
+    assert.equal(translate("en", "Take \"{title}\" off the log?", { title, count: 2 }), `Take "${title}" off the log?`);
+  });
+
+  for (const status of ["Aktivní", "Hotovo", "Neúspěšné", "Skryté"]) {
+    it(`preserves the quest status label without changing its case: ${status}`, () => {
+      assert.equal(translate("cs", "Mark {status}", { status }), `Nastavit stav: ${status}`);
+    });
+  }
+
+  it("preserves the objective text in the accessible completion label", () => {
+    assert.equal(translate("cs", "Done: {text}", { text: "Najít klíč {name}", name: "Arin" }), "Splněno: Najít klíč {name}");
+  });
+
+  it("keeps the two example objectives on separate lines", () => {
+    assert.deepEqual(translate("cs", "Objectives, one per line:\nAsk at the mill\nSearch the weir").split("\n"), [
+      "Cíle (každý na samostatný řádek):", "Vyptat se ve mlýně", "Prohledat jez",
+    ]);
+  });
+
+  it("preserves the author name in the concurrent-edit warning", () => {
+    assert.equal(
+      translate("cs", "{name} saved a newer version while you were editing. Your text is still here; saving it replaces theirs.", { name: "Kara" }),
+      "Během tvých úprav byla uložena novější verze (autor: Kara). Tvůj text zůstal zachovaný. Uložením novější verzi přepíšeš.",
+    );
+  });
+
+  it("keeps save metadata separate from the guidance with and without a timestamp", () => {
+    const vars = { name: "Kara", date: "29. 11. 2026" };
+    const beforePlay = translate("cs", "Optional. The GM reads it every turn and the story plan is built around it when the adventure begins. ");
+    const inPlay = translate("cs", "Optional. The GM reads it from the next turn; the story plan takes it in when the lead regenerates the arc. ");
+    const permissions = translate("cs", "The lead, the GM and anyone with a character here can edit it; the latest save wins.");
+    assert.equal(translate("cs", "Last saved by {name} on {date}. ", vars) + beforePlay + permissions,
+      "Poslední uložení: Kara, 29. 11. 2026. Nepovinné. PJ text čte při každém tahu. Při zahájení dobrodružství podle něj sestaví plán příběhu. Text může upravit vedoucí družiny, PJ i každý hráč, který má v kampani postavu. Platí poslední uložená verze.");
+    assert.equal(translate("cs", "Last saved by {name}. ", vars) + inPlay + permissions,
+      "Poslední uložení: Kara. Nepovinné. PJ text čte od dalšího tahu. V plánu příběhu se zohlední, až vedoucí družiny znovu vytvoří příběhový oblouk. Text může upravit vedoucí družiny, PJ i každý hráč, který má v kampani postavu. Platí poslední uložená verze.");
   });
 
   it("preserves every other generated message", () => {
