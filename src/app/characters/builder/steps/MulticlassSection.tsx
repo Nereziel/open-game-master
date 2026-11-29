@@ -130,7 +130,7 @@ export function MulticlassSection({
             data-add-class=""
             className="inline-flex min-h-11 items-center rounded-lg border border-amber-500/40 px-3 text-sm text-amber-200 transition-colors hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
           >
-            {adding ? t("Close the class list") : t("Add a {ordinal} class", { ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+            {adding ? t("Close the class list") : t("Add a {ordinal} class", { ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
           </button>
           <div id={listId} hidden={!adding} className="mt-2">
             <p className="mb-2 text-xs text-stone-500">
@@ -139,7 +139,7 @@ export function MulticlassSection({
             </p>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys from the class buttons inside walk between them (useRovingGroup); the list itself takes no focus */}
             <ul
-              aria-label={t("Classes you could add as your {ordinal}", { ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+              aria-label={t("Classes you could add as your {ordinal}", { ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
               className="grid gap-1.5 sm:grid-cols-2"
               onKeyDown={roving.onKeyDown}
               onFocus={roving.onFocus}
@@ -193,7 +193,7 @@ export function MulticlassSection({
         </div>
       ) : allowed && extras.length < MULTICLASS_CAP - 1 && extras.length ? (
         <p className="mt-3 text-xs text-stone-500">
-          {t("Your {class} has one level left, so there is no level to give a {ordinal} class.", { class: klass.name.toLowerCase(), ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+          {t("Your {class} has one level left, so there is no level to give a {ordinal} class.", { class: klass.name.toLowerCase(), ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
         </p>
       ) : null}
     </StepPanel>
