@@ -337,3 +337,31 @@ describe("Czech trade and rest UI", () => {
     expect(translate("cs", "Attuning to an item, or ending it, takes a short rest, so not during a fight.")).toBe("Zahájení i ukončení sladění s předmětem vyžaduje krátký odpočinek. V boji to nelze.");
   });
 });
+
+describe("Czech GM console and travel UI", () => {
+  it("uses consistent travel and relationship labels", () => {
+    const labels = [
+      ["GM console commands", "Akce konzole PJ"],
+      ["The clock", "Herní čas"],
+      ["Travel formation", "Pořadí družiny"],
+      ["Travel time", "Doba cesty"],
+      ["Covered a day", "Vzdálenost za den"],
+      ["Bonds on", "Vztahy zapnuty"],
+      ["Bonds tracked, romance off", "Vztahy zapnuty, romantika vypnuta"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves elapsed time and character names", () => {
+    expect(translate("cs", "Time passes: {passed}", { passed: "2 h" })).toBe("Uplynulo: 2 h");
+    expect(translate("cs", "Leave {name} out of the formation", { name: "Arin" })).toBe("Vyřadit Arin z pořadí");
+  });
+
+  it("uses the same label in relationship settings and their instructions", () => {
+    expect(translate("cs", "Bonds and romance")).toBe("Vztahy a romantika");
+    expect(translate("cs", "Relationship tracking is off for this campaign. Whoever runs the story can turn it on in Settings, under Bonds and romance.")).toContain("Nastavení > Vztahy a romantika");
+  });
+});
