@@ -563,3 +563,32 @@ describe("Czech bestiary and encounter preparation", () => {
     expect(translate("cs", "{adjusted} adjusted XP against thresholds of {easy} easy, {medium} medium, {hard} hard, {deadly} deadly. Raw XP is {raw}; the rest is the many-enemies multiplier.", {"adjusted":600,"easy":200,"medium":400,"hard":600,"deadly":800,"raw":300})).toBe("Upravené ZK: 600. Hranice obtížnosti: snadná 200, střední 400, těžká 600, smrtící 800. Základní ZK: 300; rozdíl vzniká násobitelem za počet protivníků.");
   });
 });
+
+describe("Czech world records and story terminology", () => {
+  it("uses consistent world, NPC and story labels", () => {
+    const labels = [
+      ["World entry", "Záznam o světě"],
+      ["Lore entries", "Záznamy o světě"],
+      ["NPC roster", "Seznam NPC"],
+      ["Lore check:", "Kontrola souladu se světem:"],
+      ["story beat", "dějový bod"],
+      ["Play agrees", "Odpovídá stavu hry"],
+      ["A false belief: play does not take it.", "Mylná domněnka: nemění skutečný stav hry."],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves story beat numbers, record counts and character perspectives", () => {
+    expect(translate("cs", "Beat {n}", {"n":3})).toBe("Dějový bod 3");
+    expect(translate("cs", "World entries: {count}", {"count":4})).toBe("Záznamy o světě: 4");
+    expect(translate("cs", "One way: how {name} sees it, not returned", {"name":"Kara"})).toBe("Jednostranný vztah z pohledu postavy Kara");
+    expect(translate("cs", "Play says {name} until you choose.", {"name":"Arin"})).toBe("Ve hře zatím platí Arin, dokud nerozhodneš jinak.");
+  });
+
+  it("preserves quest information", () => {
+    expect(translate("cs", "Quest: {eyebrow} {line}. Open the quests.", {"eyebrow":"Nový","line":"Najdi zvon"})).toBe("Úkol: Nový Najdi zvon. Otevři deník úkolů.");
+  });
+});
