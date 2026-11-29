@@ -202,3 +202,33 @@ describe("Czech character builder wording", () => {
     expect(translate("cs", "second")).toBe("druhý");
   });
 });
+
+describe("Czech session planning and world lore", () => {
+  it("uses concise labels and distinguishes lore from history", () => {
+    const labels = [
+      ["Quick times", "Nabídka časů"],
+      ["Move it", "Změnit termín"],
+      ["World lore", "Informace o světě"],
+      ["Lore category", "Kategorie záznamu"],
+      ["Lore check", "Ověřit soulad se světem"],
+      ["Search the lore", "Hledat ve světě"],
+      ["The world, entry by entry", "Záznamy o světě"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+  });
+
+  it("preserves session notification variables", () => {
+    expect(translate("cs", "{campaign}: {session} is starting now. To the table!", {
+      campaign: "Marrowův Brod", session: "Krypta",
+    })).toBe("Marrowův Brod: Krypta právě začíná. Připoj se ke hře!");
+    expect(translate("cs", "{user} can't make {session} in {campaign}.", {
+      user: "Kara", session: "Krypta", campaign: "Marrowův Brod",
+    })).toBe("Kara se nemůže zúčastnit sezení Krypta v kampani Marrowův Brod.");
+    expect(translate("cs", "Session {number} is over: use OOC for table talk until the next one starts.", {
+      number: 3,
+    })).toBe("Sezení 3 skončilo. Do příště můžeš psát do chatu mimo hru (OOC).");
+  });
+});
