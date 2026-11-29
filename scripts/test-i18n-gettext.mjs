@@ -191,10 +191,10 @@ for (const locale of Object.keys(LOCALE_METADATA).filter((id) => id !== "en")) {
 
 // The lead's floor is about who may act, not a physical floor or coordinates.
 assert.equal(translate("cs", "The floor", { context: "lead.floor.title" }), "Řízení tahů");
-assert.equal(translate("cs", "Coordinate", { context: "lead.floor.coordinate" }), "Naplánovat společnou akci");
+assert.equal(translate("cs", "Coordinate", { context: "lead.floor.coordinate" }), "Společná akce");
 assert.equal(translate("en", "Coordinate", { context: "lead.floor.coordinate" }), "Coordinate");
 assert.equal(translate("cs", "The party acts together"), "Družina jedná společně");
-assert.equal(translate("cs", "waiting on {count}", { count: 1 }), "Čeká se na postavy: 1");
+assert.equal(translate("cs", "waiting on {count}", { count: 1 }), "Čeká: 1");
 assert.equal(translate("cs", "Share draft"), "Sdílet návrh");
 assert.equal(translate("cs", "Ready"), "Připraveno");
 assert.equal(translate("cs", "Pass"), "Vynechat");

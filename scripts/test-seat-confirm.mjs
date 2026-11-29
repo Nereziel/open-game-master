@@ -75,7 +75,7 @@ await test("join confirmation uses EN/FR/CS plural forms and preserves custom na
   const spellWords = {
     en: ["Gives back 1 spell this level cannot hold", "Gives back 2 spells this level cannot hold", "Gives back 5 spells this level cannot hold"],
     fr: ["Rend 1 sort que ce niveau ne permet pas de conserver ", "Rend 2 sorts que ce niveau ne permet pas de conserver ", "Rend 5 sorts que ce niveau ne permet pas de conserver "],
-    cs: ["Vrací 1 kouzlo, které tato úroveň nemůže mít", "Vrací 2 kouzla, která tato úroveň nemůže mít", "Vrací 5 kouzel, která tato úroveň nemůže mít"],
+    cs: ["Odebere 1 kouzlo, na které na této úrovni nemáš nárok", "Odebere 2 kouzla, na která na této úrovni nemáš nárok", "Odebere 5 kouzel, na která na této úrovni nemáš nárok"],
   };
   const asiWords = {
     en: ["Ability Score Improvement this", "Ability Score Improvements this", "Ability Score Improvements this"],
