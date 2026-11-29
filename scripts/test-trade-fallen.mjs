@@ -26,7 +26,7 @@ await test("a trade started while both live cannot be approved after the recipie
   const made = await offer();
   assert.equal(made.status, 200, JSON.stringify(made.body));
   const id = made.body.proposal.id;
-  world.patch(kara.id, { currentHp: 0, deathSaves: { successes: 0, failures: 3, dead: true } });
+  world.patch(kara.id, { currentHp: 0, deathSaves: { successes: 0, failures: 3, stable: false, dead: true } });
   const before = balances();
   world.signIn(karaUser);
   const result = await resolve.POST(new Request("http://test/", { method: "POST", body: JSON.stringify({ action: "approve" }) }), { params: Promise.resolve({ campaignId: world.campaignId, proposalId: id }) });
@@ -39,7 +39,7 @@ await test("a trade started while both live cannot be approved after the recipie
 });
 await test("a fallen proposer cannot trade either", async () => {
   const { computeTrade } = await import("../src/lib/dm/trade-logic.ts");
-  const fallen = { ...world.sheet(sera.id), deathSaves: { successes: 0, failures: 3, dead: true } };
+  const fallen = { ...world.sheet(sera.id), deathSaves: { successes: 0, failures: 3, stable: false, dead: true } };
   const living = { ...world.sheet(kara.id), deathSaves: null };
   assert.deepEqual(computeTrade(fallen, living, body), { error: "Fallen characters cannot trade." });
   assert.ok(!("error" in computeTrade(world.sheet(sera.id), living, body)), "living characters can still trade");
