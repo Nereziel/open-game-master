@@ -21,6 +21,7 @@ import {
 } from "@/lib/campaign-types";
 import type { Locale } from "@/lib/i18n/translate";
 import { useLocale, useT } from "@/lib/locale";
+import { leadDirectionDisplay, partyNoteDisplay } from "@/lib/i18n/session-note-display";
 import type { CampaignMessage } from "@/lib/db/messages";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import type { TranscriptSheet } from "@/app/campaigns/[campaignId]/departing";
@@ -507,7 +508,7 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
     return (
       <div data-tone="ember" className="panel session-banner-card rounded-xl border-ember-500/40">
         <SectionHead title={t("Party lead")} glyph="tab-lead" level="h4" className="mb-1" />
-        <p className="text-sm text-amber-100/90">{content.slice(LEAD_NOTE_PREFIX.length)}</p>
+        <p className="text-sm text-amber-100/90">{leadDirectionDisplay(content.slice(LEAD_NOTE_PREFIX.length), t.locale)}</p>
       </div>
     );
   }
@@ -536,6 +537,8 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
     );
   }
   const join = content.startsWith(JOIN_NOTE_PREFIX);
+  const raw = systemNoteWords(content);
+  const partyText = partyNoteDisplay(raw, t.locale);
   // The markers the DM reads (a joiner, a settled offer) come off. Begin's
   // note reads in the interface's language instead of its stored English.
   const text =
@@ -543,7 +546,9 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
       ? t("The party is assembled and the adventure begins.")
       : content === ADVENTURE_BEGINS_DM_LINE
         ? t("The party is assembled and the adventure begins. The Game Master opens the scene.")
-        : translateSystemNote(t, systemNoteWords(content));
+        : join || partyText !== raw
+          ? partyText
+          : translateSystemNote(t, raw);
   return (
     <p className="session-sysline">
       <GameIcon icon={{ kind: "glyph", key: join ? "system-party" : (glyph ?? "cue-bell") }} size="size-6" />

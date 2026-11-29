@@ -2,12 +2,14 @@
 // chunk without editing the generated gettext catalog.
 import catalog from "./cs.json";
 import authoredSubclassText from "./authored-subclass-text-cs.json";
+import { CS_SESSION_MESSAGES } from "./cs-session-messages.ts";
 
 const combinedCatalog = {
   ...catalog,
   messages: {
     ...authoredSubclassText,
     ...catalog.messages,
+    ...CS_SESSION_MESSAGES,
     // Reviewed wording wins even after the generated catalog is refreshed.
     "Prepared list full": "Více kouzel připravit nelze",
     "Choose which die counts": "Vyber, která kostka platí",
