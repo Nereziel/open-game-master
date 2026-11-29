@@ -20,7 +20,9 @@ const { readFileSync, readdirSync, statSync } = await import("node:fs");
 const { fileURLToPath } = await import("node:url");
 const { join } = await import("node:path");
 
-const csMessages = JSON.parse(readFileSync(new URL("../src/lib/i18n/cs.json", import.meta.url), "utf8")).messages;
+// Check the catalog that the Czech reader actually loads, including reviewed additions.
+const { default: csCatalog } = await import("../src/lib/i18n/cs-catalog-data.ts");
+const csMessages = csCatalog.messages;
 const csT = (key) => csMessages[key] ?? key;
 const workshopGuides = JSON.parse(readFileSync(new URL("../src/lib/i18n/workshop-guides-cs.json", import.meta.url), "utf8"));
 const { installCsTables } = await import("../src/lib/i18n/cs-tables.ts");

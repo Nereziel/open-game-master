@@ -1083,7 +1083,7 @@ test("the console localizes known slot outcomes without rewriting the engine res
     ],
     [
       "{spell} is a cantrip: no spell slot is spent. Cantrips are unlimited.",
-      "{spell} je trik: žádná pozice kouzla nebyla utracena. Triky lze sesílat neomezeně.",
+      "{spell} je trik. Nevyžaduje pozici kouzel a lze ho sesílat neomezeně.",
       "{spell} est un sort mineur : aucun emplacement dépensé. Les sorts mineurs sont illimités."
     ],
     [

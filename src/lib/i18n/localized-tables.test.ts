@@ -348,7 +348,7 @@ describe("Lead correction editor labels", () => {
     const before = JSON.stringify(item);
     expect(leadItemFlags(item, "cs").slice(0, 3)).toEqual(["nasazeno", "sladěno", "neidentifikovaný"]);
     expect(leadItemFlags(item, "cs")[3]).toBe("2 náboje");
-    expect(leadItemFlags({ ...item, layered: true }, "cs")[0]).toBe("nasazeno vedle dalšího (rozhodnutí PJ)");
+    expect(leadItemFlags({ ...item, layered: true }, "cs")[0]).toBe("nasazeno současně s jiným (povolil PJ)");
     expect(leadItemFlags({ ...item, charges: 1 }, "en")[3]).toBe("1 charge");
     expect(leadSpellMeta({ level: 0 }, "cs")).toBe("trik");
     expect(leadSpellMeta({ level: 3 }, "cs")).toBe("úroveň 3");

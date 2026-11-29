@@ -61,7 +61,7 @@ export const CS_SESSION_MESSAGES = {
   "Move up": "Posunout nahoru",
   "Move down": "Posunout dolů",
   "The order could not be saved.": "Pořadí postav se nepodařilo uložit.",
-  "Could not reach the server; the order was not saved.": "Nepodařilo se spojit se serverem. Pořadí se neuložilo.",,
+  "Could not reach the server; the order was not saved.": "Nepodařilo se spojit se serverem. Pořadí se neuložilo.",
   "nothing": "nic",
   "The lead": "Vedoucí družiny",
   "{from} offers {give} to {to} for {want}": "{from} nabízí: {give}; {to} má dát: {want}",
@@ -72,7 +72,7 @@ export const CS_SESSION_MESSAGES = {
   "{name} withdrew the offer: {summary}. Nothing changed.": "Nabídka stažena ({name}): {summary}. Nic se nezměnilo.",
   "The offer lapsed unanswered: {summary}. Nothing changed.": "Platnost nabídky vypršela bez odpovědi: {summary}. Nic se nezměnilo.",
   "The trade could not be completed: {summary}. Nothing changed.": "Obchod se nepodařilo uskutečnit: {summary}. Nic se nezměnilo.",
-  "The trade could not go through: Fallen characters cannot trade.": "Obchod nelze uskutečnit. Padlé postavy nemohou obchodovat.",,
+  "The trade could not go through: Fallen characters cannot trade.": "Obchod nelze uskutečnit. Padlé postavy nemohou obchodovat.",
   "The natural weapons (1d6, magic, +1 to attack and damage) and Aquatic Adaptation's swim speed and water breathing are the GM's to apply.": "Přirozené zbraně (1k6, magické, +1 k hodům na útok a zranění) a vodní přizpůsobení (rychlost plavání a dýchání pod vodou) vyhodnocuje PJ.",
   "The astral forms, the silver cord and the return to the bodies are the GM's.": "Astrální podoby, stříbrnou šňůru a návrat do těl řeší PJ.",
   "The awakened creature's INT 10, its language and its 30 days charmed are the GM's.": "PJ řeší Inteligenci probuzeného tvora 10, jeho jazyk a očarování na 30 dní.",
@@ -101,4 +101,5 @@ export const CS_SESSION_MESSAGES = {
   "The 1d4 + 1 turns in a row, and the spell ending when an action affects another creature, are the GM's.": "PJ řeší 1k4 + 1 tahů za sebou a ukončení kouzla, jakmile akce ovlivní jiného tvora.",
   "Duplicating a spell of 8th level or lower casts that spell; any other effect, and the stress (2d10 necrotic per spell until a long rest, STR 3 for 2d4 days, a 33 percent chance of never casting Wish again), are the GM's.": "Napodobení kouzla 8. či nižší úrovně vyvolá jeho účinek. Každý jiný účinek a jeho následky (nekrotické zranění 2k10 za seslané kouzlo až do důkladného odpočinku, Síla 3 na 2k4 dní a 33% pravděpodobnost, že už sesilatel Přání nikdy nesešle) řeší PJ.",
   "The CHA save on entering or starting a turn there, and each creature's awareness of it, are the GM's.": "Záchranný hod na Charisma při vstupu do oblasti nebo na začátku tahu a povědomí každého tvora o účinku řeší PJ.",
+  "Every roll is made by the server, never invented, and the latest one flashes up over the story with its total. This menu turns the tumbling 3D dice on or off, opens the editor for your own dice colours, and lets you choose who rolls your dice: the server, or you, on screen or with real dice.": "Výsledek každého hodu eviduje server, PJ si ho nikdy nevymýšlí. Výsledek posledního hodu se krátce zobrazí nad příběhem. V této nabídce můžeš zapnout nebo vypnout animované 3D kostky, upravit jejich barvy a zvolit, kdo hází: server, nebo ty digitálními či skutečnými kostkami."
 } as const;

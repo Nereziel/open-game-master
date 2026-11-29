@@ -67,5 +67,5 @@ assert.match(banner, /content: INTRODUCE_JOINER_NOW/);
 assert.match(banner, /partyNoteDisplay\(text, t\.locale\)/);
 assert.match(banner, /t\("Let the GM do it"\)/);
 assert.match(transcript, /leadDirectionDisplay\(content\.slice\(LEAD_NOTE_PREFIX\.length\), t\.locale\)/);
-assert.match(transcript, /partyNoteDisplay\(raw, t\.locale\)/);
+assert.match(transcript, /partyNoteDisplay\(tradeNoteDisplay\(raw, t\.locale\), t\.locale\)/);
 console.log("Session-note localization checks passed.");

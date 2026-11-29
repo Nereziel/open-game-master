@@ -723,7 +723,7 @@ const ENGLISH_META_SENTENCE =
   /\btool[ -]?calls?\b|\b(?:the|this|a) tool'?s? (?:output|result)s?\b|\bcalling the (?:necessary |right |appropriate |correct )?tools?\b|\bnarrate the results?\b|\bunwarranted assumption\b|\bmy (?:previous|last|earlier) (?:response|reply|narration|message)\b|\bstory beats?\b|\b(?:the|this) (?:current |active |next )?beat is (?:now )?(?:complete|completed|done|finished)\b/i;
 // Narrow Czech fallback for explicitly technical self-talk. Do not remove
 // ordinary first-person speech, which may be part of the fiction.
-const CZECH_META_SENTENCE = /(?:\b(?:zavolám|použiji|spustím|volám)\s+(?:herní\s+)?nástroj\b|\b(?:aktualizuji|upravím|zapíšu|přesunu|přidám)\b[^.!?]*\binventář(?:e|i|em)?(?=$|[^\p{L}])|\bpřenáším\s+[^.!?]*\bvěci,\s+které\s+výslovně\s+sebral[ay]?\b)/iu;
+const CZECH_META_SENTENCE = /(?<![\p{L}\p{M}\p{N}_])(?:(?:zavolám|použiji|spustím|volám)\s+(?:herní\s+)?nástroj(?![\p{L}\p{M}\p{N}_])|(?:aktualizuji|upravím|zapíšu|přesunu|přidám)(?![\p{L}\p{M}\p{N}_])[^.!?]*(?<![\p{L}\p{M}\p{N}_])inventář(?:e|i|em)?(?![\p{L}\p{M}\p{N}_])|přenáším\s+[^.!?]*(?<![\p{L}\p{M}\p{N}_])věci,\s+které\s+výslovně\s+sebral[ay]?(?![\p{L}\p{M}\p{N}_]))/iu;
 const ECHOED_LINE = /^[ \t]*(?:\[[^\]\n]{1,80}\|\s*attempt\][^\n]*|[^\n|[\]]{1,60}\s\|\s*attempt\b[^\n]*|\[Table note\][^\n]*)$/gim;
 // The board squares a small model (Qwen3.5 9B) copied into the story,
 // "(7,13)": the board shows them; the prose never needs them. The turn order
