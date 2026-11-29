@@ -170,3 +170,35 @@ describe("Czech combat and dice controls", () => {
     expect(translate("cs", "As it stands, the attack misses.{still}", { still: " Ještě to můžeš změnit." })).toBe("Útok zatím míjí. Ještě to můžeš změnit.");
   });
 });
+
+describe("Czech character builder wording", () => {
+  it("uses compact and consistent labels", () => {
+    const labels = [
+      ["Ability score improvements", "Zvýšení vlastností"],
+      ["More than one class", "Kombinace povolání"],
+      ["Spells by class", "Kouzla podle povolání"],
+      ["Edit the whole build", "Upravit celou postavu"],
+      ["Their place at the table", "Role v kampani"],
+    ] as const;
+    for (const [key, label] of labels) {
+      expect(translate("cs", key)).toBe(label);
+      expect(translate("en", key)).toBe(key);
+    }
+    expect(translate("cs", "Expertise (pick {count})", { count: 2 })).toBe("Kvalifikace (vyber 2)");
+    expect(translate("cs", "Class skills (pick {count})", { count: 2 })).toBe("Dovednosti (vyber 2)");
+    expect(translate("cs", "Take level {level}", { level: 5 })).toBe("Postoupit na úroveň 5");
+    expect(translate("cs", "{placed} / 6 placed", { placed: 4 })).toBe("Přiřazeno 4/6");
+  });
+
+  it("inflects multiclass ordinals without changing their default translations", () => {
+    const context = "builder.multiclass.ordinal";
+    for (const [key, label] of [["second", "druhé"], ["third", "třetí"]] as const) {
+      const ordinal = translate("cs", key, { context });
+      expect(ordinal).toBe(label);
+      expect(translate("cs", "Add a {ordinal} class", { ordinal })).toBe(`Přidat ${label} povolání`);
+      expect(translate("en", key, { context })).toBe(key);
+      expect(translate("fr", key, { context })).toBe(translate("fr", key));
+    }
+    expect(translate("cs", "second")).toBe("druhý");
+  });
+});
