@@ -66,6 +66,28 @@ const reviewedLabels = [
   ["Copper {who} gives", "Měděné mince od postavy {who}"],
   ["Nothing you carry goes here.", "Na toto místo nepatří žádný předmět z tvé výbavy."],
   ["Nothing {name} carries goes here.", "Na toto místo nepatří žádný předmět z výbavy postavy {name}."],
+  ["How long the session runs", "Délka sezení"],
+  ["Note, e.g. we pick up at the bridge (optional)", "Poznámka, např. pokračujeme u mostu (nepovinné)"],
+  ["Plan a session and everyone at the table is asked whether they can make it.", "Naplánuj sezení a všichni dostanou výzvu k potvrzení účasti."],
+  ["Call this session off? Everyone gets told.", "Zrušit toto sezení? Všichni dostanou oznámení."],
+  ["Could not plan the session.", "Sezení se nepodařilo naplánovat."],
+  ["Could not move the session.", "Termín sezení se nepodařilo změnit."],
+  ["Pick a new date and time.", "Vyber nové datum a čas."],
+  ["{count}h session", "Sezení na {count} h"],
+  ["QR code for invite link {url}", "QR kód pozvánky: {url}"],
+  ["Drawing the QR code", "Vytváření QR kódu"],
+  ["Room code {code}", "Kód pro připojení: {code}"],
+  ["Another device holds this room code", "Tento připojovací kód už používá jiné zařízení"],
+  ["A friend who types it will not find this table.", "Pomocí tohoto kódu se ke tvé hře nikdo nepřipojí."],
+  ["Make a new code and share that one.", "Vytvoř nový kód a pošli ho ostatním."],
+  ["Ask the table's lead for a new code.", "Požádej vedoucího hry o nový kód."],
+  ["Copying failed. Select the text and copy it by hand.", "Kopírování se nezdařilo. Označ text a zkopíruj ho ručně."],
+  ["Join \"{title}\" on Open Game Master", "Připoj se ke kampani „{title}“ v Open Game Master"],
+  ["Join my campaign on Open Game Master", "Připoj se k mé kampani v Open Game Master"],
+  ["Generate a new invite code? Every link and QR shared so far stops working.", "Vytvořit nový kód pozvánky? Všechny dosud sdílené odkazy a QR kódy přestanou fungovat."],
+  ["Could not regenerate the invite code.", "Nový kód pozvánky se nepodařilo vytvořit."],
+  ["Scan to join", "Naskenuj kód a připoj se"],
+  ["While you are sharing, a friend can type this code into the app and land here.", "Když sdílíš hru, ostatní se k ní mohou připojit zadáním tohoto kódu v aplikaci."],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -231,6 +253,59 @@ describe("Czech runtime wording refinements", () => {
     assert.equal(
       translate("cs", "You talked the keeper down: your prices here are {prices}.", { prices: "o stupeň nižší" }),
       "Sleva domluvena. Tvoje ceny v tomto obchodě: o stupeň nižší.",
+    );
+  });
+
+  for (const [count, expected] of [
+    [1, "Sezení na 1 h"],
+    [2, "Sezení na 2 h"],
+    [4, "Sezení na 4 h"],
+    [5, "Sezení na 5 h"],
+  ] as const) {
+    it(`formats a ${count}-hour session without inflecting a counted noun`, () => {
+      assert.equal(translate("cs", "{count}h session", { count }), expected);
+      assert.equal(translate("en", "{count}h session", { count }), `${count}h session`);
+    });
+  }
+
+  for (const [title, expected] of [
+    ["Ztracená věž", "Připoj se ke kampani „Ztracená věž“ v Open Game Master"],
+    ["Věž {count} & popel", "Připoj se ke kampani „Věž {count} & popel“ v Open Game Master"],
+  ] as const) {
+    it(`keeps the campaign title verbatim in a shared invitation: ${title}`, () => {
+      const key = "Join \"{title}\" on Open Game Master";
+      assert.equal(translate("cs", key, { title, count: 3 }), expected);
+      assert.equal(translate("en", key, { title, count: 3 }), `Join "${title}" on Open Game Master`);
+    });
+  }
+
+  it("keeps the spaced room code readable by assistive technology", () => {
+    const code = "A B 2 7";
+    assert.equal(translate("cs", "Room code {code}", { code }), "Kód pro připojení: A B 2 7");
+    assert.equal(translate("en", "Room code {code}", { code }), "Room code A B 2 7");
+  });
+
+  it("keeps the complete invitation URL in the QR alternative text", () => {
+    const url = "https://example.test/j/AbC?mode=app&lang=cs#join";
+    assert.equal(
+      translate("cs", "QR code for invite link {url}", { url }),
+      "QR kód pozvánky: https://example.test/j/AbC?mode=app&lang=cs#join",
+    );
+    assert.equal(
+      translate("en", "QR code for invite link {url}", { url }),
+      "QR code for invite link https://example.test/j/AbC?mode=app&lang=cs#join",
+    );
+  });
+
+  it("joins the room-code warning with the action appropriate to the viewer", () => {
+    const warning = translate("cs", "A friend who types it will not find this table.");
+    assert.equal(
+      `${warning} ${translate("cs", "Make a new code and share that one.")}`,
+      "Pomocí tohoto kódu se ke tvé hře nikdo nepřipojí. Vytvoř nový kód a pošli ho ostatním.",
+    );
+    assert.equal(
+      `${warning} ${translate("cs", "Ask the table's lead for a new code.")}`,
+      "Pomocí tohoto kódu se ke tvé hře nikdo nepřipojí. Požádej vedoucího hry o nový kód.",
     );
   });
 
