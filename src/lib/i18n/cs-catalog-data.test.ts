@@ -134,6 +134,26 @@ const reviewedLabels = [
   ["{name} succeeds their third death save and is stable at 0 HP, still raging on their feet.", "Postava {name} uspěla ve třetím záchranném hodu proti smrti a je stabilizovaná (0 životů). Stále stojí na nohou a zuří."],
   ["{name} fails their third death save. Rage Beyond Death holds the death off: they die when the rage ends, if they are still at 0 hit points then.", "Postava {name} neuspěla ve třetím záchranném hodu proti smrti. Zuřivost za hranicí smrti oddaluje její smrt: zemře, až zuřivost skončí, pokud bude mít stále 0 životů."],
   ["{name} fails their final death save and dies.", "Postava {name} neuspěla v posledním záchranném hodu proti smrti a umírá."],
+  ["{left} of {max} {label} slots left", "{label}: volné pozice {left}/{max}"],
+  ["Mark one slot as spent", "Označit pozici za spotřebovanou"],
+  ["Spend a {label} slot", "Spotřebovat pozici kouzel ({label})"],
+  ["Correction: give one slot back", "Oprava: obnovit jednu pozici"],
+  ["Give back a {label} slot", "Obnovit pozici kouzel ({label})"],
+  ["No hit dice left until a long rest.", "Nemáš žádné kostky životů. Obnovují se při důkladném odpočinku."],
+  ["Rolled: {healed} hit points back (now {hp}).", "Obnovené životy po hodu: {healed} (aktuálně {hp})."],
+  ["Rolled: {healed} hit points back.", "Obnovené životy po hodu: {healed}."],
+  ["Roll one hit die with your own dice and enter it here. Your Constitution is added, and you heal that much.", "Hoď vlastní kostkou životů a zadej výsledek. Přičte se oprava Odolnosti a obnovíš si tolik životů."],
+  ["Spend a hit die", "Použít kostku životů"],
+  ["Tap a spell to prepare it: it becomes ready after your next long rest. Tapping a ready spell unprepares it at once. Cantrips and subclass spells never change.", "Klepnutím na kouzlo ho vybereš k přípravě. Bude dostupné po příštím důkladném odpočinku. Klepnutím na připravené kouzlo jeho přípravu hned zrušíš. Triky a kouzla podpovolání se nemění."],
+  ["({count} at long rest)", "(po důkladném odpočinku: +{count})"],
+  ["Casting a spell of level I or higher uses up one slot of that level (or a higher one, to cast it stronger); cantrips never use one. Filled marks are slots still available, empty ones are spent. They all come back after a long rest", "Seslání kouzla 1. či vyšší úrovně spotřebuje pozici stejné úrovně (nebo vyšší, pro silnější účinek). Triky pozice nespotřebovávají. Plné značky označují volné pozice, prázdné vyčerpané. Všechny se obnoví po důkladném odpočinku"],
+  [" (a warlock's pact slots after a short rest too)", " (pozice paktové magie černokněžníka i po krátkém odpočinku)"],
+  [" The GM marks them as spells are cast; the buttons correct the count.", " PJ zaznamenává spotřebované pozice při sesílání kouzel. Tlačítka slouží k opravě počtu."],
+  [" The GM marks them as you cast; the button marks one the count missed.", " PJ zaznamenává spotřebované pozice při sesílání. Tlačítkem můžeš zaznamenat pozici, která nebyla odečtena."],
+  ["Minus marks a use spent. Uses come back at rests; the GM or the party lead corrects a wrong count.", "Mínusem označíš jedno použití za vyčerpané. Použití se obnovují při odpočinku. Chybný počet opravuje PJ nebo vedoucí družiny."],
+  ["Minus spends, plus hands a use back as a correction.", "Mínusem odečteš jedno použití, plusem ho vrátíš při opravě počtu."],
+  ["Correction: mark a hit die as spent", "Oprava: označit kostku životů za spotřebovanou"],
+  ["The server does not know how to change prepared spells yet (HTTP 404). Restart or update the server this table runs on.", "Server zatím neumí měnit připravená kouzla (HTTP 404). Restartuj nebo aktualizuj server, na kterém hra běží."],
 ] as const;
 
 describe("Czech runtime wording refinements", () => {
@@ -468,6 +488,38 @@ describe("Czech runtime wording refinements", () => {
       translate("cs", "{name} fails their third death save. Rage Beyond Death holds the death off: they die when the rage ends, if they are still at 0 hit points then.", { name: "Arin" }),
       "Postava Arin neuspěla ve třetím záchranném hodu proti smrti. Zuřivost za hranicí smrti oddaluje její smrt: zemře, až zuřivost skončí, pokud bude mít stále 0 životů.",
     );
+  });
+
+  for (const [healed, hp] of [[0, 7], [1, 8], [5, 12]] as const) {
+    it(`keeps the healing amount ${healed} and the current HP without inflecting a counted noun`, () => {
+      assert.equal(translate("cs", "Rolled: {healed} hit points back (now {hp}).", { healed, hp }), `Obnovené životy po hodu: ${healed} (aktuálně ${hp}).`);
+      assert.equal(translate("cs", "Rolled: {healed} hit points back.", { healed }), `Obnovené životy po hodu: ${healed}.`);
+    });
+  }
+
+  it("keeps the spell-slot level label and counts when spending or correcting a slot", () => {
+    const vars = { label: "Pakt, úroveň III", left: 0, max: 2 };
+    assert.equal(translate("cs", "{left} of {max} {label} slots left", vars), "Pakt, úroveň III: volné pozice 0/2");
+    assert.equal(translate("cs", "Spend a {label} slot", vars), "Spotřebovat pozici kouzel (Pakt, úroveň III)");
+    assert.equal(translate("cs", "Give back a {label} slot", vars), "Obnovit pozici kouzel (Pakt, úroveň III)");
+  });
+
+  it("joins ordinary spell-slot help to the period and optional pact-magic exception", () => {
+    const key = "Casting a spell of level I or higher uses up one slot of that level (or a higher one, to cast it stronger); cantrips never use one. Filled marks are slots still available, empty ones are spent. They all come back after a long rest";
+    const main = translate("cs", key);
+    assert.equal(main + ".", "Seslání kouzla 1. či vyšší úrovně spotřebuje pozici stejné úrovně (nebo vyšší, pro silnější účinek). Triky pozice nespotřebovávají. Plné značky označují volné pozice, prázdné vyčerpané. Všechny se obnoví po důkladném odpočinku.");
+    const pact = main + translate("cs", " (a warlock's pact slots after a short rest too)") + ".";
+    assert.ok(pact.endsWith("po důkladném odpočinku (pozice paktové magie černokněžníka i po krátkém odpočinku)."));
+    assert.ok(!pact.includes(". ("));
+  });
+
+  it("retains the pending preparation count until the long rest", () => {
+    assert.equal(translate("cs", "({count} at long rest)", { count: 3 }), "(po důkladném odpočinku: +3)");
+  });
+
+  it("keeps the joiner for the GM's correction instruction", () => {
+    const prefix = "Konec nápovědy.";
+    assert.equal(prefix + translate("cs", " The GM marks them as spells are cast; the buttons correct the count."), "Konec nápovědy. PJ zaznamenává spotřebované pozice při sesílání kouzel. Tlačítka slouží k opravě počtu.");
   });
 
   it("preserves every other generated message", () => {
