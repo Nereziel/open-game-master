@@ -3,6 +3,8 @@
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/locale";
+import { heroFell } from "@/lib/characters/fallen-logic";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { KitButton, PanelError } from "./PanelKit";
 import type { ItemProposal } from "@/app/campaigns/[campaignId]/useCampaignStream";
@@ -31,6 +33,7 @@ export function ItemProposalBar({
   meUserId: string;
   steersStory: boolean;
 }) {
+  const t = useT();
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const advances = proposals.filter((proposal) => proposal.toolName === "romance_advance");
@@ -81,12 +84,14 @@ export function ItemProposalBar({
       </div>
       {offers.length || error ? (
         <div className="stagger mx-3 mb-2 space-y-1.5">
-          {error ? <PanelError>{error}</PanelError> : null}
+          {error ? <PanelError>{t(error)}</PanelError> : null}
           {offers.map((proposal) => {
             const trade = proposal.toolName === "trade";
             // A trade is "mine" to answer when it is made to my character; the
             // offerer may only withdraw it (docs/vtt-parity-implementation-plan.md 11.2).
             const counterparty = trade ? sheets.find((sheet) => sheet.id === proposal.toCharacterId) : null;
+            const from = trade ? sheets.find((sheet) => sheet.id === proposal.characterId) : undefined;
+            const invalidTrade = trade && Boolean(!from || !counterparty || heroFell(from) || heroFell(counterparty));
             const proposer = proposal.userId === meUserId;
             const mine = trade ? counterparty?.userId === meUserId : proposal.userId === meUserId;
             const characterName =
@@ -107,27 +112,28 @@ export function ItemProposalBar({
                 />
                 <span className="min-w-0 flex-1">
                   {proposal.summary}
+                  {invalidTrade ? <span className="block text-stone-500">{t("The trade is no longer available.")}</span> : null}
                   {proposal.reason ? (
                     <span className="text-stone-500"> ({proposal.reason})</span>
                   ) : null}
                 </span>
                 {trade && proposer && !mine && !steersStory ? (
                   <KitButton onClick={() => resolve(proposal.id, "cancel")} disabled={busy} busy={busy}>
-                    {busy ? null : <X className="size-3.5" />} Withdraw
+                    {busy ? null : <X className="size-3.5" />} {t("Withdraw")}
                   </KitButton>
                 ) : mine || steersStory ? (
                   <span className="flex shrink-0 items-center gap-1.5">
-                    <KitButton tone="primary" onClick={() => resolve(proposal.id, "approve")} disabled={busy} busy={busy}>
+                    <KitButton tone="primary" onClick={() => resolve(proposal.id, "approve")} disabled={busy || invalidTrade} busy={busy}>
                       {busy ? null : <Check className="size-3.5" />}
-                      Accept
+                      {t("Accept")}
                     </KitButton>
                     <KitButton onClick={() => resolve(proposal.id, mine ? "decline" : "cancel")} disabled={busy}>
-                      <X className="size-3.5" /> {mine ? "Decline" : "Withdraw"}
+                      <X className="size-3.5" /> {mine ? t("Decline") : t("Withdraw")}
                     </KitButton>
                   </span>
                 ) : (
                   <span className="shrink-0 text-[11px] italic text-stone-500">
-                    waiting on {characterName}
+                    {t("waiting on {name}", { name: characterName })}
                   </span>
                 )}
               </div>

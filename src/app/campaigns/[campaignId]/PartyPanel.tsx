@@ -607,7 +607,7 @@ export function PartyPanel({
                     ? () => onMessageUser(sheet.userId)
                     : undefined
                 }
-                onTrade={mySheet && sheet.id !== mySheet.id ? () => setTradingWithId(sheet.id) : undefined}
+                onTrade={mySheet && sheet.id !== mySheet.id && !heroFell(mySheet) && !heroFell(sheet) ? () => setTradingWithId(sheet.id) : undefined}
                 canModerate={!mine && !sheet.isCompanion}
                 canMute={canTransferLead && !mine && !sheet.isCompanion}
                 muted={Boolean(
