@@ -1394,6 +1394,11 @@
         "display",
         4,
         "display-only calendar day/month/part/season word lists in translateCalendarClause"
+      ],
+      [
+        "display",
+        20,
+        "The 20 singular/plural pairs in TURN_CHANGE_COUNTS read fixed English engine summary labels at display time; pluralOf chooses the reader's language and unknown labels are shown unchanged."
       ]
     ],
     "app/campaigns/[campaignId]/MessageParts.tsx#str-startsWith": [
@@ -26389,7 +26394,7 @@
     "lib/i18n/cs-catalog-data.test.ts#[a-z]": [
       [
         "key",
-        4,
+        5,
         "ASCII interpolation parameter names in catalog regression tests, as specified by translate.ts."
       ]
     ],

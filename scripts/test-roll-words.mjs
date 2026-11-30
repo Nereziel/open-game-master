@@ -2538,7 +2538,7 @@ test("Czech casts and saves preserve canonical English and typed names", () => {
 test("Czech reads the new checks, saves and asked rolls using the same canonical parts", () => {
   const hiding = CHECK_SITES.find(([name]) => name === "combat-actions.ts, hiding")[2];
   const snapshot = structuredClone(hiding);
-  assert.equal(rollWords(cs, hiding), "Aria: Plížení při skrývání: Plížení");
+  assert.equal(rollWords(cs, hiding), "Aria: Nenápadnost při skrývání: Nenápadnost");
   assert.equal(rollWords(cs, deathSaveParts([])), "záchranný hod proti smrti");
   assert.equal(rollWords(cs, characterSave("con", saveSaid("end", conditionUsed("poisoned")))), "Záchranný hod na ODL k ukončení účinku: otrávený");
   assert.equal(rollWords(cs, ASKED_SITES[0][2]), "Atletika");
