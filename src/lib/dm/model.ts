@@ -222,6 +222,9 @@ function paidAndRefused(baseUrl: string, apiKey: string): boolean {
 }
 
 function send(route: Route, messages: ChatMessage[], options: ChatRequestOptions): Promise<UpstreamResult> {
+  if (options.signal?.aborted) {
+    return Promise.resolve({ error: Response.json({ error: "The planning operation was stopped.", code: "stopped" }, { status: 499 }) });
+  }
   if (route.provider === "harness") {
     return harnessCall(
       messages,

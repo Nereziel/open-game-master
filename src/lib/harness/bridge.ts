@@ -767,14 +767,20 @@ async function completeWithHarness(
   context: HarnessRequestContext,
   timeoutMs: number,
 ): Promise<UpstreamResult> {
+  const stopped = (): UpstreamResult => ({ error: Response.json({ error: "The planning operation was stopped.", code: "stopped" }, { status: 499 }) });
+  if (options.signal?.aborted) return stopped();
   const prepared = await prepareRun(context);
   if ("error" in prepared) {
     return prepared;
   }
   const { config, binary, cwd, env, model, speed, adapter } = prepared;
+  if (options.signal?.aborted) {
+    removeRunDir(cwd);
+    return stopped();
+  }
   if (!(await acquireSlot("other", config.maxConcurrent, timeoutMs))) {
     removeRunDir(cwd);
-    return { error: harnessError("Every agent slot is busy; try again in a moment.", "timeout") };
+    return options.signal?.aborted ? stopped() : { error: harnessError("Every agent slot is busy; try again in a moment.", "timeout") };
   }
   const rendered = renderCompletion(messages);
   // The bookkeeping model's own effort when the admin set one, else the
@@ -799,9 +805,11 @@ async function completeWithHarness(
       if (!settled) {
         settled = true;
         clearTimeout(timer);
+        options.signal?.removeEventListener("abort", abort);
         resolve(result);
       }
     };
+    const abort = () => settle(stopped());
     // A summary may be given up to ARC_TEXT_TIMEOUT_MS (30 minutes at most),
     // but no run outlives HARNESS_MAX_RUN_MS, the bound opencode's sweep
     // relies on.
@@ -809,6 +817,11 @@ async function completeWithHarness(
       () => settle({ error: harnessError("The agent program took too long to answer.", "timeout") }),
       Math.min(timeoutMs, HARNESS_MAX_RUN_MS),
     );
+    if (options.signal?.aborted) {
+      abort();
+      return;
+    }
+    options.signal?.addEventListener("abort", abort, { once: true });
     adapter
       .start({
         binary,
@@ -820,6 +833,7 @@ async function completeWithHarness(
         cwd,
         env,
         onEvent: (event) => {
+          if (settled) return;
           if (event.type === "delta") {
             text += event.text;
             if (loop?.push(event.text)) {

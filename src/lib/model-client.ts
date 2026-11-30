@@ -157,6 +157,9 @@ export type ChatRequestOptions = {
   temperature?: number;
   onDelta?: StreamDeltaHandler;
   timeoutMs?: number;
+  // Optional operation-wide cancellation, kept on the host and never sent
+  // in the request payload (the saga planner shares one across its calls).
+  signal?: AbortSignal;
   // Ask the backend for reasoning/thinking mode on this call. Qwen-family
   // models are unreliable tool callers without it under long prompts
   // (measured ~1/5 request_roll without vs ~4/5 with on qwen3.6-35b);
@@ -753,7 +756,7 @@ function formatTimeout(ms: number) {
   return `${seconds} seconds`;
 }
 
-function createRequestTimeout(ms: number) {
+function createRequestTimeout(ms: number, signal?: AbortSignal) {
   const controller = new AbortController();
   let timedOut = false;
   const abortNow = () => {
@@ -765,17 +768,18 @@ function createRequestTimeout(ms: number) {
   // the queue's watchdog: src/lib/dm/job-control.ts). The request goes with
   // it, headers or stream, and says so rather than blaming the backend.
   const job = currentJobSignal();
-  if (job?.aborted) {
+  const stop = job && signal ? AbortSignal.any([job, signal]) : job ?? signal;
+  if (stop?.aborted) {
     controller.abort();
   } else {
-    job?.addEventListener("abort", () => controller.abort(), { once: true });
+    stop?.addEventListener("abort", () => controller.abort(), { once: true });
   }
 
   return {
     signal: controller.signal,
     clear: () => clearTimeout(timeoutId),
     timedOut: () => timedOut,
-    stopped: () => job?.aborted === true && !timedOut,
+    stopped: () => stop?.aborted === true && !timedOut,
     abortNow,
     cancel: () => controller.abort(),
   };
@@ -1073,6 +1077,7 @@ export function requestCustomMessage(
   messages: ChatMessage[],
   options: ChatRequestOptions = {},
 ): Promise<UpstreamResult> {
+  if (options.signal?.aborted) return stoppedResult();
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "CUSTOM_TEXT_TIMEOUT_MS", DEFAULT_CUSTOM_TEXT_TIMEOUT_MS);
   return withJobStage("waiting_model", timeoutMs + MODEL_STAGE_GRACE_MS, () =>
     requestCustomMessageNow(baseUrl, model, apiKey, messages, options),
@@ -1295,7 +1300,7 @@ async function requestCustomMessageNow(
   const trace = { transportId: randomUUID(), jobId: currentDmJob()?.id, campaignId: currentDmJob()?.campaignId, backend: "custom", streaming: Boolean(onDelta), timeoutMs };
   const transportStarted = Date.now();
   dmDebug("transport.start", trace);
-  const requestTimeout = createRequestTimeout(timeoutMs);
+  const requestTimeout = createRequestTimeout(timeoutMs, options.signal);
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;
@@ -1722,6 +1727,7 @@ export function requestLocalMessage(
   messages: ChatMessage[],
   options: ChatRequestOptions & { omitThink?: boolean } = {},
 ): Promise<UpstreamResult> {
+  if (options.signal?.aborted) return stoppedResult();
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "LOCAL_TEXT_TIMEOUT_MS", DEFAULT_LOCAL_TEXT_TIMEOUT_MS);
   return withJobStage("waiting_model", timeoutMs + MODEL_STAGE_GRACE_MS, () =>
     requestLocalMessageNow(requestedModel, messages, options),
@@ -1808,7 +1814,7 @@ async function requestLocalMessageNow(
   const trace = { transportId: randomUUID(), jobId: currentDmJob()?.id, campaignId: currentDmJob()?.campaignId, backend: "local", streaming: Boolean(onDelta), timeoutMs };
   const transportStarted = Date.now();
   dmDebug("transport.start", trace);
-  const requestTimeout = createRequestTimeout(timeoutMs);
+  const requestTimeout = createRequestTimeout(timeoutMs, options.signal);
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;

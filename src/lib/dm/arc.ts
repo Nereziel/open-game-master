@@ -1,5 +1,6 @@
 import { dmDebug, dmDebugArcReply } from "@/lib/dm/debug";
 import { currentDmJob, currentJobSignal } from "@/lib/dm/job-control";
+import { createArcPlanningBudget, type ArcPlanningBudget } from "@/lib/dm/arc-planning-budget";
 import { withLanguage } from "@/lib/dm/table-language-logic";
 import { campaignSeats, getCampaignById, latestSeq, setStoryArc } from "@/lib/db/campaigns";
 import { listChapters } from "@/lib/db/chapters";
@@ -34,6 +35,7 @@ import {
   openingActProblems,
   renderSagaPlan,
   sagaPlanProblems,
+  sagaShapeProblems,
   sagaWithOpeningAct,
   applyArcEnrichment,
   applyArcExtension,
@@ -314,10 +316,9 @@ function storeArc(campaignId: string, arc: StoryArc, base: StoryArc | null = nul
 // A saga from its plan's reply: the plan is checked for shape and plotted
 // once more when something is wrong with it (arc-logic.ts
 // sagaPlanProblems), then act 1 is written from it as a reply of its own
-// and checked the same way (openingActProblems). A second try is kept only
-// when it is better, so a model that cannot fix a thing costs one call and
-// never the saga. A reply that could not be read at all, the plan's or act
-// 1's, is asked for once more, since a plan without beats is no arc.
+// and checked the same way (openingActProblems). A detected shape error
+// must be fixed before we write the opening or replace an existing arc.
+// Unreadable replies get one retry too, within the same planning budget.
 // `planRaw` is the plan reply as the model wrote it; the returned raw is
 // the plan that was kept. `opening` says what act 1 opens on, for a sequel.
 async function sagaFromPlan(
@@ -326,9 +327,11 @@ async function sagaFromPlan(
   context: string,
   profile: LengthProfile,
   planRaw: string,
+  budget: ArcPlanningBudget,
   opening = "",
 ): Promise<{ arc: StoryArc; raw: string } | null> {
   const trace = { campaignId, jobId: currentDmJob()?.id };
+  if (budget.stopped()) return null;
   let raw = planRaw;
   let plan = parseSagaPlanJson(raw, profile);
   dmDebug("arc.plan.parse", { ...trace, attempt: 1, chars: raw.length, ok: Boolean(plan), acts: plan?.sketches.length });
@@ -337,14 +340,14 @@ async function sagaFromPlan(
     // beats and all (nested acts, a flat list of beats), still yields a
     // working arc, as it always has.
     const whole = parseSagaJson(raw, profile);
-    if (whole) {
+    if (whole && !sagaShapeProblems(whole).length) {
       return { arc: whole, raw };
     }
     // A plan that cannot be read at all (cut short, or prose) is asked for
     // once more before the campaign goes without a spine until its first
     // chapter closes.
     dmDebug("arc.plan.retry", { ...trace, reason: "unreadable_plan" });
-    const again = await arcModelCall(campaignId, planSystem, context, "saga plan retry");
+    const again = await arcModelCall(campaignId, planSystem, context, "saga plan retry", budget);
     if (again === null) {
       return null;
     }
@@ -352,7 +355,7 @@ async function sagaFromPlan(
     dmDebug("arc.plan.parse", { ...trace, attempt: 2, chars: again.length, ok: Boolean(plan), acts: plan?.sketches.length });
     if (!plan) {
       const wholeAgain = parseSagaJson(again, profile);
-      return wholeAgain ? { arc: wholeAgain, raw: again } : null;
+      return wholeAgain && !sagaShapeProblems(wholeAgain).length ? { arc: wholeAgain, raw: again } : null;
     }
     raw = again;
   }
@@ -364,24 +367,28 @@ async function sagaFromPlan(
     if (process.env.DM_DEBUG) {
       console.log(`[dm-debug] saga plan: plotting again (${planProblems.join(" | ")})`);
     }
-    const again = await arcModelCall(campaignId, planSystem, `${context}\n\n${feedback(planProblems, "plan")}`, "saga replan");
+    // This is a new request, not the model's previous conversation.
+    // Include the actual JSON it is being asked to correct.
+    const correction = `${context}\n\nYour previous plan (JSON):\n${JSON.stringify(plan.record)}\n\n${feedback(planProblems, "plan")}`;
+    const again = await arcModelCall(campaignId, planSystem, correction, "saga replan", budget);
     const second = again === null ? null : parseSagaPlanJson(again, profile);
-    dmDebug("arc.plan.replan_result", { ...trace, parsed: Boolean(second), beforeProblems: planProblems.length, afterProblems: second ? sagaPlanProblems(second).length : undefined, stopped: currentJobSignal()?.aborted });
-    if (again !== null && second && sagaPlanProblems(second).length < planProblems.length) {
-      plan = second;
-      raw = again;
-    }
+    const afterProblems = second ? sagaPlanProblems(second) : null;
+    dmDebug("arc.plan.replan_result", { ...trace, parsed: Boolean(second), beforeProblems: planProblems.length, afterProblems: afterProblems?.length, stopped: budget.stopped() });
+    if (again === null || !second || afterProblems?.length || budget.stopped()) return null;
+    plan = second;
+    raw = again;
   }
   const user = [context, `The saga's plan:\n${renderSagaPlan(plan)}`, opening].filter(Boolean).join("\n\n");
   let openingAttempt = 0;
   const write = async (extra: string) => {
     openingAttempt += 1;
-    const reply = await arcModelCall(campaignId, OPENING_ACT_SYSTEM, extra ? `${user}\n\n${extra}` : user, "opening act");
+    const reply = await arcModelCall(campaignId, OPENING_ACT_SYSTEM, extra ? `${user}\n\n${extra}` : user, "opening act", budget);
     const parsed = reply === null ? null : parseOpeningActJson(reply);
     dmDebug("arc.opening.parse", { ...trace, attempt: openingAttempt, chars: reply?.length, ok: Boolean(parsed), beats: parsed?.beats.length, stopped: currentJobSignal()?.aborted });
     return parsed;
   };
   let act = await write("");
+  if (budget.stopped()) return null;
   const actProblems = act ? openingActProblems(plan, act.beats) : [];
   dmDebug("arc.opening.validate", { ...trace, problems: actProblems.length, parsed: Boolean(act) });
   if (!act || actProblems.length) {
@@ -393,7 +400,7 @@ async function sagaFromPlan(
       act = second;
     }
   }
-  if (!act) {
+  if (!act || budget.stopped() || openingActProblems(plan, act.beats).length) {
     return null;
   }
   const arc = sagaWithOpeningAct(plan, act, profile);
@@ -406,10 +413,13 @@ async function sagaFromPlan(
 // regenerate action.
 export async function generateStoryArc(
   campaignId: string,
-  opts?: { force?: boolean },
+  // The optional internal override lets regression tests exercise the real
+  // deadline without waiting for the configured multi-minute model timeout.
+  opts?: { force?: boolean; planningBudgetMs?: number },
 ) {
   const trace = { campaignId, jobId: currentDmJob()?.id };
   const started = Date.now();
+  const budget = createArcPlanningBudget(arcTextTimeoutMs(), currentJobSignal(), opts?.planningBudgetMs);
   dmDebug("arc.generate.start", { ...trace, force: Boolean(opts?.force) });
   try {
     const campaign = getCampaignById(campaignId);
@@ -435,14 +445,16 @@ export async function generateStoryArc(
       .filter(Boolean)
       .join("\n\n");
 
-    const { message, error, finishReason, usage, durationMs } = await requestDmMessage(
+    const result = await budget.run((options) => requestDmMessage(
       campaign.settings,
       [
         { role: "system", content: withLanguage(sagaGenerateSystem(profile), campaign.gameSettings.tableLanguage) },
         { role: "user", content: context },
       ],
-      { meta: { task: "arc_generate" }, timeoutMs: arcTextTimeoutMs() },
-    );
+      { meta: { task: "arc_generate" }, ...options },
+    ));
+    if (!result || budget.stopped()) return;
+    const { message, error, finishReason, usage, durationMs } = result;
     dmDebug("arc.generate.model_result", { ...trace, status: error?.status, finishReason, durationMs, outputTokens: usage?.outputTokens, stopped: currentJobSignal()?.aborted });
     if (error) {
       const payload = (await error
@@ -454,9 +466,9 @@ export async function generateStoryArc(
     }
     const raw = typeof message?.content === "string" ? message.content : "";
     dmDebugArcReply("initial saga plan", raw, { ...trace, finishReason });
-    const plotted = await sagaFromPlan(campaignId, sagaGenerateSystem(profile), context, profile, raw);
-    if (!plotted) {
-      console.warn(`[arc] campaign ${campaignId}: the story arc was not planned; the model's reply was not a readable plan`);
+    const plotted = await sagaFromPlan(campaignId, sagaGenerateSystem(profile), context, profile, raw, budget);
+    if (!plotted || budget.stopped()) {
+      console.warn(`[arc] campaign ${campaignId}: the story arc was not planned; the model's reply did not produce a valid plan within the planning budget`);
       dmDebug("arc.generate.failed", { ...trace, stopped: currentJobSignal()?.aborted, elapsedMs: Date.now() - started });
       return;
     }
@@ -469,9 +481,9 @@ export async function generateStoryArc(
     // The off-screen clocks orbit the fresh arc; a failure here simply
     // retries at the next chapter close (ensureWorldArcs is self-healing).
     dmDebug("arc.world.start", trace);
-    const withWorld = await ensureWorldArcs(campaignId, arc);
-    dmDebug("arc.world.end", { ...trace, changed: withWorld !== arc });
-    if (withWorld !== arc) {
+    const withWorld = await budget.run((options) => ensureWorldArcs(campaignId, arc, options));
+    dmDebug("arc.world.end", { ...trace, changed: Boolean(withWorld && withWorld !== arc) });
+    if (withWorld && withWorld !== arc && !budget.stopped()) {
       storeArc(campaignId, withWorld, arc);
     }
   } catch (error) {
@@ -479,7 +491,11 @@ export async function generateStoryArc(
     // reading the server log needs to see (issue #383).
     console.error(`[arc] campaign ${campaignId}: the story arc could not be planned`, error);
   } finally {
-    dmDebug("arc.generate.end", { ...trace, elapsedMs: Date.now() - started, stopped: currentJobSignal()?.aborted });
+    dmDebug("arc.generate.end", { ...trace, elapsedMs: Date.now() - started, stopped: currentJobSignal()?.aborted, budgetStopped: budget.stopped() });
+    if (budget.stopped() && !currentJobSignal()?.aborted) {
+      console.warn(`[arc] campaign ${campaignId}: the story planning time budget expired`);
+    }
+    budget.close();
     setDmStatus(campaignId, "idle");
   }
 }
@@ -802,21 +818,25 @@ async function arcModelCall(
   system: string,
   user: string,
   label: string,
+  budget?: ArcPlanningBudget,
 ): Promise<string | null> {
   const campaign = getCampaignById(campaignId);
-  if (!campaign) {
+  if (!campaign || currentJobSignal()?.aborted || budget?.stopped()) {
     return null;
   }
   const trace = { campaignId, jobId: currentDmJob()?.id, label };
   dmDebug("arc.call.start", { ...trace, timeoutMs: arcTextTimeoutMs(), userChars: user.length, stopped: currentJobSignal()?.aborted });
-  const { message, error, finishReason, usage, durationMs } = await requestDmMessage(
+  const call = (options: { timeoutMs: number; signal?: AbortSignal }) => requestDmMessage(
     campaign.settings,
     [
       { role: "system", content: withLanguage(system, campaign.gameSettings.tableLanguage) },
       { role: "user", content: user },
     ],
-    { meta: { task: "arc_plan" }, timeoutMs: arcTextTimeoutMs() },
+    { meta: { task: "arc_plan" }, ...options },
   );
+  const result = budget ? await budget.run(call) : await call({ timeoutMs: arcTextTimeoutMs() });
+  if (!result || budget?.stopped() || currentJobSignal()?.aborted) return null;
+  const { message, error, finishReason, usage, durationMs } = result;
   dmDebug("arc.call.end", { ...trace, status: error?.status, finishReason, outputTokens: usage?.outputTokens, durationMs, stopped: currentJobSignal()?.aborted });
   if (error) return null;
   const raw = typeof message?.content === "string" ? message.content : "";
@@ -989,25 +1009,29 @@ async function chainSaga(campaignId: string, arc: StoryArc): Promise<StoryArc> {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const raw = await arcModelCall(campaignId, system, user, "saga chain");
-  if (raw === null) {
-    return arc;
-  }
-  const sequel = await sagaFromPlan(
-    campaignId,
-    system,
-    user,
-    profile,
-    raw,
-    "This is a sequel saga: act 1 opens in the aftermath of what the party just played.",
-  );
-  if (!sequel) {
-    if (process.env.DM_DEBUG) {
-      console.log("[dm-debug] saga chain: unparseable reply:", raw.slice(0, 500));
+  const budget = createArcPlanningBudget(arcTextTimeoutMs(), currentJobSignal());
+  try {
+    const raw = await arcModelCall(campaignId, system, user, "saga chain", budget);
+    if (raw === null) return arc;
+    const sequel = await sagaFromPlan(
+      campaignId,
+      system,
+      user,
+      profile,
+      raw,
+      budget,
+      "This is a sequel saga: act 1 opens in the aftermath of what the party just played.",
+    );
+    if (!sequel || budget.stopped()) {
+      if (process.env.DM_DEBUG) {
+        console.log("[dm-debug] saga chain: no valid sequel within the planning budget");
+      }
+      return arc;
     }
-    return arc;
+    return applySagaChain(arc, sequel.arc, extractPreviousResolution(sequel.raw));
+  } finally {
+    budget.close();
   }
-  return applySagaChain(arc, sequel.arc, extractPreviousResolution(sequel.raw));
 }
 
 // The table overtook the plan (courseFromCheck "overtaken"): plot the rest
