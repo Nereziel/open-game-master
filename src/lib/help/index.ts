@@ -158,7 +158,8 @@ export function describeFeature(classId: string, subclass: string, name: string,
   // Localize the text chosen by the original resolution order, not a less
   // specific description that happens to have a translation.
   const localized = found ? translate(locale, found) : found;
-  return stripLeadingLabel(localized, name);
+  const stripped = stripLeadingLabel(localized, name);
+  return stripped && locale !== "en" && localized === found ? translate(locale, stripped) : stripped;
 }
 
 // Where a sheet's feature chip finds text the bundled tables do not hold: a

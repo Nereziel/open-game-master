@@ -8,7 +8,7 @@ import { damageTypeWord } from "@/lib/dm/damage-logic";
 import { contentName } from "@/lib/content/names";
 import { itemDisplayName } from "@/lib/content/item-display";
 import { resourceDisplayName } from "@/lib/srd/class-resources-fr";
-import { COPPER_PER_GOLD, formatPrice, localizeCoins } from "@/lib/srd/currency";
+import { COPPER_PER_GOLD, formatPrice } from "@/lib/srd/currency";
 import { pluralOf } from "@/lib/messages-logic";
 
 // What the event log lists and which turns it offers to revert. Pure, so a
@@ -200,7 +200,7 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
   const locale = t.locale ?? "en";
   const itemWord = (name: string) => itemDisplayName({ name, srdName: word(delta.srdName) ?? undefined, slug: word(delta.slug) ?? undefined }, locale, false);
   const conditionWord = (name: string) => contentName("conditions", name, locale);
-  const priceWord = (cp: number) => localizeCoins(formatPrice(cp), locale);
+  const priceWord = (cp: number) => formatPrice(cp, " ", locale);
   const item = itemWord(word(delta.name) ?? word(delta.item) ?? t("an item"));
   const qty = amount(delta.qty);
   switch (entry.kind) {
@@ -261,7 +261,7 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
       const change = amount(delta.delta);
       const copper = amount(delta.copper);
       const purse = amount(delta.purseCopper);
-      const held = purse !== null ? priceWord(purse) : amount(delta.gold) !== null ? localizeCoins(`${amount(delta.gold)} gp`, locale) : null;
+      const held = purse !== null ? priceWord(purse) : amount(delta.gold) !== null ? priceWord((amount(delta.gold) ?? 0) * COPPER_PER_GOLD) : null;
       const after = held ? t(" ({purse})", { purse: held }) : "";
       // Five silver spent was "gains 0 gold": the whole-gold figure rounds a
       // part of a gold piece away, and the copper it came from is recorded.
@@ -278,8 +278,10 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
     case "remove_item":
       return t("{name} loses {item}{times}", { name, item, times: times(amount(delta.removed)) });
     case "reveal_item": {
-      const from = word(delta.from);
-      const to = word(delta.to);
+      const fromRaw = word(delta.from);
+      const toRaw = word(delta.to);
+      const from = fromRaw ? itemWord(fromRaw) : null;
+      const to = toRaw ? itemWord(toRaw) : null;
       return from && to ? t("{name}'s {from} turns out to be {to}", { name, from, to }) : t("{name} learns what an item they carry is", { name });
     }
     // A pact's gift or its price (src/lib/dm/pact-fire.ts).

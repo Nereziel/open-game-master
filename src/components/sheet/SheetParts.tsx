@@ -35,7 +35,7 @@ import { inventoryItemIcon } from "@/lib/inventory-art-logic";
 type Ability = (typeof ABILITIES)[number];
 
 // The abilities' names as message keys (sheet.ability.*), read with the
-// component's own translator; the tile's eyebrow keeps the short code.
+// component's own translator; the tile's eyebrow reads the localized short code.
 const ABILITY_KEYS: Record<Ability, string> = {
   str: "Strength",
   dex: "Dexterity",
@@ -43,6 +43,15 @@ const ABILITY_KEYS: Record<Ability, string> = {
   int: "Intelligence",
   wis: "Wisdom",
   cha: "Charisma",
+};
+
+const ABILITY_SHORT: Record<Ability, string> = {
+  str: "STR",
+  dex: "DEX",
+  con: "CON",
+  int: "INT",
+  wis: "WIS",
+  cha: "CHA",
 };
 
 // How a score reads at a glance: a weakness is dim, an ordinary score plain,
@@ -134,7 +143,7 @@ export function AbilityTiles({
             title={t(ABILITY_KEYS[ability])}
           >
             <GameIcon icon={{ kind: "glyph", key: `ability-${ability}` }} size="size-9" className="mx-auto" />
-            <p className="eyebrow mt-1 text-[10px] text-stone-400">{ability}</p>
+            <p className="eyebrow mt-1 text-[10px] text-stone-400">{t(ABILITY_SHORT[ability], { context: "sheet.ability.short" })}</p>
             <p className="sheet-ability-mod">{formatModifier(mods[ability])}</p>
             <p className="sheet-ability-score">{abilities[ability]}</p>
             {saves ? (

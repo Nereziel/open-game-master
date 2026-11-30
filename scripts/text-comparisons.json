@@ -1371,14 +1371,14 @@
     "app/campaigns/[campaignId]/MessageParts.tsx#re-word": [
       [
         "display",
-        73,
+        86,
         "display-only translation of DB-stored English system note and player action templates"
       ]
     ],
     "app/campaigns/[campaignId]/MessageParts.tsx#str-eq": [
       [
         "display",
-        24,
+        27,
         "display-only translation of DB-stored English system note and player action templates"
       ]
     ],
@@ -9131,7 +9131,7 @@
     "lib/dm/afflictions.ts#toUpperCase": [
       [
         "display",
-        6,
+        5,
         "ability abbreviation shown in a roll note"
       ]
     ],
@@ -9215,7 +9215,7 @@
     "lib/dm/ai-gate.ts#toUpperCase": [
       [
         "display",
-        2,
+        1,
         "ability abbreviation shown in a roll note"
       ]
     ],
@@ -9397,14 +9397,14 @@
     "lib/dm/ar-wbf-warlock-ward.ts#toUpperCase": [
       [
         "display",
-        3,
+        2,
         "ability abbreviation shown in a roll note"
       ]
     ],
     "lib/dm/ar-ws-alter-memories.ts#toUpperCase": [
       [
         "display",
-        5,
+        4,
         "ability abbreviations shown"
       ]
     ],
@@ -9495,7 +9495,7 @@
     "lib/dm/ar-ws-wild-surge.ts#toUpperCase": [
       [
         "display",
-        3,
+        1,
         "ability abbreviations shown"
       ]
     ],
@@ -9676,7 +9676,7 @@
     "lib/dm/attack-blow.ts#toUpperCase": [
       [
         "display",
-        2,
+        1,
         "ability abbreviation shown"
       ]
     ],
@@ -9932,7 +9932,7 @@
     "lib/dm/aura-menace.ts#toUpperCase": [
       [
         "display",
-        3,
+        2,
         "ability abbreviation shown in a roll note"
       ]
     ],
@@ -10026,7 +10026,7 @@
     "lib/dm/authored-reactions.ts#toUpperCase": [
       [
         "display",
-        9,
+        5,
         "ability abbreviation shown in a roll note"
       ]
     ],
@@ -10097,7 +10097,7 @@
     "lib/dm/authored-spend-effects.ts#toUpperCase": [
       [
         "display",
-        6,
+        2,
         "ability abbreviation shown in a roll note"
       ]
     ],
@@ -11179,7 +11179,7 @@
     "lib/dm/condition-tick.ts#toUpperCase": [
       [
         "display",
-        8,
+        6,
         "ability abbreviation shown in a note"
       ]
     ],
@@ -11237,13 +11237,6 @@
         "condition labels (engine vocabulary)"
       ]
     ],
-    "lib/dm/contest-roll.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown in a note"
-      ]
-    ],
     "lib/dm/context-budget.ts#str-key": [
       [
         "key",
@@ -11291,21 +11284,9 @@
         "display",
         1,
         "a save's ability shown in capitals"
-      ],
-      [
-        "display",
-        1,
-        "a save's ability shown in capitals"
       ]
     ],
     "lib/dm/creature-drain.ts#toUpperCase": [
-      [
-        "display",
-        2,
-        "ability abbreviation shown"
-      ]
-    ],
-    "lib/dm/creature-hold.ts#toUpperCase": [
       [
         "display",
         2,
@@ -11552,7 +11533,7 @@
     "lib/dm/effect-saves.ts#toUpperCase": [
       [
         "display",
-        4,
+        1,
         "ability abbreviation shown"
       ]
     ],
@@ -11700,7 +11681,7 @@
     "lib/dm/encounter-tools-extra.ts#toUpperCase": [
       [
         "display",
-        3,
+        2,
         "ability abbreviation shown in a note"
       ]
     ],
@@ -11907,13 +11888,6 @@
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],
-    "lib/dm/enemy-hit-rows.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown"
-      ]
-    ],
     "lib/dm/enemy-hit.ts#re-word": [
       [
         "key",
@@ -11962,7 +11936,7 @@
     "lib/dm/enemy-hit.ts#toUpperCase": [
       [
         "display",
-        5,
+        4,
         "ability abbreviation shown"
       ]
     ],
@@ -12117,7 +12091,7 @@
     "lib/dm/enemy-reactions.ts#toUpperCase": [
       [
         "display",
-        2,
+        1,
         "ability abbreviation shown"
       ]
     ],
@@ -12147,13 +12121,6 @@
         "key",
         1,
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
-      ]
-    ],
-    "lib/dm/enemy-trap.ts#toUpperCase": [
-      [
-        "display",
-        2,
-        "ability abbreviation shown in a roll note"
       ]
     ],
     "lib/dm/enemy-turn-logic.ts#str-list": [
@@ -12454,7 +12421,7 @@
     "lib/dm/forced-save.ts#toUpperCase": [
       [
         "display",
-        4,
+        3,
         "ability abbreviation shown"
       ]
     ],
@@ -12678,13 +12645,6 @@
         "key",
         1,
         "the skill table's ids a reroll answers (Silver Tongue: deception, persuasion)"
-      ]
-    ],
-    "lib/dm/genre-b-mystery-spends.ts#toUpperCase": [
-      [
-        "key",
-        1,
-        "an ability id shown as its three letters (WIS, CHA)"
       ]
     ],
     "lib/dm/genre-b-mystery-wall.ts#str-eq": [
@@ -13655,11 +13615,6 @@
     "lib/dm/manacles.ts#toUpperCase": [
       [
         "display",
-        2,
-        "ability abbreviation shown in a roll note"
-      ],
-      [
-        "display",
         1,
         "a reply sentence's first letter, shown"
       ]
@@ -13989,13 +13944,6 @@
         "the mount block's condition immunities line and a rider's condition label, cased alike to compare (engine vocabulary)"
       ]
     ],
-    "lib/dm/mount-blow.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown on the save's dice card"
-      ]
-    ],
     "lib/dm/mount-tools.ts#str-list": [
       [
         "key",
@@ -14057,13 +14005,6 @@
         "english-source",
         1,
         "the SRD stat block's speed line (English data): \"fly\""
-      ]
-    ],
-    "lib/dm/mt-fb-wild-surge.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "an ability id shown as its abbreviation in a roll's detail"
       ]
     ],
     "lib/dm/mt-mr-offers-logic.ts#str-list": [
@@ -14405,7 +14346,7 @@
     "lib/dm/natural-onhit.ts#toUpperCase": [
       [
         "display",
-        2,
+        1,
         "an ability's abbreviation shown in a result line"
       ]
     ],
@@ -15128,7 +15069,7 @@
     "lib/dm/pet-conditions.ts#toUpperCase": [
       [
         "display",
-        4,
+        3,
         "ability abbreviation shown on the save's dice card and the table's line"
       ]
     ],
@@ -15186,13 +15127,6 @@
         "reference: SRD trait names at the start of a block's line (Magic Resistance, Evasion), as monster-abilities.ts reads them"
       ]
     ],
-    "lib/dm/pet-save-roll.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown on the save's dice card"
-      ]
-    ],
     "lib/dm/pet-save.ts#toLowerCase": [
       [
         "key",
@@ -15219,13 +15153,6 @@
         "key",
         4,
         "tool schema enums and field names"
-      ]
-    ],
-    "lib/dm/pet-tools.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown on the save's dice card"
       ]
     ],
     "lib/dm/pet-zones.ts#str-eq": [
@@ -16634,13 +16561,6 @@
         "ability abbreviation shown"
       ]
     ],
-    "lib/dm/spell-escape.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown"
-      ]
-    ],
     "lib/dm/spell-planes.ts#str-eq": [
       [
         "key",
@@ -17254,13 +17174,6 @@
         "key",
         4,
         "condition labels (engine vocabulary)"
-      ]
-    ],
-    "lib/dm/trap-escape.ts#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown in a roll note"
       ]
     ],
     "lib/dm/turn-defiance.ts#\\b": [
@@ -18284,8 +18197,8 @@
     "lib/hidden-names-logic.ts#str-eq": [
       [
         "key",
-        16,
-        "the field that lists whom a roll is against and a target's kind (src/lib/roll-parts.ts RollTarget), the field that holds a saving throw's own words with the fields in it by their names (RollSave who and of, which name a creature; say, an id left as it is; from, read as text), and the fields of a roll's parts that hold the engine's own ids, by their names and their two aims (aim, notes, used, from, key, kind), which are left as they are: the engine's own vocabulary. An object's name is a person's words and keeps its place, a creature kept from the table is replaced whole"
+        20,
+        "the field that lists whom a roll is against and a target's kind (src/lib/roll-parts.ts RollTarget: an object's, and someone of the story's, whose name is read as text), the fields that hold a saving throw's and a check's own words with the fields in them by their names (RollSave and RollCheck who and of, which name a creature; say, an id left as it is, and the check's field told from the save's by its name; from, read as text), and the fields of a roll's parts that hold the engine's own ids, by their names and their two aims (aim, notes, used, from, key, kind), which are left as they are, a condition's kind among them, whose name is the engine's own word wherever it has a key: the engine's own vocabulary. An object's name is a person's words and keeps its place, a creature kept from the table is replaced whole"
       ]
     ],
     "lib/hidden-names-logic.ts#toLowerCase": [
@@ -20335,6 +20248,11 @@
         "key",
         1,
         "plate stems of the roles painted once per presentation, compared as stored"
+      ],
+      [
+        "key",
+        1,
+        "plate stems of the SRD creatures a table meets as a person (MET_AS_A_PERSON), compared as stored"
       ]
     ],
     "lib/placeholders.ts#toLowerCase": [
@@ -20647,20 +20565,30 @@
         "key",
         3,
         "a roll's kind, among the kinds a waiting card's line has a sentence for: the engine's own ids, never words a person wrote"
+      ],
+      [
+        "key",
+        1,
+        "the kind of what a save is against, among the kinds a roll stores: the engine's own id, never words a person wrote"
       ]
     ],
     "lib/roll-words.ts#str-key": [
       [
         "key",
-        6,
-        "the engine's own roll notes (the thirteen damage types among them, each under its own id, and the ones added since the second version of the words) and dice steps by their ids, the engine's own names for what nobody named by theirs, a saving throw's sentence by its, a card line's sentence by the roll's kind, and the names tables by the kind of thing a roll used: a roll's parts store the id and the kind, never the words"
+        9,
+        "the engine's own roll notes (the thirteen damage types among them, each under its own id, and the ones added since the second version of the words) and dice steps by their ids, the engine's own names for what nobody named by theirs, a saving throw's and a check's sentence by theirs, an ability's name by its id, a card line's sentence by the roll's kind, and the names tables by the kind of thing a roll used: a roll's parts store the id and the kind, never the words"
+      ],
+      [
+        "key",
+        3,
+        "the sentences and the note added with a feature's saves and checks, each by its id among a closed list of the engine's own: whether a save or a check is said in a way the sixth version of the words did not have"
       ]
     ],
     "lib/roll-words.ts#str-list": [
       [
         "key",
-        1,
-        "the names of the fields a roll's words are made from (src/lib/roll-parts.ts RollParts), which a waiting card is sent and no others"
+        2,
+        "the names of the fields a roll's words are made from (src/lib/roll-parts.ts RollParts), which a waiting card is sent and no others; and the ids of the conditions the engine enforces (src/lib/bestiary/kit.ts CONDITIONS, held to it by scripts/test-roll-words.mjs), which a save's parts store as the key of the condition it ends or keeps off: the engine's vocabulary, never a word a person wrote"
       ]
     ],
     "lib/rulebook/catalog-rows.ts#RegExp i": [
@@ -26353,20 +26281,25 @@
         "key",
         1,
         "the kinds of what a roll was made with whose key is one of a closed list of the engine's own ids (an ability, a skill, what nobody named): the engine's vocabulary"
+      ],
+      [
+        "key",
+        1,
+        "the ids of the check sentences that open with what they name, among the ids of the engine's own sentences: never words a person wrote"
       ]
     ],
     "lib/roll-words.ts#toLocaleUpperCase": [
       [
         "display",
         1,
-        "the capital a creature kept from the table takes where its words open a save's sentence (\"Someone unseen: DEX save ...\"): the engine's own words in the reader's language, shown and never compared"
+        "the capital a creature kept from the table takes where its words open a save's or a check's sentence (\"Someone unseen: DEX save ...\"): the engine's own words in the reader's language, shown and never compared"
       ]
     ],
     "lib/roll-words.ts#toUpperCase": [
       [
         "key",
-        1,
-        "a save's ability as its three letters (\"DEX\"), from the id its roll stored: the engine's own code, which is the dictionaries' key"
+        2,
+        "a save's or a check's ability as its three letters (\"DEX\"), from the id its roll stored: the engine's own code, which is the dictionaries' key"
       ]
     ],
     "components/dice/ThrowDie.tsx#str-list": [
@@ -26465,6 +26398,34 @@
         "key",
         37,
         "Exact source and target translation fixtures, not reads of narrative or player text."
+      ]
+    ],
+    "lib/dm/true-form-logic.ts#re-word": [
+      [
+        "english-source",
+        1,
+        "reference: the SRD Change Shape and Illusory Appearance traits at the start of a block's line"
+      ]
+    ],
+    "lib/broker-signature.ts#[a-z]": [
+      [
+        "key",
+        2,
+        "the shape of a build's broker signing key (<id>.<secret>), a value the release pipeline writes"
+      ]
+    ],
+    "lib/broker-signature.ts#toUpperCase": [
+      [
+        "key",
+        1,
+        "the HTTP method a broker request is signed for"
+      ]
+    ],
+    "lib/dm/true-form-logic.ts#\\b": [
+      [
+        "english-source",
+        1,
+        "reference: the SRD Change Shape and Illusory Appearance traits at the start of a block's line"
       ]
     ]
   },

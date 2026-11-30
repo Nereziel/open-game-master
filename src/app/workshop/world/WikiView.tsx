@@ -1,7 +1,5 @@
 "use client";
 
-import { worldTypeLabel } from "@/lib/worldforge/display";
-
 import { FolderOpen, FolderPlus, Plus, Search, Trash2, Wand2, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -14,6 +12,7 @@ import { folderAndBelow, folderTree, removeFolder } from "@/lib/worldforge/tree"
 import type { WorldApi, WorldState } from "./useWorld";
 import { EntityPage } from "./EntityPage";
 import { tint, typeOf } from "./world-ui";
+import { worldTypeLabel } from "@/lib/worldforge/display";
 import { EntryList } from "./EntryList";
 import { searchEntries, searchIndex } from "@/lib/worldforge/search";
 import type { OpenSystem } from "./WorldForgePanel";
@@ -151,7 +150,7 @@ export function WikiView({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-stone-500">{t("Lands in {shelf}{category}.", { shelf: SHELF_LABELS[chosenType.shelf], category: chosenType.shelf === "lore" ? ` (${chosenType.loreCategory})` : "" })}</p>
+            <p className="text-[11px] text-stone-500">{t("Lands in {shelf}{category}.", { shelf: t(SHELF_LABELS[chosenType.shelf]), category: chosenType.shelf === "lore" ? ` (${chosenType.loreCategory})` : "" })}</p>
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens because the author just pressed New entry */}
             <input className={cn(ui.input, "text-sm")} placeholder={t("A {type}'s name", { type: worldTypeLabel(t, chosenType).toLowerCase() })} aria-label={t("Name")} maxLength={80} value={newName} onChange={(event) => setNewName(event.target.value)} autoFocus />
             {api.error ? <PanelError>{api.error}</PanelError> : null}

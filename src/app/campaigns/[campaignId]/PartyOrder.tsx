@@ -3,8 +3,8 @@
 import { ArrowDown, ArrowUp, Check, GripVertical, ListRestart, Rows3 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/cn";
-import { useT } from "@/lib/locale";
 import type { CampaignMember } from "@/lib/campaign-types";
+import { useT } from "@/lib/locale";
 import {
   moveInPartyOrder,
   normalizePartyOrder,
@@ -33,6 +33,7 @@ export function usePartyOrder<T extends { id: string }>({
   member: CampaignMember | undefined;
   cards: readonly T[];
 }) {
+  const t = useT();
   const saved = member?.partyOrder ?? EMPTY;
   const savedKey = saved.join("|");
   // The list as this seat last put it, shown ahead of the account's copy
@@ -86,11 +87,11 @@ export function usePartyOrder<T extends { id: string }>({
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         setLocal(null);
-        setError(String(data.error ?? "The order could not be saved."));
+        setError(String(data.error ?? t("The order could not be saved.")));
       }
     } catch {
       setLocal(null);
-      setError("Could not reach the server; the order was not saved.");
+      setError(t("Could not reach the server; the order was not saved."));
     } finally {
       setInFlight((count) => {
         if (count === 1) {
