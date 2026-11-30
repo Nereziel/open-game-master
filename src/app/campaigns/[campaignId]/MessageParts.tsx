@@ -22,6 +22,7 @@ import {
 import type { Locale } from "@/lib/i18n/translate";
 import { useLocale, useT } from "@/lib/locale";
 import { leadDirectionDisplay, partyNoteDisplay } from "@/lib/i18n/session-note-display";
+import { tradeNoteDisplay } from "@/lib/i18n/trade-display";
 import type { CampaignMessage } from "@/lib/db/messages";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import type { TranscriptSheet } from "@/app/campaigns/[campaignId]/departing";
@@ -538,7 +539,7 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
   }
   const join = content.startsWith(JOIN_NOTE_PREFIX);
   const raw = systemNoteWords(content);
-  const partyText = partyNoteDisplay(raw, t.locale);
+  const partyText = partyNoteDisplay(tradeNoteDisplay(raw, t.locale), t.locale);
   // The markers the DM reads (a joiner, a settled offer) come off. Begin's
   // note reads in the interface's language instead of its stored English.
   const text =

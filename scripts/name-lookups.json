@@ -12708,6 +12708,11 @@
         "pattern",
         3,
         "englishOwnTurn's fixed patterns over a turn_over quote, split into its clauses, with the acting character's name set into them as written (issues 1099 and 1101): no record is chosen by it, and its English words are scripts/text-comparisons.json's to classify"
+      ],
+      [
+        "pattern",
+        1,
+        "Locale-gated Czech narration self-talk fallback; matches a sentence for display only, not the name of a game record."
       ]
     ],
     "lib/dm/claims-logic.ts#whole": [
@@ -28941,6 +28946,62 @@
         "identity",
         1,
         "the name an enemy fights under against its own Cast record's whole name through textKey: the row is already found by its npcId, and a different name only withholds the portrait from the players"
+      ]
+    ],
+    "lib/dm/czech-narration-item.ts#whole-single": [
+      [
+        "parse",
+        1,
+        "Compares the display result of the established item-name resolver with the stored label, only to decide whether to add a vocabulary annotation; no identity or item mutation."
+      ]
+    ],
+    "lib/i18n/session-note-display.ts#partial": [
+      [
+        "pattern",
+        8,
+        "Parse whole canonical English party notices and cadence messages, plus a space scan to separate historical species/class labels; presentation only."
+      ]
+    ],
+    "lib/i18n/session-note-display.ts#whole": [
+      [
+        "parse",
+        4,
+        "Compare exact catalog display labels with the original historical fields to decide which translated words can be shown; never selects an engine record."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#whole": [
+      [
+        "key",
+        1,
+        "Match the exact stored name in the trader's displayed inventory to recover its label metadata; neither selects nor moves an engine item."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#bypass": [
+      [
+        "parse",
+        1,
+        "A carried item's display name is resolved through the shared item-display helper for a trade card; the engine's offer remains canonical."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#partial": [
+      [
+        "pattern",
+        6,
+        "Split and parse canonical English trade summaries, coin amounts and resolution notes to render localized history; no rules or game records inferred."
+      ]
+    ],
+    "lib/i18n/cs-catalog-data.test.ts#partial": [
+      [
+        "parse",
+        12,
+        "Regression fixtures verify reviewed display wording, placeholder preservation and exact canonical catalog keys; no production name lookup."
+      ]
+    ],
+    "lib/i18n/cs-catalog-data.test.ts#keyed": [
+      [
+        "key",
+        2,
+        "Regression tests read translation catalog entries by their exact keys to check unchanged source messages."
       ]
     ]
   }

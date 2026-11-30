@@ -6,7 +6,8 @@
     "display": "an initial or a label's case, shown, never compared",
     "english-extra": "English words read in table text as an extra beside a reading that serves every language, each listed with why a miss costs no more than a table in another language already pays",
     "english-source": "English the code matches text against that is itself English by source: SRD, content-pack and stat-block text, ODM's own rows, prompts and formats, the English names of the reference rows",
-    "table-language": "English words read in text written in the table's language (the model's prose, a player's words, an author's free text): listed reader by reader until a structured field replaces it, never added to"
+    "table-language": "English words read in text written in the table's language (the model's prose, a player's words, an author's free text): listed reader by reader until a structured field replaces it, never added to",
+    "locale-extra": "A locale-specific extra beside a language-independent narration reader, used only to remove explicit technical self-talk from displayed prose; no rules, identity or state changes, and Unicode boundaries for human text."
   },
   "humanTextIn": [
     "lib/language/text-logic.ts",
@@ -10939,6 +10940,11 @@
         "english-extra",
         2,
         "the English words that tell the acting character the turn is theirs (englishOwnTurn, OWN_TURN_ENDS: \"It is your turn.\", \"Jason, you're up.\"), read only at an English table (narration-guard.ts readNarration): a reader's turn_over claim on them hands nothing on (issues 1099 and 1101); words in any other language stay the reader's, and a fight's own opening is held by claims.ts turnOverFor at every table"
+      ],
+      [
+        "locale-extra",
+        1,
+        "Czech-only technical narration fallback alongside the multilingual aside reader; Unicode letter, mark and number boundaries; never decides game mechanics. Quoted character speech remains protected."
       ]
     ],
     "lib/dm/claims-logic.ts#str-eq": [
@@ -18574,6 +18580,11 @@
         "key",
         4,
         "Test tables of language tags and locale IDs."
+      ],
+      [
+        "key",
+        99,
+        "Fixed source keys and expected Czech translations in regression fixtures, including locale settings, UI labels and interpolation examples; no game-rule lookup."
       ]
     ],
     "lib/i18n/game-term-labels.ts#str-key": [
@@ -26398,6 +26409,62 @@
         "key",
         1,
         "the CSS transform none sentinel in a computed style"
+      ]
+    ],
+    "lib/i18n/session-note-display.ts#re-word": [
+      [
+        "display",
+        7,
+        "Display-only exact canonical English join, replacement, companion, leadership and cadence note templates."
+      ]
+    ],
+    "lib/i18n/session-note-display.ts#str-eq": [
+      [
+        "display",
+        1,
+        "Canonical English system-note label comparison for localization."
+      ]
+    ],
+    "lib/i18n/session-note-display.ts#str-case": [
+      [
+        "display",
+        4,
+        "Exact English cadence reason categories captured from the engine's stored template, not player prose."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#str-eq": [
+      [
+        "display",
+        2,
+        "Canonical English empty offer and lead labels in historic trade notices."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#re-affix": [
+      [
+        "display",
+        1,
+        "Read the quantity suffix on an English trade summary for display."
+      ]
+    ],
+    "lib/i18n/trade-display.ts#re-word": [
+      [
+        "display",
+        8,
+        "Canonical English trade and settlement templates and coin codes, localized for display only."
+      ]
+    ],
+    "lib/i18n/cs-catalog-data.test.ts#[a-z]": [
+      [
+        "key",
+        4,
+        "ASCII interpolation parameter names in catalog regression tests, as specified by translate.ts."
+      ]
+    ],
+    "lib/i18n/cs-catalog-data.test.ts#str-list": [
+      [
+        "key",
+        37,
+        "Exact source and target translation fixtures, not reads of narrative or player text."
       ]
     ]
   },

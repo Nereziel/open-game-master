@@ -3,6 +3,8 @@
 // may hold it until it falls, and GAME STATE says where everything lies.
 // The dispatcher and the hands are src/lib/dm/gear-tool.ts.
 import type { Campaign } from "@/lib/db/campaigns";
+import { narrationItemAlias } from "@/lib/dm/czech-narration-item";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { getActiveEncounter, getEnemy, type Encounter } from "@/lib/db/encounters";
 import { getTokenByRef } from "@/lib/db/battle-maps";
@@ -352,7 +354,7 @@ export function enemyHandles(
 // The items on the ground the DM should know of: on the board where they
 // fell, on a fallen enemy's body, held by an enemy, and left at this place
 // or others (issue #424). Empty when nothing was put down.
-export function describeGround(campaignId: string): string[] {
+export function describeGround(campaignId: string, language?: TableLanguage): string[] {
   const items = listDroppedItems(campaignId);
   if (!items.length) {
     return [];
@@ -362,7 +364,7 @@ export function describeGround(campaignId: string): string[] {
   const lines: string[] = [];
   const elsewhere: string[] = [];
   for (const entry of items) {
-    const name = `${entry.item.qty > 1 ? `${entry.item.qty} ` : ""}${entry.item.name}`;
+    const name = `${entry.item.qty > 1 ? `${entry.item.qty} ` : ""}${entry.item.name}${narrationItemAlias(entry.item, language)}`;
     const who = entry.droppedBy ? `, dropped by ${entry.droppedBy}` : "";
     if (entry.heldByEnemy) {
       const enemy = getEnemy(entry.heldByEnemy);
