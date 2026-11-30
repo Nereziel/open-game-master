@@ -23,7 +23,7 @@ export default {
     };
     const czech = {
       locale: "cs", edit: "Upravit postavu", ancestry: "Původ", abilities: "Vlastnosti",
-      search: "Hledat odbornosti (např. Bdělý, Houževnatý)", browse: "Procházet všechny odbornosti",
+      search: "Hledat odbornosti (např. Bdělý, Houževnatý)", browse: "Procházet odbornosti",
       narrow: "Zúžit procházený seznam", all: "Všechny odbornosti", remove: "Odebrat", save: "Uložit změny",
       skulker: "Mistr v plížení", skulkerQuery: "mistr v plizeni", duelist: "Obranný šermíř", duelistQuery: "obranny sermir",
       leader: "Inspirující vůdce", leaderQuery: "inspirujici vudce",
