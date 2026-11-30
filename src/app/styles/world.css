@@ -3014,7 +3014,11 @@ button.cine-chronicle-earlier:focus-visible { outline: 2px solid #f4e0a6; outlin
      lay over the round's line. */
   .cine-fight-board[data-foot-band="tight"] .turn-hud-who { display: inline; }
   .cine-fight-board[data-foot-band="tight"] .board-turn-hud { top: 0.5rem; }
-  .cine-fight-board[data-foot-band="tight"] :is(.board-undo-word, [data-tour="battle-initiative"] > .board-eyebrow > span) { display: none; }
+  /* The close band can still share the initiative rail's height after a
+     walk (hand-share at 1280x720). Keep Undo compact in both low bands;
+     its button retains the accessible name, title and full hit area. */
+  .cine-fight-board[data-foot-band] .board-undo-word { display: none; }
+  .cine-fight-board[data-foot-band="tight"] [data-tour="battle-initiative"] > .board-eyebrow > span { display: none; }
   /* The Hand's hint is a second sentence beside its heading. On a narrow
      board it pushed the pips and Hide to a second row, and the Hand stood
      21px further up the map for it. */

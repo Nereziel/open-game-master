@@ -191,7 +191,7 @@ export default {
       for (const part of parts.row) {
         check(whole(part), `${when} the camera's row is whole in the strip (${part.name} at ${said(part)}, the board from ${px(low.top)}, the Hand from ${px(top)})`);
         for (const [name, other] of [["the turn's heading", parts.heading], ["the turn's plate", parts.plate], ["the round's line", parts.round]]) {
-          check(apart(part, other), `${when} the camera's row keeps off ${name} (${part.name} at ${said(part)}, ${name} at ${said(other)})`);
+          check(apart(part, other), `${when} the camera's row keeps off ${name} (${part.name} at ${said(part)}, ${name} at ${said(other)}, band ${parts.band})`);
         }
       }
     };
@@ -219,6 +219,15 @@ export default {
     await eventually(() => undo.count(), { label: "Undo move offered after the walk" });
     await undo.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
     await strip("after a walk at 1280x720");
+    const compact = await undo.evaluate((node) => {
+      const stage = node.closest("[data-fit-stage]");
+      const word = node.querySelector(".board-undo-word");
+      return { band: stage?.getAttribute("data-foot-band"), wordVisible: Boolean(word?.getClientRects().length), title: node.title };
+    });
+    if (compact.band) {
+      check(!compact.wordVisible, `Undo keeps its icon in the ${compact.band} band`);
+      check(Boolean(compact.title), "the compact Undo retains its tooltip");
+    }
     const button = await undo.boundingBox();
     check(Boolean(button && button.width >= 26 && button.height >= 26), `Undo move is a whole button in the row (${JSON.stringify(button)})`);
     await t.shot("walked-1280x720");
