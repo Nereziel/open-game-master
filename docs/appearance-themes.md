@@ -18,15 +18,16 @@ written story theme. A player can use Woodland in either day or night mode.
 
 | Piece | Location | Responsibility |
 | --- | --- | --- |
-| Catalog | `src/lib/appearance-themes.ts` | IDs, names, symbols, genre associations, base style, corner crop and artwork slots |
+| Catalog | `src/lib/appearance-themes.ts` | IDs, names, symbols, genre associations, base style, corner crop and artwork slots, with optional day artwork |
 | Preferences | `src/lib/theme-mode.ts` | Campaign choice, personal override, brightness, scale and root artwork variables |
-| Personal picker | `src/components/AppearancePicker.tsx` | Catalog-driven choices with independent day/night previews |
-| Campaign picker | `src/app/campaigns/[campaignId]/GameSettingsGroups.tsx` | Visual theme in Atmosphere, saved through the existing settings schema |
+| Picker | `src/components/AppearancePicker.tsx` | One picker for both choices: the reader's own screen and, for whoever steers the story, the whole table (saved through the existing settings schema). Catalog-driven cards with independent day/night previews, and a shortlist of the themes that suit the table's genre (`genreShortlist()`, from each entry's `suits` and `genres`) |
+| Theme panel | `src/components/ThemePanel.tsx`, `ThemePanelHost.tsx` | The picker as a panel beside the page (a sheet on a phone), not a dialog over it: a pick restyles the page in view. Not modal; Escape or its close button dismisses it. Opened by the account menu's Appearance, the lobby's Theme button and the Atmosphere row in table settings; loaded on first open |
 | Base palettes | `src/app/styles/themes/<id>.css` | Complete light and dark color sets |
 | Shared surfaces | `src/app/styles/appearance.css` | Controls, dialogs, preview layout and common color rules |
 | Painted ornaments | `src/components/ThemeOrnaments.tsx`, `src/app/styles/theme-ornaments.css` | Four corners (a crop of the frame shows its own corner, upright; a separate piece is mirrored into the other three), table, overlay and lobby rails, content clearance, phone sizing and forced-colors behavior |
 | Shared materials | `src/app/styles/theme-materials.css`, `theme-session.css` | Textured controls, metal fittings, lobby arrangement, active table and enlarged-map treatment |
 | Symbols | `src/components/ThemeIcon.tsx`, `ThemeEmblem.tsx` | One checked icon map serves the picker and lobby fitting |
+| Arrival | `src/lib/theme-arrival/` | How each theme spreads over the one before it when it is picked: `THEME_ARRIVALS` names one for every theme, `run.ts` plays it. See "How a theme arrives" |
 | Artwork | `public/assets/themes/<id>/` | Versioned images and their provenance record |
 | Automated checks | `scripts/test-appearance.mjs`, `scripts/appearance/` | Catalog checks and a disposable browser preview |
 
@@ -62,9 +63,14 @@ Next must see each CSS import when building the app.
    ```
 
    The pickers and schema now include it. Existing symbols are `sparkles`, `leaf`,
-   `church`, `flame`, `shield`, `waves` and `anvil`. To introduce another symbol, add its key to `APPEARANCE_ICONS`
+   `church`, `flame`, `shield`, `waves`, `anvil`, `eye`, `snowflake`, `chain`,
+   `flower`, `cog`, `circuit`, `wrench` and `lamp`. To introduce another symbol, add its key to `APPEARANCE_ICONS`
    and its component to the single map in `ThemeIcon.tsx`. Type checking catches
    a missing mapping.
+
+   Name how the theme arrives in `THEME_ARRIVALS`
+   (`src/lib/theme-arrival/arrivals.ts`): one of the arrivals listed under
+   "How a theme arrives". Type checking stops on a theme with none.
 
 4. Import the new stylesheet in `src/app/globals.css`, alongside the other
    `./styles/themes/` imports. Those load before the shared surface styles,
@@ -120,9 +126,47 @@ art: {
 Record every image's source in `public/assets/themes/moonlit/art-provenance.json`.
 
 These are example paths. Supply real files before registering them. Each slot is
-optional. `themeArtStyle()` writes all four CSS variables, using `none` for an
+optional. `themeArtStyle(id, mode)` writes all four CSS variables, using `none` for an
 absent slot. It runs for the root appearance and for each picker preview. That
 explicit reset prevents one theme from inheriting another theme's artwork.
+
+### Different artwork by day
+
+One set of artwork serves both brightness modes unless the theme also
+registers `artDay`. A slot given there replaces the same slot of `art` while
+the brightness is light; a slot left out keeps the `art` image in both modes
+(share the texture this way before sharing anything else).
+
+```ts
+art: { texture: "…/stone-v1.webp", frame: "…/stone-frame-v1.webp", corner: "…/stone-boss-v1.webp", backdrop: "…/vault-v1.webp" },
+artDay: { frame: "…/paper-frame-v1.webp", corner: "…/wax-seal-v1.webp", backdrop: "…/desk-v1.webp" },
+```
+
+- `art` is the night set and the default. `themeArt(id, mode)` returns the
+  set for a mode and `themeArtStyle(id, mode)` its CSS variables; both treat
+  a missing mode as night.
+- `applyTheme()` passes the resolved brightness, so changing brightness
+  (the picker, the system setting, another tab) rewrites all four variables
+  and the ornament flag in the same pass as `data-theme`. Nothing of the
+  other mode's set stays on the root.
+- Each picker preview passes the brightness it previews.
+- The server renders no artwork and no brightness: both land on `<html>`
+  together when `ThemeApplier` runs, so there is no moment with one mode's
+  palette under the other mode's paintings.
+- `cornerScale` and `frameSlice` are declared once and serve both sets, so
+  paint the day frame and corner to the same geometry as the night ones.
+- Day images live in the same folder, are listed in the same
+  `art-provenance.json`, and meet the same contracts. The checks walk both
+  sets through `themeArtAssets()` and `assertThemeArt()` in
+  `scripts/appearance/contracts.mjs`; a failure names the set, as
+  `depths/artDay.frame`.
+- Set mode-specific material variables under
+  `[data-appearance="<id>"][data-theme="light"]` as usual. Look at both sets
+  in the lobby, the table, the enlarged map and the picker.
+
+Use it when the two modes are different places (Unquiet Depths: a paper case
+file by day, drowned stone by night). A theme whose materials only need
+lighter washes by day does not need a second set.
 
 | Slot | CSS variable | Asset contract |
 | --- | --- | --- |
@@ -149,6 +193,7 @@ Defaults use the theme's palette, and overrides also apply inside picker preview
 | `--material-send-wash`, `--material-send-edge`, `--material-chosen-wash` | The table's send key and its border, and the chosen say/do key; opaque, under light text |
 | `--material-vital-fill` | Party health bar above the low-health mark |
 | `--material-fitting-radius`, `--material-control-radius`, `--material-panel-radius` | Circular Arcane, pointed Gothic or asymmetric Woodland shapes |
+| `--material-fitting-wide-radius` | The fitting shape for a header control that carries its name (Voice): the same corners in lengths, since percentages make a wide button an oval. A pill unless set |
 | `--material-body-wash`, `--material-rail-wash`, `--material-scrim` | Page, rail and scenery shading |
 | `--material-crest-tilt` | Rotation of the decorative lobby emblem |
 | `--material-bubble-radius`, `--material-tab-radius`, `--material-chip-radius`, `--material-sigil-radius` | Chat bubbles, the current rail tab, lobby seat and hero chips, and the join-code tiles; leaf cuts unless a theme sets them |
@@ -264,6 +309,69 @@ prompt, date, encoding, and applicable rights in `art-provenance.json`. Woodland
 record is an example. Original working PNGs are optional source material; the
 production files and provenance must be present in the PR itself.
 
+## How a theme arrives
+
+A theme does not cut over. When a reader picks one, or changes brightness, or
+the GM gives the table a new one while they sit at it, the new look spreads
+over the old in that theme's own way. There is no setting for it.
+
+| Arrival | Themes | What it is |
+| --- | --- | --- |
+| `spell` | Arcane | A rune circle opens where the reader pressed and widens |
+| `wash` | Ancient Woodland, Twilight Court | Soft blooms of the accent that run together |
+| `pour` | Gothic | Ink runs down from the top edge in drips |
+| `burn` | Hearth & Haven, Deep Forge, Inferno | The old page burns away from the press, with an ember edge |
+| `page` | High Kingdoms | The old page turns over from the bottom corner |
+| `tide` | Sunken Tide | A wave rolls up the screen |
+| `ink` | Unquiet Depths | Drops of ink land, spread and run together |
+| `drop` | Gaslight | One drop of ink from the press |
+| `frost` | Frostbound | Ice grows in from the edges |
+| `hex` | Brassworks | Hex tiles fill in as a wave from the press |
+| `glitch` | Neon District | Bands of the screen cut over with a flicker |
+| `brush` | Wasteland | A broad brush in overlapping passes |
+
+Ink, embers and outlines take the new theme's accent from its palette
+(`--color-amber-300`, `-600` and `-700`), so an arrival needs no colours of
+its own.
+
+What plays and what does not:
+
+- It plays for a change made while the reader watches: their own pick in the
+  panel or in Settings, day and night, and the table's theme changed under
+  them.
+- It does not play when a page loads, when a table is opened or left, when
+  the system turns to night on "Match device", or for a change made in
+  another tab. Those lay the look at once, as before.
+- A reader who asks their device for less motion, and a device on the low
+  effects mode (`src/lib/effects-mode.ts`), gets a plain 280 ms fade.
+- A browser without View Transitions gets the plain swap.
+- A press during an arrival ends it at once and reaches what was under it, so
+  trying one theme after another never waits on the last one.
+
+How it works, for whoever changes it:
+
+- `settle()` in `src/lib/theme-mode.ts` decides between laying the look and
+  playing its arrival. `applyTheme()` always lays it at once. The arrival
+  code is its own chunk, fetched when the picker opens or a theme first
+  changes; no page carries it at first load.
+- `run.ts` starts a view transition. The browser keeps a picture of the old
+  page under the live new one; each frame the new one is cut to the
+  arrival's shape (`clip-path` held by one animation, or a mask for `wash`),
+  and a canvas above both paints the edge.
+- Its rules are a stylesheet made in script and its canvas is styled inline,
+  beside `<body>`. Nothing about it is in `globals.css`: the apps confine
+  that sheet to their page column, and take the document's transition name
+  away for their own page changes. `run.ts` names the document for the
+  length of the arrival.
+- An arrival is a pure shape in `effects-*.ts`: `shape(p)` for progress 0 to
+  1 gives closed outlines, nothing at 0 and the whole screen at 1.
+  `scripts/test-theme-arrival.mjs` holds every one to that on six screen
+  sizes, from a press anywhere, and that half way it is in between. A new
+  arrival is added to `ARRIVALS` and passes the same checks.
+- `scripts/browser/scenarios/153-theme-arrival.mjs` plays it for real, on
+  the website and in the apps (`--app`): it stops an arrival half way by its
+  animation and reads the cut, the canvas and the look under it.
+
 ## Validate in a disposable campaign
 
 From the repository root, after installing the normal app dependencies:
@@ -276,7 +384,8 @@ npx tsc --noEmit
 The appearance command runs both preference/palette checks and theme contracts.
 It checks registration, imports, genre claims, stylesheet ownership, complete
 palettes, selected contrast pairs, asset paths and size, provenance, preference
-precedence, and artwork reset behavior. It also decodes the production images:
+precedence, and artwork reset behavior across themes and brightness modes. It
+also decodes the production images, day artwork included:
 
 - Frames and corners must be square and contain visible artwork.
 - A frame's centre inside its declared inset must be transparent (central 56%
@@ -330,10 +439,12 @@ The current browser matrix covers:
 - Long conversations and combat at widths 1360, 390 and 320, at 100% and 125% text.
 - Dice dialog sizing, a roll, and Escape dismissal.
 - Map keyboard zoom, enlarged-map opening and closing, and combat-card selection.
-- Artwork replacement across all registered themes and hiding in forced-colors mode.
-- The actual account Appearance dialog at desktop/phone widths, day/night and
-  enlarged text: keyboard theme selection, Follow campaign, isolated preview
-  colors/artwork, and layout-only fixtures with four and six choices.
+- Artwork replacement across all registered themes in day and night, and hiding in forced-colors mode.
+- The actual theme panel, opened from the account menu, at desktop/phone widths,
+  day/night and enlarged text: keyboard theme selection, Follow campaign, isolated
+  preview colors/artwork, that it neither dims nor traps the page (the right half
+  of a desktop, one sideways row in a phone's sheet), and layout-only fixtures
+  one, three and five choices ahead of the catalog.
 - Visible title characters, back-link collisions and header control bounds at
   enlarged text sizes, including 320/390px phones and 1024/1360/1920px desktops.
 - Enlarged-map content clearance from the painted frame, including initiative

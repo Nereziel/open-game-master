@@ -97,7 +97,7 @@ export default function CharacterDetailPage({
     try {
       // The PDF builder (pdf-lib) loads on demand; see lib/pdf/download.
       const { libraryToPdfCharacter } = await import("@/lib/pdf/character-sheet-pdf");
-      await downloadCharacterSheetPdf(libraryToPdfCharacter(character), locale);
+      await downloadCharacterSheetPdf(libraryToPdfCharacter(character));
     } finally {
       setPdfBusy(false);
     }

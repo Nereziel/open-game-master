@@ -1,7 +1,5 @@
-"use client";
-
 import { cn } from "@/lib/cn";
-import { useT } from "@/lib/locale";
+import { T } from "@/components/T";
 
 // A route's shape while its data loads (docs/visual-overhaul-plan.md 8c.3 and
 // 8d.2): the page's real layout with shimmering parchment blocks where the
@@ -11,6 +9,17 @@ export type SkeletonKind = "home" | "lobby" | "table" | "roster" | "sheet" | "sh
 
 function Block({ className }: { className?: string }) {
   return <div className={cn("skeleton-block rounded-lg", className)} />;
+}
+
+// A lone placeholder block that says what is loading. A label on a plain
+// div has no role to carry it, so a screen reader passed the block in
+// silence; a status with its words inside is read when it appears.
+export function LoadingBlock({ label, className }: { label: string; className?: string }) {
+  return (
+    <div className={cn("skeleton-block", className)} role="status">
+      <span className="sr-only">{label}</span>
+    </div>
+  );
 }
 
 function Cards({ count, className, cell }: { count: number; className: string; cell: string }) {
@@ -34,11 +43,11 @@ function Lines({ count = 4 }: { count?: number }) {
 }
 
 export function PageSkeleton({ kind = "flat", className }: { kind?: SkeletonKind; className?: string }) {
-  const t = useT();
   const shell = cn("mx-auto w-full animate-overlay-soft px-4 py-6", className);
   if (kind === "table") {
     return (
-      <div className="flex h-dvh w-full animate-overlay-soft flex-col" aria-busy="true" aria-label={t("Loading the table")}>
+      <div className="flex h-dvh w-full animate-overlay-soft flex-col" role="status">
+        <span className="sr-only"><T k="Loading the table" /></span>
         <Block className="m-2 h-12 rounded-xl" />
         <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
           <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-4">
@@ -53,7 +62,8 @@ export function PageSkeleton({ kind = "flat", className }: { kind?: SkeletonKind
     );
   }
   return (
-    <div className={cn(shell, kind === "hub" || kind === "shelf" ? "max-w-5xl" : "max-w-3xl")} aria-busy="true" aria-label={t("Loading")}>
+    <div className={cn(shell, kind === "hub" || kind === "shelf" ? "max-w-5xl" : "max-w-3xl")} role="status">
+      <span className="sr-only"><T k="Loading" /></span>
       <div className="mb-6 flex items-center gap-3">
         <Block className="size-12 rounded-xl" />
         <div className="flex-1 space-y-2">

@@ -3,6 +3,7 @@ import { goadBarsOpportunity } from "@/lib/dm/goaded";
 import { strikesTheDisengaged } from "@/lib/srd/feat-moves";
 import { budgetFor } from "@/lib/dm/turn-budget";
 import { hiddenNow, shownName } from "@/lib/dm/board-hidden";
+import { riderOf } from "@/lib/dm/enemy-riders";
 import { allocateSeq, type Campaign } from "@/lib/db/campaigns";
 import { insertCampaignMessage } from "@/lib/db/messages";
 import { getActiveEncounter, getEnemy, listEnemies, saveEncounter } from "@/lib/db/encounters";
@@ -11,13 +12,13 @@ import { sideOf } from "@/lib/dm/combatant";
 import { getFoe } from "@/lib/dm/sheet-foe";
 import { enemiesStrikeWalker } from "@/lib/dm/opportunity-sides";
 import { echoTokens } from "@/lib/dm/mt-fb-echo";
-import { entersReachAt, leavesReachAt, movesWithinReachAt } from "@/lib/dm/opportunity-reach-logic";
+import { entersReachAt, leavesReachAt, movesWithinReachAt, type MoverSpace } from "@/lib/dm/opportunity-reach-logic";
 
 import { getBattleMapForEncounter, getTokenByRef } from "@/lib/db/battle-maps";
 import { getSheetById, listSheets, patchSheet } from "@/lib/db/sheets";
-import { insertRoll } from "@/lib/db/rolls";
-import { rollAgainst } from "@/lib/roll-labels";
-import { enemyFootprint } from "@/lib/battlemap/footprint";
+import { recordRoll } from "@/lib/dm/roll-record";
+import { actionParts, sheetTarget } from "@/lib/roll-parts";
+import { enemyFootprint, type Footprint } from "@/lib/battlemap/footprint";
 import { characterFootprint } from "@/lib/dm/board-reach";
 
 import { d20Expression, rollExpression, type Advantage } from "@/lib/dice";
@@ -56,9 +57,9 @@ import { opportunityReactionKey } from "@/lib/srd/authored-effects-more";
 import { conditionsOf } from "@/lib/dm/vitals-logic";
 import { attackSenses, characterSenses, enemySenses, fearAsRolled, lightOnAttack, sensesReaching } from "@/lib/dm/attack-light";
 import { charmedBy, opportunityWeapon } from "@/lib/dm/enemy-profile";
-import { enemyOpportunityRiders, opportunitySight, opportunitySmiteSlot, pcOpportunitySwing, withOpportunityTurn } from "@/lib/dm/opportunity-strike";
+import { enemyOpportunityRiders, opportunitySight, opportunitySmiteSlot, pcOpportunitySwing, strikeCards, withOpportunityTurn } from "@/lib/dm/opportunity-strike";
 import { holdsFeat } from "@/lib/srd/feat-effects";
-import { warCasterOpportunity } from "@/lib/dm/ar-wbf-feat-warcaster";
+import { opportunitySpellNow, warCasterOpportunity } from "@/lib/dm/ar-wbf-feat-warcaster";
 import { martialArtsApplies } from "@/lib/dm/pc-attack-options";
 import { applyPcDamage } from "@/lib/dm/pc-damage";
 import { blowByType, resolveOnHit, scaledParts, sizedAttack } from "@/lib/dm/enemy-hit";
@@ -89,7 +90,8 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 // Resolved here rather than through handleEnemyAttack because the trigger
 // fires from the player's own token-move route, which has no DM turn to
 // hang tool calls on. The outcome posts as a table note, exactly like the
-// death saves the server rolls between turns.
+// death saves the server rolls between turns, and like theirs the note is
+// the home of the strike's cards (opportunity-strike.ts strikeCards).
 //
 // The move is walked square by square: what provokes is LEAVING a reach,
 // wherever the move began and ended, so a runner who passes a guard in a
@@ -97,7 +99,7 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 
 type XY = { x: number; y: number };
 
-function tableNote(campaign: Campaign, content: string) {
+function tableNote(campaign: Campaign, content: string, rollIds: readonly string[] = []) {
   const seq = allocateSeq(campaign.id);
   const message = insertCampaignMessage({
     campaignId: campaign.id,
@@ -105,6 +107,7 @@ function tableNote(campaign: Campaign, content: string) {
     authorType: "system",
     glyph: "cue-battle",
     content,
+    rollIds,
   });
   publishWithSeq(campaign.id, seq, "message_added", { message });
 }
@@ -186,6 +189,8 @@ export function resolveOpportunityAttacks(
   }
   const steps = [from, ...(path?.length ? path : [to])];
   const notes: string[] = [];
+  // The cards of each strike's line, by the line's place in `notes`.
+  const cards = new Map<number, string[]>();
   let downed = false;
   let downedAt: XY | undefined;
   // Only the other side reacts (src/lib/dm/combatant.ts): an enemy does not
@@ -194,6 +199,11 @@ export function resolveOpportunityAttacks(
 
   for (const enemy of listEnemies(encounter.id)) {
     if (sideOf(encounter, "enemy", enemy.id, enemy) === moverSide) {
+      continue;
+    }
+    // A controlled mount makes no attack, an opportunity attack included
+    // (issue 1055, ruling 2: enemy-riders.ts). Its rider still strikes.
+    if (enemy.ledBy) {
       continue;
     }
     // The reacting side must be able to react (Shocking Grasp and Slow take
@@ -345,28 +355,29 @@ export function resolveOpportunityAttacks(
       purpose: { roller: "enemy", kind: "attack", who: enemy.displayName },
     });
     spendEnemyRiders(enemy, own.riders);
-    const hitRoll = insertRoll({
+    const hitRoll = recordRoll({
       campaignId: campaign.id,
       characterId: null,
       requestedBy: "dm",
       kind: "attack",
-      detail: rollAgainst(`${attack.name} (opportunity attack)`, sheet.name),
+      parts: actionParts(attack, sheetTarget(sheet), "opportunity"),
       advantage,
       result: hitOutcome,
       attacker: { kind: "enemy", id: enemy.id, name: enemy.displayName },
-    });
-    publishWithSeq(campaign.id, allocateSeq(campaign.id), "roll_result", {
-      roll: hitRoll,
-      source: "digital",
+      home: "line",
+      // Thrown here, on the server's dice.
+      landing: null,
     });
     // Mirror Image: a duplicate may take the attack instead (spell-defenses.ts).
     const decoy = opportunityDecoy(campaign.id, sheet.id, hitOutcome.total, enemy);
     if (decoy) {
+      cards.set(notes.length, strikeCards([hitRoll.id]));
       notes.push(`${shownName(encounter.id, enemy.id, enemy.displayName)} takes an opportunity attack as ${sheet.name} pulls away: ${decoy}.`);
       continue;
     }
     const adjudicated = adjudicateHit(hitOutcome.total, hitOutcome.crit, targetAc);
     if (!adjudicated.hit) {
+      cards.set(notes.length, strikeCards([hitRoll.id]));
       notes.push(
         `${shownName(encounter.id, enemy.id, enemy.displayName)} takes an opportunity attack as ${sheet.name} pulls away and misses (${hitOutcome.total} vs AC ${targetAc}).`,
       );
@@ -385,19 +396,20 @@ export function resolveOpportunityAttacks(
       undefined,
       { purpose: { roller: "enemy", kind: "damage", who: enemy.displayName } },
     );
-    const damageRoll = insertRoll({
+    const damageRoll = recordRoll({
       campaignId: campaign.id,
       characterId: null,
       requestedBy: "dm",
       kind: "damage",
-      detail: rollAgainst(`${attack.name} (opportunity attack)`, sheet.name),
+      parts: actionParts(attack, sheetTarget(sheet), "opportunity"),
       result: damageOutcome,
       attacker: { kind: "enemy", id: enemy.id, name: enemy.displayName },
+      home: "line",
+      // Thrown here, on the server's dice.
+      landing: null,
     });
-    publishWithSeq(campaign.id, allocateSeq(campaign.id), "roll_result", {
-      roll: damageRoll,
-      source: "digital",
-    });
+    // What the blow goes on to roll on its short turn, for the line.
+    const onTurn: string[] = [];
 
     // Kept so a reaction can answer the hit (src/lib/dm/last-hit.ts).
     const hitLog = openLastHit(campaign.id, sheet.id);
@@ -453,7 +465,7 @@ export function resolveOpportunityAttacks(
       const laid = unridden && ridden ? (rider?.swallowed ? swallowMark(campaign.id, unridden, ridden, sheet.id, grips, own) : riderMarkOf(unridden, ridden, own)) : null;
       const answered = measureRetort(enemy.id, () => spellRetort(campaign, turn, enemy, sheet.id, true, reach <= 1, hitSheets, hitSheetsById, sheet.tempHp ?? 0, waits), (out) => out.by, (out) => out.shares);
       return { landed: applied, onHit: rider, answered, psychicBack, laid, waits };
-    });
+    }, onTurn);
     const updated = getSheetById(sheet.id);
     // A critical's normal figure, for Sentinel at Death's Door (last-hit.ts).
     const normalRoll = crit
@@ -480,6 +492,7 @@ export function resolveOpportunityAttacks(
     }
     const byType = Array.isArray(landed.damageByType) ? ` (${(landed.damageByType as string[]).join(", ")})` : typeof landed.resistance === "string" ? ` (${landed.resistance})` : "";
     const riderNote = `${Array.isArray(onHit?.riderCondition) ? ` ${sheet.name} is ${(onHit.riderCondition as string[]).join(" and ")}.` : ""}${[...wards.notes, ...warded.notes].map((line) => ` ${line}.`).join("")}`;
+    cards.set(notes.length, strikeCards([hitRoll.id, damageRoll.id], onTurn));
     notes.push(
       `${shownName(encounter.id, enemy.id, enemy.displayName)} takes an opportunity attack as ${sheet.name} pulls away: ${
         crit ? "a critical hit for " : "hit for "
@@ -490,9 +503,7 @@ export function resolveOpportunityAttacks(
     }
   }
 
-  for (const note of notes) {
-    tableNote(campaign, note);
-  }
+  notes.forEach((note, index) => tableNote(campaign, note, cards.get(index)));
   // A pet walking with them provokes too, from a creature whose reaction is
   // still in hand (opportunity-pets.ts).
   if (!downed) {
@@ -563,6 +574,9 @@ export function resolvePcOpportunityWalk(
   path?: XY[],
   disengaged = false,
   alsoStrikesDisengaged?: (sheet: CharacterSheet) => boolean,
+  // The walker's space at each step, for a walk it changes size on: a rider
+  // getting on or off its mount (enemy-mounting.ts).
+  spaces?: readonly Footprint[],
 ): { notes: string[]; stoppedAt?: XY } {
   const encounter = getActiveEncounter(campaign.id);
   if (!encounter) {
@@ -580,8 +594,10 @@ export function resolvePcOpportunityWalk(
   }
   const steps = [from, ...(path?.length ? path : [to])];
   const notes: string[] = [];
+  // The cards of each swing's line, by the line's place in `notes`.
+  const cards = new Map<number, string[]>();
   // The walker's size: an ogre leaves a reach when its last square does.
-  const moverFootprint = enemyFootprint(getFoe(enemyId));
+  const moverFootprint: MoverSpace = spaces ?? enemyFootprint(getFoe(enemyId));
   const moverKind = getEnemy(enemyId) ? "enemy" : "sheet";
   const moverSide = sideOf(encounter, moverKind, enemyId);
   // Whether the walk can go no further: dropped, or its speed at 0.
@@ -698,13 +714,34 @@ export function resolvePcOpportunityWalk(
         stopStep = reach.step;
       }
     };
+    const walker = shownName(encounter.id, enemy.id, enemy.displayName);
+    // A mount with a rider on its back: "the attacker can target you or the
+    // mount" (SRD 5.1, Mounted Combat). The card offers both by name (issue
+    // 1055, ruling 5), and a swing nobody is asked about is at the mount, the
+    // creature whose move provoked it.
+    const carried = moverKind === "enemy" ? riderOf(listEnemies(encounter.id), enemyId) : null;
+    const rider = carried && carried.status === "alive" && !hiddenNow(encounter.id).has(carried.id) ? carried : null;
+    const pair = rider ? { rider: { id: rider.id, name: shownName(encounter.id, rider.id, rider.displayName) } } : {};
+    // War Caster's spell at a pair is aimed at one of the two as well, so the
+    // card asks before the cast; at one creature it is cast with nobody
+    // asked, as it was.
+    const spell = rider ? opportunitySpellNow(encounter, sheet) : null;
+    const aimed = spell
+      ? opportunityAnswer(campaign, sheet, { walkerId: enemyId, walker, weapon: natural?.weapon ?? resolved?.displayName ?? "", spell, trigger: reach.trigger, ...pair })
+      : null;
+    if (aimed && !aimed.strike) {
+      notes.push(letGoNote(sheet.name, walker));
+      continue;
+    }
+    const castAt = rider && aimed?.targetId === rider.id ? rider : enemy;
     // War Caster: the spell they named is cast in the swing's place, null
     // when the weapon swings after all (src/lib/dm/ar-wbf-feat-warcaster.ts).
-    const cast = warCasterOpportunity({ campaign, encounter, sheet, enemy, at: leavesReachAt(steps, reach.token, reach.reachTiles, characterFootprint(sheet.id), moverFootprint), reactionKey });
+    const cast = warCasterOpportunity({ campaign, encounter, sheet, enemy: castAt, at: leavesReachAt(steps, reach.token, reach.reachTiles, characterFootprint(sheet.id), moverFootprint), reactionKey });
     if (cast) {
-      notes.push(cast.note);
+      notes.push(aimed?.timedOut ? timedOutNote(sheet.name, cast.note) : cast.note);
       stops();
-      if (cast.dropped) {
+      // A rider the spell dropped leaves its mount walking on.
+      if (cast.dropped && castAt === enemy) {
         break;
       }
       continue;
@@ -712,11 +749,20 @@ export function resolvePcOpportunityWalk(
     // The swing is theirs to take or let go (opportunity-ask.ts): a player at
     // the table is asked here, after every check that could rule it out, so
     // the card never asks about a swing that could not be made. Let go, it
-    // spends nothing and the walk goes on.
-    const walker = shownName(encounter.id, enemy.id, enemy.displayName);
+    // spends nothing and the walk goes on. A player already asked where the
+    // spell should go, whose spell could not be cast after all, swings at the
+    // one they chose.
     // A paladin's card offers Divine Smite too (opportunity-strike.ts).
     const smiteSlot = natural ? null : opportunitySmiteSlot(sheet);
-    const answer = opportunityAnswer(campaign, sheet, { walkerId: enemyId, walker, weapon: natural?.weapon ?? resolved?.displayName ?? "", trigger: reach.trigger, ...(smiteSlot ? { smiteSlot } : {}) });
+    const answer = aimed ?? opportunityAnswer(campaign, sheet, {
+      walkerId: enemyId,
+      walker,
+      weapon: natural?.weapon ?? resolved?.displayName ?? "",
+      trigger: reach.trigger,
+      ...(smiteSlot ? { smiteSlot } : {}),
+      ...pair,
+    });
+    const struck = rider && answer?.targetId === rider.id ? rider : enemy;
     if (answer && !answer.strike) {
       notes.push(letGoNote(sheet.name, walker));
       continue;
@@ -732,28 +778,29 @@ export function resolvePcOpportunityWalk(
 
     // The swing itself, with everything their attack carries
     // (src/lib/dm/opportunity-strike.ts).
-    const { note, dropped } = pcOpportunitySwing({
+    const { note, dropped, rollIds } = pcOpportunitySwing({
       campaign,
       encounter,
       sheet,
-      enemy,
+      enemy: struck,
       resolved,
       natural,
       adjacent: reach.reachTiles <= 1,
-      targetConditions: withLiveDodge(enemy.conditions),
+      targetConditions: withLiveDodge(struck.conditions),
       moverAt,
       ...(answer?.smite && smiteSlot ? { smiteSlot } : {}),
     });
+    cards.set(notes.length, rollIds);
     notes.push(answer?.timedOut ? timedOutNote(sheet.name, note) : note);
     stops();
-    if (dropped) {
+    // A rider struck down leaves its mount walking, and the next reach on
+    // the walk still has the mount to swing at.
+    if (dropped && struck === enemy) {
       break;
     }
   }
 
-  for (const note of notes) {
-    tableNote(campaign, note);
-  }
+  notes.forEach((note, index) => tableNote(campaign, note, cards.get(index)));
   // A creature the party dominates walking away from its old allies: they
   // strike it as it goes (opportunity-sides.ts posts its own lines), over
   // the squares it walked.

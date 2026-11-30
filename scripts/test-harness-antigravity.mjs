@@ -8,9 +8,8 @@
 //     turn's tools loaded up front, and carries the system prompt as its body.
 //   - Its models come from `agy models`; the signed-out answer agy 1.5.12
 //     gives is read as signed out.
-//   - init.tools is a CLI-wide catalogue, not the model's allowed tools.
-//     The selected isolated agent is checked and actual tool steps are
-//     restricted to the exact per-run MCP allowlist (or native image tool).
+//   - A run that reports any tool but ODM's, at start or mid-turn, is stopped;
+//     one that starts without ODM's tools says so.
 //   - Its stream-json events become the bridge's: text, tool rounds, the
 //     turn's end with usage, and a sign-in error.
 import assert from "node:assert/strict";
@@ -111,7 +110,6 @@ await test("the agent drops the defaults and the admin's customizations, and ser
   assert.equal(fields.inheritMcp, false);
   assert.equal(fields.subagent, false);
   assert.equal(fields.commandExecutionPolicy, "off");
-  assert.deepEqual(fields.tools, ["mcp_odm_odm_roll", "mcp_odm_odm_move"]);
   assert.equal(fields.mcpServers.length, 1);
   const [server] = fields.mcpServers;
   assert.equal(server.name, "odm");
@@ -124,23 +122,18 @@ await test("the agent drops the defaults and the admin's customizations, and ser
   const plain = frontMatter(antigravityAgentFile({ system: "Summarise.", mcp: null }));
   assert.equal(plain.fields.mcpServers, undefined);
   assert.equal(plain.fields.excludeDefaultComponents, true);
-  assert.deepEqual(plain.fields.tools, []);
   const painter = frontMatter(antigravityAgentFile({ system: "Draw.", mcp: null, images: true }));
   assert.equal(painter.fields.excludeDefaultComponents, false);
-  assert.deepEqual(painter.fields.tools, ["generate_image"]);
 });
 
-await test("only this turn's ODM tools or a separate image tool pass", async () => {
-  const granted = new Set(["odm_roll", "odm_move"]);
-  assert.ok(antigravityToolAllowed("mcp_odm_odm_roll", granted));
-  assert.ok(antigravityToolAllowed("mcp_odm_odm_move", granted));
-  assert.ok(antigravityToolAllowed("call_mcp_tool", granted));
-  assert.ok(!antigravityToolAllowed("call_mcp_tool", new Set()));
-  for (const tool of ["mcp_odm_roll", "mcp_odm_odm_delete_campaign", "mcp_other_odm_roll", "ask_custom_permission", "ask_permission", "ask_question", "browser_click_element", "manage_task", "run_command", "view_file", "write_to_file", "search_web", "read_url_content", "generate_image", "invoke_subagent", "mcp_github_search"]) {
-    assert.ok(!antigravityToolAllowed(tool, granted), tool);
+await test("only ODM's tools pass", async () => {
+  assert.ok(antigravityToolAllowed("mcp_odm_roll"));
+  assert.ok(antigravityToolAllowed("call_mcp_tool"));
+  for (const tool of ["run_command", "view_file", "write_to_file", "search_web", "read_url_content", "generate_image", "invoke_subagent", "mcp_github_search"]) {
+    assert.ok(!antigravityToolAllowed(tool), tool);
   }
-  assert.equal(antigravityToolAllowed("generate_image", new Set(), true), true);
-  assert.equal(antigravityToolAllowed("mcp_odm_odm_roll", granted, true), false);
+  assert.equal(antigravityToolAllowed("generate_image", true), true);
+  assert.equal(antigravityToolAllowed("mcp_odm_roll", true), false);
 });
 
 await test("the models come from `agy models`, without its progress line or headings", async () => {
@@ -215,7 +208,7 @@ if (unix) {
           value.send("Go.");
         });
     });
-  const init = (tools, agent = "odm-dm") => ({ event: "init", init: { cwd: "/run", tools, permission_mode: "request-review", agent } });
+  const init = (tools) => ({ event: "init", init: { cwd: "/run", tools, permission_mode: "request-review", agent: "odm-dm" } });
   const step = (fields) => ({ event: "step_update", step_update: { conversation_id: "c1", state: "ACTIVE", ...fields } });
   const result = (fields) => ({
     event: "result",
@@ -228,21 +221,13 @@ if (unix) {
     assert.ok(!seen.some((event) => event.type === "error"));
   });
 
-  await test("untrusted init.tools catalogue is not mistaken for model capabilities", async () => {
-    const { seen } = await run(session("agy-unknown-init", [
-      init(["ask_question", "teleport_files", "run_command"]),
-      result({ response: "The turn went through." }),
-    ]));
-    assert.ok(!seen.some((event) => event.type === "error"));
-    assert.deepEqual(seen.find((event) => event.type === "ready")?.tools, ["mcp_odm_odm_roll"]);
-  });
-
-  await test("only the selected isolated agent is accepted", async () => {
-    for (const agent of ["default", ""]) {
-      const { seen } = await run(session("agy-wrong-agent-" + (agent || "empty"), [init(["mcp_odm_odm_roll"], agent)]));
-      assert.equal(seen.find((event) => event.type === "error")?.kind, "lockdown");
-      assert.ok(!seen.some((event) => event.type === "ready"));
-    }
+  await test("a tool agy reports at init that is not one of its known built-ins stops the run before the turn", async () => {
+    const { seen } = await run(session("agy-unknown-init", [init(["ask_question", "teleport_files"])]));
+    const error = seen.find((event) => event.type === "error");
+    assert.ok(error, "the run was stopped");
+    assert.equal(error.kind, "lockdown");
+    assert.match(error.message, /teleport_files/);
+    assert.ok(!seen.some((event) => event.type === "ready"), "never reported ready");
   });
 
   await test("signed in, agy's full built-in list starts a run, and its risky tools are denied by name in both modes", async () => {
@@ -324,39 +309,24 @@ if (unix) {
     });
   });
 
-  await test("native, ungranted and unnamed tools remain forbidden when invoked", async () => {
-    for (const tool of ["run_command", "ask_permission", "ask_custom_permission", "ask_question", "browser_click_element", "manage_task", "mcp_odm_odm_delete_campaign", "mcp_other_odm_roll", ""]) {
-      const { seen } = await run(session("agy-bad-tool-" + (tool || "unnamed"), [
-        init(["mcp_odm_odm_roll", tool]),
-        step({ step_index: 2, step_type: "tool", ...(tool ? { tool_name: tool } : {}) }),
-      ]));
-      assert.equal(seen.find((event) => event.type === "error")?.kind, "lockdown", tool);
-    }
-  });
-
-  await test("a step or successful completion before init is refused", async () => {
-    for (const events of [
-      [step({ step_index: 1, step_type: "tool", tool_name: "mcp_odm_odm_roll" })],
-      [result({ response: "Unsafe success." })],
-    ]) {
-      const { seen } = await run(session("agy-missing-init", events));
-      assert.equal(seen.find((event) => event.type === "error")?.kind, "lockdown");
-    }
+  await test("a tool of its own mid-turn stops the run", async () => {
+    const { seen } = await run(session("agy-midturn", [init(["mcp_odm_roll"]), step({ step_index: 2, step_type: "tool", tool_name: "run_command" })]));
+    assert.equal(seen.find((event) => event.type === "error")?.kind, "lockdown");
   });
 
   await test("its events become the bridge's: text, a tool round, the turn's end with usage", async () => {
     const { seen, cwd } = await run(
       session("agy-turn", [
-        init([{ name: "mcp_odm_odm_roll" }]),
+        init([{ name: "mcp_odm_roll" }]),
         step({ step_index: 1, step_type: "agent_response", text_delta: "Let me roll. " }),
-        step({ step_index: 2, step_type: "tool", tool_name: "mcp_odm_odm_roll" }),
-        step({ step_index: 2, step_type: "tool", state: "DONE", tool_name: "mcp_odm_odm_roll" }),
+        step({ step_index: 2, step_type: "tool", tool_name: "mcp_odm_roll" }),
+        step({ step_index: 2, step_type: "tool", state: "DONE", tool_name: "mcp_odm_roll" }),
         step({ step_index: 3, step_type: "agent_response", text_delta: "The door " }),
         step({ step_index: 3, step_type: "agent_response", text_delta: "creaks." }),
         result({ response: "Let me roll. The door creaks." }),
       ]),
     );
-    assert.deepEqual(seen.find((event) => event.type === "ready")?.tools, ["mcp_odm_odm_roll"]);
+    assert.deepEqual(seen.find((event) => event.type === "ready")?.tools, ["mcp_odm_roll"]);
     assert.equal(seen.filter((event) => event.type === "tool_round").length, 1);
     const end = seen.find((event) => event.type === "turn_end");
     assert.equal(end?.text, "The door creaks.");

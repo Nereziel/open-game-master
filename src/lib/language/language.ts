@@ -1,7 +1,7 @@
 // Reading text in the table's language: Snowball's stemmer and stop list for
 // it, English included, so every lexical reader (retrieval, waypoints, goal
 // collisions, safety lines, the rulebook) compares words the same way at
-// every table. The stemmers are Snowball's own
+// every table. No hand-written vocabulary: the stemmers are Snowball's own
 // algorithms (multilingual-stemmer), the stop lists Snowball's own files
 // (./stop-words). Pure apart from that package, so scripts load it directly.
 

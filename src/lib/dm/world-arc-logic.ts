@@ -1,5 +1,4 @@
 import { stripReasoningArtifacts } from "../story-prompt.ts";
-import type { StoryArc } from "./arc-logic.ts";
 
 // Pure world-arc logic, kept free of alias imports so node test scripts
 // (scripts/test-world-arcs.mjs) can load it directly.
@@ -120,116 +119,22 @@ export function normalizeWorldArcs(raw: unknown): WorldArc[] {
   return arcs;
 }
 
-
-/**
- * The world-clock model needs facts, not the GM's turn-by-turn instructions.
- * renderArcForPrompt includes [NOW], complete_beat, and the whole main-beat
- * list; giving that to a weak utility model makes it echo the main story
- * instead of creating separate off-screen escalation clocks.
- *
- * Keep this source short and factual. Existing place/person names are copied
- * exactly, but this is not the shape of the desired JSON response.
- */
-export function worldArcPlanningContext(arc: StoryArc): string {
-  const nextBeats = arc.beats
-    .filter((beat) => beat.status === "active" || beat.status === "pending")
-    .slice(0, 3);
-  const nextActs = (arc.saga?.sketches ?? [])
-    .filter((sketch) => sketch.status !== "done")
-    .slice(0, 3);
-  const lines = [
-    `Premise: ${arc.premise.slice(0, 650)}`,
-    arc.stakes ? `Stakes: ${arc.stakes.slice(0, 350)}` : "",
-    arc.antagonist ? `Antagonist: ${arc.antagonist.slice(0, 280)}` : "",
-    ...nextBeats.map((beat) => `Story situation: ${beat.text.slice(0, 190)}`),
-    ...nextActs.map((sketch) =>
-      `Planned setting: ${[sketch.place, sketch.milestone, sketch.boss?.name].filter(Boolean).join(" — ").slice(0, 230)}`),
-    ...arc.subArcs
-      .filter((thread) => thread.status !== "resolved" && thread.status !== "abandoned")
-      .slice(0, 3)
-      .map((thread) => `Unresolved thread: ${[thread.name, thread.goal, thread.hook].filter(Boolean).join(" — ").slice(0, 240)}`),
-    ...arc.cast
-      .filter((npc) => npc.status === "active")
-      .slice(0, 3)
-      .map((npc) => `Relevant figure: ${[npc.name, npc.role, npc.agenda].filter(Boolean).join(" — ").slice(0, 200)}`),
-  ];
-  return lines.filter(Boolean).join("\n").slice(0, 2600);
-}
-
-// Utility models sometimes wrap an otherwise valid list in an object:
-// {"worldArcs":[...]}, {"arcs":[...]}, or write a single world-clock object.
-// Accept those narrow variants, but NEVER interpret the main saga's "acts"
-// or "beats" as independent off-screen clocks.
-function asWorldArcList(raw: unknown): WorldArc[] {
-  const payload = raw && typeof raw === "object" && !Array.isArray(raw)
-    ? (raw as Record<string, unknown>)
-    : null;
-  const batch = Array.isArray(raw)
-    ? raw
-    : Array.isArray(payload?.worldArcs) ? payload.worldArcs
-    : Array.isArray(payload?.world_arcs) ? payload.world_arcs
-    : Array.isArray(payload?.arcs) ? payload.arcs
-    : Array.isArray(payload?.worldClocks) ? payload.worldClocks
-    : Array.isArray(payload?.clocks) ? payload.clocks
-    : Array.isArray(payload?.storylines) ? payload.storylines
-    : payload && (Array.isArray(payload.rungs) || Array.isArray(payload.stages)) ? [payload]
-    : [];
-  return normalizeWorldArcs(batch.map((entry) => {
-    const fields = entry && typeof entry === "object" && !Array.isArray(entry)
-      ? entry as Record<string, unknown>
-      : null;
-    if (!fields) return entry;
-    const rawRungs = fields.rungs ?? fields.stages ?? fields.steps;
-    return {
-      ...fields,
-      name: fields.name ?? fields.title,
-      driver: fields.driver ?? fields.faction ?? fields.actor,
-      rungs: Array.isArray(rawRungs)
-        ? rawRungs.map((rung) => {
-            if (!rung || typeof rung !== "object") return rung;
-            const stage = rung as Record<string, unknown>;
-            return stage.text ?? stage.description ?? stage.event;
-          })
-        : rawRungs,
-    };
-  }));
-}
-
-// Parses JSON arrays, single clock objects and explicit world-clock wrappers.
-// A syntactically valid main saga is still refused. Trimmed text around JSON
-// and Markdown fences are tolerated without executing model-supplied code.
+// Parses the generation pass's JSON (an array of {name, driver, rungs}).
 export function parseWorldArcsJson(raw: string): WorldArc[] {
   const cleaned = stripReasoningArtifacts(raw || "")
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/```\s*$/, "")
     .trim();
-  const parse = (candidate: string): WorldArc[] => {
-    try {
-      return asWorldArcList(JSON.parse(candidate));
-    } catch {
-      return [];
-    }
-  };
-  // Prefer the entire reply: it preserves the top-level key defining which
-  // array is a world clock instead of blindly selecting an unrelated array.
-  // A valid JSON saga object is an explicit rejection. Never extract its
-  // "acts" array as an unrelated world clock, even if entries look similar.
+  const start = cleaned.indexOf("[");
+  const end = cleaned.lastIndexOf("]");
+  if (start < 0 || end <= start) {
+    return [];
+  }
   try {
-    return asWorldArcList(JSON.parse(cleaned));
+    return normalizeWorldArcs(JSON.parse(cleaned.slice(start, end + 1)));
   } catch {
-    // Only incomplete wrappers or prose with embedded JSON reach extraction.
+    return [];
   }
-  const arrayStart = cleaned.indexOf("[");
-  const arrayEnd = cleaned.lastIndexOf("]");
-  if (arrayStart >= 0 && arrayEnd > arrayStart) {
-    const embedded = parse(cleaned.slice(arrayStart, arrayEnd + 1));
-    if (embedded.length) return embedded;
-  }
-  const objectStart = cleaned.indexOf("{");
-  const objectEnd = cleaned.lastIndexOf("}");
-  return objectStart >= 0 && objectEnd > objectStart
-    ? parse(cleaned.slice(objectStart, objectEnd + 1))
-    : [];
 }
 
 // One dice-driven step up the ladder. The caller decides WHETHER the arc

@@ -1,5 +1,4 @@
 import { generateStoryImage } from "@/lib/image-generate";
-import { recordDmTrace, withDmTrace } from "@/lib/dm/trace";
 import { getLocation, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
 import { presetFor } from "@/lib/worlds/preset";
 import { publishPersisted } from "@/lib/events";
@@ -31,7 +30,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string) {
     publishLocation(campaign.id, locationId);
   }
   publishMediaStatus(campaign.id, "map", locationId, "queued");
-  return enqueueMediaJob(`map ${locationId}`, async () => withDmTrace({ flow: "location_map", campaignId: campaign.id }, async () => {
+  return enqueueMediaJob(`map ${locationId}`, async () => {
     const location = getLocation(locationId);
     if (!location) {
       return;
@@ -49,17 +48,12 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string) {
         style: typed,
       });
       const prompt = locationMapPrompt(typed ? place.style : look.map, place);
-      recordDmTrace("image_generation_request", {
-        campaignId: campaign.id, kind: "map", locationId, backend: campaign.settings.imageBackend,
-        prompt, mode: campaign.settings.imageMode, aspect: "landscape",
-      });
       const image = await generateStoryImage(campaign.settings, {
         prompt,
         mode: campaign.settings.imageMode,
         aspect: "landscape",
         negative: MAP_NEGATIVE,
       });
-      recordDmTrace("image_generation_result", { campaignId: campaign.id, kind: "map", locationId, success: true });
       if (!setLocationMap(location.id, image)) {
         return;
       }
@@ -69,15 +63,11 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string) {
       });
     } catch (error) {
       const reason = pictureFailureReason(error);
-      recordDmTrace("image_generation_result", { campaignId: campaign.id, kind: "map", locationId, success: false, reason });
       publishMediaStatus(campaign.id, "map", locationId, "failed", reason);
       if (setLocationMapFailed(locationId, reason)) {
         publishLocation(campaign.id, locationId);
       }
-      // A failed optional map is a completed job: the location now carries
-      // mapFailed and the table can continue or request a redraw later.
-      // Do not rethrow into the media queue (which would print a full stack).
-      console.warn(`[media:gpu] map ${locationId} was not generated: ${reason}`);
+      throw error;
     }
-  }));
+  });
 }

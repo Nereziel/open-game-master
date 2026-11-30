@@ -12,9 +12,7 @@ import type { DmTurn } from "@/lib/db/dm-turns";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { arcTextTimeoutMs } from "@/lib/model-client";
 import { requestUtilityMessage } from "@/lib/dm/model";
-import { recordDmTrace, withDmTrace } from "@/lib/dm/trace";
 import { stripReasoningArtifacts } from "@/lib/story-prompt";
-import { replyJsonObject } from "@/lib/reply-json-logic";
 import { SRD_SKILLS } from "@/lib/srd";
 import spellManifest from "@/lib/srd/manifest/spells.json";
 import {
@@ -108,7 +106,17 @@ export function liveStateFor(campaignId: string): LiveState | null {
 // went to the same character (the skirmish smoke, 2026-10-20). A companion's
 // turn is the model's to play whole, unless a player commands it. Null when
 // no such turn waits.
-export function turnOverFor(campaignId: string, turn: Pick<DmTurn, "resolvedCharacterIds">): string | null {
+//
+// Two turns a narration cannot end, whatever it reads as (issues 1099 and
+// 1101). One is a turn whose only word from its player came in while this DM
+// turn was already running: a card queued during the fight's opening was not
+// in the prompt, so nothing of this narration answers it. The other is the
+// first turn of a fight this DM turn opened, when no call has resolved
+// anything for its character since: the narration that announces the order
+// ("Jason (12) > The Sentry (12). It is your turn.") was read as handing the
+// turn on, the player's turn ended before they had one, and the enemies
+// went.
+export function turnOverFor(campaignId: string, turn: Pick<DmTurn, "resolvedCharacterIds" | "createdAt" | "conversation">): string | null {
   const encounter = getActiveEncounter(campaignId);
   if (!encounter || !encounter.orderReady || encounter.kind === "scene") {
     return null;
@@ -121,18 +129,25 @@ export function turnOverFor(campaignId: string, turn: Pick<DmTurn, "resolvedChar
   if (!sheet || aiPlaysSheet(getCampaignById(campaignId), sheet)) {
     return null;
   }
+  if (encounter.createdAt >= turn.createdAt && !ruledFor(turn.conversation, sheet, OPENS_NO_TURN)) {
+    return null;
+  }
   // A player who chose to stay put and do nothing may have the turn handed
   // on; words from before the fight, or a question, end nothing.
-  const word = playerWord(campaignId, sheet.id);
+  const word = playerWord(campaignId, sheet.id, turn.createdAt);
   return word.declares || word.why === "held" ? sheet.id : null;
 }
+
+// The calls that rule on nothing a character does with a turn of their own:
+// a roll asked of them before the fight or for its order.
+const OPENS_NO_TURN: ReadonlySet<string> = new Set(["request_roll", "group_check"]);
 
 // Whether this DM turn ruled on something the character did: a call that
 // names them ran and answered, as a result or a refusal (a swing out of
 // reach, a walk with no movement left). Asking them a question is no ruling.
-export function ruledFor(conversation: readonly GuardMessage[], sheet: Pick<CharacterSheet, "id" | "name">): boolean {
+export function ruledFor(conversation: readonly GuardMessage[], sheet: Pick<CharacterSheet, "id" | "name">, except: ReadonlySet<string> = new Set()): boolean {
   return collectExchanges(conversation).some((exchange) => {
-    if (!exchange.result || exchange.name === "request_player_input") {
+    if (!exchange.result || exchange.name === "request_player_input" || except.has(exchange.name)) {
       return false;
     }
     try {
@@ -288,26 +303,6 @@ export function speakerRoster(
 }
 
 // Readings kept for a few minutes, a bounded handful (see readClaims).
-const READER_LOG_PREVIEW_CHARS = 800;
-
-// Log structure in the normal admin/server log without exposing narration
-// text. DM_DEBUG is an explicit opt-in for the *actual*, bounded model output.
-// Keep previews to a single escaped line to prevent log injection.
-function readerReplyFailure(reply: string): "empty" | "invalid-json" | "invalid-claims-shape" {
-  const visible = stripReasoningArtifacts(reply).trim();
-  if (!visible) return "empty";
-  return replyJsonObject(visible) === null ? "invalid-json" : "invalid-claims-shape";
-}
-
-function debugUnreadReaderReply(label: string, attempt: number, reply: string): void {
-  if (!process.env.DM_DEBUG) return;
-  const clipped = reply.slice(0, READER_LOG_PREVIEW_CHARS);
-  const omitted = reply.length - clipped.length;
-  console.debug(
-    `[dm-debug] claims ${label}: reader attempt ${attempt}/2 returned ${JSON.stringify(clipped)}${omitted ? ` [truncated; ${omitted} more chars]` : ""}`,
-  );
-}
-
 const READING_TTL_MS = 10 * 60_000;
 const READINGS_KEPT = 64;
 
@@ -355,8 +350,6 @@ export async function readClaims(
     words?: readonly ExchangeWords[];
   },
 ): Promise<NarrationClaim[]> {
-  return withDmTrace({ flow: "claims_reader", campaignId: campaign.id }, async () => {
-  recordDmTrace("flow_start", { stage: "claims", label: input.label, requestedKinds: input.kinds, passageChars: input.text.length });
   if (!input.kinds.length || !input.text.trim()) {
     return [];
   }
@@ -416,9 +409,7 @@ export async function readClaims(
         input.text,
         input.heading,
         bonds?.words ?? "",
-      ) + `
-
-REQUIRED JSON RESPONSE SHAPE: {"claims":[{"kind":"one of the requested kinds","quote":"exact quotation from the passage"}]}. If nothing qualifies, return {"claims":[]}. Do NOT return amount, cast, fight_start, roll_ask, aside, speaker or bond directly as top-level fields. Output a single JSON object containing ONLY claims.`,
+      ),
     },
   ];
   // The same passage read for the same things against the same grounding is
@@ -443,75 +434,27 @@ REQUIRED JSON RESPONSE SHAPE: {"claims":[{"kind":"one of the requested kinds","q
     )
     .digest("hex");
   let reply = rememberedReading(key);
-  let raw = reply === null ? null : parseReaderReply(stripReasoningArtifacts(reply));
-  if (reply !== null) {
-    recordDmTrace("json_validation", {
-      stage: "claims", label: input.label, attempt: "cached",
-      accepted: raw !== null, reason: raw !== null ? null : readerReplyFailure(reply),
-      claimCount: raw?.length ?? 0,
-    });
-  }
   if (reply === null) {
-    // Utility providers can answer HTTP 200 but return an empty response,
-    // prose instead of JSON, or truncated JSON. Unlike a transport error,
-    // requestUtilityMessage cannot recognize these as failures and fall back
-    // to the story model. Give the reader one bounded chance to correct the
-    // format before treating the passage as unread (and never cache failure).
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const retry = attempt > 0;
-      const messages = retry
-        ? [
-            {
-              ...reading[0],
-              content: `${reading[0].content}\n\nYour previous reply was not valid JSON. Try once more. Return only one JSON object with a "claims" array; use {"claims":[]} if nothing applies.`,
-            },
-            {
-              ...reading[1],
-              content: `${reading[1].content}\n\nFINAL FORMAT REQUIREMENT: Return a single JSON object containing ONLY a "claims" array. Each claim must have its valid "kind" and an exact "quote" from this passage. When no applicable exact quotation exists, return {"claims":[]}. Do not answer the scene, continue narration, list speaker/cast fields, or append Markdown. End with }.`,
-            },
-          ]
-        : reading;
-      const { message, error, finishReason } = await requestUtilityMessage(campaign.settings, messages, {
-        meta: { task: "claims" },
-        timeoutMs: arcTextTimeoutMs(),
-        thinking: false,
-        temperature: 0,
-      });
-      if (error) {
-        console.error(`[claims] ${input.label}: reader attempt ${attempt + 1}/2 failed (HTTP ${error.status}); the passage counts as claiming nothing`);
-        if (process.env.DM_DEBUG) {
-          // A backend error may include its own diagnostic message. It can
-          // also repeat prompt fragments, so expose it only during debugging.
-          const body = await error.clone().text().catch(() => "");
-          const clipped = body.slice(0, READER_LOG_PREVIEW_CHARS);
-          console.debug(`[dm-debug] claims ${input.label}: reader attempt ${attempt + 1}/2 backend error ${JSON.stringify(clipped)}${body.length > clipped.length ? ` [truncated; ${body.length - clipped.length} more chars]` : ""}`);
-        }
-        input.onUnread?.();
-        return [];
-      }
-      reply = String(message?.content ?? "");
-      raw = parseReaderReply(stripReasoningArtifacts(reply));
-      recordDmTrace("json_validation", {
-        stage: "claims", label: input.label, attempt: attempt + 1,
-        accepted: raw !== null,
-        reason: raw !== null ? null : readerReplyFailure(reply),
-        responseChars: reply.length, claimCount: raw?.length ?? 0,
-      });
-      if (raw) {
-        rememberReading(key, reply);
-        break;
-      }
-      const reason = readerReplyFailure(reply);
-      const finish = finishReason ? ` finish=${finishReason.slice(0, 40).replace(/[^a-zA-Z0-9_-]/g, "_")}` : "";
-      console.warn(`[claims] ${input.label}: reader attempt ${attempt + 1}/2 unreadable (reason=${reason}, chars=${reply.length}${finish}); ${retry ? "giving up" : "retrying JSON"}`);
-      debugUnreadReaderReply(input.label, attempt + 1, reply);
+    const { message, error } = await requestUtilityMessage(campaign.settings, reading, {
+      meta: { task: "claims" },
+      timeoutMs: arcTextTimeoutMs(),
+      thinking: false,
+      temperature: 0,
+    });
+    if (error) {
+      console.error(`[claims] ${input.label}: the reader call failed; the passage counts as claiming nothing`);
+      input.onUnread?.();
+      return [];
     }
+    reply = String(message?.content ?? "");
+  }
+  const raw = parseReaderReply(stripReasoningArtifacts(reply));
+  // Only a reading that parsed is kept: an unreadable one is worth asking again.
+  if (raw) {
+    rememberReading(key, reply);
   }
   if (!raw) {
-    // Normal log retains only metadata. Raw replies can contain private
-    // narration and are shown only by the opt-in DM_DEBUG log above.
-    const failure = readerReplyFailure(reply ?? "");
-    console.error(`[claims] ${input.label}: the reader's reply was unreadable after one JSON retry (${failure}); the passage counts as claiming nothing`);
+    console.error(`[claims] ${input.label}: the reader's reply was unreadable; the passage counts as claiming nothing`);
     input.onUnread?.();
     return [];
   }
@@ -532,12 +475,7 @@ REQUIRED JSON RESPONSE SHAPE: {"claims":[{"kind":"one of the requested kinds","q
   if (process.env.DM_DEBUG) {
     console.log(`[dm-debug] claims ${input.label}: asked ${kinds.join(",")}; ${JSON.stringify(claims)}`);
   }
-  recordDmTrace("claims_result", {
-    label: input.label, requestedKinds: kinds, validClaims: claims.length,
-    acceptedKinds: claims.map((claim) => claim.kind),
-  });
   return claims;
-  });
 }
 
 const namedSchema = z.object({ name: z.string().trim().min(1).max(80) });

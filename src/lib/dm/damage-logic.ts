@@ -4,11 +4,11 @@
 // worn under heavy armor). Database-free, like condition-logic.ts, which
 // re-exports everything here for the callers that have always found it
 // there.
+import type { Locale } from "@/lib/i18n/translate";
 import { RAGING } from "@/lib/srd/class-resources";
 import { conditionGrantedImmunity } from "@/lib/srd/condition-effect-queries";
 import { isWorn, matchArmor, type SrdArmor } from "@/lib/srd/armor";
 import { hasItemTag, type TaggedItem } from "@/lib/srd/item-tags";
-import type { Locale } from "@/lib/messages-logic";
 
 function has(conditions: string[], names: string[]): string | null {
   const lowered = conditions.map((entry) => entry.toLowerCase());
@@ -40,31 +40,39 @@ export const DAMAGE_TYPE_WORDS_FR: Record<string, string> = {
   thunder: "Tonnerre",
 };
 
-// Display-only names: the combat engine continues using English damage IDs.
-export const DAMAGE_TYPE_WORDS_CS: Record<string, string> = {
-  acid: "Kyselinové",
-  bludgeoning: "Drtivé",
-  cold: "Chladné",
-  fire: "Ohnivé",
-  force: "Silové",
-  lightning: "Bleskové",
-  necrotic: "Nekrotické",
-  piercing: "Bodné",
-  poison: "Jedové",
-  psychic: "Psychické",
-  radiant: "Zářivé",
-  slashing: "Sečné",
-  thunder: "Hromové",
+const DAMAGE_TYPE_WORDS_CS: Record<string, string> = {
+  "acid": "Kyselinové",
+  "bludgeoning": "Drtivé",
+  "cold": "Chladné",
+  "fire": "Ohnivé",
+  "force": "Silové",
+  "lightning": "Bleskové",
+  "necrotic": "Nekrotické",
+  "piercing": "Bodné",
+  "poison": "Jedové",
+  "psychic": "Psychické",
+  "radiant": "Zářivé",
+  "slashing": "Sečné",
+  "thunder": "Hromové"
 };
 
+// Display strategy only: damage keys, dice arithmetic and resistance parsing
+// remain canonical. A new locale registers its vocabulary and optional dice
+// notation without adding branches to either display function.
 export type DamageLocale = Locale;
+const DAMAGE_DISPLAY_BY_LOCALE: Partial<Record<Locale, {
+  words: Record<string, string>;
+  formatDice?: (text: string) => string;
+}>> = {
+  fr: { words: DAMAGE_TYPE_WORDS_FR },
+  cs: { words: DAMAGE_TYPE_WORDS_CS, formatDice: (text) => text.replace(/\b(\d+)d(\d+)\b/g, "$1k$2") },
+};
 
 // A damage type as a word on screen ("Slashing", « Tranchants »): the French
 // SRD's own capitalized list heading; a type the maps do not carry stays as
 // it was spelled in.
 export function damageTypeWord(type: string, locale: DamageLocale): string {
-  const words = locale === "cs" ? DAMAGE_TYPE_WORDS_CS : locale === "fr" ? DAMAGE_TYPE_WORDS_FR : null;
-  return words?.[type.trim().toLowerCase()] ?? type;
+  return DAMAGE_DISPLAY_BY_LOCALE[locale]?.words[type.trim().toLowerCase()] ?? type;
 }
 
 // The type word inside a damage expression ("1d6 slashing") reads in the
@@ -76,9 +84,10 @@ const DAMAGE_TYPE_WORD_RE =
   /\b(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\b/g;
 
 export function damageWords(damage: string, locale: DamageLocale): string {
-  const words = locale === "cs" ? DAMAGE_TYPE_WORDS_CS : locale === "fr" ? DAMAGE_TYPE_WORDS_FR : null;
-  if (!words) return damage;
-  return damage.replace(DAMAGE_TYPE_WORD_RE, (word) => (words[word] ?? word).toLowerCase());
+  const display = DAMAGE_DISPLAY_BY_LOCALE[locale];
+  if (!display) return damage;
+  const localized = damage.replace(DAMAGE_TYPE_WORD_RE, (word) => (display.words[word] ?? word).toLowerCase());
+  return display.formatDice?.(localized) ?? localized;
 }
 
 const wholeWord = (text: string, word: string) =>

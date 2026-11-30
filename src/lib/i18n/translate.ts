@@ -1,4 +1,3 @@
-import { displayDiceNotation } from "@/lib/language/dice-notation";
 export type Locale = "en" | "fr" | "cs";
 
 export type TranslateVars = Record<string, string | number> & {
@@ -8,7 +7,7 @@ export type TranslateVars = Record<string, string | number> & {
 type Catalog = {
   messages: Record<string, string>;
   contexts: Record<string, Record<string, string>>;
-  plurals: Record<string, [string, string, string?]>;
+  plurals: Record<string, [string, string] | [string, string, string]>;
 };
 
 // The French catalog is about 1 MB of JSON (340 KiB gzip). Imported here it
@@ -38,7 +37,7 @@ export function catalogInstalled(locale: Locale): boolean {
   return locale === "en" || Boolean(catalogs()[locale]);
 }
 
-function interpolate(template: string, vars?: TranslateVars): string {
+export function interpolate(template: string, vars?: TranslateVars): string {
   if (!vars) return template;
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => {
     if (name === "context") return match;
@@ -47,17 +46,34 @@ function interpolate(template: string, vars?: TranslateVars): string {
 }
 
 // Gettext-style translation: English is the key and fallback.
-// Context overrides are selected from the catalog of the requested locale.
+// When `vars.context` is given and an override exists in `contexts`,
+// that disambiguated French string wins over the default entry.
 export function translate(locale: Locale, english: string, vars?: TranslateVars): string {
   let text = english;
-  const catalog = locale !== "en" ? catalogs()[locale] : undefined;
+  const catalog = locale === "en" ? undefined : catalogs()[locale];
   if (catalog) {
     const ctx = vars?.context;
     const ctxMatch = ctx ? catalog.contexts[english]?.[ctx] : undefined;
     text = ctxMatch ?? catalog.messages[english] ?? english;
   }
-  return displayDiceNotation(interpolate(text, vars));
+  return interpolate(text, vars);
 }
+
+// Catalog grammar is selected only when a translation exists. English
+// fallback always uses English grammar, regardless of the reader locale.
+const SINGULAR_BY_LOCALE: Record<Locale, (count: number) => boolean> = {
+  en: (count) => count === 1,
+  fr: (count) => count <= 1,
+  cs: (count) => count === 1,
+};
+
+export function pluralCategory(locale: Locale, count: number): "one" | "other" {
+  return Number.isFinite(count) && (SINGULAR_BY_LOCALE[locale] ?? SINGULAR_BY_LOCALE.en)(count) ? "one" : "other";
+}
+
+const PLURAL_FORMS_BY_LOCALE: Partial<Record<Locale, (count: number) => 0 | 1 | 2>> = {
+  cs: (count) => count === 1 ? 0 : Number.isInteger(count) && count >= 2 && count <= 4 ? 1 : 2,
+};
 
 export function translatePlural(
   locale: Locale,
@@ -65,19 +81,15 @@ export function translatePlural(
   englishOther: string,
   vars: TranslateVars & { count: number },
 ): string {
-  const isOne = locale === "fr" ? vars.count <= 1 : vars.count === 1;
-  const catalog = locale !== "en" ? catalogs()[locale] : undefined;
+
+  const catalog = locale === "en" ? undefined : catalogs()[locale];
   if (catalog) {
     const pair = catalog.plurals[`${englishOne}\0${englishOther}`];
     if (pair) {
-      // Czech: one (1), few (2–4), other (0 and 5+). The third
-      // translation is optional so two-form catalogs still work.
-      if (locale === "cs") {
-        const form = vars.count === 1 ? 0 : vars.count >= 2 && vars.count <= 4 ? 1 : 2;
-        return displayDiceNotation(interpolate(pair[form] ?? pair[1], vars));
-      }
-      return displayDiceNotation(interpolate(isOne ? pair[0] : pair[1], vars));
+      const chooseForm = PLURAL_FORMS_BY_LOCALE[locale];
+      const form = pair.length === 3 && chooseForm ? chooseForm(vars.count) : pluralCategory(locale, vars.count) === "one" ? 0 : 1;
+      return interpolate(pair[form] ?? pair[1], vars);
     }
   }
-  return displayDiceNotation(interpolate(isOne ? englishOne : englishOther, vars));
+  return interpolate(pluralCategory("en", vars.count) === "one" ? englishOne : englishOther, vars);
 }

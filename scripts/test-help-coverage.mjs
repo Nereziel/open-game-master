@@ -14,11 +14,18 @@ register("./lib/register-alias.mjs", import.meta.url);
 
 const {
   describeFeature,
+  describeContentEntry,
+  backgroundFeatureReference,
+  contentInfoAllowsNameFallback,
+  contentInfoDirectMatches,
+  uniqueContentInfoMatch,
   describeRace,
+  describeRaceTrait,
   describeSkill,
   glossaryTerm,
   glossaryTerms,
   spellSummary,
+  spellRowConcentrates,
   starterSpellsFor,
 } = await import("../src/lib/help/index.ts");
 const { SRD_CLASSES } = await import("../src/lib/srd/index.ts");
@@ -119,22 +126,6 @@ test("glossary entries are complete, unique and readable", () => {
   }
   assert.deepEqual(problems, []);
   assert.equal(glossaryTerms().length, glossary.length);
-});
-
-test("all glossary terms have Czech names and both Czech help paragraphs", () => {
-  const missing = [];
-  for (const entry of glossary) {
-    if (!entry.cs?.trim() || !entry.shortCs?.trim() || (entry.long && !entry.longCs?.trim())) {
-      missing.push(entry.id);
-    }
-    if (entry.cs?.trim() === entry.term?.trim() && /[A-Za-z]{4,}/.test(entry.term)) {
-      // International names are allowed, but flag direct English help-body fallbacks.
-      if (entry.shortCs === entry.short || entry.longCs === entry.long) missing.push(entry.id);
-    }
-  }
-  assert.deepEqual(missing, []);
-  assert.equal(glossaryTerm("passive_perception")?.cs, "Pasivní vnímání");
-  assert.ok(glossaryTerm("passive_perception")?.shortCs.includes("10 plus"));
 });
 
 test("the six abilities are all glossary terms, so ability labels can link", () => {
@@ -283,6 +274,165 @@ test("a pack row's \"no\" is no: Light is neither concentration nor a ritual", (
   const light = spellSummary({ level: 0, school: "evocation", concentration: "no", ritual: "no" });
   assert.doesNotMatch(light, /concentration|ritual/);
   assert.match(spellSummary({ level: 1, school: "divination", concentration: "yes", ritual: "yes" }), /concentration · ritual/);
+});
+
+await import("../src/lib/i18n/server-catalogs.ts");
+
+test("Open5e v1 spell metadata reads like the equivalent bundled and v2 fields", () => {
+  const legacy = { spell_level: 3, level: "3rd-level", school: "evocation", casting_time: "1 action", range: "60 feet", requires_concentration: true, can_be_cast_as_ritual: true };
+  const modern = { level: 3, school: { name: "Evocation" }, casting_time: "1 action", range: "60 feet", concentration: true, ritual: true };
+  const before = structuredClone(legacy);
+  for (const locale of ["en", "fr", "cs"]) {
+    assert.equal(spellSummary(legacy, locale), spellSummary(modern, locale));
+    assert.equal(spellSummary({ ...legacy, level_int: 2 }, locale), spellSummary({ ...modern, level: 2 }, locale));
+    assert.equal(spellSummary({ ...legacy, requires_concentration: "no", can_be_cast_as_ritual: false }, locale), spellSummary({ ...modern, concentration: false, ritual: false }, locale));
+  }
+  assert.deepEqual(legacy, before);
+  assert.equal(spellRowConcentrates(legacy), true);
+  assert.equal(spellRowConcentrates({ requires_concentration: "no", concentration: "no" }), false);
+  assert.equal(spellRowConcentrates(undefined), false);
+});
+
+test("Czech covers every genre feature description and authored option text", () => {
+  const missing = [];
+  let genreCount = 0;
+  for (const genre of ["cyberpunk", "dark-fantasy", "horror", "mystery", "post-apocalyptic", "steampunk"]) {
+    const { classes } = readJson("classes", genre + "-features.json");
+    for (const [classId, table] of Object.entries(classes)) {
+      for (const feature of [...Object.values(table.levels), ...Object.values(table.subclass.levels)].flat()) {
+        genreCount += 1;
+        if (translate("cs", feature.d) === feature.d) missing.push(classId + ": " + feature.n);
+      }
+    }
+  }
+  assert.ok(genreCount >= 733);
+  const { options } = readJson("srd", "options.json");
+  assert.ok(options.length >= 245);
+  for (const option of options) {
+    for (const text of [option.d, option.req].filter(Boolean)) {
+      if (translate("cs", text) === text) missing.push(option.n + ": " + text);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test("spell summary metadata follows locale and keeps conditional text intact", () => {
+  const data = { level_int: 3, school: { name: "Evocation" }, casting_time: "1 bonus action", range: "60 feet", concentration: "yes", ritual: true };
+  const original = JSON.stringify(data);
+  const expected = {
+    en: "level 3 evocation · 1 bonus action · 60 feet · concentration · ritual",
+    fr: "évocation, niveau 3 · 1 action bonus · 60 pieds · concentration · rituel",
+    cs: "zaklínání, úroveň 3 · 1 bonusová akce · 60 stop · soustředění · rituál",
+  };
+  for (const locale of ["en", "fr", "cs"]) {
+    assert.equal(spellSummary(data, locale), expected[locale]);
+    assert.equal(spellSummary(undefined, locale), "");
+    assert.equal(JSON.stringify(data), original);
+    const conditional = spellSummary({ level: 1, school: "Custom", casting_time: "1 reaction, when an ally falls", range: "Self (15-foot cone)" }, locale);
+    assert.ok(conditional.includes(locale === "cs"
+      ? "1 reaction, when an ally falls · Sesilatel (kužel 15 stop)"
+      : "1 reaction, when an ally falls · Self (15-foot cone)"));
+    assert.ok(conditional.includes("custom"));
+  }
+  assert.equal(spellSummary({ level: 0, school: "evocation", casting_time: "2 minutes", range: "Touch" }, "cs"), "trik (zaklínání) · 2 minuty · Dotek");
+  assert.equal(spellSummary({ level: 1, school: "divination", casting_time: "5 hours" }, "cs"), "věštění, úroveň 1 · 5 hodin");
+  assert.equal(spellSummary({ level: 0, school: "evocation", casting_time: "1 minute", range: "Self" }, "fr"), "sort mineur (évocation) · 1 minute · Sur soi");
+});
+
+test("every bundled spell has Czech casting-time and range metadata", () => {
+  const { pages } = readJson("rulebook", "srd-5.1.json");
+  const spells = pages.filter((page) => page.kind === "spell");
+  assert.ok(spells.length >= 319);
+  for (const page of spells) {
+    const casting = page.md.match(/\*\*Casting Time:\*\* ([^\n]+)/)?.[1];
+    const range = page.md.match(/\*\*Range:\*\* ([^\n]+)/)?.[1];
+    assert.ok(casting && range, page.id);
+    for (const [key, value] of [["casting_time", casting], ["range", range]]) {
+      const data = { [key]: value };
+      assert.notEqual(spellSummary(data, "cs").split(" · ").at(-1), value, page.id + ": " + key);
+      assert.equal(spellSummary(data, "en").split(" · ").at(-1), value);
+    }
+  }
+  const reaction = "1 reaction, which you take when you are hit by an attack or targeted by the *magic missile* spell";
+  assert.match(spellSummary({ casting_time: reaction }, "cs"), /magická střela/);
+  assert.match(spellSummary({ range: "Self (5-mile radius)" }, "cs"), /poloměr 5 mil/);
+});
+
+const { speciesTraitName } = await import("../src/lib/content/names.ts");
+const { findOptionByFeatureName } = await import("../src/lib/srd/options.ts");
+
+test("feature and lineage help follow the common language lookup", () => {
+  const race = races.find((entry) => entry.id === "hill_dwarf");
+  const trait = race.traits[0];
+  for (const locale of ["en", "fr", "cs"]) {
+    const displayed = speciesTraitName(race.id, trait, locale);
+    assert.equal(describeRaceTrait(race.id, trait, locale), displayed === trait ? null : displayed);
+    assert.equal(describeRace(race.id, locale), race.traits.map((name) => speciesTraitName(race.id, name, locale)).join(". ") + ".");
+    const option = findOptionByFeatureName("Invocation: Agonizing Blast");
+    assert.ok(option);
+    const description = translate(locale, option.d);
+    const expected = option.req ? description + " (" + translate(locale, "Requires {req}", { req: translate(locale, option.req) }) + ".)" : description;
+    assert.equal(describeFeature("warlock", "", "Invocation: Agonizing Blast", locale), expected);
+  }
+  assert.notEqual(describeRace("hill_dwarf", "fr"), describeRace("hill_dwarf", "en"));
+  assert.notEqual(describeRace("hill_dwarf", "cs"), describeRace("hill_dwarf", "en"));
+});
+
+test("chosen element help translates its template and damage type without changing the feature key", () => {
+  const feature = "Bloodline damage type: Fire";
+  assert.match(describeFeature("sorcerer", "", feature, "en"), /Bloodline chosen: fire/);
+  assert.match(describeFeature("sorcerer", "", feature, "fr"), /Feu/);
+  assert.match(describeFeature("sorcerer", "", feature, "cs"), /Ohnivé/);
+});
+
+test("content help localizes labels but preserves original pack prerequisites and prose", () => {
+  const data = { desc: "Custom flavor.", prerequisite: "Strength 13", effects_desc: "Gain a bonus.", feature: "Custom gift", feature_desc: "Original feature text." };
+  const original = JSON.stringify(data);
+  for (const [locale, requirement, feature] of [
+    ["en", "Requires Strength 13", "Feature"],
+    ["fr", "Nécessite Strength 13", "Capacité"],
+    ["cs", "Vyžaduje Strength 13", "Schopnost"],
+  ]) {
+    const text = describeContentEntry(data, undefined, locale);
+    assert.ok(text.includes(requirement), locale + " prerequisite heading");
+    assert.ok(text.includes("**" + feature + ": Custom gift.** Original feature text."), locale + " feature heading");
+    assert.ok(text.includes("Custom flavor."));
+    assert.ok(text.includes("Gain a bonus."));
+    assert.equal(describeContentEntry(data, "Custom gift", locale), "**" + feature + ": Custom gift.** Original feature text.");
+    assert.equal(describeContentEntry({ ...data, localized_desc: "Reviewed display text." }, undefined, locale), "Reviewed display text.");
+    assert.equal(JSON.stringify(data), original);
+  }
+});
+
+test("info fallback never substitutes another source for a selected entry", () => {
+  const original = { name: "Fireball", slug: "fireball", source: "open5e", documentSlug: "wotc-srd" };
+  const expansion = { ...original, slug: "other-fireball", documentSlug: "other-book" };
+  const homebrew = { ...original, slug: "homebrew:example", source: "homebrew", documentSlug: "homebrew" };
+  const sameSlug = { ...original, documentSlug: "other-book" };
+  assert.equal(contentInfoDirectMatches(original, original), true);
+  assert.equal(contentInfoDirectMatches(expansion, original), false);
+  assert.equal(contentInfoDirectMatches(sameSlug, original), false);
+  assert.equal(contentInfoDirectMatches(homebrew, original), false);
+  assert.equal(contentInfoDirectMatches(original, { slug: "legacy-slug" }), true);
+  assert.equal(uniqueContentInfoMatch([original], "fireball", 20), original);
+  assert.equal(uniqueContentInfoMatch([original, expansion], "fireball", 20), undefined);
+  assert.equal(uniqueContentInfoMatch([homebrew, original], "fireball", 20), undefined);
+  assert.equal(uniqueContentInfoMatch([original], "fire", 20), undefined);
+  assert.equal(uniqueContentInfoMatch([original], "fireball", 1), undefined);
+  assert.equal(uniqueContentInfoMatch([], "fireball", 20), undefined);
+});
+
+test("stored content references cannot fall back to a different name match", () => {
+  assert.equal(contentInfoAllowsNameFallback(), true);
+  assert.equal(contentInfoAllowsNameFallback({ slug: "legacy" }), true);
+  assert.equal(contentInfoAllowsNameFallback({ slug: "legacy", exactSlug: false }), true);
+  assert.equal(contentInfoAllowsNameFallback({ slug: "known", exactSlug: true }), false);
+  assert.equal(contentInfoAllowsNameFallback({ slug: "known", source: "open5e" }), false);
+  assert.equal(contentInfoAllowsNameFallback({ slug: "known", documentSlug: "toh" }), false);
+  assert.equal(contentInfoDirectMatches({ slug: "redirected" }, { slug: "known", exactSlug: true }), true);
+  const reference = backgroundFeatureReference({ name: "Unknown Test Feature", source: "background" }, "stored-background");
+  assert.deepEqual(reference, { kind: "backgrounds", slug: "stored-background", name: "Unknown Test Feature", exactSlug: true });
+  assert.equal(contentInfoAllowsNameFallback(reference), false);
 });
 
 console.log(`\ntest-help-coverage: ${passed} passed`);

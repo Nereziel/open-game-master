@@ -259,6 +259,7 @@ export function handleStabilize(
       kind: "skill_check",
       expression: resolved.expression,
       detail: `medicine, to stabilize ${sheet.name}`,
+      parts: resolved.parts,
       dc: STABILIZE_DC,
       settleHeldDie: heldDieWaits(healer, STABILIZE_DC),
     });
@@ -268,6 +269,7 @@ export function handleStabilize(
       requestedBy: "dm",
       kind: "skill_check",
       detail: `medicine, to stabilize ${sheet.name}`,
+      parts: resolved.parts,
       dc: STABILIZE_DC,
       result: outcome,
       turn,
@@ -321,7 +323,7 @@ export function handleStabilize(
   const triage = triageWait(campaign, turn ?? null, healer, sheet, { conditions: sheet.conditions, conditionMeta: sheet.conditionMeta });
   // Field Surgeon: a minute, not 1d4 hours (genre-a-cyberpunk-defenses.ts).
   const minute = triage ? null : fieldSurgeonWait(healer, sheet);
-  const wait = triage ?? minute ?? rollStableTimer(campaign, sheet);
+  const wait = triage ?? minute ?? rollStableTimer(campaign, sheet, { turnId });
   const laid = rites ? ritesWard(wait.conditions, wait.conditionMeta) : wait;
   // Stable resets both counts (SRD 5.1, Stabilizing a Creature).
   const nextTrack = stableDeathTrack();

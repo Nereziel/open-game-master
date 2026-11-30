@@ -17,11 +17,12 @@ import { SheetSpells } from "@/components/sheet/SheetSpells";
 import { speciesSpellsShown } from "@/lib/srd/species-spell-view";
 import { Ribbon } from "@/components/ui/Ribbon";
 import { cn } from "@/lib/cn";
-import { useT, useLocale } from "@/lib/locale";
-import { characterEventSummary } from "@/lib/characters/event-summary-cs";
+import { useT } from "@/lib/locale";
+import { characterEventDisplay } from "@/lib/characters/event-display";
+import { localeTag } from "@/lib/i18n/locale";
 import type { CreateSheetInput } from "@/lib/schemas/sheet";
 import { computeSheetDerived, formatModifier, speedFor, type DerivedPart,
-  formatMathParts,
+  mathPartLabel,
 } from "@/lib/srd";
 import { formatPrice, purseCopper } from "@/lib/srd/currency";
 import { ui } from "@/lib/ui";
@@ -82,8 +83,7 @@ export function SheetSections({ sheet, level = 1 }: { sheet: CreateSheetInput; l
     feats: sheet.feats,
     equipment: sheet.equipment,
   });
-  const locale = useLocale();
-  const explain = (parts: DerivedPart[]) => formatMathParts(t, parts, locale);
+  const explain = (parts: DerivedPart[]) => parts.map((part) => `${formatModifier(part.value)} ${mathPartLabel(t, part.label)}`).join(", ");
   return (
     <div className="space-y-4">
       <SheetPanel title={t("Abilities")} className="ornate">
@@ -103,11 +103,11 @@ export function SheetSections({ sheet, level = 1 }: { sheet: CreateSheetInput; l
               // (speedFor), not the raw base on the sheet.
               {
                 glyph: "rest-speed",
-                label: <GameTerm id="speed">Speed</GameTerm>,
-                value: locale === "cs" ? `${speedFor(sheet)} stop` : `${speedFor(sheet)} ft`,
-                title: speedFor(sheet) === sheet.speed ? t("Their walking speed.", { context: "characters.sheet.speedTitle" }) : locale === "cs" ? `Základní rychlost ${sheet.speed} stop, upravená vybavením a schopnostmi.` : t("Base {speed} ft, changed by what they wear and their features.", { speed: sheet.speed }),
+                label: t("Speed"),
+                value: `${speedFor(sheet)} ft`,
+                title: speedFor(sheet) === sheet.speed ? t("Their walking speed.", { context: "characters.sheet.speedTitle" }) : t("Base {speed} ft, changed by what they wear and their features.", { speed: sheet.speed }),
               },
-              { glyph: "coin-gp", label: <GameTerm id="coins">Coin</GameTerm>, value: formatPrice(purseCopper(sheet)) },
+              { glyph: "coin-gp", label: t("Coin"), value: formatPrice(purseCopper(sheet)) },
               {
                 glyph: "rest-initiative",
                 label: <GameTerm id="initiative">Initiative</GameTerm>,
@@ -120,9 +120,9 @@ export function SheetSections({ sheet, level = 1 }: { sheet: CreateSheetInput; l
                 value: derived.passivePerception,
                 title: explain(derived.parts.passivePerception),
               },
-              { glyph: "rest-proficiency", label: <GameTerm id="proficiency_bonus">Proficiency</GameTerm>, value: formatModifier(derived.proficiencyBonus) },
+              { glyph: "rest-proficiency", label: t("Proficiency"), value: formatModifier(derived.proficiencyBonus) },
               ...(derived.spellSaveDc
-                ? [{ glyph: "rest-spell-slot", label: <GameTerm id="spell_save_dc">Spell save DC</GameTerm>, value: derived.spellSaveDc, title: explain(derived.parts.spellSaveDc) }]
+                ? [{ glyph: "rest-spell-slot", label: t("Spell save DC", { context: "characters.sheet.spellSaveDc" }), value: derived.spellSaveDc, title: explain(derived.parts.spellSaveDc) }]
                 : []),
             ]}
           />
@@ -200,7 +200,6 @@ export function SheetSections({ sheet, level = 1 }: { sheet: CreateSheetInput; l
 // API returns them, drawn as a timeline down a gold hairline.
 export function StorySoFar({ events }: { events: CharacterEvent[] }) {
   const t = useT();
-  const locale = useLocale();
   return (
     <SheetPanel
       title={
@@ -224,10 +223,10 @@ export function StorySoFar({ events }: { events: CharacterEvent[] }) {
                   {t(KIND_LABELS[event.kind] ?? event.kind)}
                 </span>
                 <span className="text-xs text-stone-500">
-                  {new Date(event.createdAt).toLocaleDateString()}
+                  {new Date(event.createdAt).toLocaleDateString(localeTag(t.locale))}
                 </span>
               </div>
-              <p className="mt-1 text-stone-200">{characterEventSummary(event.summary, event.kind, locale)}</p>
+              <p className="mt-1 text-stone-200">{characterEventDisplay(event, t.locale)}</p>
             </li>
           ))}
         </ol>

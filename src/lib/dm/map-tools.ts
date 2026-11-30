@@ -1,5 +1,8 @@
 import { pushImmune } from "@/lib/srd/genre-b-steampunk-moves";
-import { mountMoved } from "@/lib/dm/mount-moved";
+import { mountMoved, wentWithMount } from "@/lib/dm/mount-moved";
+import { pushedFromSaddle } from "@/lib/dm/pc-rider-push";
+import { getMounts } from "@/lib/db/mounts";
+import { enemyMountMoved, forcedEnemyMove, movedWithMount, shovedFromSaddle } from "@/lib/dm/enemy-rider-falls";
 import { roadRaging } from "@/lib/dm/genre-gb-road-rage";
 import { readiedHeld } from "@/lib/dm/readied-kinds";
 import { boardLight } from "@/lib/dm/light-timers";
@@ -23,7 +26,7 @@ import {
   createBattleMap,
   getBattleMapForEncounter,
   getTokenByRef,
-  listTokens,
+  listStandings, listTokens,
   moveToken,
   placeTokens,
   resetTurnBudgets,
@@ -34,15 +37,15 @@ import { planTeleportFx } from "@/lib/battlemap/fx-plan";
 import { placeTeleported } from "@/lib/dm/teleport-place";
 import { publishFx } from "@/lib/dm/fx";
 import { buildingSkin, drawBuilding, holdsBuilding, type BuildingPlan } from "@/lib/battlemap/building";
-import { generateBattleMap, fnv1a, spotsForTokens, tilesBetweenSides } from "@/lib/battlemap/generate";
+import { generateBattleMap, fnv1a, spotsBesideParty, spotsForTokens, tilesBetweenSides } from "@/lib/battlemap/generate";
 import { findPath, squeezedAt, walkPathWithBudget } from "@/lib/battlemap/movement";
 import { coverBetweenSpaces, hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { footprintLookup, occupiedTiles } from "@/lib/battlemap/view";
 import { seatMountedParty } from "@/lib/dm/mount-space";
-import { enemyFootprint } from "@/lib/battlemap/footprint";
+import { enemyFootprint, spaceRefusal } from "@/lib/battlemap/footprint";
 import { openSquaresBeside } from "@/lib/dm/companion-approach";
 import { aiPlaysSheet } from "@/lib/dm/companion-command";
-import { spaceOf, tilesApart } from "@/lib/dm/board-reach";
+import { spaceOf, tilesApart, tokenFootprint } from "@/lib/dm/board-reach";
 
 import {
   blocksMove,
@@ -89,7 +92,7 @@ import { zonesAfterMove } from "@/lib/dm/zone-triggers";
 import { recordMovesNear } from "@/lib/dm/move-near";
 import { zoneCoverBetween } from "@/lib/dm/zone-rules";
 import { longRangeTilesOf, pastNormalRange } from "@/lib/dm/attack-rules";
-import { dragLandings, enemyDrag } from "@/lib/dm/drag-move";
+import { dragLandings, draggedWords, enemyDrag, setDownDragged } from "@/lib/dm/drag-move";
 import { walkCostFactor } from "@/lib/dm/drag";
 import { flightOf, markSqueezing } from "@/lib/dm/token-state";
 import { livePurchase } from "@/lib/dm/legendary-logic";
@@ -177,7 +180,14 @@ export function createBattleMapForEncounter(
   // enemy, or the rear when they came from behind (formation-logic.ts).
   const formation = placeByFormation(sheets, partySpots, enemySpots, getParty(campaign.id).marchingOrder, from);
   const heroSpots = new Set([...formation.spots.values()].map((spot) => `${spot.x},${spot.y}`));
-  const allySpots = partySpots.filter((spot) => !heroSpots.has(`${spot.x},${spot.y}`));
+  const leftOver = partySpots.filter((spot) => !heroSpots.has(`${spot.x},${spot.y}`));
+  // The allies stand beside the heroes (generate.ts spotsBesideParty), not on
+  // the spawn spots the heroes left over, which can lie across the board.
+  for (const spot of leftOver) {
+    taken.delete(tileIndex(generated.width, spot.x, spot.y));
+  }
+  const beside = spotsBesideParty(generated, [...formation.spots.values()], allies.map((ally) => enemyFootprint(ally)), taken);
+  const allySpots = beside.length ? beside : leftOver;
   const map = getDatabase().transaction(() => {
     const created = createBattleMap({
       encounterId: encounter.id,
@@ -315,7 +325,7 @@ function resolveAnyToken(
 
 // A name the board holds no single token for: the names it does hold.
 function unknownCombatant(map: BattleMap, name: string): ToolError {
-  return { error: `No combatant on the battle map is called "${name}"; it holds ${listTokens(map.id).map((token) => token.name).join(", ")}.`, retry: true };
+  return { error: `No combatant on the battle map is called "${name}"; it holds ${listStandings(map.id).map((token) => token.name).join(", ")}.`, retry: true };
 }
 
 // Whether `token` may teleport to (x, y): on the map, open floor, nobody
@@ -701,7 +711,9 @@ export function handleMoveToken(
   const ridden = resolved.enemy?.ridesEnemyId && !args.forced ? getEnemy(resolved.enemy.ridesEnemyId) : null;
   if (ridden) {
     return {
-      error: `${moverName} rides ${ridden.displayName} and has no movement of its own: the pair moves on ${ridden.displayName}'s turn, with move_token for ${ridden.displayName}. Nothing was moved.`,
+      error: ridden.ledBy === resolved.enemy?.id
+        ? `${moverName} rides ${ridden.displayName}, a controlled mount, and moves on its legs: on ${moverName}'s turn call move_token for ${ridden.displayName}, which walks the pair at ${ridden.displayName}'s speed. Nothing was moved.`
+        : `${moverName} rides ${ridden.displayName} and has no movement of its own: the pair moves on ${ridden.displayName}'s turn, with move_token for ${ridden.displayName}. Nothing was moved.`,
       refused: "rules",
     };
   }
@@ -737,6 +749,68 @@ export function handleMoveToken(
   const moverFootprint = footprints(resolved.token);
   if (occupied.has(tileIndex(map.width, args.x, args.y))) {
     return { error: `(${args.x},${args.y}) is occupied by another combatant.`, retry: true };
+  }
+  // A push, a drag or a carry that names a rider takes the rider alone out of
+  // the saddle, and the mount stays (issue 1055, ruling 6:
+  // enemy-rider-falls.ts). The rider is its own size on the way, and a square
+  // inside its mount's space sets it down just outside.
+  if (args.forced && resolved.kind === "enemy" && resolved.enemy?.ridesEnemyId) {
+    const rider = resolved.enemy;
+    const way = findPath(map.terrain, map.width, map.height, occupied, resolved.token, { x: args.x, y: args.y }, 1, resolved.token.movement === "fly", false);
+    if (!way) {
+      return { error: `No path to (${args.x},${args.y}); walls block the way.`, retry: true };
+    }
+    const from = { x: resolved.token.x, y: resolved.token.y };
+    const together = movedWithMount(campaign.id, rider);
+    const out = forcedEnemyMove(campaign, map.id, rider, { x: args.x, y: args.y });
+    if (out) {
+      publishBattleMapUpdate(campaign.id);
+      releaseGrapplesOutOfReach(campaign);
+      const zoneEffects = together ? [] : zonesAfterMove(campaign, encounter.id, { kind: "enemy", refId: rider.id }, from, walkedPart(way, out.at), {});
+      return {
+        ok: true,
+        name: moverName,
+        at: `(${out.at.x},${out.at.y})`,
+        ...(zoneEffects.length ? { zoneEffects } : {}),
+        note: together
+          ? `${moverName} went with its mount, which this call already moved: the pair moved as one, and the rider saves once to stay on.`
+          : `${moverName} was taken out of the saddle and lies prone at (${out.at.x},${out.at.y}); its mount stays where the pair stood. No save to stay mounted.`,
+      };
+    }
+  }
+  // The same for a character (pc-rider-push.ts): named by their own id they
+  // are the rider. A creature mount that keeps its own turn is named by its
+  // own, which is the mount moved, answered below with the pair on it.
+  if (args.forced && resolved.kind === "pc" && resolved.sheet?.id === resolved.token.refId && getMounts(campaign.id)[resolved.sheet.id]) {
+    const rider = resolved.sheet;
+    if (wentWithMount(campaign.id, rider.id)) {
+      return {
+        ok: true,
+        name: moverName,
+        at: `(${resolved.token.x},${resolved.token.y})`,
+        note: `${moverName} went with their mount, which this call already moved: the pair moved as one, and the rider saves once to stay on.`,
+      };
+    }
+    const way = findPath(map.terrain, map.width, map.height, occupied, resolved.token, { x: args.x, y: args.y }, 1, resolved.token.movement === "fly", false);
+    if (!way) {
+      return { error: `No path to (${args.x},${args.y}); walls block the way.`, retry: true };
+    }
+    const from = { x: resolved.token.x, y: resolved.token.y };
+    const out = pushedFromSaddle(campaign, map, rider.id, { x: args.x, y: args.y });
+    if (out) {
+      publishBattleMapUpdate(campaign.id);
+      releaseGrapplesOutOfReach(campaign);
+      const leashesEnded = afterMoveLeashes(campaign);
+      const zoneEffects = zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: rider.id }, from, walkedPart(way, out.at), {});
+      return {
+        ok: true,
+        name: moverName,
+        at: `(${out.at.x},${out.at.y})`,
+        ...(zoneEffects.length ? { zoneEffects } : {}),
+        ...(leashesEnded.length ? { released: leashesEnded.join(" ") } : {}),
+        note: `${moverName} was taken out of the saddle and is at (${out.at.x},${out.at.y}); their mount stays where the pair stood. No save to stay mounted.`,
+      };
+    }
   }
   // An enemy walking on its own passes its allies and squeezes where it
   // must (enemy-approach.ts enemyMoveTraits); a forced move does neither.
@@ -919,17 +993,20 @@ export function handleMoveToken(
   if (allowance?.fly && resolved.token.movement !== "fly") {
     setTokenMovement(resolved.token.id, "fly");
   }
-  for (const entry of carriedNow) {
-    moveToken(entry.token.id, entry.at.x, entry.at.y, entry.token.movedThisRound);
-    // Dragged along: a rider's mount went where it did not choose to (mount-moved.ts).
-    if (entry.token.kind === "pc") {
-      mountMoved(campaign.id, entry.token.refId);
-    }
-  }
-  // A push, a drag or a carry that moved a rider moved their mount against
-  // its will: their save to stay on is asked as this call finishes.
+  // Dragged along: a character in the saddle leaves it, and their mount
+  // stays where the pair stood (drag-move.ts).
+  const setDown = setDownDragged(campaign, map, carriedNow, moverName);
+  // A push or a carry that moved the pair's token moved the mount against its
+  // will: the rider's save to stay on is asked as this call finishes. One
+  // that named the rider was answered above, and took them alone.
   if (args.forced && resolved.token.kind === "pc" && (landing.x !== origin.x || landing.y !== origin.y)) {
     mountMoved(campaign.id, moverId);
+  }
+  // The same for an enemy's mount, named by the forced move
+  // (enemy-rider-falls.ts); a forced move that named its rider was answered
+  // above, and took the rider alone.
+  if (args.forced && resolved.kind === "enemy" && resolved.enemy && (landing.x !== origin.x || landing.y !== origin.y)) {
+    enemyMountMoved(campaign.id, resolved.enemy.id);
   }
   // The Disengage and this walk were the turn it was owed; its own turn
   // follows on fresh movement, with no Disengage (enemy-actions.ts
@@ -966,6 +1043,7 @@ export function handleMoveToken(
     ok: true,
     name: moverName,
     at: `(${landing.x},${landing.y})`,
+    ...(setDown.length ? { dragged: draggedWords(setDown) } : {}),
     ...distancesFrom(tokens, resolved.token, landing),
     ...(zoneEffects.length ? { zoneEffects } : {}),
     ...(leashesEnded.length ? { released: leashesEnded.join(" ") } : {}),
@@ -1000,6 +1078,88 @@ export function handleMoveToken(
   };
 }
 
+// A push or a pull that names an enemy rider takes the rider alone (issue
+// 1055, ruling 6): the square it is sent to may lie inside its own mount's
+// space, which is no obstacle to leaving it (the rider then lands just
+// outside). Null when the one named rides nothing; a reason when the push
+// that moved its mount a moment ago has already carried it.
+function riderNamed(
+  campaignId: string,
+  targetRef: string,
+  shared: BattleToken,
+  at: { x: number; y: number },
+): { rider: EncounterEnemy; insideMount: boolean } | { reason: string } | null {
+  const rider = getEnemy(targetRef);
+  if (!rider?.ridesEnemyId || shared.refId !== rider.id) {
+    return null;
+  }
+  if (movedWithMount(campaignId, rider)) {
+    return { reason: "it went with its mount, which this already moved: the pair moved as one, and the rider saves once to stay on" };
+  }
+  const wide = footprintLookup(new Map([[rider.id, rider]]))(shared);
+  return { rider, insideMount: at.x >= shared.x && at.x < shared.x + wide && at.y >= shared.y && at.y < shared.y + wide };
+}
+
+// The same question of a character (pc-rider-push.ts): the push was given
+// their own id, and they ride. Null for a character on foot, for a creature
+// mount named by its own id (the pair's token is its rider's), and for a move
+// the rider agreed to, which their mount makes with them.
+function characterRiderNamed(
+  campaignId: string,
+  targetRef: string,
+  shared: BattleToken,
+  at: { x: number; y: number },
+  willing: boolean,
+): { riderId: string; insideMount: boolean } | { reason: string } | null {
+  if (willing || shared.kind !== "pc" || shared.refId !== targetRef || !getMounts(campaignId)[shared.refId]) {
+    return null;
+  }
+  if (wentWithMount(campaignId, shared.refId)) {
+    return { reason: "they went with their mount, which this already moved: the pair moved as one, and the rider saves once to stay on" };
+  }
+  const wide = tokenFootprint(shared);
+  return { riderId: shared.refId, insideMount: at.x >= shared.x && at.x < shared.x + wide && at.y >= shared.y && at.y < shared.y + wide };
+}
+
+// The character leaves the saddle for `at`, and the mount stays.
+function characterLeavesSaddle(campaign: Campaign, map: BattleMap, riderId: string, at: { x: number; y: number }): { moved: true; at: { x: number; y: number } } | { moved: false; reason: string } {
+  const thrown = pushedFromSaddle(campaign, map, riderId, at);
+  if (!thrown) {
+    return { moved: false, reason: "there is no saddle to leave" };
+  }
+  releaseGrapplesOutOfReach(campaign);
+  publishBattleMapUpdate(campaign.id);
+  return { moved: true, at: thrown.at };
+}
+
+// Why the creature on `target` cannot be set down with its corner at `at`
+// by a push or a pull: its whole space must fit, clear of every other
+// token's whole space. A rider the effect named goes alone, one square, and
+// its own mount's space is no obstacle (ruling 6); the pair's token is the
+// mover, so that space is never counted against it.
+function forcedLandingRefusal(
+  map: BattleMap,
+  encounterId: string,
+  target: BattleToken,
+  at: { x: number; y: number },
+  saddle: { insideMount: boolean } | null,
+): "edge" | "wall" | "taken" | null {
+  const footprints = footprintLookup(new Map(listEnemies(encounterId).map((enemy) => [enemy.id, enemy])));
+  const refused = spaceRefusal(map, occupiedTiles(map, listTokens(map.id), target, footprints), at, saddle ? 1 : footprints(target));
+  return refused === "taken" && saddle?.insideMount ? null : refused;
+}
+
+// The rider leaves the saddle for `at`, prone, and the mount stays.
+function leavesSaddle(campaign: Campaign, rider: EncounterEnemy, at: { x: number; y: number }): { moved: true; at: { x: number; y: number } } | { moved: false; reason: string } {
+  const thrown = shovedFromSaddle(campaign, rider, at);
+  if (!thrown) {
+    return { moved: false, reason: "there is no saddle to leave" };
+  }
+  releaseGrapplesOutOfReach(campaign);
+  publishBattleMapUpdate(campaign.id);
+  return { moved: true, at: thrown.at };
+}
+
 // A shove: the target goes one square straight away from whoever pushed it.
 // Forced movement, so nothing is spent and nothing is provoked. The square
 // has to be open floor with nobody on it; otherwise the target stays.
@@ -1008,6 +1168,9 @@ export function pushTokenAway(
   encounterId: string,
   pusherRef: string,
   targetRef: string,
+  // The target lets itself be moved (an ally's Telekinetic shove): a rider's
+  // mount goes with them, and nobody leaves the saddle.
+  willing = false,
 ): { moved: true; at: { x: number; y: number } } | { moved: false; reason: string } {
   const map = getBattleMapForEncounter(encounterId);
   const pusher = map ? getTokenByRef(map.id, pusherRef) : null;
@@ -1025,19 +1188,35 @@ export function pushTokenAway(
     x: target.x + Math.sign(target.x - pusher.x),
     y: target.y + Math.sign(target.y - pusher.y),
   };
-  if (at.x < 0 || at.y < 0 || at.x >= map.width || at.y >= map.height) {
+  const saddle = target.kind === "enemy" ? riderNamed(campaign.id, targetRef, target, at) : characterRiderNamed(campaign.id, targetRef, target, at, willing);
+  if (saddle && "reason" in saddle) {
+    return { moved: false, reason: saddle.reason };
+  }
+  // The whole space it goes to (a rider out of the saddle goes alone): read
+  // by its corner, a Large creature or a pair on a Large mount was pushed
+  // half into whoever stood past its far squares.
+  const refused = forcedLandingRefusal(map, encounterId, target, at, saddle);
+  if (refused === "edge") {
     return { moved: false, reason: "the edge of the map is behind it" };
   }
-  if (blocksMove(tileAt(map.terrain, map.width, at.x, at.y))) {
+  if (refused === "wall") {
     return { moved: false, reason: "a wall is behind it" };
   }
-  if (occupiedTiles(map, listTokens(map.id), target).has(tileIndex(map.width, at.x, at.y))) {
+  if (refused === "taken") {
     return { moved: false, reason: "someone stands behind it" };
   }
+  if (saddle) {
+    return "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at);
+  }
   moveToken(target.id, at.x, at.y, target.movedThisRound);
-  // A rider pushed is a mount moved against its will (mount-moved.ts).
+  // The pair's token pushed with the pair on it (the mount was named) is a mount moved against its will (mount-moved.ts),
+  // unless they let it happen.
   if (target.kind === "pc") {
-    mountMoved(campaign.id, target.refId);
+    if (!willing) {
+      mountMoved(campaign.id, target.refId);
+    }
+  } else if (target.kind === "enemy") {
+    enemyMountMoved(campaign.id, targetRef);
   }
   // A push is forced movement, and "the condition also ends if an effect
   // removes the grappled creature from the reach of the grappler ... such
@@ -1072,16 +1251,28 @@ export function pullTokenToward(
     x: target.x + Math.sign(puller.x - target.x),
     y: target.y + Math.sign(puller.y - target.y),
   };
-  if (blocksMove(tileAt(map.terrain, map.width, at.x, at.y))) {
+  const saddle = target.kind === "enemy" ? riderNamed(campaign.id, targetRef, target, at) : characterRiderNamed(campaign.id, targetRef, target, at, false);
+  if (saddle && "reason" in saddle) {
+    return { moved: false, reason: saddle.reason };
+  }
+  // Its whole space, as a push reads it (forcedLandingRefusal).
+  const refused = forcedLandingRefusal(map, encounterId, target, at, saddle);
+  if (refused === "edge" || refused === "wall") {
     return { moved: false, reason: "a wall is in the way" };
   }
-  if (occupiedTiles(map, listTokens(map.id), target).has(tileIndex(map.width, at.x, at.y))) {
+  if (refused === "taken") {
     return { moved: false, reason: "someone stands in the way" };
   }
+  if (saddle) {
+    return "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at);
+  }
   moveToken(target.id, at.x, at.y, target.movedThisRound);
-  // A rider pulled is a mount moved against its will (mount-moved.ts).
+  // The pair's token pulled with the pair on it is a mount moved against its
+  // will (mount-moved.ts).
   if (target.kind === "pc") {
     mountMoved(campaign.id, target.refId);
+  } else if (target.kind === "enemy") {
+    enemyMountMoved(campaign.id, targetRef);
   }
   // A push is forced movement, and "the condition also ends if an effect
   // removes the grappled creature from the reach of the grappler ... such
@@ -1118,7 +1309,8 @@ export function allyAdjacentToEnemy(
   // the party dominates is.
   const encounter = getEncounter(encounterId);
   const mine = encounter ? sideOf(encounter, "sheet", attackerCharacterId) : "party";
-  return listTokens(map.id).some(
+  // A mount under a rider is a creature beside the target too (listStandings).
+  return listStandings(map.id).some(
     (token) =>
       token.refId !== attackerCharacterId &&
       token.refId !== enemyId &&
@@ -1251,7 +1443,7 @@ export function checkPcAttackRange(
   }
   // The foes this same attack reaches from where they stand, for the next
   // call to aim at instead.
-  const tokens = listTokens(map.id);
+  const tokens = listStandings(map.id);
   const within = (tiles: number) => {
     const line = standingFoesLine(encounter.campaignId, encounter, (id) => {
       const token = tokens.find((entry) => entry.refId === id);

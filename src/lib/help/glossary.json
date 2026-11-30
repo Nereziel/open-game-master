@@ -1,6 +1,6 @@
 {
   "_license": "Original content for Open Game Master. Plain-language explanations of core 5e concepts for players who have never played, written from scratch. Mechanics only; no publisher's descriptive text is reproduced. See docs/LICENSES.md.",
-  "_shape": "terms[] = { id, term, short, shortFr?, long?, longFr?, fr?, cs?, shortCs?, longCs? }. `short` is one sentence for a tooltip-sized read; `long` adds the detail a first-timer needs. The Fr fields carry the French of both. Look up with glossaryTerm(id) from src/lib/help.",
+  "_shape": "terms[] = { id, term, short, shortFr?, long?, longFr?, fr? }. `short` is one sentence for a tooltip-sized read; `long` adds the detail a first-timer needs. The Fr fields carry the French of both. Look up with glossaryTerm(id) from src/lib/help.",
   "terms": [
     {
       "id": "ability_score",
@@ -11,8 +11,8 @@
       "longFr": "Les six sont Force, Dextérité, Constitution, Intelligence, Sagesse et Charisme. Au niveau 1, la plupart se situent entre 8 et 18. Ce qui s'ajoute vraiment à tes jets, c'est le modificateur dérivé de la valeur : 10 ou 11 donne +0, chaque 2 points au-dessus ajoute +1, chaque 2 en dessous retranche 1.",
       "fr": "Valeur de caractéristique",
       "cs": "Hodnota vlastnosti",
-      "shortCs": "Jedno ze šesti čísel, která popisují přirozené schopnosti tvé postavy.",
-      "longCs": "Šest vlastností je Síla, Obratnost, Odolnost, Inteligence, Moudrost a Charisma. Na první úrovni mívají hodnotu 8 až 18. K hodům se nepřičítá celá hodnota, ale její oprava: hodnota 10 nebo 11 dává +0, za každé dva body navíc získáš +1 a za každé dva body méně −1."
+      "shortCs": "Jedna ze šesti hodnot vyjadřujících vrozené schopnosti tvé postavy.",
+      "longCs": "Šest vlastností tvoří Síla, Obratnost, Odolnost, Inteligence, Moudrost a Charisma. Na 1. úrovni bývají jejich hodnoty obvykle od 8 do 18. K hodům se přičítá oprava vlastnosti: hodnota 10 či 11 znamená +0, každé dva body navíc +1 a každé dva body méně −1."
     },
     {
       "id": "modifier",
@@ -22,9 +22,9 @@
       "long": "Work it out by subtracting 10 from the score and halving the result, rounding down. A score of 16 gives +3, a score of 8 gives -1. You will see modifiers written with a sign, like +3, everywhere on your sheet.",
       "longFr": "Calcule-le en retranchant 10 de la valeur et en divisant le résultat par deux, arrondi à la baisse. Une valeur de 16 donne +3, une valeur de 8 donne -1. Tu verras les modificateurs écrits avec un signe, comme +3, partout sur ta fiche.",
       "fr": "Modificateur",
-      "cs": "Oprava vlastnosti",
-      "shortCs": "Bonus nebo postih, který hodnota vlastnosti přidává k tvým hodům.",
-      "longCs": "Od hodnoty vlastnosti odečti 10, výsledek vyděl dvěma a zaokrouhli dolů. Hodnota 16 znamená +3, hodnota 8 znamená −1. Opravy se na deníku uvádějí se znaménkem, například +3."
+      "cs": "Oprava",
+      "shortCs": "Bonus nebo postih odvozený z hodnoty vlastnosti.",
+      "longCs": "Od hodnoty odečti 10, výsledek vyděl dvěma a zaokrouhli dolů. Hodnota 16 dává +3, hodnota 8 dává −1. Na deníku postavy se opravy uvádějí se znaménkem."
     },
     {
       "id": "str",
@@ -35,8 +35,8 @@
       "longFr": "La plupart des armes de corps à corps utilisent la Force pour leurs jets d'attaque et de dégâts. Elle couvre aussi la compétence Athlétisme, et le jet de sauvegarde contre être bousculé ou entravé.",
       "fr": "Force",
       "cs": "Síla",
-      "shortCs": "Hrubá fyzická síla: těžké zbraně, strkání, šplhání a zvedání břemen.",
-      "longCs": "Většina zbraní na blízko používá Sílu k hodům na útok a zranění. Patří pod ni také Atletika a záchranné hody proti odstrčení nebo znehybnění."
+      "shortCs": "Hrubá fyzická síla: údery těžkou zbraní, odstrkování, lezení a zvedání břemen.",
+      "longCs": "Většina zbraní na blízko používá Sílu pro hody na útok i zranění. Síla se pojí s Atletikou a se záchranami proti odtlačení či zadržení."
     },
     {
       "id": "dex",
@@ -48,7 +48,7 @@
       "fr": "Dextérité",
       "cs": "Obratnost",
       "shortCs": "Hbitost a přesnost: lehké zbraně, luky, třída zbroje a uhýbání.",
-      "longCs": "Obratnost se přičítá ke třídě zbroje v lehké a střední zbroji, ovlivňuje iniciativu a útoky obratnými nebo střelnými zbraněmi. Záchranným hodem na Obratnost se vyhýbáš ohnivým koulím a pastem."
+      "longCs": "Obratnost přispívá k třídě zbroje v lehké a střední zbroji, určuje iniciativu a může se používat se zbraněmi s vlastností vytříbená a se střelnými zbraněmi. Záchrana na Obratnost pomáhá uhnout ohnivým koulím a pastem."
     },
     {
       "id": "con",
@@ -59,8 +59,8 @@
       "longFr": "Tu ne lance jamais un test de Constitution, mais son jet de sauvegarde revient sans arrêt : résister au poison, survivre à l'épuisement, et garder la concentration sur un sort quand tu prends des dégâts.",
       "fr": "Constitution",
       "cs": "Odolnost",
-      "shortCs": "Houževnatost a výdrž. Zvyšuje počet životů při každé úrovni.",
-      "longCs": "Odolnost pomáhá odolávat jedu, vyčerpání a udržet soustředění na kouzlo po utrženém zranění. Její oprava také přidává životy při získání úrovně."
+      "shortCs": "Houževnatost a výdrž. Zvyšuje počet životů na každé úrovni.",
+      "longCs": "S Odolností není spojena žádná dovednost, ale její záchrany se používají často: proti jedům, při námaze a při udržování soustředění na kouzlo po utrpění zranění."
     },
     {
       "id": "int",
@@ -71,8 +71,8 @@
       "longFr": "Elle couvre Arcanes, Histoire, Investigation, Nature et Religion. Son jet de sauvegarde résiste aux illusions et aux effets qui s'attaquent directement à l'esprit.",
       "fr": "Intelligence",
       "cs": "Inteligence",
-      "shortCs": "Uvažování a znalosti. Klíčová vlastnost čarodějů používajících učenou magii.",
-      "longCs": "Ovlivňuje dovednosti Mystika, Historie, Pátrání, Příroda a Náboženství. Záchranný hod na Inteligenci brání proti iluzím a účinkům, které přímo napadají mysl."
+      "shortCs": "Uvažování a paměť. Sesílací vlastnost kouzelníků.",
+      "longCs": "Pojí se s Mystikou, Historií, Pátráním, Přírodou a Náboženstvím. Záchrany na Inteligenci pomáhají odolávat některým iluzím a účinkům útočícím na mysl."
     },
     {
       "id": "wis",
@@ -83,8 +83,8 @@
       "longFr": "Elle couvre Perception, Intuition, Médecine, Survie et Dressage, et fixe ta Perception passive. Son jet de sauvegarde résiste aux charmes, à la peur et au contrôle mental, ce qui en fait l'un des jets de sauvegarde les plus précieux du jeu.",
       "fr": "Sagesse",
       "cs": "Moudrost",
-      "shortCs": "Vnímavost a úsudek. Důležitá pro kleriky, druidy a hraničáře.",
-      "longCs": "Ovlivňuje Vnímání, Vhled, Lékařství, Přežití a Zacházení se zvířaty a určuje pasivní vnímání. Záchranné hody na Moudrost pomáhají odolávat okouzlení, strachu a ovládnutí mysli."
+      "shortCs": "Všímavost a úsudek. Sesílací vlastnost kleriků, druidů a hraničářů.",
+      "longCs": "Pojí se s Vnímáním, Vhledem, Lékařstvím, Přežitím a Ovládáním zvířat a určuje pasivní Vnímání. Záchrana na Moudrost pomáhá proti zmámení, strachu a ovládání mysli."
     },
     {
       "id": "cha",
@@ -95,8 +95,8 @@
       "longFr": "Il couvre Persuasion, Tromperie, Intimidation et Représentation. Son jet de sauvegarde résiste au bannissement et à la possession.",
       "fr": "Charisme",
       "cs": "Charisma",
-      "shortCs": "Síla osobnosti. Důležitá pro bardy, černokněžníky, zaklínače a paladiny.",
-      "longCs": "Ovlivňuje Přesvědčování, Klamání, Zastrašování a Vystupování. Záchranným hodem na Charisma odoláváš například vypovězení do jiné sféry nebo posednutí."
+      "shortCs": "Síla osobnosti. Sesílací vlastnost bardů, čarodějů, černokněžníků a paladinů.",
+      "longCs": "Pojí se s Přesvědčováním, Klamáním, Zastrašováním a Uměním. Záchrana na Charisma pomáhá proti vypuzení a posednutí."
     },
     {
       "id": "armor_class",
@@ -107,8 +107,8 @@
       "longFr": "Ta CA vient de ton armure, de ton bouclier, de ta Dextérité et de toute magie ou trait de classe qui s'y ajoute. L'appli la calcule pour toi d'après ce que tu portes. Plus elle est haute, mieux c'est, et la plupart des personnages se tiennent entre 12 et 20.",
       "fr": "Classe d'armure (CA)",
       "cs": "Třída zbroje (TZ)",
-      "shortCs": "Ukazuje, jak těžké je tě zasáhnout. Útočník musí hodem dosáhnout alespoň této hodnoty.",
-      "longCs": "Třídu zbroje ovlivňuje zbroj, štít, Obratnost a případná magie nebo schopnosti povolání. Aplikace ji vypočítá podle toho, co máš oblečené a vybavené. Vyšší hodnota je lepší; mnoho postav má TZ přibližně mezi 12 a 20."
+      "shortCs": "Vyjadřuje, jak obtížné je tě zasáhnout. Útočník musí hodem dosáhnout této hodnoty nebo ji překonat.",
+      "longCs": "TZ vychází ze zbroje, štítu, Obratnosti a příslušných magických či povoláním získaných bonusů. Aplikace ji vypočítává podle výbavy. Vyšší je lepší; většina postav má TZ mezi 12 a 20."
     },
     {
       "id": "hit_points",
@@ -118,9 +118,9 @@
       "long": "At 0 hit points you fall unconscious and start making death saving throws. Healing brings you back. Your maximum grows every level, based on your class's hit die and your Constitution modifier.",
       "longFr": "À 0 point de vie, tu tombes inconscient et commences à faire des jets de sauvegarde contre la mort. Les soins te remettent debout. Ton maximum grandit à chaque niveau, selon le dé de vie de ta classe et ton modificateur de Constitution.",
       "fr": "Points de vie (PV)",
-      "cs": "Životy (ŽT)",
-      "shortCs": "Kolik zranění vydržíš, než padneš k zemi.",
-      "longCs": "Při poklesu na 0 životů upadneš do bezvědomí a začneš házet záchranné hody proti smrti. Léčení tě může vrátit do boje. Maximum životů roste s úrovní podle kostky životů povolání a opravy Odolnosti."
+      "cs": "Životy",
+      "shortCs": "Kolik zranění sneseš, než padneš.",
+      "longCs": "Při 0 životech obvykle upadneš do bezvědomí a začneš házet záchrany proti smrti. Léčení tě může probudit. Maximum životů roste s každou úrovní podle životaschopnosti povolání a opravy Odolnosti."
     },
     {
       "id": "temp_hp",
@@ -131,8 +131,8 @@
       "longFr": "Ce ne sont pas des soins et ça ne se cumule pas : une nouvelle source remplace l'ancienne au lieu de s'y ajouter. Ils disparaissent lors d'un repos long, et tout reste quand l'effet se termine est simplement perdu.",
       "fr": "Points de vie temporaires",
       "cs": "Dočasné životy",
-      "shortCs": "Ochranná zásoba, která pohlcuje zranění před skutečnými životy.",
-      "longCs": "Nejsou to vyléčené životy a nesčítají se: nová zásoba nahradí předchozí, pokud si ji zvolíš. Po dlouhém odpočinku dočasné životy obvykle mizí a nevyužité životy po skončení účinku propadají."
+      "shortCs": "Zásoba, která pohltí zranění před skutečnými životy.",
+      "longCs": "Nejde o léčení a jednotlivé zdroje se nesčítají: vybereš si, zda si ponecháš stávající, nebo přijmeš nové. Obvykle zmizí na konci důkladného odpočinku, případně s koncem účinku, který je poskytl."
     },
     {
       "id": "hit_dice",
@@ -143,8 +143,8 @@
       "longFr": "Tu en as un par niveau de personnage, de la taille que ta classe utilise. Dépense-en un pendant un repos court pour le lancer et regagner autant de points de vie, plus ton modificateur de Constitution. Tu en récupères la moitié lors d'un repos long : c'est une ressource à doser sur une journée d'aventure.",
       "fr": "Dés de vie",
       "cs": "Kostky životů",
-      "shortCs": "Zásoba kostek, které při krátkém odpočinku utrácíš za léčení.",
-      "longCs": "Za každou úroveň postavy máš jednu kostku životů velikosti podle povolání. Při krátkém odpočinku můžeš kostku utratit, hodit jí a získat tolik životů plus opravu Odolnosti. Po dlouhém odpočinku obnovíš polovinu celkové zásoby, takže je dobré s nimi hospodařit."
+      "shortCs": "Zásoba kostek, které můžeš utratit při krátkém odpočinku k léčení.",
+      "longCs": "Máš jednu za každou úroveň postavy, s velikostí podle povolání. Při krátkém odpočinku hodíš utracenou kostkou a přičteš opravu Odolnosti. Při důkladném odpočinku obnovíš až polovinu celkového počtu kostek, nejméně jednu."
     },
     {
       "id": "ability_check",
@@ -155,8 +155,8 @@
       "longFr": "Le MJ fixe un nombre de difficulté et tu essaies de l'atteindre ou de le dépasser. Grimper un mur est un test de Force, repérer une embuscade un test de Sagesse. Si tu maîtrises une compétence pertinente, tu ajoutes aussi ton bonus de maîtrise.",
       "fr": "Test de caractéristique",
       "cs": "Ověření vlastnosti",
-      "shortCs": "Hod k20 plus oprava vlastnosti, když není jisté, jak něco dopadne.",
-      "longCs": "PJ stanoví obtížnost, které musíš hodem dosáhnout nebo ji překonat. Šplhání po zdi je ověření Síly, odhalení léčky ověření Moudrosti. Pokud ovládáš příslušnou dovednost, přidáš i zdatnostní bonus."
+      "shortCs": "Hod k20 s opravou vlastnosti, pokud výsledek činnosti není jistý.",
+      "longCs": "PJ určí Stupeň obtížnosti (SO) a ty se jej snažíš dosáhnout nebo překonat. Lezení po zdi může vyžadovat ověření Síly, odhalení léčky ověření Moudrosti. Máš-li zdatnost v příslušné dovednosti, přičteš i zdatnostní bonus."
     },
     {
       "id": "saving_throw",
@@ -167,8 +167,8 @@
       "longFr": "Un dragon crache du feu et tu fais un jet de sauvegarde de Dextérité pour n'en prendre que la moitié. Un vampire tente de te charmer et tu fais un jet de sauvegarde de Sagesse pour t'en affranchir. Chaque classe maîtrise deux des six jets de sauvegarde, et ajoute son bonus de maîtrise à ceux-là.",
       "fr": "Jet de sauvegarde",
       "cs": "Záchranný hod",
-      "shortCs": "Hod k20, kterým odoláváš nebezpečí, místo abys něco sám prováděl.",
-      "longCs": "Drak chrlí oheň a ty házíš záchranný hod na Obratnost, abys utrpěl méně zranění. Upír tě chce okouzlit a ty odoláváš Moudrostí. Každé povolání ovládá dva z šesti typů záchranných hodů a přidává k nim zdatnostní bonus."
+      "shortCs": "Hod k20, kterým odoláváš působícímu účinku.",
+      "longCs": "Drak chrlí oheň a ty házíš záchranu na Obratnost, abys utrpěl poloviční zranění. Upír se tě snaží zmámit a ty odoláváš záchranou na Moudrost. Každé povolání poskytuje zdatnost ve dvou záchranách, k nimž přičítáš zdatnostní bonus."
     },
     {
       "id": "proficiency_bonus",
@@ -179,8 +179,8 @@
       "longFr": "Il s'applique aux attaques avec les armes que tu maîtrises, aux compétences que tu maîtrises, à tes deux maîtrises de jets de sauvegarde et à ton DD de sauvegarde des sorts. Il vaut +2 aux niveaux 1 à 4 et monte de 1 tous les quatre niveaux ensuite.",
       "fr": "Bonus de maîtrise",
       "cs": "Zdatnostní bonus",
-      "shortCs": "Bonus k činnostem, které ovládáš. S úrovní roste od +2 do +6.",
-      "longCs": "Přičítá se k útokům zbraněmi, které ovládáš, k ovládaným dovednostem, příslušným záchranným hodům a k obtížnosti záchrany před tvými kouzly. Na úrovních 1 až 4 je +2 a každé další čtyři úrovně se zvýší o 1."
+      "shortCs": "Bonus k hodům, v nichž máš příslušnou zdatnost. S úrovní roste od +2 do +6.",
+      "longCs": "Přičítá se k útokům zbraněmi, s nimiž máš zdatnost, příslušným ověřením dovedností, záchranám se zdatností i SO záchran tvých kouzel. Na 1.–4. úrovni činí +2 a každé další čtyři úrovně roste o 1."
     },
     {
       "id": "advantage",
@@ -192,7 +192,7 @@
       "fr": "Avantage",
       "cs": "Výhoda",
       "shortCs": "Hoď dvěma k20 a použij vyšší výsledek.",
-      "longCs": "Výhodu získáš v příznivých podmínkách, například když útočíš na nepřítele, který tě nečeká. Výhoda a nevýhoda se navzájem ruší bez ohledu na počet zdrojů. Více výhod se nesčítá."
+      "longCs": "Získáš ji, když ti okolnosti přejí, například při útoku na protivníka, který o tobě neví. Výhody a nevýhody se navzájem ruší bez ohledu na počet jejich zdrojů a nikdy se samy se sebou nesčítají."
     },
     {
       "id": "disadvantage",
@@ -204,25 +204,7 @@
       "fr": "Désavantage",
       "cs": "Nevýhoda",
       "shortCs": "Hoď dvěma k20 a použij nižší výsledek.",
-      "longCs": "Nevýhodu máš například při útoku na velkou vzdálenost, boji poslepu nebo když jsi otrávený či vystrašený. Jedna výhoda nevýhodu zruší a naopak."
-    },
-    {
-      "id": "speed",
-      "term": "Speed",
-      "short": "How far you can move on your turn, measured in feet.",
-      "long": "Your walking speed tells you how many feet you can normally move with your movement during a turn. Armor, conditions and class or species features can change it. Moving through difficult terrain usually costs twice as much movement.",
-      "cs": "Rychlost",
-      "shortCs": "Vzdálenost, kterou můžeš během svého tahu urazit pohybem, obvykle ve stopách.",
-      "longCs": "Rychlost chůze určuje, kolik stop se můžeš běžně pohnout během jednoho tahu. Zbroj, stavy a schopnosti postavy ji mohou změnit. Pohyb v obtížném terénu obvykle stojí dvojnásobek pohybu."
-    },
-    {
-      "id": "coins",
-      "term": "Coin",
-      "short": "The money carried by your character, shown as a combined value.",
-      "long": "D&D currency includes copper (cp), silver (sp), electrum (ep), gold (gp) and platinum (pp). Ten copper make one silver, ten silver make one gold, and ten gold make one platinum. The character sheet sums your purse into a single readable amount.",
-      "cs": "Mince",
-      "shortCs": "Peníze, které postava nese; deník ukazuje jejich celkovou hodnotu.",
-      "longCs": "Měnou jsou měďáky (md), stříbrňáky (st), elektrony (el), zlaťáky (zl) a platiňáky (pl). Deset měďáků má hodnotu jednoho stříbrňáku, deset stříbrňáků jednoho zlaťáku a deset zlaťáků jednoho platiňáku. Deník vypočítává celkovou hodnotu tvého měšce."
+      "longCs": "Získáš ji za nepříznivých okolností, například při útoku na velkou vzdálenost, boji naslepo nebo při otrávení či vystrašení. Výhoda a nevýhoda se navzájem ruší."
     },
     {
       "id": "initiative",
@@ -233,8 +215,8 @@
       "longFr": "Tout le monde lance une fois, et le tour se déroule ensuite du plus haut au plus bas. L'ordre tient jusqu'à la fin du combat.",
       "fr": "Initiative",
       "cs": "Iniciativa",
-      "shortCs": "Hod na Obratnost na začátku boje, který určí pořadí tahů.",
-      "longCs": "Každý hodí jednou. Kola pak probíhají od nejvyšší iniciativy k nejnižší a pořadí zůstává stejné, dokud boj neskončí."
+      "shortCs": "Ověření Obratnosti na začátku boje, které určuje pořadí tahů.",
+      "longCs": "Každý hodí jednou a v kole se postupuje od nejvyššího výsledku k nejnižšímu. Pořadí platí do konce boje."
     },
     {
       "id": "action",
@@ -245,8 +227,8 @@
       "longFr": "À chaque tour, tu as une action, une action bonus, ton déplacement et une réaction utilisable avant ton prochain tour. La plupart des tours sont une action plus un déplacement ; les actions bonus n'existent que si un trait ou un sort en accorde une expressément.",
       "fr": "Action",
       "cs": "Akce",
-      "shortCs": "Hlavní činnost ve tvém tahu: útok, seslání kouzla, sprint, skrývání nebo pomoc.",
-      "longCs": "Ve svém tahu máš obvykle jednu akci, jednu bonusovou akci, pohyb a jednu reakci, kterou můžeš použít do začátku dalšího tahu. Většina tahů kombinuje akci a pohyb. Bonusovou akci můžeš použít jen tehdy, když ti ji umožňuje konkrétní schopnost nebo kouzlo."
+      "shortCs": "Hlavní činnost v tvém tahu: útok, seslání kouzla, sprint, schování nebo pomoc spojenci.",
+      "longCs": "V tahu máš zpravidla jednu akci a pohyb; bonusovou akci můžeš provést, pokud ti ji něco poskytuje. Reakci můžeš použít, pokud nastane její spouštěč, a obnoví se na začátku tvého dalšího tahu."
     },
     {
       "id": "bonus_action",
@@ -257,8 +239,8 @@
       "longFr": "Tu ne peux pas inventer une action bonus : un trait de classe, un sort ou une arme doit dire qu'elle en utilise une. Tu en as au plus une par tour, donc les traits qui se la disputent imposent un vrai choix.",
       "fr": "Action bonus",
       "cs": "Bonusová akce",
-      "shortCs": "Rychlá doplňková činnost ve tvém tahu, pokud ti ji pravidla umožňují.",
-      "longCs": "Bonusovou akci si nemůžeš libovolně vymyslet: musí ji umožňovat schopnost povolání, kouzlo nebo zbraň. V jednom tahu ji máš nanejvýš jednu, takže mezi různými možnostmi musíš vybírat."
+      "shortCs": "Další rychlá činnost v tahu, pokud ti ji konkrétní pravidlo umožňuje.",
+      "longCs": "Bonusovou akci si nemůžeš libovolně vymyslet: musí ji umožňovat například schopnost, kouzlo nebo pravidlo pro zbraň. Za tah můžeš provést nejvýše jednu."
     },
     {
       "id": "reaction",
@@ -269,8 +251,8 @@
       "longFr": "La plus courante est l'attaque d'opportunité quand un ennemi sort de ta portée. Des sorts comme shield et des traits comme Uncanny Dodge s'en servent aussi. Tu en as une, et elle revient au début de ton tour.",
       "fr": "Réaction",
       "cs": "Reakce",
-      "shortCs": "Odpověď na určitou událost, kterou můžeš provést i mezi svými tahy.",
-      "longCs": "Nejčastější reakcí je příležitostný útok na nepřítele, který opustí tvůj dosah. Reakci používají i některá kouzla a schopnosti. Máš jednu a obnoví se na začátku tvého dalšího tahu."
+      "shortCs": "Odezva na konkrétní spouštěč, kterou můžeš provést i mimo svůj tah.",
+      "longCs": "Nejběžnější je příležitostný útok, když protivník opouští tvůj dosah. Reakci využívají i některá kouzla a schopnosti, například štít. Po použití ji znovu získáš na začátku svého tahu."
     },
     {
       "id": "attack_roll",
@@ -281,8 +263,8 @@
       "longFr": "Fais au moins la CA et tu touches ; lance ensuite les dégâts de l'arme ou du sort. Un 20 naturel touche toujours et double les dés de dégâts, et un 1 naturel échoue toujours.",
       "fr": "Jet d'attaque",
       "cs": "Hod na útok",
-      "shortCs": "Hod k20 plus oprava vlastnosti a případný zdatnostní bonus proti třídě zbroje cíle.",
-      "longCs": "Pokud hod dosáhne třídy zbroje cíle nebo ji překročí, zasáhneš a házíš na zranění zbraně nebo kouzla. Přirozená 20 vždy zasáhne a zdvojnásobí kostky zranění; přirozená 1 vždy mine."
+      "shortCs": "Hod k20 s příslušnou opravou vlastnosti a případným zdatnostním bonusem proti TZ cíle.",
+      "longCs": "Dosáhneš-li TZ nebo ji překonáš, zasáhneš a hodíš na zranění. Přirozená 20 vždy zasáhne a zdvojnásobí kostky zranění; přirozená 1 vždy mine."
     },
     {
       "id": "critical_hit",
@@ -293,8 +275,8 @@
       "longFr": "Seuls les dés doublent, pas les modificateurs fixes. Certains traits élargissent la plage pour qu'un 19 compte aussi.",
       "fr": "Coup critique",
       "cs": "Kritický zásah",
-      "shortCs": "Přirozená 20 při hodu na útok. Všechny kostky zranění házíš dvakrát.",
-      "longCs": "Zdvojnásobují se jen kostky, nikoli pevné bonusy k jejich součtu. Některé schopnosti rozšiřují rozsah kritického zásahu, takže za kritický zásah může platit i 19."
+      "shortCs": "Přirozená 20 při hodu na útok. Všechny kostky zranění útoku hodíš dvakrát.",
+      "longCs": "Zdvojnásobují se jen kostky, nikoli pevné opravy. Některé schopnosti rozšiřují rozsah kritického zásahu, například i na 19."
     },
     {
       "id": "spell_slot",
@@ -305,8 +287,8 @@
       "longFr": "Lancer un sort de niveau 1 dépense un emplacement de niveau 1 ou plus. Lancer un sort avec un emplacement plus grand que nécessaire le rend souvent plus puissant : on appelle ça la sur-incantation. La plupart des lanceurs récupèrent leurs emplacements lors d'un repos long ; les occultistes, lors d'un repos court.",
       "fr": "Emplacement de sort",
       "cs": "Pozice kouzla",
-      "shortCs": "Zásoba pro sesílání kouzel. Každý stupeň má omezený počet pozic.",
-      "longCs": "Seslání kouzla 1. stupně spotřebuje pozici alespoň 1. stupně. Pokud použiješ vyšší pozici, kouzlo často zesílí. Většina kouzlících povolání obnovuje pozice po dlouhém odpočinku, černokněžníci po krátkém."
+      "shortCs": "Zdroj pro sesílání kouzel. Máš omezený počet pozic jednotlivých úrovní.",
+      "longCs": "Kouzlo 1. úrovně spotřebuje pozici 1. nebo vyšší úrovně. Vyšší pozice často zesílí účinek kouzla. Většina sesilatelů obnovuje pozice po důkladném odpočinku, černokněžníci obnovují pozice magie paktu i po krátkém."
     },
     {
       "id": "cantrip",
@@ -317,8 +299,8 @@
       "longFr": "Les sorts mineurs gagnent en puissance tout seuls aux niveaux de personnage 5, 11 et 17, c'est pourquoi un sort mineur d'attaque reste utile toute la partie.",
       "fr": "Sort mineur",
       "cs": "Trik",
-      "shortCs": "Kouzlo 0. stupně, které můžeš sesílat bez utrácení pozic.",
-      "longCs": "Triky samy sílí s úrovní postavy, obvykle na úrovních 5, 11 a 17, takže útočné triky zůstávají užitečné po celou hru."
+      "shortCs": "Kouzlo 0. úrovně, které můžeš sesílat bez spotřeby pozice.",
+      "longCs": "Mnohé útočné triky se automaticky zesilují na 5., 11. a 17. úrovni postavy, takže zůstávají užitečné po celou hru."
     },
     {
       "id": "spell_save_dc",
@@ -328,9 +310,9 @@
       "long": "It is 8 plus your proficiency bonus plus your spellcasting ability modifier. The app calculates it for you and shows it on your sheet.",
       "longFr": "C'est 8 plus ton bonus de maîtrise plus le modificateur de ta caractéristique d'incantation. L'appli le calcule pour toi et l'affiche sur ta fiche.",
       "fr": "DD de sauvegarde des sorts",
-      "cs": "SO kouzel",
-      "shortCs": "Stupeň obtížnosti záchranného hodu proti tvému kouzlu. Cíl musí tohoto čísla dosáhnout nebo ho překonat.",
-      "longCs": "SO kouzel = 8 + zdatnostní bonus + oprava sesílací vlastnosti (například Charismatu, Inteligence či Moudrosti). Pokud máš zdatnostní bonus +3 a opravu Charismatu +4, tvoje SO je 15. Protivník musí při záchranném hodu dosáhnout alespoň 15."
+      "cs": "SO záchrany kouzla",
+      "shortCs": "Hodnota, které musí cíl dosáhnout nebo ji překonat, aby uspěl v záchraně proti kouzlu.",
+      "longCs": "Je rovna 8 + zdatnostní bonus + oprava sesílací vlastnosti. Aplikace ji vypočítá a zobrazí na deníku postavy."
     },
     {
       "id": "concentration",
@@ -341,8 +323,8 @@
       "longFr": "Lancer un second sort de concentration met fin au premier. Prendre des dégâts impose un jet de sauvegarde de Constitution contre 10 ou la moitié des dégâts, le plus haut des deux, et l'échouer met fin au sort. Être mis inconscient le termine aussi.",
       "fr": "Concentration",
       "cs": "Soustředění",
-      "shortCs": "Některá kouzla trvají jen při soustředění. Soustředit se můžeš vždy jen na jedno.",
-      "longCs": "Seslání jiného kouzla vyžadujícího soustředění ukončí předchozí. Když utrpíš zranění, musíš uspět v záchranném hodu na Odolnost s obtížností 10 nebo poloviny zranění, podle toho, co je vyšší. Neúspěch kouzlo ukončí; stejně tak bezvědomí."
+      "shortCs": "Některá kouzla trvají, dokud se na ně soustředíš. Současně se můžeš soustředit jen na jedno.",
+      "longCs": "Seslání dalšího kouzla vyžadujícího soustředění ukončí první. Zranění vyvolá záchranu na Odolnost se SO 10 nebo polovinou utrpěného zranění, podle toho, co je vyšší. Neúspěch nebo upadnutí do bezvědomí soustředění ukončí."
     },
     {
       "id": "ritual",
@@ -353,8 +335,8 @@
       "longFr": "Seuls les sorts marqués comme rituels peuvent être lancés ainsi, et seulement si ta classe permet l'incantation rituelle. C'est gratuit, mais bien trop lent pour le combat.",
       "fr": "Rituel",
       "cs": "Rituál",
-      "shortCs": "Kouzlo, které můžeš seslat bez utracení pozice, pokud věnuješ o 10 minut více času.",
-      "longCs": "Takto lze sesílat jen kouzla označená jako rituály a pouze tehdy, když to tvé povolání umožňuje. Rituál šetří pozici kouzla, ale pro boj je příliš pomalý."
+      "shortCs": "Kouzlo, které lze seslat bez spotřeby pozice, přidáš-li k době sesílání 10 minut.",
+      "longCs": "Takto lze sesílat jen kouzla označená jako rituál, pokud ti to tvé povolání či schopnost umožňuje. Na boj je tento způsob příliš pomalý."
     },
     {
       "id": "prepared_spells",
@@ -365,8 +347,8 @@
       "longFr": "Certaines classes connaissent pour toujours une courte liste fixe, comme les bardes et les sorciers. D'autres, comme les clercs et les mages, choisissent une nouvelle liste après chaque repos long dans un vivier bien plus grand. Dans tous les cas, tu ne peux lancer que ce qui est sur la liste, et tant qu'il te reste des emplacements.",
       "fr": "Sorts préparés et connus",
       "cs": "Připravená a známá kouzla",
-      "shortCs": "Kouzla, která máš právě k dispozici pro sesílání.",
-      "longCs": "Některá povolání, například bardi a zaklínači, znají pevně daný menší výběr. Jiná, například klerici a kouzelníci, si po dlouhém odpočinku připravují kouzla z širší nabídky. Sesílat můžeš jen známá nebo připravená kouzla a musíš mít potřebné pozice."
+      "shortCs": "Kouzla, která máš právě k dispozici.",
+      "longCs": "Některá povolání, například bard či čaroděj, mají omezený seznam známých kouzel. Jiná, například klerik či kouzelník, připravují kouzla z širší nabídky po důkladném odpočinku. Běžné seslání kouzla vyžaduje dostupnou pozici; triky a rituály mají vlastní pravidla."
     },
     {
       "id": "short_rest",
@@ -377,8 +359,8 @@
       "longFr": "Les traits qui indiquent repos court reviennent, y compris les emplacements de sort d'occultiste, le ki du moine, et le Second souffle et l'Action Surge du guerrier. Tu peux en prendre plusieurs par jour.",
       "fr": "Repos court",
       "cs": "Krátký odpočinek",
-      "shortCs": "Asi hodina klidu, během níž můžeš utratit kostky životů a obnovit některé schopnosti.",
-      "longCs": "Obnoví se schopnosti s obnovou při krátkém odpočinku, například pozice černokněžníka nebo vybrané bojové schopnosti. Krátkých odpočinků můžeš za den absolvovat několik."
+      "shortCs": "Alespoň hodina klidu. Můžeš utratit kostky životů a obnovit některé schopnosti.",
+      "longCs": "Obnovují se schopnosti, které to výslovně uvádějí, například magie paktu černokněžníka, mnichova čchi nebo některé schopnosti bojovníka. Za den můžeš absolvovat více krátkých odpočinků."
     },
     {
       "id": "long_rest",
@@ -388,9 +370,9 @@
       "long": "You get all your spell slots and long-rest features back and half your spent Hit Dice. You only benefit from one per 24 hours.",
       "longFr": "Tu récupères tous tes emplacements de sort et tes traits de repos long, et la moitié de tes dés de vie dépensés. Tu ne profites que d'un seul par 24 heures.",
       "fr": "Repos long",
-      "cs": "Dlouhý odpočinek",
-      "shortCs": "Asi osm hodin odpočinku. Obnoví ti životy a většinu schopností.",
-      "longCs": "Obnovíš životy, obvykle všechny pozice kouzel a schopnosti obnovované při dlouhém odpočinku i polovinu utracených kostek životů. Z dlouhého odpočinku můžeš těžit nanejvýš jednou za 24 hodin."
+      "cs": "Důkladný odpočinek",
+      "shortCs": "Nejméně osm hodin odpočinku. Obnovíš všechny životy a většinu zdrojů.",
+      "longCs": "Obnovíš pozice kouzel a schopnosti vázané na důkladný odpočinek, také utracené kostky životů až do poloviny jejich maxima (nejméně jednu). Výhody důkladného odpočinku můžeš získat jen jednou za 24 hodin."
     },
     {
       "id": "death_save",
@@ -400,9 +382,9 @@
       "long": "10 or higher is a success, under 10 is a failure. Three successes and you stabilize; three failures and you die. A natural 20 puts you back up at 1 hit point, a natural 1 counts as two failures, and any healing at all wakes you immediately.",
       "longFr": "10 ou plus est une réussite, moins de 10 un échec. Trois réussites et tu te stabilises ; trois échecs et tu meurs. Un 20 naturel te remet debout à 1 point de vie, un 1 naturel compte comme deux échecs, et le moindre soin te réveille immédiatement.",
       "fr": "Jet de sauvegarde contre la mort",
-      "cs": "Záchranný hod proti smrti",
-      "shortCs": "Při 0 životech házíš v každém tahu k20, abys zjistil, zda se stabilizuješ, nebo zemřeš.",
-      "longCs": "Výsledek 10 a více je úspěch, menší než 10 je neúspěch. Tři úspěchy tě stabilizují, tři neúspěchy znamenají smrt. Přirozená 20 tě vrátí na 1 život, přirozená 1 znamená dva neúspěchy a jakékoli vyléčení tě okamžitě probere."
+      "cs": "Záchrana proti smrti",
+      "shortCs": "Při 0 životech házíš na začátku tahu k20, zda se stabilizuješ, nebo zemřeš.",
+      "longCs": "Výsledek 10 a více je úspěch, méně než 10 neúspěch. Tři úspěchy znamenají stabilizaci, tři neúspěchy smrt. Přirozená 20 obnoví 1 život, přirozená 1 znamená dva neúspěchy. Jakékoli léčení obnovující životy tě probudí."
     },
     {
       "id": "condition",
@@ -413,8 +395,8 @@
       "longFr": "La plupart des états te laissent retenter un jet de sauvegarde à la fin de tes tours pour t'en défaire. L'appli suit ceux que tu as et applique leurs effets à tes jets automatiquement.",
       "fr": "État",
       "cs": "Stav",
-      "shortCs": "Účinek, který mění, co můžeš dělat, například otrávení, vystrašení nebo omráčení.",
-      "longCs": "Mnoho stavů lze na konci tahu ukončit opakovaným záchranným hodem. Aplikace sleduje tvoje stavy a jejich vliv na hody automaticky."
+      "shortCs": "Účinek, který mění, co můžeš dělat, například otrávení, vystrašení nebo ochromení.",
+      "longCs": "Způsob ukončení stavu určuje jeho zdroj. Některé umožňují opakovat záchranu na konci tahu. Aplikace sleduje stavy a uplatňuje jejich účinky na hody."
     },
     {
       "id": "exhaustion",
@@ -424,9 +406,9 @@
       "long": "It comes from forced marches, going without sleep, and a few powerful abilities that trade stamina for effect. A long rest with food and drink removes one level.",
       "longFr": "Il vient des marches forcées, du manque de sommeil, et de quelques capacités puissantes qui échangent de l'endurance contre de l'effet. Un repos long avec à manger et à boire retire un niveau.",
       "fr": "Épuisement",
-      "cs": "Vyčerpání",
-      "shortCs": "Postupně se zhoršující postih v šesti stupních. Šestý stupeň znamená smrt.",
-      "longCs": "Způsobují ho například nucené pochody, nedostatek spánku nebo mocné schopnosti, které obětují výdrž. Jeden stupeň vyčerpání odstraní dlouhý odpočinek s jídlem a pitím."
+      "cs": "Únava",
+      "shortCs": "Šest stupňů postupně se zhoršujících postihů. Šestý stupeň znamená smrt.",
+      "longCs": "Může ji způsobit vynucený pochod, nedostatek spánku nebo některé schopnosti. Důkladný odpočinek s jídlem a pitím odstraní jeden stupeň."
     },
     {
       "id": "attunement",
@@ -436,9 +418,9 @@
       "long": "Items that require attunement do nothing until you attune to them, so the three-slot limit is a real choice about which magic you carry.",
       "longFr": "Les objets qui exigent l'harmonisation ne font rien tant que tu ne t'y es pas harmonisé, donc la limite de trois est un vrai choix sur la magie que tu portes.",
       "fr": "Harmonisation",
-      "cs": "Sladění s magickým předmětem",
-      "shortCs": "Pouto s magickým předmětem vytvořené během krátkého odpočinku. Můžeš mít až tři.",
-      "longCs": "Předměty vyžadující sladění nefungují, dokud se s nimi nesladíš. Limit tří předmětů nutí rozhodnout, kterou magickou výbavu chceš využívat."
+      "cs": "Sladění",
+      "shortCs": "Pouto s kouzelným předmětem vytvořené během krátkého odpočinku. Můžeš mít nejvýše tři současně.",
+      "longCs": "Předměty vyžadující sladění neposkytují své magické výhody, dokud se s nimi nesladíš. Limit tří tě nutí vybírat, které předměty budeš využívat."
     },
     {
       "id": "difficult_terrain",
@@ -448,9 +430,9 @@
       "long": "Moving 10 feet through it uses 20 feet of your speed. Some features let you ignore it.",
       "longFr": "Traverser 10 pieds dedans utilise 20 pieds de ta vitesse. Certains traits te permettent de l'ignorer.",
       "fr": "Terrain difficile",
-      "cs": "Obtížný terén",
-      "shortCs": "Povrch, v němž každý metr pohybu stojí dvojnásobek: suť, hluboký sníh, houští nebo dav.",
-      "longCs": "Pohyb o 10 stop v obtížném terénu spotřebuje 20 stop tvé rychlosti. Některé schopnosti ti dovolí tento postih ignorovat."
+      "cs": "Těžký terén",
+      "shortCs": "Terén, v němž pohyb stojí dvojnásobek: sutiny, hluboký sníh, podrost nebo dav.",
+      "longCs": "Za 10 stop pohybu v něm utratíš 20 stop své rychlosti. Některé schopnosti umožňují těžký terén ignorovat."
     },
     {
       "id": "cover",
@@ -462,7 +444,7 @@
       "fr": "Couvert",
       "cs": "Kryt",
       "shortCs": "Překážka mezi tebou a útočníkem ztěžuje zásah.",
-      "longCs": "Poloviční kryt dává +2 ke třídě zbroje a záchranným hodům na Obratnost, tříčtvrteční kryt dává +5. Úplný kryt znamená, že na tebe obvykle nelze přímo zamířit."
+      "longCs": "Poloviční kryt dává +2 k TZ a k záchranám na Obratnost, tříčtvrteční +5. Úplný kryt znemožňuje přímé zaměření."
     },
     {
       "id": "opportunity_attack",
@@ -473,8 +455,8 @@
       "longFr": "Elle utilise ta réaction et se produit pendant qu'il s'éloigne. L'action Désengagement évite de la provoquer, c'est pourquoi les roublards ont Désengagement en action bonus.",
       "fr": "Attaque d'opportunité",
       "cs": "Příležitostný útok",
-      "shortCs": "Útok na nepřítele, který opouští tvůj dosah.",
-      "longCs": "Stojí tě reakci a proběhne ve chvíli, kdy protivník odchází z tvého dosahu. Akce Odpoutání příležitostné útoky nevyvolává; proto mohou tuláci tuto akci provádět i jako bonusovou."
+      "shortCs": "Útok při opuštění tvého dosahu nepřítelem.",
+      "longCs": "Spotřebuje reakci a proběhne těsně před opuštěním dosahu. Akce Odpoutání zabrání vyvolání příležitostného útoku; tuláci ji mohou díky své schopnosti provést jako bonusovou akci."
     },
     {
       "id": "passive_perception",
@@ -484,9 +466,9 @@
       "long": "The GM checks it against hidden things so nobody has to keep rolling. A higher passive Perception means traps and ambushes are spotted before they matter.",
       "longFr": "Le MJ le confronte aux choses cachées pour que personne n'ait à lancer sans arrêt. Une Perception passive plus haute repère pièges et embuscades avant qu'ils ne comptent.",
       "fr": "Perception passive",
-      "cs": "Pasivní vnímání",
-      "shortCs": "Stálá hodnota toho, čeho si všimneš bez aktivního hledání. Je rovna 10 plus tvůj bonus k Vnímání.",
-      "longCs": "PJ tuto hodnotu porovnává s obtížností skrytých věcí, aby se nemuselo neustále házet. Čím vyšší máš pasivní vnímání, tím spíš včas odhalíš pasti a léčky."
+      "cs": "Pasivní Vnímání",
+      "shortCs": "Hodnota toho, čeho si všimneš bez aktivního hledání: 10 + všechny příslušné opravy Vnímání.",
+      "longCs": "PJ ji porovnává se skrytými hrozbami, aniž by každý musel neustále házet. Vyšší pasivní Vnímání pomáhá včas odhalit pasti a léčky."
     },
     {
       "id": "skill",
@@ -497,8 +479,8 @@
       "longFr": "Maîtriser une compétence ajoute ton bonus de maîtrise aux tests qui l'utilisent. Tu n'as pas besoin de la maîtrise pour essayer, seulement pour en réussir régulièrement.",
       "fr": "Compétence",
       "cs": "Dovednost",
-      "shortCs": "Konkrétní oblast schopností navázaná na vlastnost, například Plížení nebo Přesvědčování.",
-      "longCs": "Pokud dovednost ovládáš, přidáváš k příslušným ověřením zdatnostní bonus. Zkusit ji můžeš i bez ovládání, ale se zdatností máš větší šanci na úspěch."
+      "shortCs": "Určitá oblast schopností spojená s vlastností, například Nenápadnost nebo Přesvědčování.",
+      "longCs": "Zdatnost v dovednosti umožňuje přičíst zdatnostní bonus k příslušnému ověření. Pokusit se o činnost můžeš obvykle i bez zdatnosti."
     },
     {
       "id": "expertise",
@@ -508,9 +490,9 @@
       "long": "Rogues and bards get it. On a skill you already have proficiency in, it makes you the party's clear specialist.",
       "longFr": "Les roublards et les bardes l'ont. Sur une compétence que tu maîtrises déjà, ça fait de toi le spécialiste clair du groupe.",
       "fr": "Expertise",
-      "cs": "Odbornost",
-      "shortCs": "Dvojnásobný zdatnostní bonus ke zvolené dovednosti.",
-      "longCs": "Odbornost získávají například tuláci a bardi. U dovednosti, kterou už ovládáš, zdvojnásobuje zdatnostní bonus a dělá z tebe skutečného specialistu."
+      "cs": "Odbornost v dovednosti",
+      "shortCs": "Dvojnásobný zdatnostní bonus u vybrané dovednosti.",
+      "longCs": "Získávají ji například tuláci a bardi. V dovednosti, v níž už máš zdatnost, z tebe dělá specialistu družiny."
     },
     {
       "id": "level",
@@ -521,8 +503,8 @@
       "longFr": "Les montées de niveau arrivent entre les séances ou à un moment clé de l'histoire. L'appli te guide à travers chaque choix qu'un nouveau niveau t'offre.",
       "fr": "Niveau",
       "cs": "Úroveň",
-      "shortCs": "Míra zkušeností postavy od 1 do 20. Vyšší úrovně přinášejí více životů, schopností i kouzel.",
-      "longCs": "Novou úroveň získáš obvykle po důležitém milníku nebo mezi herními sezeními. Aplikace tě provede všemi volbami, které nová úroveň otevírá."
+      "shortCs": "Vyjadřuje zkušenost postavy od 1. do 20. úrovně. Vyšší úrovně přinášejí životy, schopnosti a kouzla.",
+      "longCs": "Postup na vyšší úroveň probíhá mezi sezeními nebo při dosažení příběhového milníku. Aplikace tě provede jednotlivými volbami nové úrovně."
     },
     {
       "id": "subclass",
@@ -532,9 +514,9 @@
       "long": "Two fighters can play completely differently based on this one choice: a Battle Master spends dice on tactical maneuvers, an Eldritch Knight casts wizard spells. It is the biggest single decision about how your character plays.",
       "longFr": "Deux guerriers peuvent jouer de façon complètement différente selon ce seul choix : un Battle Master dépense des dés en manœuvres tactiques, un Eldritch Knight lance des sorts de magicien. C'est la plus grande décision unique sur la façon dont ton personnage joue.",
       "fr": "Sous-classe",
-      "cs": "Podpovolání",
-      "shortCs": "Specializace v rámci povolání, kterou si podle pravidel vybíráš na určité úrovni.",
-      "longCs": "Dva bojovníci mohou hrát zcela odlišně: Mistr boje používá kostky na taktické manévry, zatímco Eldritický rytíř sesílá kouzla. Volba podpovolání zásadně určuje, jak bude tvoje postava hrát."
+      "cs": "Archetyp",
+      "shortCs": "Specializace v rámci povolání, volená podle povolání na 1., 2. nebo 3. úrovni.",
+      "longCs": "Dva bojovníci se mohou hrát zcela odlišně: jeden využívá taktické manévry, druhý sesílá kouzla. Tato volba zásadně ovlivňuje způsob hry."
     },
     {
       "id": "magic_item_prices",
@@ -544,9 +526,9 @@
       "long": "The rules give few magic items a price, so the server uses the top of each rarity’s value in the 2014 rules: common 100 gp, uncommon 500 gp, rare 5,000 gp, very rare 50,000 gp. A potion, a scroll or anything else used up once is worth half. Legendary items and artifacts are never for sale. A shop stocks only common magic items unless the GM puts something rarer on its shelf, and buys back only potions and scrolls, at half their value; anything else needs a wealthy buyer the story provides.",
       "longFr": "Les règles donnent un prix à peu d'objets magiques, donc le serveur utilise le haut de la valeur de chaque rareté dans les règles de 2014 : commun 100 po, peu commun 500 po, rare 5 000 po, très rare 50 000 po. Une potion, un parchemin ou tout ce qui se consomme en une fois vaut la moitié. Les objets légendaires et les artéfacts ne sont jamais à vendre. Une boutique ne stocke que des objets magiques communs, sauf si le MJ pose quelque chose de plus rare sur son étagère, et ne rachète que potions et parchemins, à la moitié de leur valeur ; tout le reste demande un acheteur fortuné que l'histoire fournit.",
       "fr": "Prix des objets magiques",
-      "cs": "Ceny magických předmětů",
-      "shortCs": "Kolik stojí magické předměty podle pravidel z roku 2014, která tento server používá.",
-      "longCs": "Pravidla udávají cenu jen pro některé předměty, proto server používá horní hranici hodnoty vzácnosti: běžný 100 zl, neobvyklý 500 zl, vzácný 5 000 zl a velmi vzácný 50 000 zl. Spotřební předměty, třeba lektvary a svitky, mají poloviční cenu. Legendární předměty a artefakty nejsou na prodej. Obchody běžně nabízejí jen běžné magické předměty, pokud PJ nepřidá něco vzácnějšího. Vykupují zpravidla jen lektvary a svitky za poloviční cenu; ostatní vyžadují bohatého kupce ve světě hry."
+      "cs": "Ceny kouzelných předmětů",
+      "shortCs": "Ceny kouzelných předmětů podle pravidel z roku 2014, která server používá.",
+      "longCs": "Server používá horní hranici hodnoty každé vzácnosti: běžný 100 zl, neobvyklý 500 zl, vzácný 5 000 zl, velmi vzácný 50 000 zl. Lektvary, svitky a jiné jednorázové předměty stojí polovinu. Legendární předměty a artefakty nejsou na prodej. Obchod nabízí jen běžné kouzelné předměty, pokud PJ nezařadí vzácnější, a vykupuje pouze lektvary a svitky za polovinu hodnoty. Ostatní vyžadují zámožného kupce v příběhu."
     }
   ],
   "_fr": "French term names follow Wizards of the Coast's official French SRD 5.1 (Document de Référence du Système 5.1, CC-BY-4.0, https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1_FR.pdf), checked word for word against that document; « Sous-classe », the one word the SRD text never uses, follows the French community's standard. The French explanation bodies (shortFr, longFr) are this fork's own translations, not WotC text: they are written with that official vocabulary (an entry names itself by its fr field, and « sort mineur », « valeur de caractéristique », « DD de sauvegarde des sorts », « jet de sauvegarde », « maîtrise » and the rest of that wording run through the bodies), but no publisher's wording is reproduced. The English explanations (short, long) remain the source of truth. See docs/LICENSES.md."

@@ -15,9 +15,10 @@ import {
   endpointUnreachable,
 } from "@/lib/model-client";
 import { requestHarnessMessage } from "@/lib/harness/bridge";
-import { dmTraceEnabled, newDmTraceId, recordDmTrace } from "@/lib/dm/trace";
 import { harnessConfig, harnessContextTokens } from "@/lib/harness/status";
-import { raceJobStop, withJobStage } from "@/lib/dm/job-control";
+import { currentDmJob, raceJobStop, withJobStage } from "@/lib/dm/job-control";
+import { dmDebug, dmDebugModelInput, dmDebugPromptEnabled, dmDebugTrace } from "@/lib/dm/debug";
+import { randomUUID } from "node:crypto";
 import { MODEL_STAGE_GRACE_MS } from "@/lib/dm/job-stage-logic";
 import { paidAiAllowedNow, paidAiRefusalResponse } from "@/lib/shared-host";
 import { recordUsage } from "@/lib/usage/ledger";
@@ -249,7 +250,9 @@ async function attempt(
 ): Promise<DmCallResult> {
   const scope = currentModelTask();
   const task = options.meta?.task ?? scope?.task ?? ledgerRole;
-  const traceId = dmTraceEnabled() ? newDmTraceId() : null;
+  const job = currentDmJob();
+  const trace = { callId: randomUUID(), campaignId: job?.campaignId, jobId: job?.id, turnId: options.meta?.turnId ?? job?.turnId, callIndex: options.meta?.callIndex, task, role: ledgerRole, provider: route.provider, model: route.model };
+  dmDebug("model.attempt", { ...trace, fallback: Boolean(fallback), windowTokens: route.windowTokens, windowAssumed: route.windowAssumed, messages: messages.length, tools: options.tools?.length ?? 0, requestedTimeoutMs: options.timeoutMs, streaming: Boolean(options.onDelta) });
   const toolTokens = toolDefinitionTokens(options.tools);
   const calibration = calibrationFor(route.key);
   let sent = messages;
@@ -307,13 +310,7 @@ async function attempt(
         outcome: "capacity",
         fallback,
       });
-      if (traceId) {
-        recordDmTrace("model_blocked", {
-          traceId, task, reason: "context_capacity", detail: fit.reason,
-          model: route.model, backend: route.provider, role: ledgerRole,
-          fallback, messages, toolCount: options.tools?.length ?? 0,
-        });
-      }
+      dmDebug("model.capacity", { ...trace, promptTokens: fit.promptTokens, windowTokens: route.windowTokens });
       return { error: capacityResponse(route, fit.reason) };
     }
     if (fit.ok && (fit.dropped || fit.clipped)) {
@@ -334,11 +331,15 @@ async function attempt(
     }
   }
 
+  dmDebug("model.fitted", { ...trace, promptTokens: sizing?.promptTokens, maxOutputTokens: sizing?.outputTokens, dropped: sizing?.dropped, clipped: sizing?.clipped });
   const started = Date.now();
   let firstTokenAt = 0;
   const onDelta = options.onDelta
     ? (text: string) => {
-        if (!firstTokenAt && text) firstTokenAt = Date.now();
+        if (!firstTokenAt && text) {
+          firstTokenAt = Date.now();
+          dmDebug("model.first_token", { ...trace, elapsedMs: firstTokenAt - started });
+        }
         options.onDelta?.(text);
       }
     : undefined;
@@ -360,7 +361,9 @@ async function attempt(
   // known, without the effort the later calls carry, and on a local
   // narrator that is a different prompt start and a whole prompt read again.
   if (route.provider === "custom") {
+    dmDebug("model.probe.start", trace);
     await probeCustomContextWindow(route.baseUrl, route.apiKey, route.model);
+    dmDebug("model.probe.end", { ...trace, elapsedMs: Date.now() - started });
   }
   // A narrator that keeps prompt snapshots gives its tables' turns a slot of
   // their own (src/lib/dm/prompt-snapshot.ts). A call that names none goes
@@ -371,52 +374,34 @@ async function attempt(
     route.provider !== "custom" || options.slot !== undefined
       ? options.slot
       : slotForOtherCall({ baseUrl: route.baseUrl, model: route.model, apiKey: route.apiKey }, messages[0]?.content, options.tools);
-  const call = () =>
-    send(route, sent, {
+  const call = () => {
+    dmDebugModelInput({ ...trace, dropped: sizing?.dropped, clipped: sizing?.clipped, toolChoice: options.toolChoice, thinking: options.thinking, maxOutputTokens: sizing && !sizing.windowAssumed ? sizing.outputTokens : options.maxOutputTokens, scope: "fitted_dm_messages" }, sent, options.tools);
+    return send(route, sent, {
       ...transport,
       ...leastThought,
       ...(slot !== undefined ? { slot } : {}),
       onDelta,
       ...(sizing && !sizing.windowAssumed ? { maxOutputTokens: sizing.outputTokens } : {}),
     });
+  };
   let waited = 0;
   if (background) {
+    dmDebug("model.gate.wait", trace);
     waited = await waitForInteractive(route.key);
+    dmDebug("model.gate.ready", { ...trace, waitedMs: waited });
   }
-  if (traceId) {
-    recordDmTrace("model_request", {
-      traceId, task, role: ledgerRole, backend: route.provider, model: route.model,
-      fallback, messages: sent, tools: options.tools,
-      options: {
-        toolChoice: options.toolChoice, thinking: options.thinking,
-        temperature: options.temperature, timeoutMs: options.timeoutMs,
-        callIndex: options.meta?.callIndex, turnId: options.meta?.turnId,
-        maxOutputTokens: sizing?.outputTokens,
-        fitDropped: sizing?.dropped, fitClipped: sizing?.clipped,
-      },
-    });
-  }
-  let result: UpstreamResult;
-  try {
-    result = background ? await call() : await asInteractive(route.key, call);
-  } catch (error) {
-    if (traceId) recordDmTrace("model_exception", {
-      traceId, task, message: error instanceof Error ? error.message : String(error),
-    });
+  dmDebug("model.send", { ...trace, background, waitedMs: waited });
+  const result = await (background ? call() : asInteractive(route.key, call)).catch((error: unknown) => {
+    dmDebug("model.throw", { ...trace, elapsedMs: Date.now() - started, errorType: error instanceof Error ? error.name : typeof error });
     throw error;
-  }
+  });
   const durationMs = Date.now() - started - waited;
-  if (traceId) {
-    recordDmTrace("model_response", {
-      traceId, task, durationMs, role: ledgerRole, backend: route.provider,
-      model: route.model, fallback, finishReason: result.finishReason,
-      message: result.message ?? null,
-      error: result.error ? { status: result.error.status, statusText: result.error.statusText } : null,
-      toolsDropped: result.toolsDropped ?? false, usage: result.usage ?? null,
-    });
-  }
   const firstTokenMs = firstTokenAt ? firstTokenAt - started - waited : undefined;
 
+  dmDebug("model.result", { ...trace, durationMs, firstTokenMs, waitedMs: waited, outcome: outcomeOf(result), status: result.error?.status, finishReason: result.finishReason, inputTokens: result.usage?.inputTokens, outputTokens: result.usage?.outputTokens, reasoningTokens: result.usage?.reasoningTokens, cachedInputTokens: result.usage?.cachedInputTokens, promptMs: result.usage?.promptMs, generateMs: result.usage?.generateMs, loadMs: result.usage?.loadMs, replyChars: typeof result.message?.content === "string" ? result.message.content.length : 0, toolCalls: Array.isArray(result.message?.tool_calls) ? result.message.tool_calls.length : 0 });
+  if (dmDebugPromptEnabled()) {
+    dmDebugTrace("model.output", { ...trace, finishReason: result.finishReason, status: result.error?.status }, { text: typeof result.message?.content === "string" ? result.message.content : undefined, toolCalls: result.message?.tool_calls });
+  }
   if (result.usage) {
     recordUsage({
       kind: result.usage.backend === "harness" ? "agent" : "text",

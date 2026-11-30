@@ -3,6 +3,7 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { addCopper, formatCopper, formatPrice, purseCopper } from "@/lib/srd/currency";
 import { cursedHold } from "@/lib/srd/cursed-items";
 import { lineNamed } from "@/lib/srd/item-row";
+import { heroFell } from "@/lib/characters/fallen-logic";
 
 // Player-to-player trade (docs/vtt-parity-implementation-plan.md 11.2),
 // the pure half: what an offer is, what it reads as, and the two patches
@@ -108,6 +109,8 @@ function moveItem(
 // before anything moves: the proposer must still carry what they offer and
 // the coin they promised, the counterparty likewise for what was asked.
 export function computeTrade(from: CharacterSheet, to: CharacterSheet, offer: TradeOffer): { from: Patch; to: Patch } | { error: string } {
+  // Shared by offer creation and acceptance, including previously pending offers.
+  if (heroFell(from) || heroFell(to)) return { error: "Fallen characters cannot trade." };
   let fromEquipment = from.equipment;
   let toEquipment = to.equipment;
   // An attuned cursed item stays with its bearer (src/lib/srd/cursed-items.ts).

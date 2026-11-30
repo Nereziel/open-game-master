@@ -17,10 +17,10 @@
 // score order (#330, classAbilities.ts), the class skills' "Suggest the
 // rest" (playstyles.ts), the spell step's starter spells, and a companion's
 // improvements and spell ranking (src/lib/srd/companion-build.ts).
+import type { Locale } from "@/lib/i18n/translate";
 import { asiPickAmount } from "@/lib/srd/race-asi";
 import { ALL_SKILLS, STANDARD_LANGUAGES } from "@/lib/content/mechanics";
 import { textKey } from "@/lib/language/text-logic";
-import type { Locale } from "@/lib/messages-logic";
 import { featChoice, withFeatChoice, type Ability, type AsiChoice } from "@/lib/schemas/sheet";
 import { skillLabel } from "@/lib/srd";
 import { companionImprovements, preferredSpellOrder } from "@/lib/srd/companion-build";

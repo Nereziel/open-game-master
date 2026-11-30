@@ -26,7 +26,6 @@ import {
 import { AUDIO_PREF_FIELDS, writeAudioPref, type AudioPrefField } from "@/lib/audio-prefs";
 import { cn } from "@/lib/cn";
 import { DiceLookButton } from "@/components/DiceLookEditor";
-import { BrowserSpeechSettings } from "@/components/BrowserSpeechSettings";
 import { DictationShortcutField } from "@/components/DictationShortcutField";
 import {
   requestMotionAccess,
@@ -413,15 +412,7 @@ function MicrophoneSection({ devices }: { devices: ReturnType<typeof useDevices>
   );
 }
 
-function PlaybackSection({
-  devices,
-  showHeading = true,
-  showVoiceChat = true,
-}: {
-  devices: ReturnType<typeof useDevices>;
-  showHeading?: boolean;
-  showVoiceChat?: boolean;
-}) {
+function PlaybackSection({ devices }: { devices: ReturnType<typeof useDevices> }) {
   const t = useT();
   const outputId = useOutputId();
   const volumes = useVolumePrefs();
@@ -434,9 +425,9 @@ function PlaybackSection({
   const selectable = supportsOutputSelection();
   return (
     <section>
-      {showHeading ? <SectionHead title={t("Playback")} glyph="tab-ambience" /> : null}
+      <SectionHead title={t("Playback")} glyph="tab-ambience" />
       <p className="-mt-1 mb-2 text-xs text-stone-500">
-        {t("Adjust what you hear on this device. Choose server or browser speech below; the campaign's Narration setting controls server speech only.")}
+        {t("Only on this device: how loud each part of the table plays for you. Whether the story is read aloud at all is the table's own Narration setting.")}
       </p>
       <div className="space-y-3">
         <div>
@@ -461,14 +452,12 @@ function PlaybackSection({
             </p>
           )}
         </div>
-        {showVoiceChat ? (
-          <Slider
-            label={t("Voice chat", { context: "device.playback.voiceChat" })}
-            value={volumes.master}
-            max={MASTER_VOLUME_MAX}
-            onChange={setMasterVolume}
-          />
-        ) : null}
+        <Slider
+          label={t("Voice chat", { context: "device.playback.voiceChat" })}
+          value={volumes.master}
+          max={MASTER_VOLUME_MAX}
+          onChange={setMasterVolume}
+        />
         <Slider
           label={t("Narration", { context: "device.playback.narration" })}
           value={narrationVolume}
@@ -481,7 +470,6 @@ function PlaybackSection({
           on={!narrationMuted}
           onChange={(on) => writeAudioPref("narrationMuted", !on)}
         />
-        <BrowserSpeechSettings />
         <Slider
           label={t("Ambience")}
           value={ambienceVolume}
@@ -550,10 +538,13 @@ function DiceSection() {
               }}
             />
             <p className="mt-1 text-xs text-stone-500">
-              {t("Your rolls wait for you at the table; shake this device to roll them. A tap works too.")}
+              {t("Shake this device to roll your digital dice. Pressing Roll or throwing the die works too.")}
             </p>
           </div>
         ) : null}
+        <p className="text-xs text-stone-500">
+          {t("Who rolls your dice (the server, you on screen with digital dice, or you with physical dice) is your choice at each table, in its Dice menu.")}
+        </p>
         <SectionHead title={t("Physical dice")} glyph="tab-dice" level="h4" className="mb-0" />
         <DiceSourcesPanel />
       </div>
@@ -617,14 +608,6 @@ function EffectsSection() {
       </div>
     </section>
   );
-}
-
-// Expose the same per-device playback settings on the web account page.
-// Voice chat has a separate server/campaign gate and is not part of the
-// browser narration settings presented there.
-export function DevicePlaybackSettings() {
-  const devices = useDevices();
-  return <PlaybackSection devices={devices} showHeading={false} showVoiceChat={false} />;
 }
 
 export function DeviceSettings() {

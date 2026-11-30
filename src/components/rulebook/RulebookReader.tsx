@@ -119,15 +119,13 @@ export function RulebookReader({
   );
 
   const loadContents = useCallback(async () => {
-    const requestedLocale = localeRef.current;
     setContentsFailed(false);
     try {
-      const response = await fetch("/api/rulebook", { headers: { "Accept-Language": requestedLocale, ...odmLocaleHeaders() } });
+      const response = await fetch("/api/rulebook", { headers: { "Accept-Language": localeRef.current, ...odmLocaleHeaders() } });
       if (!response.ok) throw new Error(String(response.status));
-      const data: Contents = await response.json();
-      if (localeRef.current === requestedLocale) setContents(data);
+      setContents(await response.json());
     } catch {
-      if (localeRef.current === requestedLocale) setContentsFailed(true);
+      setContentsFailed(true);
     }
     // Reads the live locale; stable on purpose so the arrival effect's
     // closure cannot pin a stale language.
@@ -135,16 +133,13 @@ export function RulebookReader({
 
   const fetchPage = useCallback(
     async (id: string): Promise<RulebookPageResponse | null> => {
-      const requestedLocale = localeRef.current;
-      const key = `${requestedLocale}:${id}`;
-      const cached = cache.current.get(key);
+      const cached = cache.current.get(`${localeRef.current}:${id}`);
       if (cached) return cached;
       try {
-        const response = await fetch(`/api/rulebook/pages/${encodeURIComponent(id)}`, { headers: { "Accept-Language": requestedLocale, ...odmLocaleHeaders() } });
+        const response = await fetch(`/api/rulebook/pages/${encodeURIComponent(id)}`, { headers: { "Accept-Language": localeRef.current, ...odmLocaleHeaders() } });
         if (!response.ok) return null;
         const data: RulebookPageResponse = await response.json();
-        if (localeRef.current !== requestedLocale) return null;
-        cache.current.set(key, data);
+        cache.current.set(`${localeRef.current}:${id}`, data);
         return data;
       } catch {
         return null;
@@ -248,10 +243,7 @@ export function RulebookReader({
     seenLocale.current = locale;
     cache.current.clear();
     void loadContents();
-    const current = shownRef.current?.data.page.id ?? shown?.data.page.id;
-    // Invalidate the old-language page before calling open(): otherwise its
-    // same-page shortcut reuses the English/French text after a locale switch.
-    shownRef.current = null;
+    const current = shownRef.current?.data.page.id;
     if (current) void open(current, undefined, [], { animate: false, quiet: true });
     // Only on a locale change: the reader's own navigation is not a handler
     // of this effect, and the first locale needs no turn.

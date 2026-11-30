@@ -143,7 +143,7 @@ export function FloorBanners({
       {floor.mode === "spotlight" ? (
         <SessionBanner
           glyph="sense-truesight"
-          title={floor.respondedUserIds.length ? t("Spotlight, waiting on") : t("Spotlight")}
+          title={floor.respondedUserIds.length ? t("Spotlight, waiting on") : t("Spotlight", { context: "table.floor.banner" })}
           lead={
             spotlighted.some((sheet) => sheet.portrait) ? (
               <span className="flex shrink-0 -space-x-2">
@@ -164,8 +164,8 @@ export function FloorBanners({
           }
           actions={
             steersStory ? (
-              <button type="button" onClick={onRelease} className={bannerButtonClass(true)}>
-                {t("Release")}
+              <button type="button" onClick={onRelease} className={bannerButtonClass(true)} title={t("Open the floor now; whatever has been answered goes to the GM")}>
+                {t("Release", { context: encounter?.orderReady ? "table.floor.releaseCombat" : "table.floor.release" })}
               </button>
             ) : null
           }

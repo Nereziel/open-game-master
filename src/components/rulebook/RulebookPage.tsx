@@ -248,7 +248,7 @@ export function RulebookPage({
     const all = parseBook(page.md);
     // The entry's italic first line is lettered under the title already.
     const first = all[0];
-    if (page.meta && first?.kind === "paragraph" && inlineText(parseInline(first.text)).trim() === (page.originalMeta ?? page.meta)) {
+    if (page.meta && first?.kind === "paragraph" && inlineText(parseInline(first.text)).trim() === page.meta) {
       return all.slice(1);
     }
     return all;
@@ -304,8 +304,9 @@ export function RulebookPage({
         ) : (
           <span />
         )}
-        <span className="rb-folio" aria-label={t("Page {n}", { n: page.folio })}>
-          {page.folio}
+        <span className="rb-folio">
+          <span className="sr-only">{t("Page {n}", { n: page.folio })}</span>
+          <span aria-hidden="true">{page.folio}</span>
         </span>
         {next ? (
           <button type="button" className="rb-turn-link rb-turn-next" onClick={() => onOpen(next.id)}>

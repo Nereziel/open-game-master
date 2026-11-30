@@ -4,26 +4,22 @@ import type { CSSProperties, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { GameTerm } from "@/components/ui/GameTerm";
-import { SkillHelpTerm } from "@/components/sheet/SkillHelpTerm";
 import { InfoChipList } from "@/components/ui/InfoDialog";
 import { CountPop } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
 import { conditionIconKey } from "@/lib/battlemap/condition-glyphs";
 import { describeConditionDuration } from "@/lib/dm/condition-logic";
-import { backgroundFeatureReference, contentSlug, describeFeature } from "@/lib/help";
+import { backgroundFeatureReference, contentSlug, describeFeature, describeRaceTrait } from "@/lib/help";
 import { useClassFeatureText } from "@/lib/classes/use-feature-text";
 import { ABILITIES } from "@/lib/schemas/sheet";
 import { formatModifier, skillLabel, SRD_SKILLS } from "@/lib/srd";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
 import { useLocale, useT } from "@/lib/locale";
 import { wearingIsExplicit } from "@/lib/srd/armor";
 import { isTack, onMount } from "@/lib/srd/tack";
 import { oneOfKind, wornButIdle } from "@/lib/srd/wear-slots";
-import { magicItemBonus, rowName, srdNameWithBonus } from "@/lib/srd/item-row";
+import { rowName, srdNameWithBonus } from "@/lib/srd/item-row";
+import { itemDisplayName } from "@/lib/content/item-display";
 import { backgroundFeatureName, classFeatureName, contentName, speciesTraitName } from "@/lib/content/names";
-import { czechBundledSpeciesTrait } from "@/lib/content/species-traits-cs";
-import { languageLabel } from "@/lib/content/languages-cs";
-import { gameProficiency } from "@/lib/i18n/game-text";
 import { matchWeapon } from "@/lib/srd/weapons";
 import { cardArtwork } from "@/lib/battlemap/card-art";
 import { ITEM_CATEGORY_LABEL, itemCategory, itemToneStyle, type CategoryItem } from "@/lib/srd/item-category-logic";
@@ -40,12 +36,6 @@ type Ability = (typeof ABILITIES)[number];
 
 // The abilities' names as message keys (sheet.ability.*), read with the
 // component's own translator; the tile's eyebrow keeps the short code.
-// Kept as a public alias for existing sheet consumers; the labels themselves
-// come only from the shared rules helper (used by editor, sheet and PDF).
-export const CS_ABILITY_ABBR: Record<Ability, string> = Object.fromEntries(
-  ABILITIES.map((ability) => [ability, abilityShortLabel(ability, "cs")]),
-) as Record<Ability, string>;
-
 const ABILITY_KEYS: Record<Ability, string> = {
   str: "Strength",
   dex: "Dexterity",
@@ -79,11 +69,10 @@ export function PortraitMedallion({
   className?: string;
   style?: CSSProperties;
 }) {
-  const locale = useLocale();
   return (
     <div className={cn("sheet-medallion", className)} style={style}>
       <div className="sheet-medallion-face">{children}</div>
-      <span className="sheet-medallion-emblem" title={contentName("classes", classId, locale)}>
+      <span className="sheet-medallion-emblem" title={classId}>
         <GameIcon icon={{ kind: "family", key: `class-${classId.toLowerCase()}` }} size="size-7" />
       </span>
       {level ? <span className="sheet-medallion-level">{level}</span> : null}
@@ -132,7 +121,6 @@ export function AbilityTiles({
   explainSave?: (ability: Ability) => string;
 }) {
   const t = useT();
-  const locale = useLocale();
   return (
     <div className="stagger-up grid grid-cols-3 gap-2 sm:grid-cols-6">
       {ABILITIES.map((ability, index) => {
@@ -146,8 +134,8 @@ export function AbilityTiles({
             title={t(ABILITY_KEYS[ability])}
           >
             <GameIcon icon={{ kind: "glyph", key: `ability-${ability}` }} size="size-9" className="mx-auto" />
-            <p className="eyebrow mt-1 text-[10px] text-stone-400">{abilityShortLabel(ability, locale)}</p>
-            <p className="sheet-ability-mod" title={`${t("Ability modifier")} (${t(ABILITY_KEYS[ability])})`}>{formatModifier(mods[ability])}</p>
+            <p className="eyebrow mt-1 text-[10px] text-stone-400">{ability}</p>
+            <p className="sheet-ability-mod">{formatModifier(mods[ability])}</p>
             <p className="sheet-ability-score">{abilities[ability]}</p>
             {saves ? (
               <p
@@ -245,7 +233,7 @@ export function HpBar({
       <div className="min-w-0 grow">
         <div className="flex items-baseline justify-between gap-2">
           <span className="sheet-vital-label">
-            <GameTerm id="hit_points">{t("Hit points")}</GameTerm>
+            <GameTerm id="hit_points">Hit points</GameTerm>
           </span>
           <span className="font-display text-sm text-amber-50">
             {current}
@@ -283,14 +271,11 @@ export function TrainingLines({
   conditional?: Array<{ skill: string; by: string; while: string; active: boolean }>;
 }) {
   const t = useT();
-  const locale = useLocale();
   const nice = (value: string) =>
     // A word's first letter, or the letter after a quote that opens one: never
     // the "s" after a possessive's apostrophe ("Alchemist'S Supplies").
     value.replace(/[-_]/g, " ").replace(/(^|\s)(['‘]?)([a-z])/g, (_, before: string, quote: string, letter: string) => `${before}${quote}${letter.toUpperCase()}`);
-  const localizeValue = (value: string, kind?: "armor" | "weapons") => {
-    const proficiency = kind ? gameProficiency(value, kind, locale) : null;
-    if (proficiency) return proficiency;
+  const localizeValue = (value: string) => {
     const title = nice(value);
     const hit = t(title);
     if (hit !== title) return hit;
@@ -310,7 +295,7 @@ export function TrainingLines({
       {rows.map(([label, values]) => (
         <div key={label} className="contents">
           <dt className="text-stone-500">{label}</dt>
-          <dd className="text-stone-200">{values.length ? [...new Set(values.map((value) => label === t("Languages") ? languageLabel(nice(value), locale) : localizeValue(value, label === t("Armor") ? "armor" : label === t("Weapons", { context: "sheet.training.weapons" }) ? "weapons" : undefined)))].join(", ") : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}</dd>
+          <dd className="text-stone-200">{values.length ? [...new Set(values.map(localizeValue))].join(", ") : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}</dd>
         </div>
       ))}
       {conditional.length ? (
@@ -349,7 +334,7 @@ export function SkillRows({
         return (
           <span key={skill.id} className={cn("sheet-skill", on && "sheet-skill-on")} title={explain?.(skill.id)}>
             <GameIcon icon={{ kind: "glyph", key: `skill-${skill.name}` }} size="size-5" />
-            <span className="min-w-0 grow truncate"><SkillHelpTerm id={skill.id} ability={skill.ability} /></span>
+            <span className="grow truncate">{skillLabel(skill.id, locale)}</span>
             <span className={cn("sheet-pip", on && "sheet-pip-on")} aria-hidden="true" />
             <span className="w-7 text-right font-mono">{formatModifier(skills[skill.id] ?? 0)}</span>
           </span>
@@ -394,13 +379,9 @@ export function EquipmentChips({
         return {
           id: item.name,
           grab: grab?.(index) ?? false,
-          name: (() => {
-            const shown = contentName("items", rowName(item), locale);
-            const bonus = magicItemBonus(item.name);
-            return `${bonus ? `${shown} +${bonus}` : shown}${item.qty > 1 ? ` x${item.qty}` : ""}`;
-          })(),
+          name: `${itemDisplayName(item, locale)}${item.qty > 1 ? ` x${item.qty}` : ""}`,
           icon: cardArtwork({ kind: "item" as const, key: item.name, family: "item-gear" }),
-          lead: { icon: inventoryItemIcon(item), label: ITEM_CATEGORY_LABEL[category], tone: category, style: itemToneStyle(category, "chip") },
+          lead: { icon: inventoryItemIcon(item), label: t(ITEM_CATEGORY_LABEL[category]), tone: category, style: itemToneStyle(category, "chip") },
           note:
             [
               wornNote(item),
@@ -411,7 +392,7 @@ export function EquipmentChips({
               .join(", ") || undefined,
           // The card is the row's (src/lib/srd/item-row.ts), with the bonus the
           // item's own name declares.
-          reference: { kind: "items", slug: contentSlug(rowName(item)), name: srdNameWithBonus(item) },
+          reference: item.identified === false ? undefined : { kind: "items", slug: item.slug || contentSlug(rowName(item)), name: srdNameWithBonus(item), exactSlug: Boolean(item.slug) },
         };
       })}
     />
@@ -447,26 +428,23 @@ export function FeatureChips({
         name:
           feature.source === "story"
             ? feature.name
-            : locale === "cs" && czechBundledSpeciesTrait(feature.name)
-              ? czechBundledSpeciesTrait(feature.name)!.name
-              : feature.source === "race" && raceId
-                ? speciesTraitName(raceId, feature.name, locale)
-                : feature.source === "background"
-                  ? backgroundFeatureName(feature.name, locale)
-                  : classFeatureName(feature.classId ?? classId, feature.name, locale),
+            : feature.source === "race" && raceId
+              ? speciesTraitName(raceId, feature.name, locale)
+              : feature.source === "background"
+                ? backgroundFeatureName(feature.name, locale)
+                : classFeatureName(feature.classId ?? classId, feature.name, locale),
         icon: { kind: "feature" as const, key: feature.name, family: `class-${classId.toLowerCase()}` },
         note: feature.source === "story" ? t("(story)") : undefined,
         meta: feature.level ? t("Level {level}", { level: feature.level }) : undefined,
-        text: (locale === "cs" && feature.source !== "story" ? czechBundledSpeciesTrait(feature.name)?.description : null)
-          ?? describeFeature(feature.classId ?? classId, subclass ?? "", feature.name, locale)
-          ?? undefined,
+        text: (feature.source === "race" && raceId ? describeRaceTrait(raceId, feature.name, locale) : null)
+          ?? describeFeature(feature.classId ?? classId, subclass ?? "", feature.name, locale) ?? undefined,
         reference: backgroundFeatureReference(feature, background, classId, subclass ?? "") ?? undefined,
       }))}
     />
   );
 }
 
-export function FeatChips({ feats, classId, subclass }: { feats: string[]; classId: string; subclass?: string | null }) {
+export function FeatChips({ feats }: { feats: string[]; classId: string; subclass?: string | null }) {
   const locale = useLocale();
   return (
     <InfoChipList
@@ -475,7 +453,8 @@ export function FeatChips({ feats, classId, subclass }: { feats: string[]; class
         // official maps); the reference lookup stays the stored name.
         name: contentName("feats", feat, locale),
         icon: { kind: "feat" as const, key: feat },
-        text: describeFeature(classId, subclass ?? "", feat, locale) ?? undefined,
+        // A feat is a catalog entry, not a same-named class feature.
+        // Let the localized content detail resolve its rules.
         reference: { kind: "feats", slug: contentSlug(feat), name: feat },
       }))}
     />

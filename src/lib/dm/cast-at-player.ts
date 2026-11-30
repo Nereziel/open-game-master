@@ -1,3 +1,4 @@
+import { actionUsed, effectUsed, foeTarget, namedUsed, saveSaid, sheetTarget } from "@/lib/roll-parts";
 import { canAct } from "@/lib/dm/can-act";
 import { sheetIntelligence, sparedByIntelligence } from "@/lib/dm/spell-spares-logic";
 import { sheetCreatureType } from "@/lib/dm/summon-rules";
@@ -26,9 +27,10 @@ import { prepareEnemyUse, type EnemyUse } from "@/lib/dm/enemy-casting";
 import { rollCharacterSave, type SaveOrigin } from "@/lib/dm/forced-save";
 import { noteSaveDamage, recordTrigger } from "@/lib/dm/last-save";
 import { openEffect } from "@/lib/dm/last-hit";
-import { rollCard } from "@/lib/dm/action-common";
-import type { RollAttacker } from "@/lib/db/rolls";
-import { rollAgainst } from "@/lib/roll-labels";
+import { castDamage, enemyAttacker } from "@/lib/dm/roll-card";
+import type { RollSource } from "@/lib/db/rolls";
+import { castSource, effectSource } from "@/lib/roll-sources";
+import { asPartOfAHit } from "@/lib/dm/acting-party";
 import { publishFx, tokenPosition } from "@/lib/dm/fx";
 import { applyDmMutation, canonicalCondition } from "@/lib/dm/mutations";
 import { resolveSheetRef, unknownSheetRef } from "@/lib/dm/rolls";
@@ -265,7 +267,7 @@ function autoSpellAtPlayer(
   sheet: CharacterSheet,
   use: EnemyUse | null,
   spell: string,
-  cast: { damage?: string; damageType?: string; secondType?: string; source?: string; ward: string | null },
+  cast: { damage?: string; damageType?: string; secondType?: string; source?: string; trap?: boolean; ward: string | null },
   sheets: CharacterSheet[],
   sheetsById: Map<string, CharacterSheet>,
 ): ToolResult {
@@ -280,9 +282,11 @@ function autoSpellAtPlayer(
   if (cast.ward) {
     return { ok: true, target: sheet.name, source, ...castToNoEffect(cast.ward) };
   }
-  const caster: RollAttacker | null = use ? { kind: "enemy", id: use.enemy.id, name: use.enemy.displayName } : null;
+  // A spell no creature cast is the roll of the source the GM named, else of
+  // the spell itself. The hit's record below is handed the same value.
+  const caster = use ? ({ kind: "enemy", id: use.enemy.id, name: use.enemy.displayName } as const) : castSource(cast.source, spell, cast.trap);
   const hitLog = openLastHit(campaign.id, sheet.id);
-  const outcome = rollCard(campaign, turn, sheet.id, "damage", rollAgainst(spell, sheet.name), cast.damage, caster);
+  const outcome = castDamage(campaign, turn, caster, spell, sheetTarget(sheet), { dice: cast.damage, type: cast.damageType });
   const shielded = isNamed(spell, "magic missile") && (getSheetById(sheet.id) ?? sheet).conditions.some((entry) => isConditionNamed(entry, "shielded"));
   const dealt = shielded ? 0 : Math.max(0, outcome.total);
   // A spell of two types: each part meets the character's defences on its
@@ -296,18 +300,19 @@ function autoSpellAtPlayer(
     dealt > 0 && parts
       ? applyPcDamage(campaign, turn.id, getSheetById(sheet.id) ?? sheet, { amount: dealt, parts, magical: true, spell: true, reason: source })
       : dealt > 0
-      ? applyDmMutation(
+      ? // The hit's record is hitLog's (acting-party.ts asPartOfAHit).
+        asPartOfAHit(() => applyDmMutation(
           campaign,
           turn.id,
           "apply_damage",
           JSON.stringify({ characterId: sheet.id, amount: dealt, ...(cast.damageType ? { type: cast.damageType } : {}), magical: true, spell, reason: source }),
           sheets,
           sheetsById,
-        ).result
+        ).result)
       : {};
   hitLog.swing(outcome, 0, { hit: dealt > 0, crit: false, raw: dealt, advantage: "none", ...(cast.damageType ? { type: cast.damageType } : {}), ...(parts && dealt > 0 ? { parts } : {}), ranged: true, attack: spell, flags: { magical: true, spell: true } });
   hitLog.close({
-    attacker: use ? { kind: "enemy", id: use.enemy.id, name: use.enemy.displayName } : { kind: "hazard", id: null, name: source },
+    attacker: caster,
     attack: spell,
     type: cast.damageType ?? "force",
     ranged: true,
@@ -330,6 +335,10 @@ export function handleCastAtPlayer(
   rawArguments: string,
   sheets: CharacterSheet[],
   sheetsById: Map<string, CharacterSheet>,
+  // The source a caller inside the engine already knows this harm by (a trap
+  // or hazard apply_hazard sprang): its roll names that one, not one read
+  // back from the call's words.
+  by?: RollSource,
 ): ToolResult {
   let args: z.infer<typeof castAtPlayerSchema>;
   try {
@@ -440,7 +449,7 @@ export function handleCastAtPlayer(
   const castName = use?.name || args.spell;
   const unsaved = castName && !use?.save && !args.saveAbility ? spellMechanicsFor({ spell: castName, userIds: spellAuthorsFor(campaign) }) : null;
   if (castName && unsaved?.mech.resolution === "auto") {
-    return autoSpellAtPlayer(campaign, turn, sheet, use, castName, { damage: (use?.fromBlock ? use.damage : undefined) ?? args.damage, damageType: (use?.fromBlock ? use.damageType : undefined) ?? args.damageType ?? unsaved.mech.damageType, secondType: use?.secondType ?? unsaved.mech.secondType, source: args.source, ward }, sheets, sheetsById);
+    return autoSpellAtPlayer(campaign, turn, sheet, use, castName, { damage: (use?.fromBlock ? use.damage : undefined) ?? args.damage, damageType: (use?.fromBlock ? use.damageType : undefined) ?? args.damageType ?? unsaved.mech.damageType, secondType: use?.secondType ?? unsaved.mech.secondType, source: args.source, trap: args.hazard === "trap", ward }, sheets, sheetsById);
   }
   const byBlock = Boolean(use?.fromBlock);
   const ability = (use?.save ?? args.saveAbility) as SaveAbility | undefined;
@@ -479,6 +488,12 @@ export function handleCastAtPlayer(
   }
 
   const source = (args.source ?? (use ? `${use.enemy.displayName}'s ${use.name}` : "the effect")).trim() || "the effect";
+  // The same source in fields, for the save's own words: the GM's words as
+  // written, a creature's use as that creature's, else the engine's own name
+  // for what nobody named.
+  const typedSource = args.source?.trim();
+  const usedBy = !typedSource && args.source === undefined ? use : null;
+  const savedFrom = typedSource ? namedUsed(typedSource) : usedBy ? actionUsed({ name: usedBy.name }) : effectUsed("the_effect");
   // The save a requested roll would be (src/lib/dm/forced-save.ts):
   // conditions, exhaustion, a nearby paladin's aura, the lasting effects on
   // saves, the traits keyed to what it resists, and a held Bardic
@@ -516,7 +531,7 @@ export function handleCastAtPlayer(
     sheet,
     ability,
     dc,
-    `${sheet.name}: ${ability.toUpperCase()} save vs ${source}`,
+    saveSaid("vs", savedFrom, { of: usedBy ? foeTarget(usedBy.enemy) : null, named: true }),
     saveAgainst({
       condition: conditionName,
       damageType,
@@ -552,8 +567,13 @@ export function handleCastAtPlayer(
 
   if (damage) {
     // The card shows the dice as rolled; the save halves or stops what lands.
-    const caster: RollAttacker | null = use ? { kind: "enemy", id: use.enemy.id, name: use.enemy.displayName } : null;
-    const outcome = rollCard(campaign, turn, sheet.id, "damage", rollAgainst(use?.name || args.spell || args.source || "Effect", sheet.name), damage, caster);
+    // A hazard with no creature behind it is the roll of the source its
+    // caller hands in (a trap's save is the roll of the same trap its darts
+    // were). Called on its own, it is the roll of the source the call names
+    // (a trap, when the call says it is one), else of its spell, else the
+    // GM's own dice.
+    const caster = use ? enemyAttacker(use.enemy) : (by ?? castSource(args.source, args.spell, args.hazard === "trap", source));
+    const outcome = castDamage(campaign, turn, caster, use?.name || args.spell, sheetTarget(sheet), { dice: damage, type: damageType });
     // The one save-for-half rule every path shares, Evasion included
     // (src/lib/srd/trait-rules.ts).
     const taken = saveDamageTaken({ total: outcome.total, saved, halfOnSave, ability, sheet });
@@ -608,6 +628,9 @@ export function handleCastAtPlayer(
       const reason = `${source} (${ability.toUpperCase()} save ${saved ? "succeeded" : "failed"})`;
       // Kept for a reaction to damage taken (last-hit.ts openEffect): a save's
       // damage is no attack's, so until now Deflect Energy had nothing to answer.
+      // This record is the damage's only one: the apply_damage below is told
+      // so (acting-party.ts asPartOfAHit), since a hazard's save and a set
+      // trap's reach this handler outside any counted call.
       const effect = openEffect(campaign.id, sheet.id);
       const applied = disintegrates
         ? applyPcDamage(campaign, turn.id, getSheetById(sheet.id) ?? sheet, { amount: dealt, type: damageType, magical: true, disintegrate: true, reason })
@@ -619,7 +642,7 @@ export function handleCastAtPlayer(
               spell: Boolean(use?.spell ?? args.spell),
               reason,
             })
-        : applyDmMutation(
+        : asPartOfAHit(() => applyDmMutation(
             campaign,
             turn.id,
             "apply_damage",
@@ -633,8 +656,11 @@ export function handleCastAtPlayer(
             }),
             sheets,
             sheetsById,
-          ).result;
-      effect.close({ raw: dealt, type: typedParts ? "" : (damageType ?? ""), name: source });
+          ).result);
+      // The record is handed the source its roll names. A creature's spell
+      // is on record as that spell's effect, as it always was: the record of
+      // a save's damage names no creature.
+      effect.close({ raw: dealt, type: typedParts ? "" : (damageType ?? ""), by: caster.kind === "hazard" ? caster : effectSource(source) });
       // Thought Shield: the psychic damage a warlock took goes back to the caster.
       const back = thoughtShieldBack(campaign, turn, sheet, use?.enemy.id, { amount: dealt, type: typedParts ? undefined : damageType, parts: typedParts ?? undefined, flags: { magical: use?.magical === true, spell: Boolean(use?.spell ?? args.spell) } }, sheets, sheetsById);
       Object.assign(base, { damage: dealt, ...applied, ...back });

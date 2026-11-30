@@ -5,6 +5,12 @@ name: Publish Docker image
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to publish (defaults to the ref name)"
+        required: false
+        type: string
+
 env:
   DOCKERHUB_IMAGE: nereziel/open-game-master
   # Releases go to the Open Game Master names only. The names from before the
@@ -20,15 +26,13 @@ concurrency:
 jobs:
   publish:
     if: ${{ false }} # Intentionally disabled on this fork
-    # No Docker build, retag, publish or smoke job can run until explicitly re-enabled.
-    if: ${{ false }}
     runs-on: ubuntu-latest
     # The build bakes the Open5e pack and the MiniLM model, so it is slower than
     # a plain next build.
     timeout-minutes: 60
     permissions:
       contents: read
-      packages: read
+      packages: write
 
     steps:
       - name: Check out repository

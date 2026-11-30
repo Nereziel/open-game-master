@@ -55,7 +55,7 @@ export const BONDS_INFO = "How each NPC and AI companion feels about each charac
 
 export const ROMANCE_INFO = "The romance ladder on top of the bond meter: interested, courting, together, betrothed, married.\n\nNobody can be romanced who does not already like the character, nobody is courted who did not ask to be, partners keep to each other unless everyone involved is open to more than one partner, and intimate scenes always fade to black.\n\nEach step needs a little story time after the last, the other side starts scenes of their own, and every step is told to the table.\n\nRequires Bonds to be on.";
 
-export const NARRATION_GUARD_INFO = "After each turn the server compares the GM's narration against what the dice and tools actually resolved: a hit written on a miss, a death the hit points deny, a damage number no die rolled.\n\nA contradiction is sent back to the GM once for a rewrite. It also does what the GM left undone: a spell a player asked for that the story cast is cast for real, and a kindness or flirt a player declared is recorded on their bonds.\n\nOff costs nothing but the check, and the narration is persisted exactly as written.";
+export const NARRATION_GUARD_INFO = "After each turn the server compares the GM's narration against what the dice and tools actually resolved: a hit written on a miss, a death the hit points deny, a damage number no die rolled.\n\nA contradiction is sent back to the GM once for a rewrite. It also does what the GM left undone: a spell a player asked for that the story cast is cast for real, a kindness or flirt a player declared is recorded on their bonds, and a thing a player handed over or used that the story took leaves their pack.\n\nOff costs nothing but the check, and the narration is persisted exactly as written.";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -254,12 +254,12 @@ export function GameSettingsPanel({
           </span>
           <span className="flex items-center gap-1.5">
             <GameIcon icon={{ kind: "glyph", key: "tab-dice" }} size="size-5" />
-            {settings.dicePolicy === "real_allowed" ? t("Real dice allowed") : t("Digital only")}
+            {settings.dicePolicy === "real_allowed" ? t("Physical dice allowed") : t("No physical dice")}
           </span>
           <span className="flex items-center gap-1.5">
             <GameIcon icon={{ kind: "glyph", key: "cue-bell" }} size="size-5" />
             {narrating
-              ? t("Narration on ({voice})", { voice: voiceLabel(voices, settings.ttsVoice) })
+              ? t("Narration on ({voice})", { voice: voiceLabel(voices, settings.ttsVoice, t) })
               : narrationOff
                 ? t("Narration off on this server")
                 : t("Narration off")}
@@ -343,7 +343,7 @@ export function GameSettingsPanel({
   const context = {
     packName: selectedPack?.name ?? null,
     genreName: ({ "high_fantasy": t("High fantasy"), "dark_fantasy": t("Dark fantasy"), "mystery": t("Mystery"), "horror": t("Horror"), "cyberpunk": t("Cyberpunk"), "steampunk": t("Steampunk"), "post_apocalyptic": t("Post-apocalyptic"), "custom": t("Custom", { context: "creator.genre.custom" }), "coverAria": t("{name} cover plate"), "humansOnly": t("all-human world") } as Record<string, string>)[settings.genre] ?? String(settings.genre),
-    voiceName: voiceLabel(voices, settings.ttsVoice),
+    voiceName: voiceLabel(voices, settings.ttsVoice, t),
     narrationOff,
     statsRule: tableRerollWords(settings.abilityRerollBelow).toLowerCase(),
     lastingCompanions,

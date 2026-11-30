@@ -23,7 +23,7 @@ import { asciiSlugOf } from "@/lib/language/text-logic";
 // ever asked for by name.
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
-const GENERATE_TIMEOUT_MS = 2 * 60 * 1000;
+const GENERATE_TIMEOUT_MS = 4 * 60 * 1000;
 
 // The story backend's key, but only when that backend IS OpenAI. Images are a
 // different API on the same account, so a table already paying OpenAI for its
@@ -53,19 +53,20 @@ function borrowedTextKey(story?: TextBackendKey): string {
 
 function resolveConfig(story?: TextBackendKey) {
   const images = getGlobalConfig().images;
-  const baseUrl = configValue(images.openaiBaseUrl, "OPENAI_IMAGE_BASE_URL", DEFAULT_BASE_URL).replace(/\/+$/, "");
-  const envBaseUrl = serverEnv("OPENAI_IMAGE_BASE_URL", DEFAULT_BASE_URL).replace(/\/+$/, "");
-  // An image-specific environment key belongs only to its configured host.
-  // Generic OpenAI and borrowed storyteller keys must never be sent to a
-  // different image endpoint, even if that endpoint is OpenAI-compatible.
-  const envImageKey = baseUrl === envBaseUrl ? serverEnv("OPENAI_IMAGE_API_KEY") : "";
-  const openAiKey = endpointKind(baseUrl) === "openai"
-    ? serverEnv("OPENAI_API_KEY") || borrowedTextKey(story)
-    : "";
   return {
-    baseUrl,
+    baseUrl: configValue(images.openaiBaseUrl, "OPENAI_IMAGE_BASE_URL", DEFAULT_BASE_URL).replace(
+      /\/+$/,
+      "",
+    ),
     model: configValue(images.openaiModel, "OPENAI_IMAGE_MODEL"),
-    apiKey: images.openaiApiKey.trim() || envImageKey || openAiKey,
+    // OPENAI_API_KEY before the borrowed text key because it is the name
+    // every other tool trains people to set, and an image-specific setting
+    // is a deliberate choice that must beat an inferred one.
+    apiKey:
+      images.openaiApiKey.trim() ||
+      serverEnv("OPENAI_IMAGE_API_KEY") ||
+      serverEnv("OPENAI_API_KEY") ||
+      borrowedTextKey(story),
   };
 }
 

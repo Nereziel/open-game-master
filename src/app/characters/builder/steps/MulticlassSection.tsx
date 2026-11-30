@@ -9,12 +9,10 @@ import { describeSkill } from "@/lib/help";
 import { SRD_SKILLS } from "@/lib/srd";
 import { subclassBlurb, subclassLevelFor, subclassNamesFor } from "@/lib/srd/features";
 import { MULTICLASS_CAP, describeGrant, multiclassGrantsFor } from "@/lib/srd/multiclass";
+import { archetypeDisplayName } from "@/lib/content/names";
 import { textKey } from "@/lib/language/text-logic";
 import { useLocale, useT, useTp } from "@/lib/locale";
 import { skillLabel } from "@/lib/srd";
-import { classFeatureName, subclassName as subclassNameLabel } from "@/lib/content/names";
-import { genreSubclassDescriptionCs } from "@/lib/classes/feature-help-cs";
-import { classDisplayNameFor } from "@/lib/characters/class-words";
 import { hitDieChip } from "../lineage";
 import { CardText } from "../CardText";
 import { classSplitWords, multiclassChoices } from "../multiclassBuild";
@@ -132,7 +130,7 @@ export function MulticlassSection({
             data-add-class=""
             className="inline-flex min-h-11 items-center rounded-lg border border-amber-500/40 px-3 text-sm text-amber-200 transition-colors hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
           >
-            {adding ? t("Close the class list") : t("Add a {ordinal} class", { ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+            {adding ? t("Close the class list") : t("Add a {ordinal} class", { ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
           </button>
           <div id={listId} hidden={!adding} className="mt-2">
             <p className="mb-2 text-xs text-stone-500">
@@ -141,7 +139,7 @@ export function MulticlassSection({
             </p>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys from the class buttons inside walk between them (useRovingGroup); the list itself takes no focus */}
             <ul
-              aria-label={t("Classes you could add as your {ordinal}", { ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+              aria-label={t("Classes you could add as your {ordinal}", { ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
               className="grid gap-1.5 sm:grid-cols-2"
               onKeyDown={roving.onKeyDown}
               onFocus={roving.onFocus}
@@ -195,7 +193,7 @@ export function MulticlassSection({
         </div>
       ) : allowed && extras.length < MULTICLASS_CAP - 1 && extras.length ? (
         <p className="mt-3 text-xs text-stone-500">
-          {t("Your {class} has one level left, so there is no level to give a {ordinal} class.", { class: klass.name.toLowerCase(), ordinal: ({ "second": t("second"), "third": t("third") } as Record<string, string>)[next] ?? String(next) })}
+          {t("Your {class} has one level left, so there is no level to give a {ordinal} class.", { class: klass.name.toLowerCase(), ordinal: ({ "second": t("second", { context: "builder.multiclass.ordinal" }), "third": t("third", { context: "builder.multiclass.ordinal" }) } as Record<string, string>)[next] ?? String(next) })}
         </p>
       ) : null}
     </StepPanel>
@@ -222,7 +220,7 @@ function ExtraClassCard({
   const tp = useTp();
   const locale = useLocale();
   const row = entry.klass;
-  const name = classDisplayNameFor(row.id, locale);
+  const name = row.name;
   const lower = name.toLowerCase();
   // As many levels as it has plus all but one of the first class's.
   const most = entry.level + Math.max(0, derived.primaryLevel - 1);
@@ -317,7 +315,7 @@ function ExtraClassCard({
       ) : null}
       {features.length ? (
         <p className="mt-3 text-xs text-stone-400">
-          {t("At {class} level {level}: {list}.", { class: lower, level: entry.level, list: features.map((feature) => classFeatureName(entry.klass.id, feature.name, locale)).join(", ") })}
+          {t("At {class} level {level}: {list}.", { class: lower, level: entry.level, list: features.map((feature) => feature.name).join(", ") })}
         </p>
       ) : null}
     </section>
@@ -343,22 +341,21 @@ function ExtraSubclassField({ state, entry, index }: { state: BuilderState; entr
               label: t("Full features"),
               options: builtIn.map((subclassName) => ({
                 id: subclassName,
-                name: subclassNameLabel(entry.klass.id, subclassName, locale),
-                infoText: (locale === "cs" ? genreSubclassDescriptionCs(entry.klass.id, subclassName) : null) ?? subclassBlurb(entry.klass.id, subclassName) ?? undefined,
+                name: archetypeDisplayName(entry.klass.id, subclassName, locale),
+                infoText: archetypes.find((row) => textKey(row.name) === textKey(subclassName))?.localizedDesc || subclassBlurb(entry.klass.id, subclassName) || undefined,
               })),
             },
           ]
         : []),
       ...(others.length
-        ? [{ label: t("More subclasses"), options: others.map((archetype) => ({ id: archetype.name, name: archetype.name, infoText: archetype.desc })) }]
+        ? [{ label: t("More subclasses"), options: others.map((archetype) => ({ id: archetype.name, name: archetypeDisplayName(entry.klass.id, archetype.name, locale, { ...archetype, slug: archetype.id }), infoText: archetype.localizedDesc || archetype.desc })) }]
         : []),
     ];
   }, [entry.klass.id, archetypes, t, locale]);
-  const blurb = entry.subclass
-    ? (locale === "cs" ? genreSubclassDescriptionCs(entry.klass.id, entry.subclass) : null) ?? subclassBlurb(entry.klass.id, entry.subclass)
-    : null;
+  const chosen = archetypes.find((row) => textKey(row.name) === textKey(entry.subclass));
+  const blurb = entry.subclass ? chosen?.localizedDesc || chosen?.desc || subclassBlurb(entry.klass.id, entry.subclass) : "";
   return (
-    <Field label={t("{class} subclass", { class: classDisplayNameFor(entry.klass.id, locale) })} className="mt-3">
+    <Field label={t("{class} subclass", { class: entry.klass.name })} className="mt-3">
       <OptionPicker
         value={entry.subclass}
         groups={groups}
@@ -369,7 +366,7 @@ function ExtraSubclassField({ state, entry, index }: { state: BuilderState; entr
       {entry.subclass ? (
         <span className="mt-1 flex items-start gap-1 text-xs text-stone-500">
           <span className="grow">{blurb || t("A specialization within the class.")}</span>
-          {blurb ? <InfoButton label={subclassNameLabel(entry.klass.id, entry.subclass, locale)} text={blurb} /> : null}
+          {blurb ? <InfoButton label={entry.subclass} text={blurb} /> : null}
         </span>
       ) : (
         <span className="mt-1 block text-xs text-amber-300">{t("Still to choose.")}</span>

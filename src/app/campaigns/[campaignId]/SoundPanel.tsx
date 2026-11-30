@@ -4,8 +4,6 @@ import { Check, Loader2, Music, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useAmbienceInstall } from "@/app/admin/useAmbienceInstall";
 import type { AmbienceAudio } from "@/app/campaigns/[campaignId]/useAmbienceAudio";
-import type { NarrationAudio } from "@/app/campaigns/[campaignId]/useNarrationAudio";
-import { BrowserSpeechSettings } from "@/components/BrowserSpeechSettings";
 import { HeaderGlyph } from "@/app/campaigns/[campaignId]/SessionGlyph";
 import { headerButtonClass } from "@/app/campaigns/[campaignId]/headerButton";
 import { Dialog } from "@/components/ui/Dialog";
@@ -14,7 +12,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Slider } from "@/components/ui/Slider";
 import { Switch } from "@/components/ui/Switch";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { cueById, cuesForLayer, type AmbienceLayer } from "@/lib/ambience/catalog";
+import { cueById, cueLabel, cuesForLayer, type AmbienceLayer } from "@/lib/ambience/catalog";
 import type { AmbienceLayerName } from "@/lib/ambience/player";
 import { cn } from "@/lib/cn";
 import { useT, useTp } from "@/lib/locale";
@@ -96,7 +94,7 @@ function LayerRow({ layer, ambience }: { layer: AmbienceLayerName; ambience: Amb
               </Tooltip>
             ) : null}
           </div>
-          <div className="truncate font-display text-base text-amber-100">{cue ? t(cue.label) : t("Silence")}</div>
+          <div className="truncate font-display text-base text-amber-100">{cue ? cueLabel(cue.id, t) : t("Silence")}</div>
           <div className="sound-take truncate">
             {noFile
               ? t("No audio for this cue on this server")
@@ -248,7 +246,7 @@ function Pickers({ ambience, steering }: { ambience: AmbienceAudio; steering: So
           <CueTile
             key={cue.id}
             glyph={`cue-${cue.id}`}
-            label={t(cue.label)}
+            label={cueLabel(cue.id, t)}
             on={tab !== "sting" && current === cue.id}
             available={Boolean(ambience.tracks[cue.id]?.length)}
             busy={busy}
@@ -322,55 +320,15 @@ function LibraryInstall({ ambience }: { ambience: AmbienceAudio }) {
   );
 }
 
-// Narration belongs beside room and music: all three are audible on this
-// device, but only the first uses the browser's speech settings.
-function NarrationSoundSection({ narration }: { narration: NarrationAudio }) {
-  const t = useT();
-  return (
-    <section className="sound-layer space-y-3">
-      <span className={ui.sectionEyebrow}>{t("Narration", { context: "table.settings.row.narration" })}</span>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Switch
-            label={t("Narration read aloud")}
-            on={!narration.muted}
-            onChange={(on) => narration.setMuted(!on)}
-          />
-          <span className="text-sm text-stone-300">{t("Narration read aloud")}</span>
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:max-w-60">
-          <Slider
-            label={t("Narration volume")}
-            value={narration.volume}
-            min={0}
-            max={1}
-            step={0.05}
-            onChange={narration.setVolume}
-            bubble={(value) => `${Math.round(value * 100)}%`}
-            disabled={narration.muted}
-            className="min-w-0 flex-1"
-          />
-          <span className="sound-caption w-9 text-right tabular-nums">{Math.round(narration.volume * 100)}%</span>
-        </div>
-      </div>
-      <BrowserSpeechSettings />
-    </section>
-  );
-}
-
 export function SoundDialog({
   open,
   onOpenChange,
-  ambienceEnabled,
   ambience,
-  narration,
   steering,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  ambienceEnabled: boolean;
   ambience: AmbienceAudio;
-  narration: NarrationAudio;
   steering: SoundSteering;
 }) {
   // Ask again when the panel opens; the page gesture listener also retries
@@ -378,47 +336,42 @@ export function SoundDialog({
   const t = useT();
   const { unlock } = ambience;
   useEffect(() => {
-    if (open && ambienceEnabled) {
+    if (open) {
       unlock();
     }
-  }, [open, ambienceEnabled, unlock]);
+  }, [open, unlock]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("Sound")} icon={<Music className="size-5 text-amber-300" />} width="w-[min(94vw,38rem)]">
-      <NarrationSoundSection narration={narration} />
-      {ambienceEnabled ? (
-        <div className="mt-4 border-t border-stone-700/40 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Switch label={t("Sound on")} on={!ambience.muted} onChange={(on) => ambience.setMuted(!on)} />
-              <span className="text-sm text-stone-300">{ambience.muted ? t("Sound off for you") : t("Sound on")}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="sound-caption">{t("Volume")}</span>
-              <Slider
-                label={t("Sound volume")}
-                value={ambience.volume}
-                min={0}
-                max={1}
-                step={0.05}
-                onChange={ambience.setVolume}
-                bubble={(value) => `${Math.round(value * 100)}%`}
-                disabled={ambience.muted}
-                className="w-32 sm:w-40"
-              />
-              <span className="sound-caption w-9 text-right tabular-nums">{Math.round(ambience.volume * 100)}%</span>
-            </div>
-          </div>
-          {ambience.playing.blocked ? (
-            <p className="sound-note text-amber-200">{t("Your browser is holding the sound back until you tap something on the page.")}</p>
-          ) : null}
-          <div className="mt-4 space-y-3">
-            <LayerRow layer="bed" ambience={ambience} />
-            <LayerRow layer="music" ambience={ambience} />
-          </div>
-          <LibraryNote ambience={ambience} steering={steering} />
-          {steering.canSteer ? <Pickers ambience={ambience} steering={steering} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Switch label={t("Sound on")} on={!ambience.muted} onChange={(on) => ambience.setMuted(!on)} />
+          <span className="text-sm text-stone-300">{ambience.muted ? t("Sound off for you") : t("Sound on")}</span>
         </div>
+        <div className="flex items-center gap-2">
+          <span className="sound-caption">{t("Volume")}</span>
+          <Slider
+            label={t("Sound volume")}
+            value={ambience.volume}
+            min={0}
+            max={1}
+            step={0.05}
+            onChange={ambience.setVolume}
+            bubble={(value) => `${Math.round(value * 100)}%`}
+            disabled={ambience.muted}
+            className="w-32 sm:w-40"
+          />
+          <span className="sound-caption w-9 text-right tabular-nums">{Math.round(ambience.volume * 100)}%</span>
+        </div>
+      </div>
+      {ambience.playing.blocked ? (
+        <p className="sound-note text-amber-200">{t("Your browser is holding the sound back until you tap something on the page.")}</p>
       ) : null}
+      <div className="mt-4 space-y-3">
+        <LayerRow layer="bed" ambience={ambience} />
+        <LayerRow layer="music" ambience={ambience} />
+      </div>
+      <LibraryNote ambience={ambience} steering={steering} />
+      {steering.canSteer ? <Pickers ambience={ambience} steering={steering} /> : null}
     </Dialog>
   );
 }
@@ -430,8 +383,10 @@ export function SoundDialog({
 // table menu: "Sound: Rain, Tavern music", or why there is none.
 export function soundSummary(t: T, ambience: AmbienceAudio): { quiet: boolean; playing: string; tip: string } {
   const quiet = ambience.muted || !ambience.unlocked;
-  const bed = ambience.state.bed ? cueById(ambience.state.bed)?.label : null;
-  const music = ambience.state.music ? cueById(ambience.state.music)?.label : null;
+  const bedCue = ambience.state.bed ? cueById(ambience.state.bed) : null;
+  const bed = bedCue ? cueLabel(bedCue.id, t) : null;
+  const musicCue = ambience.state.music ? cueById(ambience.state.music) : null;
+  const music = musicCue ? cueLabel(musicCue.id, t) : null;
   const playing = [bed, music ? t("{name} music", { name: music }) : null].filter(Boolean).join(", ");
   const tip = !ambience.installed
     ? t("Sound: no library on this server yet")
@@ -443,23 +398,10 @@ export function soundSummary(t: T, ambience: AmbienceAudio): { quiet: boolean; p
   return { quiet, playing, tip };
 }
 
-export function SoundControl({
-  ambienceEnabled,
-  ambience,
-  narration,
-  steering,
-}: {
-  ambienceEnabled: boolean;
-  ambience: AmbienceAudio;
-  narration: NarrationAudio;
-  steering: SoundSteering;
-}) {
+export function SoundControl({ ambience, steering }: { ambience: AmbienceAudio; steering: SoundSteering }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const summary = ambienceEnabled ? soundSummary(t, ambience) : null;
-  const quiet = (summary?.quiet ?? true) && (narration.mode !== "browser" || narration.muted);
-  const playing = summary?.playing ?? "";
-  const tip = summary?.tip ?? t("Narration playback");
+  const { quiet, playing, tip } = soundSummary(t, ambience);
   return (
     <>
       <div className="flex items-center">
@@ -470,12 +412,12 @@ export function SoundControl({
             aria-label={t("Sound")}
             aria-haspopup="dialog"
             data-tour="header-sound"
-            className={headerButtonClass(!quiet && (Boolean(playing) || narration.mode === "browser"))}
+            className={headerButtonClass(!quiet && Boolean(playing))}
           >
             <HeaderGlyph glyph="tab-ambience" off={quiet} />
           </button>
         </Tooltip>
-        {ambienceEnabled && ambience.unlocked && !ambience.muted ? (
+        {ambience.unlocked && !ambience.muted ? (
           <div className="hidden sm:block">
             <Tooltip content={t("Sound volume")} side="bottom">
               <Slider
@@ -492,7 +434,7 @@ export function SoundControl({
           </div>
         ) : null}
       </div>
-      <SoundDialog open={open} onOpenChange={setOpen} ambienceEnabled={ambienceEnabled} ambience={ambience} narration={narration} steering={steering} />
+      <SoundDialog open={open} onOpenChange={setOpen} ambience={ambience} steering={steering} />
     </>
   );
 }

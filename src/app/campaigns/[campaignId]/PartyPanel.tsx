@@ -4,6 +4,7 @@ import { attractionWords, openToMore } from "@/lib/attraction";
 import { TravelFormation } from "@/app/campaigns/[campaignId]/TravelFormation";
 import { PartyStory } from "@/app/campaigns/[campaignId]/PartyStory";
 import type { PartyState } from "@/lib/dm/party-logic";
+import { ElsewhereBadge, elsewherePlace } from "@/app/campaigns/[campaignId]/ElsewhereBadge";
 import { fieldedOf } from "@/lib/player-characters";
 import { Bot, Check, Crown, Heart, ImagePlus, PawPrint, Save, Sparkles, UserPlus } from "lucide-react";
 import { describeExhaustion } from "@/lib/dm/condition-logic";
@@ -14,11 +15,9 @@ import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { spellGlyphIcon } from "@/lib/battlemap/spell-glyph-table";
 import { SectionHead } from "@/components/ui/SectionHead";
-import { Tooltip } from "@/components/ui/Tooltip";
-import { glossaryTerm } from "@/lib/help";
 import { PartyGone } from "@/app/campaigns/[campaignId]/PartyGone";
 import type { DepartingSheet } from "@/app/campaigns/[campaignId]/departing";
-import { KitButton, SettingToggle } from "./PanelKit";
+import { KitButton } from "./PanelKit";
 import { revealSettingsRow } from "@/app/campaigns/[campaignId]/reveal-settings-row";
 import { PartyOrderBar, PartyOrderHandle, usePartyOrder } from "./PartyOrder";
 import { useEffect, useId, useState, Suspense, lazy } from "react";
@@ -37,7 +36,7 @@ import { CompanionKeepButton } from "@/app/campaigns/[campaignId]/CompanionKeepB
 import { CompanionBondLine, useRomanceBonds } from "@/app/campaigns/[campaignId]/CompanionBondLine";
 import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import { offSide, SideBadge } from "@/app/campaigns/[campaignId]/SideBadge";
-import { DiceSourcesButton } from "@/app/campaigns/[campaignId]/DiceSourcesDialog";
+import { MyDiceButton } from "@/app/campaigns/[campaignId]/MyDiceDialog";
 import { DiceLookButton } from "@/components/DiceLookEditor";
 import { LeadEditDialog } from "@/app/campaigns/[campaignId]/LeadEditDialog";
 import type { CampaignMember } from "@/lib/campaign-types";
@@ -46,14 +45,13 @@ import type { Genre, LastingCompanionBlock } from "@/lib/schemas/game-settings";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { computeSheetDerived, formatModifier } from "@/lib/srd";
 import { resourceName } from "@/lib/srd/class-resources";
-import { resourceDisplayName } from "@/lib/srd/class-resources-fr";
 import { conditionWord } from "@/lib/battlemap/hand-display";
 import { contentName } from "@/lib/content/names";
 import { usePackArt } from "@/lib/worlds/use-pack-art";
 import { textKey } from "@/lib/language/text-logic";
+import { sheetFormFace } from "@/lib/form-face-logic";
 import { heroFell, livingHero, switchesHeroes } from "@/lib/characters/fallen-logic";
 import { speciesAndClassWords } from "@/lib/characters/class-words";
-import { REAL_DICE_SCOPE } from "@/lib/dice/held-rolls";
 
 // The portrait cropper (and its cropping library) loads when a portrait is
 // being cropped, not with the table.
@@ -65,50 +63,6 @@ const AvatarCropDialog = lazy(() =>
 function inspired(sheet: CharacterSheet): boolean {
   const pool = sheet.resources?.inspiration;
   return Boolean(pool && pool.used < pool.max);
-}
-
-// Mid-game physical-dice opt-in/out; the same per-member preference the
-// Lobby toggle writes. Turning it ON means the DM pauses on the rolls
-// REAL_DICE_SCOPE names and asks for the numbers from your real dice.
-function RealDiceToggle({
-  campaignId,
-  member,
-}: {
-  campaignId: string;
-  member: CampaignMember;
-}) {
-  const t = useT();
-  const [busy, setBusy] = useState(false);
-  async function toggle() {
-    setBusy(true);
-    try {
-      await fetch(`/api/campaigns/${campaignId}/members/me`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ useRealDice: !member.useRealDice }),
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <SettingToggle
-      on={member.useRealDice}
-      onToggle={() => void toggle()}
-      disabled={busy}
-      aria-busy={busy}
-      label={t("Physical dice")}
-      title={
-        member.useRealDice
-          ? t("The game pauses for your real dice results. {scope} Click to switch back to automatic digital rolls.", { scope: REAL_DICE_SCOPE })
-          : t("Roll your own physical dice: the game tells you what to roll and waits for your result. {scope} Click to opt in.", { scope: REAL_DICE_SCOPE })
-      }
-      className="w-full text-xs"
-    >
-      <GameIcon icon={{ kind: "glyph", key: "die-d20" }} size="size-4" className="mr-1 inline-block align-middle" />
-      {member.useRealDice ? t("Physical dice: ON") : t("Physical dice: off")}
-    </SettingToggle>
-  );
 }
 
 // Nudges the DM to write an AI companion into the story (the DM decides who
@@ -544,7 +498,7 @@ export function PartyPanel({
                 "border-amber-500/70 ring-1 ring-amber-500/60 shadow-glow-gold-strong",
             )}
           >
-            <div className="flex items-start gap-1">
+            <div className="tap-row flex items-start gap-1">
               {order.arranging ? (
                 <PartyOrderHandle
                   id={sheet.id}
@@ -564,7 +518,9 @@ export function PartyPanel({
                 className="party-card-heading flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40 motion-press"
               >
               <CharacterPortrait
-                url={sheet.portrait?.url}
+                // In another form the card draws the form, as the board and
+                // the tracker do, beside the line that names it below.
+                url={sheetFormFace(sheet, companionGenre) ?? sheet.portrait?.url}
                 fallback={packArt.characterUrl({ race: sheet.race, class: sheet.class })}
                 look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
                 alt={sheet.name}
@@ -621,6 +577,12 @@ export function PartyPanel({
                 <span className="block text-xs text-stone-400">
                   {speciesAndClassWords(sheet, locale)}
                 </span>
+                {/* A party that split up: who is not where the story is. */}
+                {elsewherePlace(party?.away, sheet.id, sheets) !== null ? (
+                  <span className="mt-0.5 flex min-w-0">
+                    <ElsewhereBadge place={elsewherePlace(party?.away, sheet.id, sheets)} />
+                  </span>
+                ) : null}
               </span>
               </button>
               {publicNoteCount ? (
@@ -645,7 +607,7 @@ export function PartyPanel({
                     ? () => onMessageUser(sheet.userId)
                     : undefined
                 }
-                onTrade={mySheet && sheet.id !== mySheet.id ? () => setTradingWithId(sheet.id) : undefined}
+                onTrade={mySheet && sheet.id !== mySheet.id && !heroFell(mySheet) && !heroFell(sheet) ? () => setTradingWithId(sheet.id) : undefined}
                 canModerate={!mine && !sheet.isCompanion}
                 canMute={canTransferLead && !mine && !sheet.isCompanion}
                 muted={Boolean(
@@ -717,7 +679,7 @@ export function PartyPanel({
             ) : null}
 
             {(sheet.pets ?? []).map((pet) => {
-              const away = petAwayNote(pet);
+              const away = petAwayNote(pet, t);
               return (
                 <div key={pet.name} className={cn("mt-1", away && "opacity-60")}>
                   <div className="flex items-center justify-between text-[10px] text-stone-400" title={away ?? (pet.notes || pet.form)}>
@@ -739,7 +701,7 @@ export function PartyPanel({
                   {pet.conditions?.length ? (
                     <div className="mt-0.5 flex flex-wrap gap-1 pl-4">
                       {pet.conditions.map((condition) => {
-                        const detail = petConditionDetail(sheet, pet, condition, nameOf);
+                        const detail = petConditionDetail(sheet, pet, condition, nameOf, t);
                         return (
                           <span
                             key={condition}
@@ -829,38 +791,18 @@ export function PartyPanel({
                   ["PP", String(derived.passivePerception)],
                   ["Init", formatModifier(derived.initiative)],
                 ] as const
-              ).map(([statLabel, statValue]) => {
-                const termId = statLabel === "AC" ? "armor_class" : statLabel === "PP" ? "passive_perception" : "initiative";
-                const term = glossaryTerm(termId);
-                const statName = (locale === "cs" ? term?.cs : locale === "fr" ? term?.fr : term?.term) ?? statLabel;
-                const explanation = (locale === "cs" ? term?.shortCs : locale === "fr" ? term?.shortFr : term?.short) ?? "";
-                // Preserve the armor-specific calculation note in the hover help.
-                const armorNote = statLabel === "AC" ? acView(sheet, t).note : null;
-                return (
-                  <Tooltip
-                    key={statLabel}
-                    content={
-                      <div className="space-y-1">
-                        <p className="font-semibold text-stone-100">{statName}</p>
-                        <p>{explanation}</p>
-                        {armorNote ? <p className="text-amber-200">{armorNote}</p> : null}
-                      </div>
-                    }
-                  >
-                    <button
-                      type="button"
-                      aria-label={`${statName}: ${statValue}`}
-                      className={cn(
-                        "inline-flex cursor-help items-baseline gap-1.5 rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-amber-400",
-                        shape && statLabel === "AC" && "text-lime-300",
-                      )}
-                    >
-                      <span className="eyebrow text-[9px] text-stone-500">{({ "AC": t("AC"), "PP": t("PP"), "Init": t("Init") } as Record<string, string>)[statLabel] ?? String(statLabel)}</span>
-                      <span className={cn("font-mono text-[13px]", shape && statLabel === "AC" ? "text-lime-300" : "text-stone-100")}>{statValue}</span>
-                    </button>
-                  </Tooltip>
-                );
-              })}
+              ).map(([statLabel, statValue]) => (
+                <span
+                  key={statLabel}
+                  className={cn("inline-flex items-baseline gap-1.5", shape && statLabel === "AC" && "text-lime-300")}
+                  title={
+                    statLabel === "AC" ? (acView(sheet, t).note ?? undefined) : undefined
+                  }
+                >
+                  <span className="eyebrow text-[9px] text-stone-500">{({ "AC": t("AC"), "PP": t("PP"), "Init": t("Init") } as Record<string, string>)[statLabel] ?? String(statLabel)}</span>
+                  <span className={cn("font-mono text-[13px]", shape && statLabel === "AC" ? "text-lime-300" : "text-stone-100")}>{statValue}</span>
+                </span>
+              ))}
             </div>
 
             {Object.keys(sheet.resources ?? {}).length ? (
@@ -871,7 +813,7 @@ export function PartyPanel({
                     className="rounded-full border border-stone-700/50 bg-stone-950/60 px-2 py-0.5 text-[10px] text-stone-300"
                     title={t("Limited-use resource: remaining/max")}
                   >
-                    {resourceDisplayName(id, locale) ?? t(resourceName(id))} {state.max - state.used}/{state.max}
+                    {t(resourceName(id))} {state.max - state.used}/{state.max}
                   </span>
                 ))}
               </div>
@@ -967,11 +909,10 @@ export function PartyPanel({
                   <CompanionKeepButton campaignId={campaignId} sheet={sheet} />
                 ) : null}
                 {mine ? <DiceLookButton /> : null}
-                {mine && realDiceAllowed && myMember ? (
-                  <>
-                    <RealDiceToggle campaignId={sheet.campaignId} member={myMember} />
-                    <DiceSourcesButton />
-                  </>
+                {/* Who rolls this player's dice: server, digital or physical
+                    (the dice picker). On their own character's card only. */}
+                {mine && myMember && !sheet.isCompanion ? (
+                  <MyDiceButton campaignId={sheet.campaignId} member={myMember} realDiceAllowed={realDiceAllowed} />
                 ) : null}
                 {mine && sheet.libraryCharacterId ? (
                   <SaveToLibraryButton campaignId={sheet.campaignId} sheetId={sheet.id} />
@@ -1128,6 +1069,7 @@ function LightBar({ light }: { light: { remaining: number; total: number } }) {
   const low = light.remaining <= 15;
   return (
     <span
+      role="img"
       title={tp("Light: {count} minute left", "Light: {count} minutes left", { count: light.remaining })}
       aria-label={tp("Light: {count} minute left", "Light: {count} minutes left", { count: light.remaining })}
       className="flex h-1.5 w-8 shrink-0 items-center overflow-hidden rounded-full border border-amber-900/60 bg-stone-900"

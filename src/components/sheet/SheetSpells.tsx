@@ -175,8 +175,8 @@ function CasterBook({
   const revised = [
     ...new Set(
       [
-        ...view.cantrips.map((name) => revisedOnlySpellProblem(name, "cantrip")),
-        ...[...heldSpells(view), ...view.pending, ...spellbookOf(view)].map((name) => revisedOnlySpellProblem(name)),
+        ...view.cantrips.map((name) => revisedOnlySpellProblem(name, "cantrip", locale)),
+        ...[...heldSpells(view), ...view.pending, ...spellbookOf(view)].map((name) => revisedOnlySpellProblem(name, "spell", locale)),
       ].filter((problem): problem is string => problem !== null),
     ),
   ];
@@ -201,7 +201,7 @@ function CasterBook({
     try {
       const response = await fetch(`/api/campaigns/${sheet.campaignId}/sheet/spells`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Odm-Locale": locale },
         body: JSON.stringify({ action, spell: tile.name, classId: view.classId, sheetId: sheet.id }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string; note?: string };
@@ -229,7 +229,7 @@ function CasterBook({
   return (
     <div>
       {showClass ? (
-        <p className="eyebrow mb-1.5 text-[10px] text-amber-400/80">{view.classId === "feats" ? t("Feats") : contentName("classes", titleCase(view.classId), locale)}</p>
+        <p className="eyebrow mb-1.5 text-[10px] text-amber-400/80">{contentName("classes", titleCase(view.classId), locale)}</p>
       ) : null}
       <SpellBook
         tiles={tiles}

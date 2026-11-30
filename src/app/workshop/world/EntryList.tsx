@@ -2,12 +2,12 @@
 
 import { Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { worldTypeLabel } from "@/lib/worldforge/display";
+import { useT } from "@/lib/locale";
 import { cn } from "@/lib/cn";
 import type { WorldDoc } from "@/lib/worldforge/model";
 import type { WorldEntity } from "@/lib/db/world-forge";
 import { EntityAvatar, typeOf } from "./world-ui";
-import { useLocale } from "@/lib/locale";
-import { worldTypeLabel } from "@/lib/worldforge/display-labels";
 
 // The wiki's list of entries (audit WF-24). A 4,000-entry world drew 4,000
 // rows: the list took a second or two to appear and to come back after a
@@ -47,7 +47,7 @@ export function EntryList({
   // Raised by the search box's Down arrow: the first row takes the focus.
   toList?: number;
 }) {
-  const locale = useLocale();
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [height, setHeight] = useState(600);
@@ -161,11 +161,11 @@ export function EntryList({
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-sm", entity.ref === focus ? "text-amber-100" : "text-stone-200")}>{entity.name}</span>
               <span className="block truncate text-[11px]">
-                <span style={{ color: type.color }}>{worldTypeLabel(type, locale)}</span>
+                <span style={{ color: type.color }}>{worldTypeLabel(t, type)}</span>
                 {excerpt ? <span className="text-stone-400"> · {excerpt}</span> : null}
               </span>
             </span>
-            {entity.entry.hiddenTruth ? <Lock className="size-3 shrink-0 text-red-400/80" aria-label={locale === "cs" ? "Obsahuje skrytou pravdu" : "Has a hidden truth"} /> : null}
+            {entity.entry.hiddenTruth ? <Lock className="size-3 shrink-0 text-red-400/80" aria-label="Has a hidden truth" /> : null}
           </button>
         );
       })}

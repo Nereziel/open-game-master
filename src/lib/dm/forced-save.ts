@@ -9,6 +9,8 @@
 // in here; cast_at_player and cast_at_enemy are meant to.
 
 import { recordRoll } from "@/lib/dm/roll-record";
+import { foeTarget, forcedSaveParts, saveParts, sheetTarget, type RollParts, type RollPurpose, type SaveSaid } from "@/lib/roll-parts";
+import { rollSentence } from "@/lib/roll-words";
 import { magnumOpusBinds } from "@/lib/dm/genre-gb-alchemy";
 import { ruinsInitiative } from "@/lib/dm/genre-gb-ruins";
 import { ashenHymnSources, explodedDie } from "@/lib/dm/genre-cc-a-saves";
@@ -339,6 +341,9 @@ export type SaveExtra = {
   // caller has not: the creature it comes from (an attack's rider, a
   // cone's caster), or a square (a trap's dart wall).
   origin?: SaveOrigin;
+  // What a rule later asks of this save (src/lib/roll-parts.ts): the save
+  // to keep concentration says so here, as a field, not in its words.
+  purpose?: RollPurpose;
 };
 
 export type SaveOrigin = { ref: string } | { at: { x: number; y: number } };
@@ -376,7 +381,10 @@ export function rollCharacterSave(
   stale: CharacterSheet,
   ability: SaveAbility,
   dc: number,
-  detail: string,
+  // The save's words: what its site says of it in fields, where its family
+  // has moved (issue #1064, src/lib/roll-parts.ts saveSaid), else the
+  // sentence the site wrote.
+  said: string | SaveSaid,
   // What the save resists, for the traits keyed to it (src/lib/dm/roll-about.ts).
   resists?: SaveAgainst,
   // The creature forcing the save, for the features that answer it
@@ -391,6 +399,11 @@ export function rollCharacterSave(
   extra?: SaveExtra,
 ): ForcedSave {
   const sheet = getSheetById(stale.id) ?? stale;
+  // A save said in fields is made into its parts once what a rule reads back
+  // of it is known (below); its English sentence is what the rules here read.
+  const worded = typeof said === "string" ? null : said;
+  const wordedSave = (base: RollParts) => (worded ? forcedSaveParts(base, worded, worded.named ? sheetTarget(sheet) : null) : null);
+  const detail = typeof said === "string" ? said : rollSentence({ parts: wordedSave(saveParts(ability)) });
   // Slayer's Counter's attack hit at the stop before this save
   // (slayers-counter-mark.ts): it succeeds with no roll.
   if (from && takeCounteredSave(sheet.id, from.id)) {
@@ -443,7 +456,9 @@ export function rollCharacterSave(
   // number may use it, and a failure waits on what they hold (Lucky, Bardic
   // Inspiration), all before the damage or the condition lands
   // (src/lib/dm/character-roll.ts).
-  let outcome = rollCharacterD20(campaign, sheet, { kind: "saving_throw", tag: purpose, expression, detail: detail.slice(0, 200), dc, throwIt: throwSave, adjust: floored, settle: settled });
+  const read: RollParts = { ...resolved.parts, ...(extra?.purpose ? { purpose: extra.purpose } : {}) };
+  const parts = wordedSave(read);
+  let outcome = rollCharacterD20(campaign, sheet, { kind: "saving_throw", tag: purpose, expression, ...(parts ? { parts } : { detail: detail.slice(0, 200), parts: read }), dc, throwIt: throwSave, adjust: floored, settle: settled });
   // A Chronal Shift a watching wizard set on this save (chronal-shift.ts).
   const shiftedBy = takeShift(campaign.id, purpose, outcome.total >= dc);
   const shiftLine = shiftedBy ? `${shiftedBy}'s Chronal Shift: rolled again (${outcome.total} became ` : null;
@@ -471,7 +486,7 @@ export function rollCharacterSave(
     characterId: sheet.id,
     requestedBy: "dm",
     kind: "saving_throw",
-    detail: detail.slice(0, 200),
+    ...(parts ? { parts } : { detail: detail.slice(0, 200), parts: read }),
     dc,
     result: outcome,
     turn,
@@ -546,7 +561,10 @@ export function rollEnemySave(
     channel?: boolean;
     advantage?: boolean;
     disadvantage?: boolean;
-    record?: { turn?: DmTurn; detail: string };
+    // Its words are the sentence its site wrote (`detail`), or what the site
+    // says of the save in fields (`save`, src/lib/roll-parts.ts saveSaid):
+    // the creature is named in front either way.
+    record?: { turn?: DmTurn; purpose?: RollPurpose } & ({ detail: string } | { save: SaveSaid });
     // The failed save would bind the creature (a condition that takes its
     // turn, its movement or its mind): a creature with Legendary Resistance
     // spends one and succeeds instead, as a DM running it would
@@ -572,6 +590,12 @@ export function rollEnemySave(
   if (options.origin && "ref" in options.origin) {
     beguilingBroken(campaignId, options.origin.ref, enemy.id);
   }
+  // What the record says of the save: parts that make its words where its
+  // site said them in fields, and its sentence either way, for the note a
+  // failed save leaves (noteFailedSave).
+  const record = options.record;
+  const wordedSave = record && "save" in record ? forcedSaveParts(saveParts(ability, record.purpose), record.save, foeTarget(enemy)) : null;
+  const sentence = wordedSave ? rollSentence({ parts: wordedSave }) : record && "detail" in record ? record.detail : null;
   // A character fighting the party, seen as a foe (sheet-foe.ts), saves as
   // the character it is: proficiency, auras, Bless and its dice card.
   const asSheet = isSheetFoe(enemy) ? getSheetById(enemy.id) : null;
@@ -584,7 +608,7 @@ export function rollEnemySave(
       asSheet,
       ability,
       dc,
-      options.record?.detail ?? `${asSheet.name}: ${ability.toUpperCase()} save`,
+      record && "save" in record ? { ...record.save, named: true } : (sentence ?? `${asSheet.name}: ${ability.toUpperCase()} save`),
       {
         ...(against ? { against } : {}),
         ...(options.magical ? { magical: true } : {}),
@@ -592,7 +616,7 @@ export function rollEnemySave(
       null,
       options.advantage ? { advantage: "advantage", reason: "the effect's own advantage" } : options.disadvantage ? { advantage: "disadvantage", reason: "the effect's own disadvantage" } : null,
       undefined,
-      { ...(options.cover !== undefined ? { cover: options.cover } : {}), ...(options.origin ? { origin: options.origin } : {}) },
+      { ...(options.cover !== undefined ? { cover: options.cover } : {}), ...(options.origin ? { origin: options.origin } : {}), ...(options.record?.purpose ? { purpose: options.record.purpose } : {}) },
     );
   }
   const covered = saveCoverBonus(campaignId, enemy.id, ability, options);
@@ -602,14 +626,14 @@ export function rollEnemySave(
     if (options.resist === true && spendLegendaryResistance(campaignId, enemy.id)) {
       return { success: true, total: null, autoFailed: false, legendaryResistance: true, notes: ["Legendary Resistance: the failed save becomes a success", ...derivation.notes] };
     }
-    noteFailedSave(campaignId, enemy.id, options.record?.detail ?? `${ability.toUpperCase()} save`);
+    noteFailedSave(campaignId, enemy.id, sentence ?? `${ability.toUpperCase()} save`);
     return { success: false, total: null, autoFailed: true, notes: derivation.notes };
   }
   // Magnum Opus: a construct cannot resist the machinist's capstone cast
   // (genre-gb-alchemy.ts). Legendary Resistance is resisting too.
   const opus = magnumOpusBinds(campaignId, enemy, options.magical === true);
   if (opus) {
-    noteFailedSave(campaignId, enemy.id, options.record?.detail ?? `${ability.toUpperCase()} save`);
+    noteFailedSave(campaignId, enemy.id, sentence ?? `${ability.toUpperCase()} save`);
     return { success: false, total: null, autoFailed: true, notes: [opus] };
   }
   const effect = effectOutcome(campaignId, { kind: "enemy", id: enemy.id }, "save");
@@ -668,7 +692,7 @@ export function rollEnemySave(
       characterId: null,
       requestedBy: "dm",
       kind: "saving_throw",
-      detail: options.record.detail.slice(0, 200),
+      ...(wordedSave ? { parts: wordedSave } : { detail: (sentence ?? "").slice(0, 200), parts: saveParts(ability, options.record.purpose) }),
       dc,
       ...(advantage === "none" ? {} : { advantage }),
       result: outcome,
@@ -689,7 +713,7 @@ export function rollEnemySave(
   const made = !undone?.hard && outcome.total >= dc;
   const resisted = !made && !undone?.hard && options.resist === true && spendLegendaryResistance(campaignId, enemy.id);
   if (!made && !resisted) {
-    noteFailedSave(campaignId, enemy.id, options.record?.detail ?? `${ability.toUpperCase()} save`);
+    noteFailedSave(campaignId, enemy.id, sentence ?? `${ability.toUpperCase()} save`);
   }
   return {
     success: made || resisted,

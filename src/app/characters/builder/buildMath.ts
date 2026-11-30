@@ -12,12 +12,12 @@ import type { Ability } from "@/lib/schemas/sheet";
 import { pickedVariant, type SpeciesVariantGroup } from "@/lib/content/species-variants";
 import { SRD_SKILLS, findSkill, formatModifier, mathPartLabel, proficiencyBonus, skillLabel, type DerivedPart } from "@/lib/srd";
 import { ABILITY_NAMES } from "@/lib/srd/legality/types";
-import { contentName } from "@/lib/content/names";
-import type { Locale } from "@/lib/i18n/translate";
 import { armorClassLine, hitPointsLine } from "./derivedReasons";
 import { casterLevelFor } from "@/lib/srd/multiclass";
 import type { BuilderDerived } from "./useBuilderDerived";
-import { pluralOf } from "@/lib/messages-logic";
+import { pluralOf, type Locale } from "@/lib/messages-logic";
+import { damageTypeWord } from "@/lib/dm/damage-logic";
+import { itemDisplayName } from "@/lib/content/item-display";
 
 const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 const COUNT_WORDS: Record<number, string> = { 1: "one", 2: "two", 3: "three", 4: "four" };
@@ -35,7 +35,7 @@ export type BuildMathRow = {
 export type BuildMathSection = { id: string; title: string; rows: BuildMathRow[] };
 
 // The reading takes the translator from the panel that draws the table.
-type Translator = (key: string, vars?: Record<string, string | number>) => string;
+type Translator = ((key: string, vars?: Record<string, string | number>) => string) & { locale?: Locale };
 
 export type BuildMathInput = {
   t: Translator;
@@ -108,7 +108,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
     first: parts.firstLevel,
   });
   const featurePart = parts.featureHp ? [t("features {bonus}", { bonus: formatModifier(parts.featureHp) })] : [];
-  const levelsWord = (levels: number) => pluralOf(t)("level", "levels", { count: levels });
+  const levelsWord = (levels: number) => (levels === 1 ? t("level") : t("levels"));
   const hpWorking = preview.hpKept
     ? hpLine.reason
     : split
@@ -192,7 +192,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
       ].filter(Boolean);
       return {
         id: `ability-${ability}`,
-        label: ABILITY_NAMES[ability],
+        label: t(ABILITY_NAMES[ability]),
         value: `${shownAbilities[ability]} (${formatModifier(sheet.abilityMods[ability])})`,
         working: working.join(", "),
       };
@@ -210,7 +210,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
     })),
   });
 
-  const locale = (t as { locale?: "en" | "fr" }).locale ?? "en";
+  const locale = t.locale ?? "en";
   sections.push({
     id: "skills",
     title: t("Skills"),
@@ -248,7 +248,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
           value: String(desk.spellSaveDc),
           working: t("8, proficiency {prof}, {code} modifier {mod}", {
             prof: formatModifier(sheet.proficiencyBonus),
-            code: (desk.ability ?? "").toUpperCase(),
+            code: t((desk.ability ?? "").toUpperCase()),
             mod: formatModifier((desk.spellSaveDc ?? 8) - 8 - sheet.proficiencyBonus),
           }),
         },
@@ -258,7 +258,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
           value: formatModifier(desk.spellAttack ?? 0),
           working: t("proficiency {prof}, {code} modifier {mod}", {
             prof: formatModifier(sheet.proficiencyBonus),
-            code: (desk.ability ?? "").toUpperCase(),
+            code: t((desk.ability ?? "").toUpperCase()),
             mod: formatModifier((desk.spellAttack ?? 0) - sheet.proficiencyBonus),
           }),
         },
@@ -268,7 +268,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
     ...SLOT_LEVELS.flatMap(([level, ordinal]) => {
       const slot = derived.spellSlots[level];
       return slot && slot.max > 0
-        ? [{ id: `slots-${level}`, label: t("{ordinal}-level slots", { ordinal }), value: String(slot.max), working: slotTable }]
+        ? [{ id: `slots-${level}`, label: t("{ordinal}-level slots", { ordinal: t(ordinal), context: "builder.math.slots" }), value: String(slot.max), working: slotTable }]
         : [];
     }),
     // A warlock's pact slots on a class list sit apart from the rest.
@@ -279,7 +279,8 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
             label: t("Pact magic slots"),
             value: t("{count} at {ordinal} level", {
               count: derived.pactSlots.max,
-              ordinal: SLOT_LEVELS[derived.pactSlots.level - 1]?.[1] ?? derived.pactSlots.level,
+              ordinal: t(SLOT_LEVELS[derived.pactSlots.level - 1]?.[1] ?? String(derived.pactSlots.level)),
+              context: "builder.math.slots",
             }),
             working: t("warlock levels, recovered on a short rest"),
           },
@@ -308,11 +309,11 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
       ? [
           {
             id: `weapon-${row.name}`,
-            label: row.name,
+            label: itemDisplayName(row, locale),
             value: t("{toHit} to hit, {damage} {type}", {
               toHit: formatModifier(row.weapon.toHit),
               damage: row.weapon.damage,
-              type: row.weapon.damageType,
+              type: damageTypeWord(row.weapon.damageType, locale),
             }),
             working: [
               t("to hit: {parts}", { parts: workingOf(t, row.weapon.toHitParts) }),
@@ -343,7 +344,6 @@ export function knownSoFarRows({
   racialBonus,
   proficientSkills,
   t,
-  locale = "en",
 }: {
   level: number;
   klass: { name: string; hitDie: number; saves: string[] } | undefined;
@@ -361,19 +361,19 @@ export function knownSoFarRows({
   // The reader's words (builder.math.known*); without it the test-pinned
   // English stands.
   t?: Translator;
-  locale?: Locale;
 }): BuildMathRow[] {
   const say = (key: string, vars: Record<string, string | number> = {}, english: string) =>
     typeof t === "function" ? t(key, vars) : english;
-  const className = klass ? contentName("classes", klass.name, locale) : "";
-  const raceName = race ? contentName("species", race.name, locale) : "";
-  const abilityName = (ability: string) => {
-    const english = ABILITY_NAMES[ability as Ability] ?? ability;
-    return typeof t === "function" ? t(english) : english;
-  };
+  const locale = t?.locale ?? "en";
+  const abilityLabel = (id: string) => say(ABILITY_NAMES[id] ?? id, {}, ABILITY_NAMES[id] ?? id);
   const bonuses = ABILITIES.flatMap((ability) =>
-    racialBonus[ability] ? [`${abilityName(ability)} ${formatModifier(racialBonus[ability] ?? 0)}`] : [],
+    racialBonus[ability] ? [`${abilityLabel(ability)} ${formatModifier(racialBonus[ability] ?? 0)}`] : [],
   );
+  const choiceLabel = (amounts: string, count: number, more: boolean) => {
+    const word = COUNT_WORDS[count] ?? String(count);
+    const localizedWord = say(word, { context: "builder.math.choiceCount" }, word);
+    return say(more ? "{bonuses} to {word} more of your choice" : "{bonuses} to {word} of your choice", { bonuses: amounts, word: localizedWord }, `${amounts} to ${word} ${more ? "more " : ""}of your choice`);
+  };
   // The bumps the race leaves to the player (a half-elf's two +1s) that are
   // not placed yet: a placed one is in racialBonus beyond the race's own.
   const choice = race?.asiChoice;
@@ -384,25 +384,19 @@ export function knownSoFarRows({
       let left = placed;
       const open = choice.amounts.filter((amount) => (left >= amount ? ((left -= amount), false) : true));
       if (open.length) {
-        bonuses.push(`${open.map((amount) => `+${amount}`).join(" and ")} to ${COUNT_WORDS[open.length] ?? open.length} ${bonuses.length ? "more " : ""}of your choice`);
+        bonuses.push(choiceLabel(open.map((amount) => `+${amount}`).join(say(" and ", {}, " and ")), open.length, bonuses.length > 0));
       }
     } else {
       const owed = choice.count - Math.round(placed / choice.amount);
       if (owed > 0) {
-        bonuses.push(
-          say(
-            "+{amount} to {word}{more}of your choice",
-            { amount: choice.amount, word: COUNT_WORDS[owed] ?? owed, more: bonuses.length ? t?.("more ", { context: "builder.math.more" }) ?? "more " : "" },
-            `+${choice.amount} to ${COUNT_WORDS[owed] ?? owed} ${bonuses.length ? "more " : ""}of your choice`,
-          ),
-        );
+        bonuses.push(choiceLabel(`+${choice.amount}`, owed, bonuses.length > 0));
       }
     }
   }
   const variant = race?.variants ? pickedVariant(race) : null;
   const skills = proficientSkills.flatMap((id) => {
     const skill = findSkill(id);
-    return skill ? [skillLabel(id, locale)] : [];
+    return skill ? [skillLabel(skill.id, locale)] : [];
   });
   // The level's bonus: a character being built is attuned to nothing yet
   // (attuning takes a short rest in play), so no Ioun Stone of Mastery adds.
@@ -415,12 +409,12 @@ export function knownSoFarRows({
     },
     ...(klass
       ? [
-          { id: "hit-die", label: say("Hit die", {}, "Hit die"), value: `d${klass.hitDie}`, working: className },
+          { id: "hit-die", label: say("Hit die", {}, "Hit die"), value: `d${klass.hitDie}`, working: klass.name },
           {
             id: "save-proficiencies",
             label: say("Proficient saves", {}, "Proficient saves"),
-            value: klass.saves.map((save) => abilityName(save)).join(", "),
-            working: className,
+            value: klass.saves.map(abilityLabel).join(", "),
+            working: klass.name,
           },
         ]
       : []),
@@ -430,7 +424,7 @@ export function knownSoFarRows({
             id: "species-choice",
             label: race.variants.label,
             value: variant?.name ?? say("still to choose", {}, "still to choose"),
-            working: raceName,
+            working: race.name,
           },
         ]
       : []),

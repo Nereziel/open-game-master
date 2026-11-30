@@ -177,10 +177,25 @@ export type EncounterEnemy = {
   // src/lib/actor-sex-logic.ts foeLook; a Cast NPC's are the Cast's.
   race?: string;
   gender?: Gender;
+  // The table has seen what this creature really is (reveal_enemy,
+  // src/lib/dm/reveal-tools.ts): in a genre that draws a disguised monster
+  // as a person, its token is the creature it fights as from here on. Kept
+  // on the row, so a new name, damage and a later fight do not put the mask
+  // back. Absent while the disguise holds.
+  revealed?: true;
   // The enemy row this one rides, as its mount (issue 1055): the pair stands
   // on this rider's token and the mount's own turn moves it
   // (src/lib/dm/enemy-riders.ts). Empty on foot.
   ridesEnemyId?: string;
+  // On a mount's row: the rider steering it (a controlled mount, ruling 2).
+  // It has no turn and no place in the order, moves on that rider's turn
+  // and takes only the Dash, Disengage and Dodge actions. Absent for a mount
+  // that acts as it wishes, the default.
+  ledBy?: string;
+  // That rider is off it: it takes a turn of its own from now on, and the
+  // next walk of the order makes sure of its place there
+  // (src/lib/dm/enemy-riders.ts seatFreedMounts).
+  slotOwed?: true;
   // That mount's size, which is the space the pair's one token fills (ruling
   // 1): read with the row, so every measure from the token finds it.
   pairSize?: string;
@@ -237,7 +252,9 @@ type EnemyRow = {
   carried_from?: string | null;
   race?: string | null;
   gender?: string | null;
+  revealed?: number | null;
   rides_enemy_id?: string | null;
+  led_by_enemy_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -357,7 +374,9 @@ function mapEnemy(row: EnemyRow): EncounterEnemy {
     ...(row.carried_from ? { carriedFrom: row.carried_from } : {}),
     ...(row.race ? { race: row.race } : {}),
     ...(storedGender(row.gender) ? { gender: storedGender(row.gender) } : {}),
+    ...(row.revealed ? { revealed: true as const } : {}),
     ...(row.rides_enemy_id ? { ridesEnemyId: row.rides_enemy_id, ...pairSizeOf(row.rides_enemy_id) } : {}),
+    ...(row.led_by_enemy_id === SLOT_OWED ? { slotOwed: true as const } : row.led_by_enemy_id ? { ledBy: row.led_by_enemy_id } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -549,6 +568,8 @@ export function insertEnemy(input: {
   // it; a Cast NPC's look is the Cast's, read live, so theirs stays "".
   race?: string;
   gender?: Gender;
+  // Already seen for what it is in an earlier fight (reveal_enemy).
+  revealed?: boolean;
   // A creature come back from an earlier fight as it left them
   // (src/lib/dm/foe-return.ts): its hit points, its conditions, the XP the
   // earlier fight did not already pay, and the row it came from. Absent, it
@@ -575,8 +596,8 @@ export function insertEnemy(input: {
       `INSERT INTO encounter_enemies (
         id, encounter_id, campaign_id, slug, display_name, max_hp, current_hp,
         ac, initiative, status, cr, xp, stat_json, conditions_json, condition_meta_json,
-        npc_id, carried_from, race, gender, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'alive', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        npc_id, carried_from, race, gender, revealed, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'alive', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -597,6 +618,7 @@ export function insertEnemy(input: {
       arrives?.carriedFrom ?? "",
       input.race ?? "",
       input.gender || (input.npcId ? "" : pickedGender(id)),
+      input.revealed ? 1 : 0,
       now,
       now,
     );
@@ -826,13 +848,41 @@ export function setEnemyLook(enemyId: string, look: { gender?: Gender; race?: st
     .run(look.gender ?? null, look.race ?? null, nowIso(), enemyId);
 }
 
-// Puts this enemy on a mount, another row of its fight, or takes it off
-// (null): issue 1055, src/lib/dm/enemy-riders.ts.
-export function setEnemyMount(riderId: string, mountId: string | null) {
-  keepRow("encounter_enemies", riderId);
+// Whether the table has seen what a disguised creature really is
+// (reveal_enemy, src/lib/dm/reveal-tools.ts); false puts the mask back.
+export function setEnemyRevealed(enemyId: string, revealed: boolean) {
+  keepRow("encounter_enemies", enemyId);
   getDatabase()
-    .prepare(`UPDATE encounter_enemies SET rides_enemy_id = ?, updated_at = ? WHERE id = ?`)
-    .run(mountId ?? "", nowIso(), riderId);
+    .prepare(`UPDATE encounter_enemies SET revealed = ?, updated_at = ? WHERE id = ?`)
+    .run(revealed ? 1 : 0, nowIso(), enemyId);
+}
+
+// Puts this enemy on a mount, another row of its fight, or takes it off
+// (null): issue 1055, src/lib/dm/enemy-riders.ts. `controlled`: the rider
+// steers it (ruling 2), marked on the mount's row; whatever this rider
+// steered before is steered by nobody.
+export function setEnemyMount(riderId: string, mountId: string | null, controlled = false) {
+  const db = getDatabase();
+  keepRow("encounter_enemies", riderId);
+  db.prepare(`UPDATE encounter_enemies SET rides_enemy_id = ?, updated_at = ? WHERE id = ?`).run(mountId ?? "", nowIso(), riderId);
+  for (const led of db.prepare(`SELECT id FROM encounter_enemies WHERE led_by_enemy_id = ?`).all(riderId) as Array<{ id: string }>) {
+    keepRow("encounter_enemies", led.id);
+    db.prepare(`UPDATE encounter_enemies SET led_by_enemy_id = '', updated_at = ? WHERE id = ?`).run(nowIso(), led.id);
+  }
+  if (mountId && controlled) {
+    keepRow("encounter_enemies", mountId);
+    db.prepare(`UPDATE encounter_enemies SET led_by_enemy_id = ?, updated_at = ? WHERE id = ?`).run(riderId, nowIso(), mountId);
+  }
+}
+
+// A controlled mount whose rider is off it is owed a place in the order,
+// or has been given it.
+const SLOT_OWED = "+";
+export function setEnemySlotOwed(enemyId: string, owed: boolean) {
+  keepRow("encounter_enemies", enemyId);
+  getDatabase()
+    .prepare(`UPDATE encounter_enemies SET led_by_enemy_id = ?, updated_at = ? WHERE id = ?`)
+    .run(owed ? SLOT_OWED : "", nowIso(), enemyId);
 }
 
 export function setEnemyInitiative(enemyId: string, initiative: number) {

@@ -11,7 +11,7 @@
 // Voix du royaume de cendre » assembles mechanically and always reads
 // right. Evocative translations, not word-for-word ones.
 
-import type { Locale } from "@/lib/messages-logic";
+import type { Locale } from "@/lib/i18n/translate";
 type Bank = { things: string[]; places: string[]; marks: string[] };
 
 const FANTASY: Bank = {
@@ -139,44 +139,203 @@ const BANKS_FR: Record<string, Bank> = {
   },
 };
 
-// Czech titles use preposition phrases instead of gendered adjectives;
-// any noun and place can combine without broken agreement.
+// Czech marks and places are phrases independent of the noun's gender.
 const BANKS_CS: Record<string, Bank> = {
-  high_fantasy: {
-    things: ["Koruna", "Přísaha", "Trůn", "Jiskra", "Čepel", "Propast", "Příliv", "Píseň", "Drak", "Lucerna"],
-    places: ["z Popelavého království", "od Šedé řeky", "z Potopené pevnosti", "z Trnové tvrze", "ze Stříbrného pohraničí", "z Vaelu", "ze Staré stezky", "z Údolí žáru"],
-    marks: ["bez dědice", "v plamenech", "beze jména", "ve stínu", "z dávných věků", "beze svědků", "mimo čas"],
+  "high_fantasy": {
+    "things": [
+      "Koruna",
+      "Přísaha",
+      "Trůn",
+      "Žár",
+      "Čepel",
+      "Propast",
+      "Příliv",
+      "Píseň",
+      "Drak",
+      "Lucerna"
+    ],
+    "places": [
+      "v Popelavém království",
+      "u Šedých vod",
+      "v Potopené tvrzi",
+      "na Trnovém hradě",
+      "ve Stříbrné marce",
+      "ve Vaelu",
+      "na Staré cestě",
+      "v Žáropádu"
+    ],
+    "marks": [
+      "bez dědice",
+      "z mlh",
+      "zapomnění",
+      "v plamenech",
+      "beze slov",
+      "bez konce",
+      "z dávných časů"
+    ]
   },
-  dark_fantasy: {
-    things: ["Hniloba", "Hlad", "Hranice", "Zvon", "Koruna", "Rána", "Závoj", "Hrob"],
-    places: ["ze Zkaženého údolí", "z Havraních blat", "z Popelavého opatství", "od Konce zítřka", "od Utopeného chóru"],
-    marks: ["bez naděje", "v slzách", "ve tmě", "z krve", "beze svědků", "v popelu"],
+  "dark_fantasy": {
+    "things": [
+      "Hniloba",
+      "Hlad",
+      "Hranice",
+      "Zvon",
+      "Koruna",
+      "Rána",
+      "Závoj",
+      "Hrob"
+    ],
+    "places": [
+      "v Prokletém údolí",
+      "v Havranově",
+      "v Popelavém opatství",
+      "na Konci úsvitu",
+      "u Utopeného chóru"
+    ],
+    "marks": [
+      "z temnot",
+      "bez naděje",
+      "beze dna",
+      "z krve",
+      "bez milosti",
+      "z popela"
+    ]
   },
-  mystery: {
-    things: ["Dopis", "Klíč", "Medailon", "Zápisník", "Portrét", "Hodiny", "Maškarní ples", "Závěť"],
-    places: ["z Panství Černoles", "z Harrowovy ulice", "ze Zlatého divadla", "z Fenwickova sídla", "z Nočního vlaku"],
-    marks: ["beze stopy", "o půlnoci", "bez podpisu", "v šarlatu", "z poslední noci", "za zavřenými dveřmi"],
+  "mystery": {
+    "things": [
+      "Dopis",
+      "Klíč",
+      "Medailon",
+      "Účetní kniha",
+      "Portrét",
+      "Hodiny",
+      "Maškarní ples",
+      "Závěť"
+    ],
+    "places": [
+      "na Černoleském panství",
+      "v Harrowově ulici",
+      "ve Zlatém divadle",
+      "v sídle Fenwickových",
+      "v nočním vlaku"
+    ],
+    "marks": [
+      "bez adresy",
+      "o půlnoci",
+      "beze slov",
+      "v rudé",
+      "poslední hodiny",
+      "beze stopy"
+    ]
   },
-  horror: {
-    things: ["Hlad", "Šepot", "Zvon", "Temnota", "Dveře", "Ukolébavka", "Návštěvník", "Žně"],
-    places: ["od Dutého potoka", "z Ústavu", "ze Slaných močálů", "od Majáku", "z Vdovina odpočinku"],
-    marks: ["bez konce", "z hlubin", "za stěnou", "bez hlasu", "z posledního dechu", "z popela"],
+  "horror": {
+    "things": [
+      "Hlad",
+      "Šepot",
+      "Zvon",
+      "Temnota",
+      "Dveře",
+      "Ukolébavka",
+      "Návštěvník",
+      "Sklizeň"
+    ],
+    "places": [
+      "u Dutého potoka",
+      "v ústavu",
+      "v Solných močálech",
+      "u majáku",
+      "ve Vdovině útočišti"
+    ],
+    "marks": [
+      "bez konce",
+      "utopenců",
+      "z hlubin",
+      "beze zvuku",
+      "posledního dechu",
+      "bez tváře"
+    ]
   },
-  cyberpunk: {
-    things: ["Signál", "Přízrak", "Protokol", "Šum", "Kontrakt", "Obvod", "Zkrat", "Neon"],
-    places: ["ze Sektoru devět", "z Podměstí", "z Kowloonských věží", "ze Skleněné špice", "z Nočního trhu"],
-    marks: ["bez spojení", "z chromu", "po výpadku", "ve tmě", "na nule", "bez odezvy"],
+  "cyberpunk": {
+    "things": [
+      "Signál",
+      "Duch",
+      "Protokol",
+      "Šum",
+      "Kontrakt",
+      "Obvod",
+      "Porucha",
+      "Neon"
+    ],
+    "places": [
+      "v sektoru devět",
+      "v podzemním městě",
+      "ve věžích Kowloonu",
+      "ve Skleněné věži",
+      "na nočním trhu"
+    ],
+    "marks": [
+      "mimo síť",
+      "z chromu",
+      "bez spojení",
+      "v utajení",
+      "na nule",
+      "bez ozvěny"
+    ]
   },
-  steampunk: {
-    things: ["Stroj", "Ozubené kolo", "Vzducholoď", "Automat", "Výheň", "Kompas", "Výprava", "Patent"],
-    places: ["z Mosazného přístavu", "ze Železné čtvrti", "z Oblačných doků", "z Ozubeného města", "z Měděné trati"],
-    marks: ["z mosazi", "bez návratu", "ze ztraceného věku", "v tichu", "na pružinách", "ve zlatě"],
+  "steampunk": {
+    "things": [
+      "Stroj",
+      "Soukolí",
+      "Vzducholoď",
+      "Automat",
+      "Výheň",
+      "Kompas",
+      "Výprava",
+      "Patent"
+    ],
+    "places": [
+      "v Mosazném přístavu",
+      "v Železné čtvrti",
+      "v Oblačných docích",
+      "v Ozubeném městě",
+      "na Měděné trati"
+    ],
+    "marks": [
+      "z mosazi",
+      "poslední cesty",
+      "bez návratu",
+      "beze zvuku",
+      "na pružinu",
+      "ze zlata"
+    ]
   },
-  post_apocalyptic: {
-    things: ["Pustina", "Signál", "Konvoj", "Voda", "Spad", "Rádio", "Bunkr", "Prach"],
-    places: ["ze Suchého moře", "ze Silnice 66", "ze Skleněné pouště", "z Rezavého města", "z Mrtvé zóny"],
-    marks: ["posledních dnů", "v plamenech", "beze stopy", "v rzi", "bez frekvence", "po Pádu"],
-  },
+  "post_apocalyptic": {
+    "things": [
+      "Pustina",
+      "Signál",
+      "Konvoj",
+      "Voda",
+      "Spad",
+      "Rádio",
+      "Bunkr",
+      "Prach"
+    ],
+    "places": [
+      "u Vyschlého moře",
+      "na silnici 66",
+      "ve Skleněné poušti",
+      "v Rezavém městě",
+      "v Mrtvé zóně"
+    ],
+    "marks": [
+      "posledního dne",
+      "v plamenech",
+      "bez frekvence",
+      "z rzi",
+      "bez vln",
+      "po konci světa"
+    ]
+  }
 };
 
 const pickOne = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length) % list.length];
@@ -185,38 +344,37 @@ const pickOne = <T,>(list: T[], random: () => number) => list[Math.floor(random(
 // ("le Serment" -> "Le Serment"); marks and places keep their case.
 const cap = (title: string) => title.charAt(0).toUpperCase() + title.slice(1);
 
+type TitleComposer = (bank: Bank, shape: number, random: () => number) => string;
+
+const composeEnglish: TitleComposer = (bank, shape, random) =>
+  shape === 0
+    ? `The ${pickOne(bank.marks, random)} ${pickOne(bank.things, random)}`
+    : shape === 1
+      ? `${pickOne(bank.things, random)} of ${pickOne(bank.places, random)}`
+      : `The ${pickOne(bank.marks, random)} ${pickOne(bank.things, random)} of ${pickOne(bank.places, random)}`;
+
+// These banks contain ready-made grammatical phrases, including prepositions.
+const composePhrases: TitleComposer = (bank, shape, random) =>
+  cap(
+    shape === 0
+      ? `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)}`
+      : shape === 1
+        ? `${pickOne(bank.things, random)} ${pickOne(bank.places, random)}`
+        : `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)} ${pickOne(bank.places, random)}`,
+  );
+
+const TITLE_BANKS_BY_LOCALE: Record<Locale, { banks: Record<string, Bank>; fallback: Bank; compose: TitleComposer }> = {
+  en: { banks: BANKS, fallback: FANTASY, compose: composeEnglish },
+  fr: { banks: BANKS_FR, fallback: FANTASY_FR, compose: composePhrases },
+  cs: { banks: BANKS_CS, fallback: BANKS_CS.high_fantasy, compose: composePhrases },
+};
+
 export function rollCampaignTitle(genre: string, current = "", random: () => number = Math.random, locale: Locale = "en"): string {
-  const french = locale === "fr";
-  const czech = locale === "cs";
-  const bank = czech ? BANKS_CS[genre] ?? BANKS_CS.high_fantasy : french ? BANKS_FR[genre] ?? FANTASY_FR : BANKS[genre] ?? FANTASY;
+  const { banks, fallback, compose } = TITLE_BANKS_BY_LOCALE[locale] ?? TITLE_BANKS_BY_LOCALE.en;
+  const bank = banks[genre] ?? fallback;
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const shape = Math.floor(random() * 3);
-    // The three shapes: « Le X Y », « Le X de Z », « Le X Y de Z » in
-    // French; "The X Y", "X of Z", "The X Y of Z" in English.
-    const title = czech
-      ? cap(
-          shape === 0
-            ? `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)}`
-            : shape === 1
-              ? `${pickOne(bank.things, random)} ${pickOne(bank.places, random)}`
-              : `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)} ${pickOne(bank.places, random)}`,
-        )
-      : french
-      ? cap(
-          shape === 0
-            ? `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)}`
-            : shape === 1
-              ? `${pickOne(bank.things, random)} ${pickOne(bank.places, random)}`
-              : `${pickOne(bank.things, random)} ${pickOne(bank.marks, random)} ${pickOne(bank.places, random)}`,
-        )
-      : shape === 0
-        ? `The ${pickOne(bank.marks, random)} ${pickOne(bank.things, random)}`
-        : shape === 1
-          ? `${pickOne(bank.things, random)} of ${pickOne(bank.places, random)}`
-          : `The ${pickOne(bank.marks, random)} ${pickOne(bank.things, random)} of ${pickOne(bank.places, random)}`;
+    const title = compose(bank, Math.floor(random() * 3), random);
     if (title !== current) return title;
   }
-  return czech || french
-    ? cap(`${pickOne(bank.things, random)} ${pickOne(bank.places, random)}`)
-    : `${pickOne(bank.things, random)} of ${pickOne(bank.places, random)}`;
+  return compose(bank, 1, random);
 }

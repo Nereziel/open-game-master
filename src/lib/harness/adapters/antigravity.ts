@@ -137,6 +137,12 @@ const ANTIGRAVITY_KEPT_TOOLS = new Set([
   ANTIGRAVITY_IMAGE_TOOL,
 ]);
 
+// Whether a tool agy reports at init is one of the built-ins above or ODM's
+// own; anything else stops the run.
+export function antigravityKnownTool(name: string): boolean {
+  return ANTIGRAVITY_BUILTIN_TOOLS.includes(name) || name.startsWith(ANTIGRAVITY_MCP_PREFIX);
+}
+
 const BASE_DENIED_TOOLS = [
   "command(*)",
   "read_file(*)",
@@ -220,13 +226,6 @@ export function antigravityAgentFile(options: {
     "inheritCustomizations: false",
     "inheritMcp: false",
     `commandExecutionPolicy: ${JSON.stringify("off")}`,
-    // Restrict the model-facing tools separately from session permission
-    // denials; the CLI's init.tools list is a global diagnostic catalogue.
-    `tools: ${JSON.stringify(options.images
-      ? [ANTIGRAVITY_IMAGE_TOOL]
-      : options.mcp
-        ? [...new Set((options.toolNames ?? []).map((name) => `${ANTIGRAVITY_MCP_PREFIX}${name}`))]
-        : [])}`,
   ];
   if (options.mcp) {
     // Loaded up front by name where the run says which tools it serves: a
@@ -350,13 +349,12 @@ function toolName(entry: unknown): string {
   return textOf((entry as { name?: unknown } | null)?.name);
 }
 
-// Only the MCP names granted to this specific turn are permitted. A
-// different ODM-prefixed name is not implicitly authorized. Image runs are
-// separate and can invoke only the native image generator.
-export function antigravityToolAllowed(name: string, allowedTools: ReadonlySet<string>, images = false): boolean {
-  if (images) return name === ANTIGRAVITY_IMAGE_TOOL;
-  if (ANTIGRAVITY_DOORS.has(name)) return allowedTools.size > 0;
-  return name.startsWith(ANTIGRAVITY_MCP_PREFIX) && allowedTools.has(name.slice(ANTIGRAVITY_MCP_PREFIX.length));
+// Whether a tool a run reports is one ODM allows.
+export function antigravityToolAllowed(name: string, images = false): boolean {
+  if (images) {
+    return name === ANTIGRAVITY_IMAGE_TOOL;
+  }
+  return name.startsWith(ANTIGRAVITY_MCP_PREFIX) || ANTIGRAVITY_DOORS.has(name);
 }
 
 function imageMimeFromPath(filePath: string, bytes: Buffer): string {
@@ -395,7 +393,8 @@ function findGeneratedImage(
   for (const dir of dirs) {
     let names: string[];
     try {
-      names = readdirSync(/* turbopackIgnore: true */ dir);
+      // Generated conversation images live under the runtime user's home.
+      names = readdirSync(/*turbopackIgnore: true*/ dir);
     } catch {
       continue;
     }
@@ -458,17 +457,10 @@ async function start(options: HarnessStartOptions) {
   );
   let turnText = "";
   let closed = false;
-  let refused = false;
-  let initAccepted = false;
-  const allowedTools = new Set(options.mcp ? options.toolNames ?? [] : []);
-  // A lockdown may happen before quota probing is initialized.
-  let quota: { kill(): void } | null = null;
   let conversationId = "";
   const emittedImages = new Set<string>();
   const toolSteps = new Set<string>();
   const stop = (message: string) => {
-    if (refused) return;
-    refused = true;
     options.onEvent({ type: "error", kind: "lockdown", message });
     quota?.kill();
     program.kill();
@@ -485,7 +477,6 @@ async function start(options: HarnessStartOptions) {
     cwd: options.cwd,
     env: { ...options.env, ...ANTIGRAVITY_ENV },
     onLine: (line) => {
-      if (refused) return;
       const event = parseJsonLine(line);
       if (!event) {
         return;
@@ -499,34 +490,25 @@ async function start(options: HarnessStartOptions) {
         conversationId = cid;
       }
       if (kind === "init") {
-        // init.tools can contain the CLI's global inventory regardless of
-        // the isolated agent's actual model-facing tools. It is not an
-        // authorization list (upstream CLI issues #1614/#1615).
-        if (textOf(body.agent) !== ANTIGRAVITY_AGENT) {
-          stop("Antigravity did not confirm the isolated ODM agent, so the turn was stopped.");
+        // agy reports its built-in tool catalog in init.tools and connects to
+        // mcpServers after init, so mcp_odm_* tools are not listed here yet.
+        // The built-ins are denied in --settings; one this adapter has never
+        // seen is a tool nothing denies, so the run stops before its turn.
+        const tools = Array.isArray(body.tools) ? body.tools.map(toolName).filter(Boolean) : [];
+        const unknown = tools.filter((tool) => !antigravityKnownTool(tool));
+        if (unknown.length) {
+          stop(`Antigravity started with tools Open Game Master does not know (${unknown.slice(0, 4).join(", ")}), so the turn was stopped.`);
           return;
         }
-        if (!images && options.mcp && !allowedTools.size) {
-          stop("Antigravity was not granted any game engine tools for this turn.");
-          return;
-        }
-        initAccepted = true;
-        options.onEvent({
-          type: "ready",
-          tools: images ? [ANTIGRAVITY_IMAGE_TOOL] : [...allowedTools].map((name) => `${ANTIGRAVITY_MCP_PREFIX}${name}`),
-        });
+        options.onEvent({ type: "ready", tools });
         return;
       }
       if (kind === "step_update") {
-        if (!initAccepted) {
-          stop("Antigravity sent a step before confirming the isolated ODM agent.");
-          return;
-        }
         const stepType = textOf(body.step_type);
         const name = textOf(body.tool_name) || toolName((body.tool_info as Record<string, unknown> | undefined) ?? null);
         if (stepType === "tool" || name) {
-          if (!name || !antigravityToolAllowed(name, allowedTools, images)) {
-            stop(`Antigravity attempted a tool outside this turn's game permissions (${name || "unnamed tool"}), so the turn was stopped.`);
+          if (name && !antigravityToolAllowed(name, images)) {
+            stop(`Antigravity reached for its own tool ${name}, so the turn was stopped.`);
             return;
           }
           if (images && name === ANTIGRAVITY_IMAGE_TOOL && textOf(body.state) === "DONE") {
@@ -550,10 +532,6 @@ async function start(options: HarnessStartOptions) {
         return;
       }
       if (kind === "result") {
-        if (!initAccepted && body.status === "SUCCESS") {
-          stop("Antigravity finished without confirming the isolated ODM agent.");
-          return;
-        }
         if (images && emittedImages.size === 0) {
           emitImageIfPresent();
         }
@@ -592,7 +570,7 @@ async function start(options: HarnessStartOptions) {
   });
   // The plan's usage, read at most once every QUOTA_EVERY_MS across runs:
   // a summary or a reader call needs no fresh count of its own.
-  quota = quotaDue()
+  const quota = quotaDue()
     ? spawnProgram(options.binary, ["-p", "/quota", "--output-format", "json"], {
         cwd: agentsDir,
         env: { ...options.env, ...ANTIGRAVITY_ENV },

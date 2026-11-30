@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { scopedParams, useContentCampaign } from "@/lib/content-scope";
-import { uniqueBySource } from "./pickerRows";
 import { useLocale } from "@/lib/locale";
+import { uniqueByName } from "./pickerRows";
 
 export type PickerEntry = {
   slug: string;
@@ -19,18 +19,6 @@ export type PickerEntry = {
   // Pounds, where the catalog knows (an item).
   weight?: number;
   data: Record<string, unknown>;
-  // Source-scoped Czech presentation is independent of the official SRD display.
-  // Never write these labels back to the engine's English saved names.
-  localizedCs?: { name: string; summary?: string; fullRules?: string; hasFullRules: boolean };
-  // Optional localized display-only fields. Never use to store picked data.
-  display?: {
-    name: string;
-    description?: string;
-    school?: string;
-    rarity?: string;
-    category?: string;
-    meta?: string;
-  };
   level?: number;
   school?: string;
   kind?: string;
@@ -98,20 +86,22 @@ export function useContentSearch(kind: string, extraParams: Record<string, strin
           if (trimmed) {
             params.set("q", trimmed);
           }
-          params.set("locale", locale);
           const response = await fetch(`/api/content/${kind}?${params}`, {
             signal: controller.signal,
+            headers: { "X-Odm-Locale": locale },
           });
+          if (controller.signal.aborted) return;
           if (response.ok) {
             const data = (await response.json()) as {
               results?: PickerEntry[];
               packInstalled?: boolean;
               unadmitted?: string[];
             };
+            if (controller.signal.aborted) return;
             setFailed(false);
             setPackMissing(data.packInstalled === false);
             setUnadmitted(Array.isArray(data.unadmitted) ? data.unadmitted : []);
-            setResults(uniqueBySource(data.results ?? []));
+            setResults(uniqueByName(data.results ?? []));
             if (trimmed) {
               setOpen(true);
             }

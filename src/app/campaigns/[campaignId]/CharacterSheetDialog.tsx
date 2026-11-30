@@ -19,7 +19,7 @@ import {
   formatModifier,
   sheetSize,
   type DerivedPart,
-  formatMathParts,
+  mathPartLabel,
 } from "@/lib/srd";
 import { attunementSlotsFor } from "@/lib/srd/armor";
 import { formatPrice, purseCoins, purseCopper } from "@/lib/srd/currency";
@@ -46,10 +46,10 @@ import { speciesSpellsShown } from "@/lib/srd/species-spell-view";
 import { SummonDoor } from "@/app/campaigns/[campaignId]/SummonDoor";
 import { DefensesLine, HitDiceSpend, StateTags } from "@/components/sheet/SheetState";
 import { SheetBetween } from "@/components/sheet/SheetBetween";
-import { acView, conditionDetail, hitDiceLine, itemStatus, localizeDefenseTypes, maxHpView, otherSpeedsLine, speedView, wearableGear } from "@/components/sheet/sheet-state";
+import { acView, conditionDetail, handsFullOf, handsFullWords, hitDiceLine, itemStatus, maxHpView, otherSpeedsLine, speedView, wearableGear } from "@/components/sheet/sheet-state";
 import { FeatureChoicePicker, OtherSpeeds } from "@/components/sheet/SheetChoices";
 import { OwedPicks } from "@/components/sheet/OwedPicks";
-import { wearQuestion, type PendingWear } from "@/components/sheet/SheetGearRow";
+import { wearQuestion, type PendingAsk } from "@/components/sheet/SheetGearRow";
 import { SheetPaperdoll } from "@/components/sheet/SheetPaperdoll";
 import { DollDragGhost, useDollDrag } from "@/components/sheet/SheetDollDrag";
 import { dollDropPlace } from "@/components/sheet/paperdoll-logic";
@@ -66,7 +66,6 @@ import { SheetPersonality } from "@/app/campaigns/[campaignId]/SheetPersonality"
 import { classWordsAfterLevel, isSplit } from "@/lib/characters/class-words";
 import { contentName, subclassName } from "@/lib/content/names";
 import { resourceDisplayName, resourceGuidance } from "@/lib/srd/class-resources-fr";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
 import { useLocale } from "@/lib/locale";
 
 function titleCase(value: string) {
@@ -91,8 +90,10 @@ const resourceHelp = (id: string) => resourceDef(id)?.guidance;
 // Every derived number's working, the way AC has always shown its own.
 // computeSheetDerived returns the parts it summed, so a hover can say where a
 // +7 came from without this file knowing a single rule.
-function explainParts(t: (key: string, vars?: Record<string, string | number>) => string, parts: DerivedPart[], locale: "en" | "fr" | "cs"): string {
-  return formatMathParts(t, parts, locale);
+function explainParts(t: (key: string, vars?: Record<string, string | number>) => string, parts: DerivedPart[]): string {
+  // The parts' own labels are the math's English words; the reader's words
+  // come from the dictionaries (math.parts.*), ability names included.
+  return parts.map((part) => `${formatModifier(part.value)} ${mathPartLabel(t, part.label)}`).join(", ");
 }
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
@@ -197,8 +198,9 @@ export function CharacterSheetDialog({
   // it took, already on the clock.
   const [timeNote, setTimeNote] = useState<string | null>(null);
   // Putting on what fills a full place (a second cloak) asks first: the swap,
-  // or for the DM and the lead the SRD's exception (issue 412).
-  const [pendingWear, setPendingWear] = useState<PendingWear | null>(null);
+  // or for the DM and the lead the SRD's exception (issue 412). Full hands
+  // ask which weapon goes back in the pack (issue 1105).
+  const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null);
   const spends = mine || corrects;
   // The usage route's own refusal for a dead character's spend.
   const deadNote = dead && !corrects ? t("{name} is dead and spends nothing.", { name: sheet.name }) : null;
@@ -206,7 +208,7 @@ export function CharacterSheetDialog({
   async function handleDownloadPdf() {
     setPdfBusy(true);
     try {
-      await downloadCharacterSheetPdf(sheet, locale);
+      await downloadCharacterSheetPdf(sheet);
     } finally {
       setPdfBusy(false);
     }
@@ -227,11 +229,17 @@ export function CharacterSheetDialog({
       });
       const data = await response.json().catch(() => null);
       const conflict = data?.wearConflict as WearConflict | undefined;
+      const hands = handsFullOf(data?.handsFull);
       if (!response.ok && conflict?.item) {
         // The server saw a fuller place than this sheet did: ask the same way.
-        setPendingWear({ name: conflict.item, conflict, change: { equipped: true } });
+        setPendingAsk({ name: conflict.item, conflict, change: { equipped: true } });
+      } else if (!response.ok && hands?.swaps.length) {
+        // Both hands are full and making room costs nothing: the route sent
+        // the choices, and the row asks which weapon goes back in the pack.
+        setPendingAsk({ name: hands.item, hands });
       } else if (!response.ok) {
-        setRefusal({ text: typeof data?.error === "string" ? data.error : t("That change was refused."), at });
+        const said = typeof data?.error === "string" ? data.error : t("That change was refused.");
+        setRefusal({ text: hands ? handsFullWords(t, said, sheet.name, hands) : said, at });
       } else if (typeof data?.timePassed === "string" || typeof data?.note === "string") {
         // Out of a fight armor takes minutes to put on or take off, and the
         // route moved the table's clock by them (src/lib/dm/don-doff.ts); a
@@ -257,7 +265,7 @@ export function CharacterSheetDialog({
       const item = carriedRow(name);
       if (!item || !dropPlace(item)) return;
       const question = wearQuestion(item, sheet.equipment, { equipped: true });
-      setPendingWear(question);
+      setPendingAsk(question);
       if (!question) void adjustUsage({ gear: { [item.name]: { equipped: true } } }, "gear");
     },
   });
@@ -327,7 +335,7 @@ export function CharacterSheetDialog({
                   glyph: "rest-ac",
                   label: <GameTerm id="armor_class">{t("Armor class", { context: "table.sheet.armorClass" })}</GameTerm>,
                   value: acView(sheet).ac,
-                  title: acView(sheet, t).note ?? (sheet.acOverride ? t("Set by hand; armor does not change it.") : localizeAcParts(armor.parts, t, locale).join(" + ")),
+                  title: acView(sheet, t).note ?? (sheet.acOverride ? t("Set by hand; armor does not change it.") : armor.parts.join(" + ")),
                 },
                 {
                   glyph: "rest-speed",
@@ -340,13 +348,13 @@ export function CharacterSheetDialog({
                   glyph: "rest-initiative",
                   label: <GameTerm id="initiative">{t("Initiative")}</GameTerm>,
                   value: formatModifier(derived.initiative),
-                  title: explainParts(t, derived.parts.initiative, locale),
+                  title: explainParts(t, derived.parts.initiative),
                 },
                 {
                   glyph: "sense-passive-perception",
                   label: <GameTerm id="passive_perception">{t("Passive perception")}</GameTerm>,
                   value: derived.passivePerception,
-                  title: explainParts(t, derived.parts.passivePerception, locale),
+                  title: explainParts(t, derived.parts.passivePerception),
                 },
                 { glyph: "rest-proficiency", label: t("Proficiency"), value: formatModifier(derived.proficiencyBonus) },
                 { glyph: "coin-gp", label: t("Coin"), value: formatPrice(purseCopper(sheet)) },
@@ -396,7 +404,7 @@ export function CharacterSheetDialog({
               <span className="font-mono text-xs">
                 {t("{hp}/{max} beast HP", { hp: sheet.wildShape.beastHp, max: sheet.wildShape.beastMaxHp })}
               </span>
-              <span className="font-mono text-xs">{t("AC")} {sheet.wildShape.beastAc}</span>
+              <span className="font-mono text-xs">AC {sheet.wildShape.beastAc}</span>
               <span className="w-full text-xs text-lime-400/80">
                 {t("Damage hits the beast's hit points first. The {current}/{max} HP above is what {name} returns to when the form breaks.", { current: sheet.currentHp, max: hp.max, name: sheet.name })}
               </span>
@@ -430,7 +438,7 @@ export function CharacterSheetDialog({
               mods={derived.abilityMods}
               saves={derived.saves}
               saveProficiencies={sheet.proficiencies.saves}
-              explainSave={(ability) => explainParts(t, derived.parts.saves[ability], locale)}
+              explainSave={(ability) => explainParts(t, derived.parts.saves[ability])}
             />
           </SheetBlock>
 
@@ -438,7 +446,7 @@ export function CharacterSheetDialog({
             <SkillRows
               skills={derived.skills}
               proficient={sheet.proficiencies.skills}
-              explain={(skillId) => explainParts(t, derived.parts.skills[skillId], locale)}
+              explain={(skillId) => explainParts(t, derived.parts.skills[skillId])}
             />
           </SheetBlock>
 
@@ -453,8 +461,8 @@ export function CharacterSheetDialog({
               hint={
                 derived.parts.spellSaveDc.length
                   ? t("Save DC: {dc}. To hit: {attack}", {
-                      dc: explainParts(t, derived.parts.spellSaveDc, locale),
-                      attack: explainParts(t, derived.parts.spellAttack, locale),
+                      dc: explainParts(t, derived.parts.spellSaveDc),
+                      attack: explainParts(t, derived.parts.spellAttack),
                     })
                   : undefined
               }
@@ -635,12 +643,12 @@ export function CharacterSheetDialog({
                     <p className="reveal text-[11px] text-sky-400/80">
                       {t("Active magic:")}{" "}
                       {[
-                        magic.acBonus ? `+${magic.acBonus} ${t("AC")}` : null,
-                        magic.saveBonus ? `+${magic.saveBonus} ${t("Saving throws")}` : null,
+                        magic.acBonus ? `+${magic.acBonus} AC` : null,
+                        magic.saveBonus ? `+${magic.saveBonus} saves` : null,
                         ...Object.entries(magic.abilitySet).map(
-                          ([ability, score]) => `${abilityShortLabel(ability, locale)} ${score}`,
+                          ([ability, score]) => `${ability.toUpperCase()} ${score}`,
                         ),
-                        magic.resistances.length ? `${t("Resists")} ${localizeDefenseTypes(magic.resistances.join(", "), locale)}` : null,
+                        magic.resistances.length ? `resist ${magic.resistances.join(", ")}` : null,
                       ]
                         .filter(Boolean)
                         .join(" \u00b7 ") || "worn"}
@@ -655,8 +663,8 @@ export function CharacterSheetDialog({
                     myTurn={myTurn}
                     dead={dead}
                     busy={busy}
-                    pending={pendingWear}
-                    onPending={setPendingWear}
+                    pending={pendingAsk}
+                    onPending={setPendingAsk}
                     onGear={(gear) => void adjustUsage({ gear }, "gear")}
                     drag={dollDrag.drag}
                     canDrag={sheet.equipment.some((item) => dropPlace(item) !== null)}

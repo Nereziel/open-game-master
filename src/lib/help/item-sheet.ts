@@ -1,7 +1,11 @@
-import { describeContentEntry } from "@/lib/help";
+import { contentInfoAllowsNameFallback, contentInfoDirectMatches, describeContentEntry, type ContentInfoIdentity } from "@/lib/help";
+import { textKey } from "@/lib/language/text-logic";
+import { readWeightLb } from "@/lib/content/weight";
+import { itemRarityLabel } from "@/lib/content/item-rarity";
 import { DAMAGE_TYPE_BLURBS, WEAPON_PROPERTY_BLURBS } from "@/lib/help/terms";
+import { translate, type Locale } from "@/lib/messages-logic";
 import { armorNamed, type SrdArmor } from "@/lib/srd/armor";
-import { packCostCopper, priceText } from "@/lib/srd/currency";
+import { packCostCopper, priceText, localizeCoins } from "@/lib/srd/currency";
 import { magicItemBonus, withoutBonus } from "@/lib/srd/item-row";
 import { weaponNamed, type SrdWeapon } from "@/lib/srd/weapons";
 
@@ -18,6 +22,7 @@ import { weaponNamed, type SrdWeapon } from "@/lib/srd/weapons";
 // scripts/test-item-sheet.mjs drives it directly.
 
 type Row = Record<string, unknown>;
+type T = (key: string, vars?: Record<string, string | number>) => string;
 
 export type ItemProperty = { name: string; blurb: string | null };
 
@@ -68,26 +73,21 @@ function asType(category: string): string {
   return capitalize(category.trim().toLowerCase().replace(/s$/, ""));
 }
 
-function formatPounds(pounds: number): string {
-  return `${Number(pounds.toFixed(2))} lb.`;
+function formatPounds(pounds: number, t: T): string {
+  return t("{n} lb.", { n: Number(pounds.toFixed(4)) });
 }
 
 // v1 rows say "3 lb." (armour rows say nothing), v2 rows "5.000" plus a unit,
 // homebrew a bare number. A zero means "not recorded", never "weightless".
-function weightOf(row: Row): string | null {
-  const value = row.weight;
-  if (typeof value === "number") {
-    return value > 0 ? formatPounds(value) : null;
-  }
-  const text = str(row, "weight");
-  if (!text) {
-    return null;
-  }
-  const pounds = num(text);
-  if (pounds === null) {
-    return /^0+(\.0+)?\s*lb/i.test(text) ? null : text;
-  }
-  return pounds > 0 ? formatPounds(pounds) : null;
+function weightOf(row: Row, t: T): string | null {
+  const { pounds, problem } = readWeightLb(row.weight, row.weight_unit);
+  if (pounds !== null) return pounds > 0 ? formatPounds(pounds, t) : null;
+  // Preserve an unrecognized source value without labeling it as pounds.
+  // Blank and dash values are absent, not a recorded weight.
+  if (!problem) return null;
+  const text = typeof row.weight === "number" ? String(row.weight) : str(row, "weight");
+  const unit = str(row, "weight_unit");
+  return [text, /[a-z]/i.test(text) ? "" : unit].filter(Boolean).join(" ") || null;
 }
 
 // v1 rows say "15 gp", v2 rows a bare gold figure ("0.01"), homebrew
@@ -95,45 +95,53 @@ function weightOf(row: Row): string | null {
 // "0 gp"; a price on something nobody buys is noise. Written as every price
 // is (priceText): a formatter of its own here wrote 0.15 gp as "15 cp" and
 // 1.5 gp as "1.5 gp", and passed "0.05 gp" through as the pack prints it.
-function costOf(row: Row): string | null {
+function costOf(row: Row, t: T, locale: Locale): string | null {
   const text = str(row, "cost");
   if (!text) {
     return null;
   }
   const copper = packCostCopper(text);
   if (copper === null) {
-    return text;
+    return t(text);
   }
-  return copper > 0 ? priceText(text) : null;
+  return copper > 0 ? localizeCoins(priceText(text), locale) : null;
 }
 
-function propertyOf(raw: string): ItemProperty {
-  const name = capitalize(raw.trim());
-  const base = raw.trim().toLowerCase().split(" (")[0];
-  return { name, blurb: WEAPON_PROPERTY_BLURBS[base] ?? null };
+function propertyOf(raw: string, t: T, locale: Locale): ItemProperty {
+  const trimmed = raw.trim();
+  const paren = trimmed.indexOf(" (");
+  const base = (paren === -1 ? trimmed : trimmed.slice(0, paren)).toLowerCase();
+  const suffix = paren === -1 ? "" : trimmed.slice(paren).replace("(range ", `(${t("range")} `);
+  const rawLabel = capitalize(paren === -1 ? trimmed : trimmed.slice(0, paren));
+  const label = locale === "cs" && Object.hasOwn(WEAPON_PROPERTY_BLURBS, base)
+    ? t(base, { context: "glossary.option" })
+    : t(rawLabel);
+  const rawBlurb = WEAPON_PROPERTY_BLURBS[base] ?? null;
+  return { name: `${label}${suffix}`, blurb: rawBlurb ? t(rawBlurb) : null };
 }
 
-function damageOf(dice: string, type: string, bonus: number) {
+function damageOf(dice: string, type: string, bonus: number, t: T) {
   // A Net's die is "0" (or "0 (restrains)"): it deals no damage.
   const clean = /^0\b/.test(dice) ? "" : dice;
   const lower = type.toLowerCase();
+  const rawBlurb = clean ? (DAMAGE_TYPE_BLURBS[lower] ?? null) : null;
   return {
     damage: clean ? (bonus ? `${clean} + ${bonus}` : clean) : null,
-    damageType: clean && lower ? lower : null,
-    damageBlurb: clean ? (DAMAGE_TYPE_BLURBS[lower] ?? null) : null,
+    damageType: clean && lower ? t(lower) : null,
+    damageBlurb: rawBlurb ? t(rawBlurb) : null,
   };
 }
 
-function weaponFromSrd(weapon: SrdWeapon, bonus: number): NonNullable<ItemSheet["weapon"]> {
+function weaponFromSrd(weapon: SrdWeapon, bonus: number, t: T, locale: Locale): NonNullable<ItemSheet["weapon"]> {
   const [dice = "", ...rest] = weapon.damage.split(" ");
   return {
-    ...damageOf(dice, rest.join(" "), bonus),
-    range: weapon.rangeFt ? `${weapon.rangeFt} ft.` : null,
-    properties: (weapon.properties ?? []).map(propertyOf),
+    ...damageOf(dice, rest.join(" "), bonus, t),
+    range: weapon.rangeFt ? t("{range} ft.", { range: weapon.rangeFt }) : null,
+    properties: (weapon.properties ?? []).map((entry) => propertyOf(entry, t, locale)),
   };
 }
 
-function weaponFromPack(row: Row, bonus: number): NonNullable<ItemSheet["weapon"]> {
+function weaponFromPack(row: Row, bonus: number, t: T, locale: Locale): NonNullable<ItemSheet["weapon"]> {
   const properties = Array.isArray(row.properties)
     ? row.properties.filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "")
     : [];
@@ -142,29 +150,29 @@ function weaponFromPack(row: Row, bonus: number): NonNullable<ItemSheet["weapon"
     .map((entry) => /\((?:range\s+)?(\d+\/\d+)\)/i.exec(entry)?.[1])
     .find(Boolean);
   return {
-    ...damageOf(str(row, "damage_dice"), str(row, "damage_type"), bonus),
-    range: range ? `${range} ft.` : null,
-    properties: properties.map(propertyOf),
+    ...damageOf(str(row, "damage_dice"), str(row, "damage_type"), bonus, t),
+    range: range ? t("{range} ft.", { range }) : null,
+    properties: properties.map((entry) => propertyOf(entry, t, locale)),
   };
 }
 
-function armorFromSrd(armor: SrdArmor, bonus: number): NonNullable<ItemSheet["armor"]> {
+function armorFromSrd(armor: SrdArmor, bonus: number, t: T): NonNullable<ItemSheet["armor"]> {
   const shield = armor.category === "shield";
   const base = armor.baseAc + bonus;
   const dex = shield
     ? null
     : armor.dexCap === undefined
-      ? "Add your full Dexterity modifier."
+      ? t("Add your full Dexterity modifier.")
       : armor.dexCap === 0
-        ? "Dexterity does not add to it."
-        : `Add your Dexterity modifier, up to +${armor.dexCap}.`;
+        ? t("Dexterity does not add to it.")
+        : t("Add your Dexterity modifier, up to +{cap}.", { cap: armor.dexCap });
   const ac = shield
     ? `+${base}`
     : armor.dexCap === undefined
-      ? `${base} + Dex`
+      ? `${base} + ${t("Dex")}`
       : armor.dexCap === 0
         ? String(base)
-        : `${base} + Dex (max ${armor.dexCap})`;
+        : `${base} + ${t("Dex")} (max ${armor.dexCap})`;
   return {
     ac,
     dex,
@@ -174,14 +182,14 @@ function armorFromSrd(armor: SrdArmor, bonus: number): NonNullable<ItemSheet["ar
   };
 }
 
-function armorFromPack(row: Row, bonus: number): NonNullable<ItemSheet["armor"]> {
+function armorFromPack(row: Row, bonus: number, t: T): NonNullable<ItemSheet["armor"]> {
   const shield = str(row, "category").toLowerCase() === "shield";
   const baseAc = num(row.base_ac) ?? 0;
   const flat = num(row.plus_flat_mod) ?? 0;
   const acString = str(row, "ac_string")
-    .replace(/Dex modifier/g, "Dex")
-    .replace(/Con modifier/g, "Con")
-    .replace(/Wis modifier/g, "Wis");
+    .replace(/Dex modifier/g, t("Dex"))
+    .replace(/Con modifier/g, t("Con"))
+    .replace(/Wis modifier/g, t("Wis"));
   // A shield's row reads "0 +2": it adds to AC rather than setting it.
   const ac = shield && baseAc === 0 ? `+${flat + bonus}` : bonus ? `${acString} (+${bonus})` : acString;
   const usesDex = row.plus_dex_mod === true;
@@ -189,7 +197,13 @@ function armorFromPack(row: Row, bonus: number): NonNullable<ItemSheet["armor"]>
   const strength = num(row.strength_requirement);
   return {
     ac,
-    dex: shield ? null : !usesDex ? "Dexterity does not add to it." : cap > 0 ? `Add your Dexterity modifier, up to +${cap}.` : "Add your full Dexterity modifier.",
+    dex: shield
+      ? null
+      : !usesDex
+        ? t("Dexterity does not add to it.")
+        : cap > 0
+          ? t("Add your Dexterity modifier, up to +{cap}.", { cap })
+          : t("Add your full Dexterity modifier."),
     strength: strength && strength > 0 ? strength : null,
     stealthDisadvantage: row.stealth_disadvantage === true,
     shield,
@@ -205,10 +219,73 @@ const isHomebrew = (row: Row) => typeof row.itemKind === "string";
 // `rows` is every content-pack or homebrew row found for the name, the
 // direct slug hit first. Null when neither the rows nor the bundled tables
 // know anything about it.
-export function buildItemSheet(name: string, rows: Array<Row | undefined | null>): ItemSheet | null {
+type ItemCardEntry = {
+  name: string;
+  slug?: string;
+  source?: string;
+  documentSlug?: string;
+  data?: Row;
+};
+
+// The v1 and v2 SRD tables complement one another, but an item from a
+// different book (or the table's homebrew) is not another edition of that
+// same record. Prefer the explicitly opened entry over a name search.
+function isCoreItem(entry: ItemCardEntry): boolean {
+  return ["srd", "open5e", "bundled"].includes(entry.source ?? "")
+    && ["wotc-srd", "srd-2014"].includes(entry.documentSlug ?? "");
+}
+
+// Match complementary versions of a core item, or the same exact
+// non-core identity. Missing identity is never evidence of equivalence.
+function compatibleItem(primary: ItemCardEntry, entry: ItemCardEntry): boolean {
+  if (isCoreItem(primary)) return isCoreItem(entry);
+  return Boolean(primary.slug && primary.source && primary.documentSlug)
+    && entry.slug === primary.slug
+    && entry.source === primary.source
+    && entry.documentSlug === primary.documentSlug;
+}
+
+type ItemCardSelection = { rows: Array<Row | undefined>; allowBundledFallback: boolean };
+
+// A legacy name-only search may combine complementary SRD rows, but it
+// must not choose arbitrarily between different books or custom entries.
+// A stored slug may use the server's deliberate edition redirect; only a
+// picker with explicit source metadata requires the precise identity.
+export function itemCardRows(
+  name: string,
+  direct: ItemCardEntry | null | undefined,
+  results: ItemCardEntry[],
+  reference?: ContentInfoIdentity,
+  limit = 20,
+): ItemCardSelection | null {
+  const strict = !contentInfoAllowsNameFallback(reference);
+  if (direct && reference && !contentInfoDirectMatches(
+    { slug: direct.slug ?? "", source: direct.source, documentSlug: direct.documentSlug }, reference,
+  )) return null;
+  if (!direct && (strict || results.length >= limit)) return null;
+  const wanted = textKey(direct?.name ?? name);
+  const hits = results.filter((entry) => textKey(entry.name) === wanted);
+  const [first, ...others] = hits;
+  if (!direct && first && others.some((entry) => !compatibleItem(first, entry))) return null;
+  const primary = direct ?? first;
+  if (!primary) return { rows: [], allowBundledFallback: true };
+  return {
+    rows: [primary.data, ...hits.filter((entry) => entry !== primary && compatibleItem(primary, entry)).map((entry) => entry.data)],
+    allowBundledFallback: isCoreItem(primary),
+  };
+}
+
+export function buildItemSheet(
+  name: string,
+  rows: Array<Row | undefined | null>,
+  options?: { t?: T; locale?: Locale; allowBundledFallback?: boolean },
+): ItemSheet | null {
+  const locale = options?.locale ?? "en";
+  const t: T = options?.t ?? ((key, vars) => translate(locale, key, vars));
   const found = rows.filter((row): row is Row => Boolean(row) && typeof row === "object");
   const bonus = magicItemBonus(name);
   const homebrew = found.find(isHomebrew);
+  const allowBundledFallback = options?.allowBundledFallback !== false && !homebrew;
   const packWeapon = found.find(isPackWeapon);
   const packArmor = found.find(isPackArmor);
   const magic = found.find(isMagic);
@@ -221,29 +298,29 @@ export function buildItemSheet(name: string, rows: Array<Row | undefined | null>
   const brewArmor = homebrew?.armor as SrdArmor | undefined;
   const brewWeapon = homebrew?.weapon as SrdWeapon | undefined;
   if (brewArmor && typeof brewArmor.baseAc === "number") {
-    armor = armorFromSrd(brewArmor, bonus);
+    armor = armorFromSrd(brewArmor, bonus, t);
     type = brewArmor.category === "shield" ? "Shield" : `${capitalize(brewArmor.category)} armor`;
   } else if (brewWeapon && typeof brewWeapon.damage === "string") {
-    weapon = weaponFromSrd(brewWeapon, bonus);
+    weapon = weaponFromSrd(brewWeapon, bonus, t, locale);
     type = `${capitalize(brewWeapon.category)} ${brewWeapon.kind} weapon`;
   } else if (packArmor) {
-    armor = armorFromPack(packArmor, bonus);
+    armor = armorFromPack(packArmor, bonus, t);
     type = asType(str(packArmor, "category")) || "Armor";
     if (type !== "Shield" && !/armor$/i.test(type)) {
       type = `${type} armor`;
     }
     // The pack's armour rows carry no weight; the bundled table does.
-    srdArmor = armorNamed(str(packArmor, "name") || name);
+    if (allowBundledFallback) srdArmor = armorNamed(str(packArmor, "name") || name);
   } else if (packWeapon) {
-    weapon = weaponFromPack(packWeapon, bonus);
+    weapon = weaponFromPack(packWeapon, bonus, t, locale);
     type = asType(str(packWeapon, "category")) || "Weapon";
-  } else if ((srdArmor = armorNamed(name))) {
-    armor = armorFromSrd(srdArmor, bonus);
+  } else if (allowBundledFallback && (srdArmor = armorNamed(name))) {
+    armor = armorFromSrd(srdArmor, bonus, t);
     type = srdArmor.category === "shield" ? "Shield" : `${capitalize(srdArmor.category)} armor`;
-  } else {
+  } else if (allowBundledFallback) {
     const srdWeapon = weaponNamed(withoutBonus(name));
     if (srdWeapon) {
-      weapon = weaponFromSrd(srdWeapon, bonus);
+      weapon = weaponFromSrd(srdWeapon, bonus, t, locale);
       type = `${capitalize(srdWeapon.category)} ${srdWeapon.kind} weapon`;
     }
   }
@@ -262,12 +339,29 @@ export function buildItemSheet(name: string, rows: Array<Row | undefined | null>
   if (!type && homebrew) {
     type = homebrew.itemKind === "magic_item" ? "Magic item" : capitalize(String(homebrew.itemKind));
   }
+  // Some bundled rows carry a type but no separate rarity (Spell Scroll,
+  // Figurine of Wondrous Power), or use the plain "Adventuring Gear" type.
+  // Surface the translated, recognized label instead of an empty type.
+  if (!type && locale === "cs") {
+    for (const row of found) {
+      const raw = str(row, "type");
+      const label = [capitalize(raw), capitalize(raw.toLowerCase())].find((key) => key && t(key) !== key);
+      if (label) {
+        type = label;
+        break;
+      }
+    }
+  }
+  if (type) {
+    type = t(type);
+  }
 
   const weight =
-    found.map(weightOf).find(Boolean) ?? (srdArmor ? formatPounds(srdArmor.weightLb) : null);
-  const cost = found.map(costOf).find(Boolean) ?? null;
-  const description = found.map((row) => describeContentEntry(row)).find(Boolean) ?? null;
-  const rarity = magic ? capitalize(str(magic, "rarity").toLowerCase()) : null;
+    found.map((row) => weightOf(row, t)).find(Boolean) ?? (srdArmor ? formatPounds(srdArmor.weightLb, t) : null);
+  const cost = found.map((row) => costOf(row, t, locale)).find(Boolean) ?? null;
+  const description = found.map((row) => str(row, "localized_desc")).find(Boolean)
+    ?? found.map((row) => describeContentEntry(row, undefined, locale)).find(Boolean) ?? null;
+  const rarity = magic ? itemRarityLabel(str(magic, "rarity"), locale, true, t) : null;
   const attunement = found.some(
     (row) => row.requiresAttunement === true || /attunement/i.test(str(row, "requires_attunement")),
   );

@@ -18,15 +18,16 @@ export default {
     check(/English/.test(await trigger.innerText()), "the server plays in English to start");
     check((await trigger.locator("svg").count()) >= 1, "the chosen language shows its flag");
     const box = await trigger.boundingBox();
-    check(box && box.height >= 40, `the picker is finger-sized (${box?.height}px)`);
+    check(box && Math.round(box.height) >= 40, `the picker is finger-sized (${box?.height}px)`);
     await t.shot("language-closed");
 
     await t.tap(trigger);
     const rows = page.getByRole("menuitemradio").locator("visible=true");
-    await eventually(async () => (await rows.count()) === 16, { label: "sixteen languages, including Czech, in the list" });
-    const czech = rows.filter({ hasText: "Čeština" }).first();
-    check((await czech.count()) === 1, "the Czech language is offered");
-    check((await czech.locator("svg").count()) === 1, "Czech has a flag like the other languages");
+    await eventually(async () => (await rows.count()) === 16, { label: "sixteen languages in the list" });
+    const czech = rows.filter({ hasText: "Čeština" });
+    check((await czech.count()) === 1, "Czech is available exactly once");
+    check(/Czech/.test(await czech.innerText()), "Czech is named in English too");
+    check((await czech.locator("svg").count()) === 1, "Czech carries its flag");
     const french = rows.filter({ hasText: "Français" }).first();
     check(/French/.test(await french.innerText()), "a row names the language in English too");
     check((await french.locator("svg").count()) === 1, "each row carries a flag");

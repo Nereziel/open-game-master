@@ -12,6 +12,17 @@
 // The move route that provokes these has no DM turn, and the damage paths
 // keep their rolls and audit rows on one, so a short human-DM turn is
 // opened for the swing and closed with it.
+//
+// Where a strike's cards live (issue #915): on the line the strike posts, as
+// a death save's are on its own (death.ts). Nothing draws cards from the
+// short turn, and a walk through the move route has no GM turn at all, so
+// the line is the one place every strike has. Its attack and damage are
+// recorded with `home: "line"`, and the line lists them and then what the
+// blow went on to roll on the short turn (strikeCards). Not on the line: a
+// roll the damage path makes with no turn in hand (a concentration save;
+// inside a GM call it is on that call's turn), a ward's save before the
+// attack (opportunity-wards.ts), and a War Caster's spell cast in the
+// swing's place.
 
 import { holdsFeature } from "@/lib/srd/feature-names";
 import { getFoe } from "@/lib/dm/sheet-foe";
@@ -19,18 +30,20 @@ import { isSheetFoe } from "@/lib/dm/combat-sides-logic";
 import { openLastHit } from "@/lib/dm/last-hit";
 import { hasSentinel } from "@/lib/srd/feat-combat";
 import { attackerUnseen, tryParry } from "@/lib/dm/enemy-reactions";
-import { allocateSeq, type Campaign } from "@/lib/db/campaigns";
+import type { Campaign } from "@/lib/db/campaigns";
 import type { XY } from "@/lib/battlemap/types";
 import { closeStandInTurn, dicePreferencesOf, openStandInTurn, type DmTurn } from "@/lib/db/dm-turns";
 import { parkReasonFor } from "@/lib/dice/held-rolls";
-import { damageDiceSteps } from "@/lib/dm/attack-damage-dice";
+import { diceSteps } from "@/lib/dm/attack-damage-dice";
 import { orderEntryId, patchEnemyConditions, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
-import { insertRoll, markRollApplied } from "@/lib/db/rolls";
-import { rollAgainst } from "@/lib/roll-labels";
+import { getRoll, markRollApplied } from "@/lib/db/rolls";
+import { foeTarget, swingParts, swingUsed } from "@/lib/roll-parts";
+import type { CardLine } from "@/lib/roll-words";
 import { getSheetById, listSheets, patchSheet } from "@/lib/db/sheets";
 import { d20Expression, rollExpression, type Advantage } from "@/lib/dice";
 import { rollCharacterD20 } from "@/lib/dm/character-roll";
-import { publishPersisted, publishWithSeq } from "@/lib/events";
+import { recordRoll } from "@/lib/dm/roll-record";
+import { publishPersisted } from "@/lib/events";
 import { healthState } from "@/lib/bestiary/health";
 import { enemyAcWithEffects } from "@/lib/dm/ac-effects";
 import { coverFor } from "@/lib/dm/attack-spatial";
@@ -76,18 +89,30 @@ import { inDirectSunlight } from "@/lib/dm/sunlight";
 import { characterSwims, underwaterOpportunity } from "@/lib/dm/underwater";
 
 // A turn for the swing's rolls and audit rows, closed as soon as it is used
-// so nothing waits on it.
-export function withOpportunityTurn<T>(campaignId: string, run: (turn: DmTurn) => T): T {
+// so nothing waits on it. `rolled` is handed the rolls the turn was left
+// with (the save a creature's rider forces, an answering spell's damage),
+// for the strike's line.
+export function withOpportunityTurn<T>(campaignId: string, run: (turn: DmTurn) => T, rolled?: string[]): T {
   const turn = openStandInTurn(campaignId);
   try {
     return run(turn);
   } finally {
+    // Closing saves the turn, which reads back the rolls written to its row.
     closeStandInTurn(turn);
+    rolled?.push(...turn.rollIds);
   }
 }
 
-function publishRoll(campaignId: string, roll: ReturnType<typeof insertRoll>) {
-  publishWithSeq(campaignId, allocateSeq(campaignId), "roll_result", { roll, source: "digital" });
+// The cards a strike's line carries: its attack and damage, then what the
+// blow went on to roll on its short turn. A line reaches every seat, so it
+// lists only the rolls every seat is sent, as a person's record does
+// (persons-record.ts): one behind the screen stays with the seats that may
+// read it.
+export function strikeCards(own: readonly string[], onTurn: readonly string[] = []): string[] {
+  return [...new Set([...own, ...onTurn])].filter((id) => {
+    const visibility = getRoll(id)?.visibility;
+    return visibility === "public" || visibility === "blind";
+  });
 }
 
 // The light between a reactor and the creature leaving: null off the board.
@@ -185,7 +210,7 @@ export function pcOpportunitySwing(input: {
   // Divine Smite's slot, when the player took it on the card
   // (opportunity-ask.ts): paid only on a hit.
   smiteSlot?: number;
-}): { note: string; dropped: boolean } {
+}): { note: string; dropped: boolean; rollIds: string[] } {
   const { campaign, encounter, sheet, enemy, resolved } = input;
   const natural = input.natural ?? null;
   const kind = natural ? "natural" : "weapon";
@@ -265,6 +290,10 @@ export function pcOpportunitySwing(input: {
   const targetAc = enemyAcWithEffects(campaign.id, enemy) + cover;
   const hitLog = isSheetFoe(enemy) ? openLastHit(campaign.id, enemy.id) : null;
   const closeLog = () => hitLog?.close({ attacker: { kind: "sheet", id: sheet.id, name: sheet.name }, attack: `${profile.weapon} (opportunity attack)`, type: profile.damageType, ranged: false });
+  // What the attack roll and its damage say of themselves, which makes their
+  // words (src/lib/roll-words.ts): the weapon, the walker it is swung at,
+  // and the engine's note that it is an opportunity attack.
+  const swung = swingParts(profile, foeTarget(enemy), { note: "opportunity" });
   // The character's own attack roll (src/lib/dm/character-roll.ts): on
   // physical dice their player rolls it, and a miss waits on what they hold,
   // as a pc_attack's does.
@@ -273,21 +302,23 @@ export function pcOpportunitySwing(input: {
     // A halfling's Lucky rerolls a natural 1 on any attack roll (SRD 5.1,
     // Halfling), this one too.
     expression: `${d20Expression(profile.toHit, advantage).replace(/^(\d+d20(?:k[hl]\d+)?)/, hasHalflingLuck(sheet) ? "$1r1" : "$1")}${attackRiders.diceSuffix}`,
-    detail: rollAgainst(`${profile.weapon} (opportunity attack)`, enemy.displayName),
+    parts: swung,
     advantage,
     attack: { ac: targetAc, critRange: riders.critRange ?? 20, melee: true },
   });
-  const hitRoll = insertRoll({
+  // Their own dice, through the door above: entered at the table, they are
+  // on record and sent as theirs.
+  const hitRoll = recordRoll({
     campaignId: campaign.id,
     characterId: sheet.id,
     requestedBy: "dm",
     kind: "attack",
-    detail: rollAgainst(`${profile.weapon} (opportunity attack)`, enemy.displayName),
+    parts: swung,
     advantage,
     result: hitOutcome,
     attacker: { kind: "sheet", id: sheet.id, name: sheet.name },
+    home: "line",
   });
-  publishRoll(campaign.id, hitRoll);
   const judged = adjudicateHit(hitOutcome.total, hitOutcome.crit, targetAc, {
     natural: hitOutcome.natural,
     critRange: riders.critRange,
@@ -323,9 +354,12 @@ export function pcOpportunitySwing(input: {
     return {
       note: `${sheet.name} swings at ${enemy.displayName} as it breaks away and misses (${hitOutcome.total} vs AC ${targetAc}${parry ? `; ${parry.note}` : ""}).`,
       dropped: false,
+      rollIds: strikeCards([hitRoll.id]),
     };
   }
   const crit = adjudicated.crit || context.autoCrit;
+  // What the hit goes on to roll on its short turns, for the line.
+  const onTurn: string[] = [];
   // A natural 20's magic weapon dice (a Vicious Weapon's 2d6).
   const critGear = hitOutcome.crit === "nat20" ? gearCritRiders(profile, enemy.stats.type) : null;
   if (critGear?.suffix) {
@@ -343,7 +377,7 @@ export function pcOpportunitySwing(input: {
     const paid = withOpportunityTurn(campaign.id, (turn) => {
       const sheets = listSheets(campaign.id);
       return spendOnHit(campaign, turn.id, spends, sheets, new Map(sheets.map((entry) => [entry.id, entry])));
-    });
+    }, onTurn);
     notes.push(...paid.notes);
     if (paid.suffix) {
       profile = { ...profile, damageExpression: `${profile.damageExpression}${paid.suffix}` };
@@ -368,25 +402,25 @@ export function pcOpportunitySwing(input: {
       })
     : profile.damageExpression;
   const damageOutcome = rollCharacterD20(campaign, sheet, {
-    reason: opportunityDamageReason(campaign.id, sheet, profile, riders, enemy.displayName),
+    line: opportunityDamageLine(campaign.id, sheet, profile, riders),
     kind: "damage",
     tag: damageTag,
     expression: damageExpression,
-    detail: rollAgainst(`${profile.weapon} (opportunity attack)`, enemy.displayName),
+    parts: swung,
     ...(rerollBelow ? { throwIt: () => rollExpression(damageExpression, undefined, { rerollBelow, purpose: damageTag }) } : {}),
   });
   const dealt = Math.max(0, damageOutcome.total);
-  return withOpportunityTurn(campaign.id, (turn) => {
-    const damageRoll = insertRoll({
-      campaignId: campaign.id,
-      characterId: sheet.id,
-      requestedBy: "dm",
-      kind: "damage",
-      detail: rollAgainst(`${profile.weapon} (opportunity attack)`, enemy.displayName),
-      result: damageOutcome,
-      attacker: { kind: "sheet", id: sheet.id, name: sheet.name },
-    });
-    publishRoll(campaign.id, damageRoll);
+  const damageRoll = recordRoll({
+    campaignId: campaign.id,
+    characterId: sheet.id,
+    requestedBy: "dm",
+    kind: "damage",
+    parts: swung,
+    result: damageOutcome,
+    attacker: { kind: "sheet", id: sheet.id, name: sheet.name },
+    home: "line",
+  });
+  const swing = withOpportunityTurn(campaign.id, (turn) => {
     const sheets = listSheets(campaign.id);
     const applied = landBlow({
       campaign,
@@ -435,7 +469,7 @@ export function pcOpportunitySwing(input: {
       notes.push(wound);
     }
     if (!dropped && profile.creatureOnHit && !isSheetFoe(enemy)) {
-      notes.push(...landNaturalOnHit(campaign, { turn, attacker: { kind: "sheet", sheetId: sheet.id, name: sheet.name }, holderId: sheet.id, attack: profile.weapon, enemyId: enemy.id, onHit: profile.creatureOnHit }));
+      notes.push(...landNaturalOnHit(campaign, { turn, attacker: { kind: "sheet", sheetId: sheet.id, name: sheet.name }, holderId: sheet.id, attack: profile.weapon, used: swingUsed(profile), enemyId: enemy.id, onHit: profile.creatureOnHit }));
     }
     const after = getFoe(enemy.id);
     return {
@@ -448,7 +482,8 @@ export function pcOpportunitySwing(input: {
       }`,
       dropped,
     };
-  });
+  }, onTurn);
+  return { ...swing, rollIds: strikeCards([hitRoll.id, damageRoll.id], onTurn) };
 }
 
 // What the swing uses up: the attacker's hiding, Invisibility and Sanctuary
@@ -502,28 +537,27 @@ export function enemyOpportunityRiders(campaignId: string, enemy: EncounterEnemy
   };
 }
 
-// The damage card's words for a player rolling real dice: the weapon, the
-// target and what Great Weapon Fighting asks of their dice (SRD 5.1: "When
-// you roll a 1 or 2 on a damage die for an attack you make with a melee
-// weapon that you are wielding with two hands, you can reroll the die"), in
-// the words the turn's own attack card uses (attack-blow.ts
-// damageDiceSteps). The card named the weapon and the target only, so the
-// player entered their 1s and 2s as they lay. Undefined, so the card reads
-// its detail, when nothing changes the dice or the server throws them.
-function opportunityDamageReason(
+// The damage card's own line for a player rolling real dice: the weapon,
+// the target and what Great Weapon Fighting asks of their dice (SRD 5.1:
+// "When you roll a 1 or 2 on a damage die for an attack you make with a
+// melee weapon that you are wielding with two hands, you can reroll the
+// die"), as the turn's own attack card says it (attack-damage-dice.ts
+// diceSteps). The card named the weapon and the target only, so the player
+// entered their 1s and 2s as they lay. Undefined, so the card says its
+// words alone, when nothing changes the dice or the server throws them.
+function opportunityDamageLine(
   campaignId: string,
   sheet: CharacterSheet,
   profile: { weapon: string; twoHanded?: boolean; ranged?: boolean },
   riders: { greatWeaponRerollBelow?: number },
-  target: string,
-): string | undefined {
+): CardLine | undefined {
   const rerollBelow = riders.greatWeaponRerollBelow && profile.twoHanded && !profile.ranged ? riders.greatWeaponRerollBelow : 0;
   if (!rerollBelow) {
     return undefined;
   }
   const { dicePolicy, member } = dicePreferencesOf(campaignId, sheet.userId);
-  if (parkReasonFor(dicePolicy, member) !== "real_dice") {
+  if (parkReasonFor(dicePolicy, member, "damage") !== "real_dice") {
     return undefined;
   }
-  return `${profile.weapon} damage against ${target} (opportunity attack). ${damageDiceSteps({ rerollBelow })}`;
+  return { steps: diceSteps({ rerollBelow }) };
 }

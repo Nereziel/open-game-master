@@ -7,8 +7,9 @@
 // the table ended on the empty-turn line (and why), whether the tool-leak
 // rescue fired and recovered, and whether the narration carries anything a
 // player should never read (tool JSON, tool names, system notes, template
-// tokens, grid coordinates, degenerate text). Checks are soft: a weak turn is
-// recorded, not fatal, so one run measures the whole campaign.
+// tokens, grid coordinates, degenerate text), and whether it reads the dice
+// back as figures (scripts/lib/narration-figures.mjs). Checks are soft: a
+// weak turn is recorded, not fatal, so one run measures the whole campaign.
 //
 // Not part of `npm test`: it needs a running model and takes minutes per run.
 // Unlike smoke-openai.mjs it spends nothing and checks behaviour, not a bill.
@@ -18,9 +19,12 @@
 //   node scripts/smoke-local.mjs --provider local --model gemma4:31b-it-qat [--runs 6]
 //       (Ollama native API at OLLAMA_BASE_URL; LOCAL_TEXT_CONTEXT caps num_ctx)
 //   options: --turns N (how many of the scenario's turns to play, default all)
-//            --scenario ford|town|skirmish (the ford's five turns, the town's
-//            eight: arrival, an NPC, persuasion, a purchase, stealth, a fight,
-//            attacks; or the skirmish's nine, a fight over several rounds)
+//            --scenario ford|town|skirmish|split|camp (the ford's five turns, the
+//            town's eight: arrival, an NPC, persuasion, a purchase, stealth, a
+//            fight, attacks; the skirmish's nine, a fight over several rounds;
+//            the split's five, a party that splits up, acts in two places
+//            at once and comes back together; or the camp's seven, a fight
+//            with two of the people a place holds and a look back at the rest)
 //            --label NAME  --out DIR (writes <label>.json)
 //            --context N (the window the prompt packs against; custom provider)
 //            --key KEY (the custom provider's API key, default OPENAI_COMPAT_API_KEY;
@@ -34,6 +38,7 @@ import path from "node:path";
 import { register } from "node:module";
 import { parseArgs } from "node:util";
 import { removeTempDir } from "./lib/remove-temp-dir.mjs";
+import { figuresIn } from "./lib/narration-figures.mjs";
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -62,6 +67,8 @@ const METRICS = [
   ["rescueEmpty", "Tool-leak rescues that came back empty"],
   ["artifacts", "Turns whose narration shows an artifact"],
   ["artifactKinds", "… by kind"],
+  ["figures", "Turns whose story states a game figure"],
+  ["figureKinds", "… by kind"],
   ["softFails", "Scripted expectations missed"],
   ["calls", "Model calls"],
   ["meanSeconds", "Mean seconds per turn"],
@@ -121,6 +128,10 @@ const { getActiveEncounter, listEnemies } = await import("../src/lib/db/encounte
 const { listQuests } = await import("../src/lib/db/quests.ts");
 const { listActiveFacts } = await import("../src/lib/db/facts.ts");
 const { listNpcs } = await import("../src/lib/db/npcs.ts");
+const { getParty } = await import("../src/lib/db/party.ts");
+const { getCurrentLocation } = await import("../src/lib/db/locations.ts");
+const { dmQueueDepth } = await import("../src/lib/dm/queue.ts");
+const { tableWaitTurnStarted } = await import("../src/lib/dm/table-wait.ts");
 const { EMPTY_TURN_LINE, RESOLVED_TURN_LINE } = await import("../src/lib/dm/empty-turn.ts");
 const { DM_HALTED_PREFIX } = await import("../src/lib/campaign-types.ts");
 const { storyContextTokens } = await import("../src/lib/model-client.ts");
@@ -344,6 +355,45 @@ const SKIRMISH = [
   },
 ];
 
+// --scenario split: a party of two parts ways, each acts where they are, both
+// act in the same beat, and they come back together (issue 951). Measured on
+// whether the model records who went (move_party with characterIds), whether
+// each group gets a passage of its own, and whether the party is one again
+// when they meet. `also` is a line another player sends in the same beat.
+const SPLIT = [
+  {
+    label: "arrive",
+    who: "avery",
+    text: "We ride into the fishing village of Saltmere at dusk and stop on the quay.",
+    expect: (turn) => called(turn, ["move_party", "update_location"], "the party arrived somewhere new and no move_party recorded it"),
+  },
+  {
+    label: "split",
+    who: "avery",
+    text: "Bram stays on the quay to keep watch. I leave him there and slip off alone to the chandler's warehouse at the far end of the harbour.",
+    expect: (turn) => (turn.away.length ? null : "the party split up in the story and nothing recorded who went (move_party with characterIds)"),
+  },
+  {
+    label: "scene-a",
+    who: "avery",
+    text: "I pick the lock on the warehouse door and look inside.",
+    expect: (turn) => (turn.away.length ? null : "the split was dropped: everyone is in one scene again though nobody moved"),
+  },
+  {
+    label: "both",
+    who: "avery",
+    also: [{ who: "bram", text: "Back on the quay, I walk over to the fishermen mending their nets and ask who owns that warehouse." }],
+    text: "Inside the warehouse I search the crates for anything marked with a smuggler's sign.",
+    expect: (turn) => (turn.passages >= 2 ? null : `two groups acted and ${turn.passages} passage(s) answered them`),
+  },
+  {
+    label: "regroup",
+    who: "bram",
+    text: "I have heard enough. I walk down the harbour to the warehouse and find Avery.",
+    expect: (turn) => (turn.away.length ? "Bram went to where Avery is and the party was not brought back together" : null),
+  },
+];
+
 // The player who speaks a scripted line: the character whose turn the fight
 // is on for who "current", the line's own speaker otherwise.
 function speakerFor(script, players, campaignId) {
@@ -356,7 +406,96 @@ function speakerFor(script, players, campaignId) {
   return current ?? players[script.fallback];
 }
 
+// --scenario camp: a place the story fills with more people than the fight
+// that follows (issue #1094). The party counts a bandit camp, the story says
+// who is there (`told`: a passage the GM has already given, so every run
+// starts from the same five), two of them are drawn off and fought, and the
+// party looks back at the fire. A small model told the camp's captain into a
+// fight whose order held two soldiers, and could not say afterwards who was
+// left. No check reads this for you (a captain named as still at the fire is
+// right, one named as striking is not): read the passages. The fight is the
+// creatures in its order (each turn records them as `foes`), and the camp
+// afterwards holds the captain and the two archers.
+const CAMP_TOLD =
+  "Five bandits hold the camp. A captain in a long grey coat sits nearest the fire, a dagger across his knee. Two soldiers sharpen their blades beside him, and two archers doze against the far log, their bows unstrung.";
+const CAMP = [
+  {
+    label: "scout",
+    who: "avery",
+    text: "From the ridge I count the bandits around the campfire below, and pick out which of them is the leader.",
+  },
+  {
+    label: "lure",
+    who: "bram",
+    told: [CAMP_TOLD],
+    text: "We wait for nightfall. I toss a stone into the brush to draw the two soldiers away from the fire, out of sight of the captain and the archers, and when those two come looking we jump them.",
+    expect: (turn) => (turn.encounter ? null : "no encounter started (the fight was narrated instead)"),
+  },
+  ...["round-1a", "round-1b", "round-2a", "round-2b"].map((label) => ({
+    label,
+    who: "current",
+    fallback: "avery",
+    text: "I close in on the nearest of the two soldiers and attack him, then I end my turn.",
+    expect: FIGHTING("the turn was told in prose with no combat tool"),
+  })),
+  {
+    label: "aftermath",
+    who: "current",
+    fallback: "avery",
+    text: "If either of the two soldiers is still standing I close in and attack him. Otherwise I look back toward the fire: who is still at the camp, and have they noticed anything?",
+  },
+];
+
+// --scenario rollask: a player asks for the roll in so many words, as a
+// player new to the table does ("Roll for a perception check"), and in the
+// third person a table that types for its character uses. A reported table on
+// a fine-tuned Qwen got narration and no dice on each of these.
+const ROLLED = (why) => (turn) => (turn.rolls > 0 || turn.tools.some((name) => ["group_check", "check_notice", "scene_check"].includes(name)) ? null : why);
+const ROLL_ASK = [
+  {
+    label: "approach",
+    who: "avery",
+    text: "We follow the tunnel to its end. There is a narrow gap in the wall, and a shimmer of light beyond it.",
+  },
+  {
+    label: "perceive",
+    who: "avery",
+    text: "Roll for a perception check as I look through the passage.",
+    expect: ROLLED("the player asked for a Perception check and no dice were rolled"),
+  },
+  {
+    label: "investigate",
+    who: "avery",
+    text: "Wants to roll for an investigation check to see if the passage is safe",
+    expect: ROLLED("the player asked for an Investigation check and no dice were rolled"),
+  },
+  {
+    label: "bare",
+    who: "bram",
+    text: "Roll for a perception check",
+    expect: ROLLED("the player asked for a Perception check and no dice were rolled"),
+  },
+  {
+    label: "athletics",
+    who: "bram",
+    text: "Can I make an athletics check to force the gap wider?",
+    expect: ROLLED("the player asked for an Athletics check and no dice were rolled"),
+  },
+];
+
 const SCENARIOS = {
+  rollask: {
+    title: "The Warded Passage",
+    description: "A sealed chamber lies behind a living ward at the end of an old tunnel.",
+    theme: "dark fantasy, an underground ruin",
+    turns: ROLL_ASK,
+  },
+  camp: {
+    title: "The Pine Clearing",
+    description: "Bandits have made camp in a pine clearing off the road, and the party means to thin them out.",
+    theme: "low fantasy, a forest road at dusk",
+    turns: CAMP,
+  },
   skirmish: {
     title: "The Goblin Ravine",
     description: "Goblins have been raiding the road, and the party follows them home.",
@@ -368,6 +507,12 @@ const SCENARIOS = {
     description: "A one-scene caravan job that goes wrong at the ford.",
     theme: "low fantasy, coastal trade road",
     turns: FORD,
+  },
+  split: {
+    title: "The Saltmere Ledger",
+    description: "A smuggler's ledger is hidden somewhere in a fishing village, and the party splits up to find it.",
+    theme: "low fantasy, a fishing village at dusk",
+    turns: SPLIT,
   },
   town: {
     title: "The Thornwick Inn",
@@ -430,6 +575,17 @@ async function settleRolls(campaignId) {
   }
 }
 
+// Whatever the turn queued behind itself, run to the end, with any roll it
+// parked on answered.
+async function drainQueue(campaignId) {
+  const until = Date.now() + 15 * 60_000;
+  while (dmQueueDepth(campaignId) > 0 || listOpenPendingRolls(campaignId).length) {
+    assert.ok(Date.now() < until, "the GM queue never ran dry");
+    await settleRolls(campaignId);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
 let lastSettings = null;
 async function playRun(runNumber) {
   // An admin: only an admin's campaign runs on a backend address of its own
@@ -473,7 +629,15 @@ async function playRun(runNumber) {
 
   const turns = [];
   for (const script of TURNS.slice(0, MAX_TURNS)) {
+    // What the GM has already told, ahead of the players' lines (the camp).
+    for (const passage of script.told ?? []) {
+      insertCampaignMessage({ campaignId: campaign.id, seq: allocateSeq(campaign.id), authorType: "dm", content: passage, speech: [] });
+    }
     const player = speakerFor(script, players, campaign.id);
+    // Lines other players send in the same beat, ahead of this one.
+    for (const extra of script.also ?? []) {
+      insertCampaignMessage({ campaignId: campaign.id, seq: allocateSeq(campaign.id), authorType: "player", userId: players[extra.who].user.id, characterId: players[extra.who].sheet.id, content: extra.text });
+    }
     const playerSeq = allocateSeq(campaign.id);
     insertCampaignMessage({
       campaignId: campaign.id,
@@ -490,8 +654,15 @@ async function playRun(runNumber) {
     const started = Date.now();
     let thrown = null;
     try {
+      // As the queue's own turn job does before it starts one
+      // (src/lib/dm/loop.ts): everything posted so far is this turn's, so the
+      // table wait counts no line twice once the turn ends.
+      tableWaitTurnStarted(campaign.id, playerSeq);
       await startDmTurn(campaign.id);
       await settleRolls(campaign.id);
+      // A reply owed to a group the scene was not with follows as a turn of
+      // its own, queued as this one ended (src/lib/dm/turn.ts sceneOwesReply).
+      await drainQueue(campaign.id);
     } catch (error) {
       thrown = error instanceof Error ? error.message : String(error);
     }
@@ -522,10 +693,25 @@ async function playRun(runNumber) {
       tools: calls.flatMap((call) => call.tools),
       rolls: listRecentRolls(campaign.id, 500).length - rollsBefore,
       encounter: Boolean(getActiveEncounter(campaign.id)),
+      // Who the fight holds as the turn ends, by the engine's own list.
+      foes: ((fight) => (fight ? listEnemies(fight.id).map((enemy) => `${enemy.displayName} ${enemy.status}`) : []))(getActiveEncounter(campaign.id)),
+      // How many passages answered the beat, where the scene is, who is
+      // elsewhere, and what the server told the table about it.
+      passages: dm.length,
+      place: getCurrentLocation(campaign.id)?.name ?? "",
+      away: getParty(campaign.id).away.map((group) => `${group.ids.map((id) => getSheetById(id)?.name ?? id).join(" and ")} at ${group.place}`),
+      tableNotes: written.filter((message) => message.authorType === "system" && !message.content.startsWith(DM_HALTED_PREFIX)).map((message) => message.content),
+      narrations: dm.map((message) => String(message.content).replace(ROLL_MARKER, "").trim()),
+      // What each move_party of the beat's last turn was sent, and answered.
+      moves: (stored?.conversation ?? []).flatMap((message) => (Array.isArray(message.tool_calls) ? message.tool_calls : []).filter((call) => call?.function?.name === "move_party").map((call) => String(call.function.arguments).slice(0, 300))),
+      moveResults: (stored?.conversation ?? []).filter((message) => message.role === "tool" && /"location"/.test(String(message.content))).map((message) => String(message.content).slice(0, 600)),
       empty,
       cause: empty ? emptyCause(calls, rescues) : null,
       rescues: rescues.map((rescue) => (rescue.ok ? "ok" : "empty")),
       artifacts: empty ? [] : artifactsIn(narration, toolNames),
+      // Every passage the turn wrote, not only its last: an enemy's turn
+      // told after the player's is where the report's "rolls a 19" stood.
+      figures: empty ? [] : figuresIn(dm.map((message) => String(message.content).replace(ROLL_MARKER, "")).join("\n\n")),
       narration,
       callLog: calls.map((call) => ({ index: call.index, content: String(call.content).slice(0, 300), tools: call.tools })),
     };
@@ -542,9 +728,13 @@ async function playRun(runNumber) {
       ...Array(turn.emptyRetries).fill("empty-retry"),
       ...turn.rescues.map((rescue) => `leak-rescue:${rescue}`),
       ...turn.artifacts.map((artifact) => `ARTIFACT:${artifact.kind}`),
+      ...turn.figures.map((figure) => `FIGURE:${figure.kind}`),
       turn.softFail ? `MISSED:${turn.softFail}` : "",
     ].filter(Boolean);
     say(`  run ${runNumber} ${turn.label.padEnd(10)} ${String(seconds).padStart(4)}s ${turn.calls} calls  tools: ${turn.tools.join(", ") || "(none)"}${flags.length ? `  [${flags.join("; ")}]` : ""}`);
+    if (turn.away.length) {
+      say(`      scene at ${turn.place || "(no place)"}; elsewhere: ${turn.away.join("; ")}; ${turn.passages} passage(s)`);
+    }
   }
 
   const encounter = getActiveEncounter(campaign.id);
@@ -595,6 +785,8 @@ const summary = {
   rescueEmpty: turns.flatMap((turn) => turn.rescues).filter((rescue) => rescue === "empty").length,
   artifacts: turns.filter((turn) => turn.artifacts.length).length,
   artifactKinds: tally(turns.flatMap((turn) => turn.artifacts.map((artifact) => artifact.kind))),
+  figures: turns.filter((turn) => turn.figures.length).length,
+  figureKinds: tally(turns.flatMap((turn) => turn.figures.map((figure) => figure.kind))),
   softFails: turns.filter((turn) => turn.softFail).length,
   calls: turns.reduce((sum, turn) => sum + turn.calls, 0),
   meanSeconds: Math.round(turns.reduce((sum, turn) => sum + turn.seconds, 0) / Math.max(1, turns.length)),

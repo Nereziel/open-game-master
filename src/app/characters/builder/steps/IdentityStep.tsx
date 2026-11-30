@@ -1,12 +1,11 @@
 "use client";
 
-import { Camera, Check, Copy, Dices, Images, UserRound } from "lucide-react";
-import { useId, useState } from "react";
+import { Camera, Dices, UserRound } from "lucide-react";
+import { useId } from "react";
 import { AttractionPicker, CHARACTER_ATTRACTION_HINT } from "@/components/AttractionPicker";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { LengthNote } from "@/components/ui/LengthNote";
 import { cn } from "@/lib/cn";
-import { contentName } from "@/lib/content/names";
 import { genderLabel } from "@/lib/gender";
 import { useLocale, useT } from "@/lib/locale";
 import type { CreateSheetInput } from "@/lib/schemas/sheet";
@@ -40,12 +39,8 @@ export function IdentityStep({
   pack,
   initial,
   background,
-  raceName,
-  className,
-  backgroundName,
   paintsPortraits,
   onUploadPortrait,
-  onOpenGallery,
   alignmentGroups,
   alignmentInfo,
   onEditGender,
@@ -56,15 +51,11 @@ export function IdentityStep({
   // The background chosen on the Ancestry step, whose suggested trait,
   // ideal, bond and flaw the Personality block offers.
   background?: BackgroundOption | null;
-  raceName?: string;
-  className?: string;
-  backgroundName?: string;
   // Whether this server can paint a portrait at all. Without an image
-  // backend the section still offers uploads and bundled gallery art and
+  // backend the section offers the upload alone and stops promising a
   // painting that would never arrive.
   paintsPortraits: boolean;
   onUploadPortrait: () => void;
-  onOpenGallery: () => void;
   alignmentGroups: PickerGroup[];
   alignmentInfo: string;
   // To the gender on the class step, where the cards it changes are.
@@ -83,34 +74,6 @@ export function IdentityStep({
   // The same for the personality's four lines.
   const asksPersona = hostOffers(useCapabilities(), "persona");
   const keptSaved = Boolean(initial?.portrait && portrait?.url === initial.portrait.url);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
-
-  async function copyPortraitPrompt() {
-    const details = [
-      state.name.trim() && `Name: ${state.name.trim()}`,
-      raceName && `Species: ${raceName}`,
-      className && `Class: ${className}`,
-      state.subclass.trim() && `Subclass: ${state.subclass.trim()}`,
-      backgroundName && `Background: ${backgroundName}`,
-      state.gender && `Gender: ${genderLabel(state.gender, locale)}`,
-      state.appearance.trim() && `Physical appearance: ${state.appearance.trim()}`,
-    ].filter(Boolean);
-    const prompt = [
-      "Create a single fantasy tabletop RPG character avatar portrait based on the character details below.",
-      ...details,
-      "",
-      "Composition: a square 1:1 portrait, head and shoulders (bust), front-facing or slight three-quarter angle. Face centered, fully visible, with the full head, hair, neck and shoulders safely inside the frame. Leave a little breathing room around the head so the portrait can be cropped into a small square or circle without cutting off facial features.",
-      "Visuals: polished, detailed fantasy character illustration; expressive face, believable anatomy, distinctive ancestry and class-appropriate clothing or armor visible at the shoulders. Neutral or softly blurred atmospheric fantasy background, with strong contrast from the subject.",
-      "Preserve the supplied appearance details. Do not invent specific traits that contradict them. No full body, no distant figure, no multiple characters, no text, no letters, no watermark, no border, no UI elements.",
-      "Output one image suitable for a character sheet avatar.",
-    ].join("\n");
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopyStatus("copied");
-    } catch {
-      setCopyStatus("failed");
-    }
-  }
 
   return (
     <div className="space-y-4">
@@ -121,7 +84,7 @@ export function IdentityStep({
             onChange={(event) => state.setName(event.target.value)}
             required
             maxLength={60}
-            placeholder={locale === "cs" ? "Radovan Záleský" : pack?.nameHints || "Thornwick Ashvale"}
+            placeholder={pack?.nameHints || "Thornwick Ashvale"}
             className={inputClass}
             aria-label={t("Name")}
           />
@@ -131,7 +94,7 @@ export function IdentityStep({
             type="button"
             onClick={() =>
               state.setName(
-                rollHeroName({ raceId: state.raceId, packNames: pack?.nameSeeds.people ?? [], current: state.name, locale }),
+                rollHeroName({ raceId: state.raceId, packNames: pack?.nameSeeds.people ?? [], current: state.name }),
               )
             }
             aria-label={t("Roll a name")}
@@ -210,45 +173,30 @@ export function IdentityStep({
                 <Camera className="size-3.5" />
                 {portrait ? t("Replace photo") : t("Upload a photo")}
               </button>
-              <button type="button" onClick={onOpenGallery} className={ui.btnSmall}>
-                <Images className="size-3.5" aria-hidden="true" />
-                {t("Choose from gallery")}
-              </button>
-              <button type="button" onClick={() => void copyPortraitPrompt()} className={ui.btnSmall}>
-                {copyStatus === "copied" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                {locale === "cs" ? "Zkopírovat prompt" : "Copy portrait prompt"}
-              </button>
               {/* Clearing the saved portrait means "paint me a new one", which
                   only makes sense where a painter exists. A freshly uploaded
                   photo can always be taken back. */}
               {portrait && (paintsPortraits || !keptSaved) ? (
                 <button type="button" onClick={() => setPortrait(null)} className={ui.btnSmall}>
-                  {keptSaved ? t("Regenerate portrait") : t("Remove portrait")}
+                  {keptSaved ? t("Regenerate portrait") : t("Remove photo")}
                 </button>
               ) : null}
             </div>
-            {copyStatus !== "idle" ? (
-              <p role="status" className={cn("mt-1 text-xs", copyStatus === "failed" ? "text-red-300" : "text-emerald-300")}>
-                {copyStatus === "copied"
-                  ? (locale === "cs" ? "Prompt zkopírován. Vlož jej do generátoru obrázků a hotový portrét nahraj sem." : "Prompt copied. Paste it into an image generator, then upload the portrait here.")
-                  : (locale === "cs" ? "Kopírování se nezdařilo. Zkontroluj oprávnění schránky." : "Could not copy. Check clipboard permissions.")}
-              </p>
-            ) : null}
             <p className="mt-1.5 text-xs text-stone-500">
               {portrait
                 ? paintsPortraits
-                  ? t("This picture is used as-is; no portrait is painted for you.")
-                  : t("This picture is used as-is.")
+                  ? t("This photo is used as-is; no portrait is painted for you.")
+                  : t("This photo is used as-is.")
                 : paintsPortraits
-                  ? t("Upload a photo, choose from the gallery, or let the AI paint one after you save.")
-                  : t("Upload a photo or choose a free built-in portrait.")}
+                  ? t("Add art, or let the AI paint one after you save.")
+                  : t("Upload a photo to give your character a face.")}
             </p>
           </div>
         </div>
         <Field label={t("Appearance")} className="mt-4" captionId={appearanceId}>
           <p id={`${appearanceId}-help`} className="mb-2 text-xs text-stone-500">
             {paintsPortraits
-              ? t("Used to paint your character's portrait if you don't add a photo or choose one from the gallery.")
+              ? t("Used to paint your character's portrait if you don't upload a photo.")
               : t("How your character looks, for the party and the GM to picture.")}
           </p>
           <textarea
@@ -283,23 +231,16 @@ export function IdentityStep({
 
       {asksPersona ? (
         <StepPanel
-          title={t("Personality (optional)")}
-          help={t(
-            "A trait, an ideal, a bond and a flaw: four short lines the GM plays your hero by. Pick from {source} or write your own. Leave any of them blank. The party can read these, and you can change them later from your character sheet.",
-            {
-              source: background
-                ? t("the suggestions for {background}", {
-                    background: contentName("backgrounds", { slug: background.id, name: background.name }, locale),
-                  })
-                : t("the suggestions"),
-            },
-          )}
+          title="Personality (optional)"
+          help={`A trait, an ideal, a bond and a flaw: four short lines the GM plays your hero by. Pick from ${
+            background ? `the ${background.name}'s suggestions` : "the suggestions"
+          } or write your own. Leave any of them blank. The party can read these, and you can change them later from your character sheet.`}
         >
           <PersonalityFields
             value={state.persona ?? EMPTY_PERSONA}
             onChange={state.setPersona}
             suggestions={personaSuggestionsFor(background)}
-            backgroundName={background ? contentName("backgrounds", { slug: background.id, name: background.name }, locale) : undefined}
+            backgroundName={background?.name}
           />
         </StepPanel>
       ) : null}

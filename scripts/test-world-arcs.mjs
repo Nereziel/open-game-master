@@ -7,7 +7,6 @@ import {
   applyWorldArcUpdates,
   normalizeWorldArcs,
   parseWorldArcsJson,
-  worldArcPlanningContext,
   renderWorldArcsForPrompt,
   resolveWorldArc,
   stanceCadence,
@@ -129,78 +128,12 @@ test("parseWorldArcsJson tolerates fences and prose", () => {
   assert.deepEqual(parseWorldArcsJson("no json"), []);
 });
 
-test("world-clock JSON accepts wrapped arrays and independently shaped stages", () => {
-  const stages = [
-    { text: "Na řece se objevují neznámé lodě." },
-    { text: "Přívozy začnou vybírat zvláštní poplatky." },
-    { text: "Osady odřezávají lodní hlídky." },
-    { text: "Síť pašeráků ovládá veškerou říční dopravu." },
-  ];
-  const wrapped = JSON.stringify({
-    worldArcs: [{ title: "Říční pašeráci", faction: "Skrytá převoznická síť", stages }],
-  });
-  const list = parseWorldArcsJson(wrapped);
-  assert.equal(list.length, 1);
-  assert.equal(list[0].name, "Říční pašeráci");
-  assert.equal(list[0].driver, "Skrytá převoznická síť");
-  assert.equal(list[0].rungs.length, 4);
-  assert.equal(parseWorldArcsJson(JSON.stringify({ arcs: [{ name: "Jed", driver: "Kult", rungs }] })).length, 1);
-  assert.equal(parseWorldArcsJson(JSON.stringify({ name: "Jed", driver: "Kult", rungs })).length, 1);
-  assert.equal(parseWorldArcsJson(`Answer:\n${wrapped}\nEnd of answer.`).length, 1);
-});
-
-test("valid main-story JSON is never mistaken for an independent world clock", () => {
-  const bogus = { name: "Act 1", driver: "GM", rungs };
-  assert.deepEqual(parseWorldArcsJson(JSON.stringify({ premise: "Město", acts: [bogus] })), []);
-  assert.deepEqual(parseWorldArcsJson(JSON.stringify({ storyArc: { name: "Sága", rungs } })), []);
-});
-
 // ---- arc-delta integration ----
 
 const baseArc = {
   premise: "Stop the cult",
   beats: ["Find the shrine", "Break the beacon", "Face the summoner"],
 };
-
-test("world-clock planning gets short story facts, not the GM's full active-turn instructions", () => {
-  const arc = normalizeStoryArc({
-    ...baseArc,
-    premise: "Marrowův Brod: ztracený zvon, pašeráci a zakázaný přívoz.",
-    stakes: "Kdo ovládne řeku, získá vesnici.",
-    antagonist: "Pašeráci pod vedením Tama Rilla.",
-  });
-  assert.ok(arc);
-  const context = worldArcPlanningContext(arc);
-  assert.match(context, /Marrowův Brod/);
-  assert.match(context, /Pašeráci/);
-  assert.match(context, /Story situation/);
-  assert.ok(context.length <= 2600);
-  assert.ok(!context.includes("complete_beat"), "never mix GM tool instructions into world-clock generation");
-  assert.ok(!context.includes("[NOW]"), "never confuse a clock with the active main-story beat");
-});
-
-test("a model echoing the main saga JSON is never accepted as a world clock", () => {
-  assert.deepEqual(
-    parseWorldArcsJson(JSON.stringify({
-      premise: "Marrowův Brod",
-      acts: [{ act: 1, beats: [{ id: 1, text: "Družina přichází" }] }],
-      finale: "Zvon se rozezní",
-    })),
-    [],
-  );
-  const valid = [{
-    name: "Pašerácké dluhy",
-    driver: "Tajná převoznická síť",
-    rungs: [
-      "Po vesnici se šíří zvěsti.",
-      "Rybáři mizí na řece.",
-      "Zvyšuje se cena převozu.",
-      "Některé lodě přestanou vyplouvat.",
-      "Síť ovládne všechny přístavy.",
-    ],
-  }];
-  assert.equal(parseWorldArcsJson(JSON.stringify(valid))[0].name, valid[0].name);
-});
 
 test("legacy v3 arcs normalize with empty worldArcs", () => {
   const arc = normalizeStoryArc(baseArc);

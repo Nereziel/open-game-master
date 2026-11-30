@@ -6,12 +6,19 @@
 // a parked roll remembers the tool call it answers, so the model can be
 // resumed with the result, the refusals are worded for a model, and a field
 // it leaves unnamed that the character's traits would read is asked for.
+// A roll an AI GM asked for here is marked so, on its record or on the card
+// dealt for it (`aiAsked` below, which every caller says): the mark is what
+// lets its total pay for a number that GM sends afterwards
+// (src/lib/dm/ai-gate.ts).
 // Everything else is shared: the expression comes from the sheet, conditions
 // can decide the roll outright, a held die waits for its holder to spend it
 // after the dice land (src/lib/dm/after-roll.ts) whether they are physical or
 // digital, an initiative roll feeds the encounter, and a damage roll aimed at
 // an enemy applies itself.
+import { seatHolds } from "@/lib/dice/held-rolls";
 import { recordRoll } from "@/lib/dm/roll-record";
+import { cardRoller } from "@/lib/dm/roll-card";
+import { kindAndRoller } from "@/lib/db/rolls";
 import { beforeRollWords, ownBeforeRollChoices } from "@/lib/dm/before-roll-logic";
 import { recordRequestedSave } from "@/lib/dm/last-save";
 import { afterRollOptions, canWaitOnRoll } from "@/lib/dm/after-roll-logic";
@@ -24,9 +31,11 @@ import { foretoldLeft } from "@/lib/dm/foretold-logic";
 import { claimedAdvantage } from "@/lib/dm/pc-attack-options";
 import { askedFields, unnamedTraitFields } from "@/lib/dm/roll-feature-riders";
 import { lightHangsOnSense } from "@/lib/dm/notice-logic";
+import { rollerLight } from "@/lib/dm/place-light";
 import { dimLightSpares } from "@/lib/dm/dim-sight";
 import { CHECK_SENSES } from "@/lib/dm/roll-about";
 import { findSkill } from "@/lib/srd";
+import { ABILITY_NAMES } from "@/lib/srd/legality/types";
 import { textKey } from "@/lib/language/text-logic";
 import { rollExpression } from "@/lib/dice";
 import { heroRollTag } from "@/lib/dice-script-logic";
@@ -35,9 +44,11 @@ import { getFoe } from "@/lib/dm/sheet-foe";
 import { charmedBy } from "@/lib/dm/enemy-profile";
 import { createPendingRoll, listOpenPendingRolls, publicPendingRoll, setPendingCombatNote, type DmTurn } from "@/lib/db/dm-turns";
 import { getSheetById } from "@/lib/db/sheets";
-import { publishPersisted } from "@/lib/events";
+import { publishPersisted, publishWithSeq } from "@/lib/events";
+import { insertCampaignMessage } from "@/lib/db/messages";
+import { tableNoteSeq } from "@/lib/dm/narration-slot";
 import { rollExtrasFor, spendRollCarriers } from "@/lib/dm/forced-save";
-import { autoApplyDamageRoll } from "@/lib/dm/enemy-damage";
+import { autoApplyDamageRoll, serverLandsDamageRoll } from "@/lib/dm/enemy-damage";
 import { heldInitiative, recordInitiativeRoll } from "@/lib/dm/encounter-tools";
 import { applyInitiativeRefills } from "@/lib/dm/feature-hooks";
 import {
@@ -62,6 +73,24 @@ import { swaySkill } from "@/lib/dm/player-word-logic";
 // A roll the model names as a hit die (#932).
 const HIT_DIE = /\bhit[\s-]*di(?:e|ce)\b/i;
 
+// The line a check that fails with no dice leaves at the table, where a
+// roll's card would have been: "Avery's Perception check fails
+// automatically, with no dice to roll: darkness: sees nothing without a
+// light or darkvision."
+function postAutoFailLine(campaignId: string, name: string, args: RollArgs, skill: string | null, notes: string[]) {
+  const roll = args.kind === "saving_throw" ? "save" : "check";
+  const what = skill ? `${skill} check` : args.ability ? `${ABILITY_NAMES[args.ability] ?? args.ability} ${roll}` : args.kind.replaceAll("_", " ");
+  const seq = tableNoteSeq(campaignId);
+  const message = insertCampaignMessage({
+    campaignId,
+    seq,
+    authorType: "system",
+    glyph: "die-d20",
+    content: `${name}'s ${what} fails automatically, with no dice to roll${notes.length ? `: ${notes.join("; ")}` : ""}.`,
+  });
+  publishWithSeq(campaignId, seq, "message_added", { message });
+}
+
 export function handleRequestRoll(
   campaign: Campaign,
   turn: DmTurn,
@@ -72,7 +101,14 @@ export function handleRequestRoll(
   // enter instead of being rolled by the server.
   realDiceUserIds: Set<string>,
   // Set by the AI's turn loop: the tool call a parked roll answers.
-  model?: { toolCallId: string | null },
+  model: { toolCallId: string | null } | undefined,
+  // An AI GM sent this call itself: the turn loop's model, or a GM at the
+  // engine's AI door (src/lib/dm/invoke.ts: a connected agent program). Every
+  // caller says it; it is not worked out here, from `model` or from the
+  // turn. The roll is then marked as asked for, and so is a card dealt for
+  // it (roll-record.ts `asked`). A call the server makes itself says no,
+  // though it may pass `model` for its cards to answer (initiative-ask.ts).
+  aiAsked: boolean,
 ): ToolResult {
   const campaignId = campaign.id;
   const needs = model
@@ -237,12 +273,17 @@ export function handleRequestRoll(
   // (src/lib/dm/after-roll.ts): a roll behind the screen cannot.
   const fresh = sheet ? (getSheetById(sheet.id) ?? sheet) : null;
   const canWait = (Boolean(model) || (args.visibility ?? "public") === "public") && canWaitOnRoll(args.kind) && rollsCanWait(fresh);
+  // What a check by sight looks at may lie in other light than the roller
+  // stands in (a lit room seen from a dark hall): named, it is the light the
+  // check reads (place-light.ts rollerLight).
+  const seenIn = sheet && args.seenIn && (args.kind === "skill_check" || args.kind === "ability_check") ? rollerLight(campaignId, sheet, args.seenIn) : null;
   const extras = sheet
-    ? { ...rollExtrasFor(campaign, sheet, args.kind), ...(charmedTarget ? { charmedTarget } : {}), keepHeldDie: canWait }
+    ? { ...rollExtrasFor(campaign, sheet, args.kind), ...(seenIn ? { light: seenIn } : {}), ...(charmedTarget ? { charmedTarget } : {}), keepHeldDie: canWait }
     : { encumbrance: campaign.gameSettings.variantRules.encumbrance };
   // A trait of the character's that a field the model left unnamed would
   // call on (src/lib/dm/roll-about.ts): it names the field, or 'none', before
   // anything is rolled, so the trait is never lost to an omission.
+  const skillRow = args.kind === "skill_check" ? findSkill(textKey(args.skill ?? "").replace(/[\s-]+/g, "_")) : null;
   if (turn.actor === "ai" && sheet) {
     const asked = unnamedTraitFields(sheet, args);
     if (asked.length) {
@@ -256,9 +297,9 @@ export function handleRequestRoll(
     // Perception check in the dark that named none rolled as in daylight
     // (finding K08). It is asked for, as a trait's field is.
     const light = "light" in extras ? extras.light : null;
-    if (args.kind === "skill_check" && args.by === undefined && lightHangsOnSense(light, findSkill(textKey(args.skill ?? "").replace(/[\s-]+/g, "_"))?.id, Boolean(dimLightSpares(sheet)))) {
+    if (args.kind === "skill_check" && args.by === undefined && lightHangsOnSense(light, skillRow?.id, Boolean(dimLightSpares(sheet)))) {
       return {
-        error: `${sheet.name} stands in ${light === "dark" ? "darkness" : "dim light"}, which a check by sight reads. Name ${askedFields([{ field: "by", values: [...CHECK_SENSES] }])}, as the fiction is, and send the roll again. Nothing was rolled.`,
+        error: `${sheet.name} stands in ${light === "dark" ? "darkness" : "dim light"}, which a check by sight reads. Name ${askedFields([{ field: "by", values: [...CHECK_SENSES] }])}, as the fiction is, and seenIn if what they look at lies in other light (a lit room seen from the dark), and send the roll again. Nothing was rolled.`,
         retry: true,
       };
     }
@@ -268,13 +309,23 @@ export function handleRequestRoll(
     return toolError(resolved);
   }
   if ("autoFail" in resolved) {
+    // Failed for the dark the roller stands in, with no light named for what
+    // they look at: the model may know that place is lit.
+    const unlitSight = turn.actor === "ai" && args.seenIn === undefined && args.by === "sight" && "light" in extras && extras.light === "dark";
+    // No dice, so no card: the table is shown the check and why it failed.
+    // With nothing on screen, a table that asked for a Perception check in
+    // the dark read the silence as the GM refusing to roll (a player's
+    // report, 2026-11-28). A roll behind the screen shows nothing.
+    if (sheet && (model || (args.visibility ?? "public") === "public")) {
+      postAutoFailLine(campaignId, sheet.name, args, skillRow?.name ?? null, resolved.notes);
+    }
     return {
       ok: true,
       success: false,
       autoFailed: true,
       note: `${sheet?.name ?? "The character"} automatically fails: ${resolved.notes.join("; ")}.${
-        model ? " No dice are rolled; narrate the failure." : ""
-      }`,
+        model ? " No dice are rolled; the table is shown the failure and its reason. Narrate it." : ""
+      }${unlitSight ? " If what they look at is lit, send it again with seenIn." : ""}`,
     };
   }
   // Every refusal is behind us, so the creature's side of a contest is thrown
@@ -303,7 +354,10 @@ export function handleRequestRoll(
   // still to make), and so does a wizard's own card.
   const beforeOwn = canWait && fresh ? ownBeforeRollChoices(fresh, { kind: args.kind, expression: resolved.expression, reactionFree: reactionFreeFor(campaignId, fresh.id) }) : [];
   const foretelling = canWait && fresh && args.kind !== "initiative" ? foretoldLeft(fresh).length > 0 || beforeOwn.length > 0 : false;
-  if (sheet && (foretelling || realDiceUserIds.has(sheet.userId))) {
+  // The player rolls this kind of roll themselves, on screen or with dice
+  // in hand (src/lib/dice/held-rolls.ts).
+  const ownDice = sheet ? seatHolds(realDiceUserIds, sheet.userId, args.kind) : false;
+  if (sheet && (foretelling || ownDice)) {
     const pending = createPendingRoll({
       campaignId,
       turnId: turn.id,
@@ -312,6 +366,7 @@ export function handleRequestRoll(
       characterId: sheet.id,
       kind: args.kind,
       detail: resolved.detail,
+      parts: resolved.parts,
       expression: resolved.expression,
       advantage: args.advantage ?? "none",
       dc: args.dc ?? null,
@@ -319,9 +374,10 @@ export function handleRequestRoll(
       targetEnemyId: args.kind === "damage" ? args.targetEnemyId ?? null : null,
       // The mote the spent inspiration die carried, set off as the roll lands.
       ...(mote ? { carry: { mote } } : {}),
+      asked: aiAsked,
       // The screen holds while the player's dice are on their way.
       visibility: model ? "public" : args.visibility ?? "public",
-      ...(realDiceUserIds.has(sheet.userId) ? {} : { parkedFor: "foretold" as const }),
+      ...(ownDice ? {} : { parkedFor: "foretold" as const }),
     });
     if (foretelling) {
       const told = [contestLine, ...(resolved.conditionNotes ?? [])].filter(Boolean).join("; ");
@@ -376,6 +432,7 @@ export function handleRequestRoll(
         characterId: sheet.id,
         kind: args.kind,
         detail: resolved.detail,
+        parts: resolved.parts,
         expression: resolved.expression,
         advantage: args.advantage ?? "none",
         dc: args.dc ?? null,
@@ -383,6 +440,7 @@ export function handleRequestRoll(
         // The tool a check is made with, for the offers that read it again
         // as the roll changes (after-roll.ts optionsForPending).
         ...(args.tool ? { carry: { tool: args.tool } } : {}),
+        asked: aiAsked,
         parkedFor: "after_roll",
         thrown: { outcome, options, choosing: false, landing: { status: "fallback", physical: false, source: "digital" }, deadline: afterRollDeadline(campaignId, sheet.userId) },
       });
@@ -412,18 +470,21 @@ export function handleRequestRoll(
       campaignId,
       characterId: sheet?.id ?? null,
       requestedBy: "dm",
-      kind: args.kind,
+      // Free text about the sheet's own roll: its owner reads as the roller,
+      // and an attack or damage roll says so. With no sheet it is the GM's.
+      ...kindAndRoller(args.kind, null, cardRoller(sheet)),
       detail: resolved.detail,
+      parts: resolved.parts,
       advantage: args.advantage ?? "none",
       dc: args.dc ?? null,
       result: outcome,
-      // Free text about the sheet's own roll: its owner reads as the roller.
-      attacker: null,
       // A screen is a person's tool; the model's rolls are the table's.
       visibility: model ? "public" : args.visibility ?? "public",
       turn,
       // Thrown here, on the server's dice.
       landing: null,
+      // A total the server lands itself, below, leaves nothing to send.
+      asked: aiAsked && !(args.kind === "damage" && args.targetEnemyId && serverLandsDamageRoll(campaignId, args.targetEnemyId)),
     });
     const combatNote =
       args.kind === "initiative"

@@ -12,11 +12,8 @@ import { describeConditionDuration } from "@/lib/dm/condition-logic";
 import { conditionEffectsFor } from "@/lib/srd/condition-effects";
 import { forPlayers } from "@/lib/language/player-text";
 import { translate } from "@/lib/messages-logic";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
-import { contentName } from "@/lib/content/names";
-import type { Locale } from "@/lib/i18n/translate";
 
-type T = ((key: string, vars?: Record<string, string | number>) => string) & { locale?: Locale };
+type T = (key: string, vars?: Record<string, string | number>) => string;
 const enT: T = (key, vars) => translate("en", key, vars);
 
 export type ConditionMetaLike = {
@@ -70,6 +67,12 @@ export type ConditionNote = {
   meaning?: string | null;
 };
 
+// Only the six canonical ability abbreviations are translation keys.
+function abilityLabel(ability: string, t: T): string {
+  const key = ability.toUpperCase();
+  return ["STR", "DEX", "CON", "INT", "WIS", "CHA"].includes(key) ? t(key) : key;
+}
+
 export function conditionNote(
   name: string,
   meta: ConditionMetaLike | undefined,
@@ -100,7 +103,7 @@ export function conditionNote(
   // A hold whose save the creature picks (Nature's Wrath) names both.
   const save = meta.saveEnds
     ? t("save ends ({spec})", {
-        spec: `${abilityShortLabel(meta.saveEnds.ability, t.locale ?? "en")}${meta.saveEnds.or ? ` ${t("or")} ${abilityShortLabel(meta.saveEnds.or, t.locale ?? "en")}` : ""} ${meta.saveEnds.dc}${meta.saveEnds.beyondFeet ? `, ${t("beyond {feet} ft", { feet: meta.saveEnds.beyondFeet })}` : ""}${meta.saveEnds.unseen ? `, ${t("only out of the caster's sight; off the board, after its first turn")}` : ""}`,
+        spec: `${abilityLabel(meta.saveEnds.ability, t)}${meta.saveEnds.or ? ` ${t("or")} ${abilityLabel(meta.saveEnds.or, t)}` : ""} ${meta.saveEnds.dc}${meta.saveEnds.beyondFeet ? `, ${t("beyond {feet} ft", { feet: meta.saveEnds.beyondFeet })}` : ""}${meta.saveEnds.unseen ? `, ${t("only out of the caster's sight; off the board, after its first turn")}` : ""}`,
       })
     : null;
   let source: string | null = null;
@@ -114,14 +117,10 @@ export function conditionNote(
     const who = nameOf(raw);
     source = who ? t("from {who}", { who }) : null;
   }
-  // The spell identifier is stored in English, just like the sheet. Translate
-  // only its known display name; never rewrite an unknown or authored spell.
-  const rawSpell = meta.spell?.trim() || null;
-  const displayedSpell = rawSpell ? contentName("spells", rawSpell, t.locale ?? "en") : null;
-  if (displayedSpell && !source) {
-    source = displayedSpell;
-  } else if (rawSpell && displayedSpell && source && !source.includes(rawSpell) && !source.includes(displayedSpell)) {
-    source = `${source} (${displayedSpell})`;
+  if (meta.spell && !source) {
+    source = meta.spell;
+  } else if (meta.spell && source && !source.includes(meta.spell)) {
+    source = `${source} (${meta.spell})`;
   }
   return { duration, counted, save, source, meaning };
 }

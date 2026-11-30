@@ -10,16 +10,10 @@ import {
   type PDFFont,
   type PDFForm,
   type PDFPage,
+  StandardFonts,
   TextAlignment,
   rgb,
 } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
-import type { Locale } from "@/lib/i18n/translate";
-import { pdfLabel } from "./labels";
-import { pdfReferencedName } from "./source-name";
-import { gameName, gameProficiency, gameFeature, gamePersonalityLine, type GameTextKind } from "@/lib/i18n/game-text";
-import type { TrainingKind } from "@/lib/content/proficiency-labels";
-import { translate } from "@/lib/i18n/translate";
 import type {
   AbilityScores,
   ClassEntry,
@@ -36,7 +30,6 @@ import {
   findClass,
   formatModifier,
   SRD_SKILLS,
-  skillLabel,
   XP_THRESHOLDS,
 } from "@/lib/srd";
 import { classListFor, slotTableFor } from "@/lib/srd/multiclass";
@@ -44,8 +37,6 @@ import { weaponAttackProfile, weaponOf } from "@/lib/dm/attack-logic";
 import { matchWeapon } from "@/lib/srd/weapons";
 import { formatPrice, purseCopper } from "@/lib/srd/currency";
 import { personaLine } from "@/lib/backgrounds/persona-logic";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
-import { damageWords, damageTypeWord } from "@/lib/dm/damage-logic";
 
 // The subset of a character the sheet renders. The runtime CharacterSheet is
 // structurally assignable to this, so the in-session dialog passes its `sheet`
@@ -134,21 +125,19 @@ const INK = rgb(0.12, 0.11, 0.1);
 const LINE = rgb(0.55, 0.5, 0.44);
 const FILL = rgb(0.98, 0.97, 0.95);
 
-// Localize display values, not the stored canonical IDs used by the rules engine.
-function pdfContent(ctx: Ctx, table: GameTextKind, value: string): string {
-  return gameName(table, value, ctx.locale);
+function titleCase(value: string): string {
+  return value.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function pdfItem(ctx: Ctx, value: string): string {
-  return pdfContent(ctx, "items", value);
-}
-
-// Match the character UI: both exports use the same shared proficiency dictionary.
-function pdfProficiency(ctx: Ctx, value: string, kind: TrainingKind): string {
-  const known = gameProficiency(value, kind, ctx.locale, true);
-  if (known) return known.charAt(0).toLowerCase() + known.slice(1);
-  const item = pdfItem(ctx, value);
-  return item !== value ? item : translate(ctx.locale, value);
+// Standard fonts encode WinAnsi only; swap the smart punctuation player text
+// tends to carry and drop anything left that would throw on setText.
+function sanitize(value: string): string {
+  return (value ?? "")
+    .replace(/[‘’‛]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—−]/g, "-")
+    .replace(/…/g, "...")
+    .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "");
 }
 
 // One drawing context bundles the page, form, fonts, and a counter that keeps
@@ -159,7 +148,6 @@ type Ctx = {
   form: PDFForm;
   font: PDFFont;
   bold: PDFFont;
-  locale: Locale;
   n: number;
 };
 
@@ -176,11 +164,11 @@ function box(ctx: Ctx, x: number, y: number, w: number, h: number, filled = fals
 }
 
 function caption(ctx: Ctx, x: number, y: number, text: string, size = 6.5) {
-  ctx.page.drawText(pdfLabel(ctx.locale, text).toUpperCase(), { x, y, size, font: ctx.bold, color: LINE });
+  ctx.page.drawText(text.toUpperCase(), { x, y, size, font: ctx.bold, color: LINE });
 }
 
 function heading(ctx: Ctx, x: number, y: number, text: string, size = 8) {
-  ctx.page.drawText(pdfLabel(ctx.locale, text).toUpperCase(), { x, y, size, font: ctx.bold, color: INK });
+  ctx.page.drawText(text.toUpperCase(), { x, y, size, font: ctx.bold, color: INK });
 }
 
 // Create a placed, pre-filled text field. Every value on the sheet goes
@@ -195,7 +183,7 @@ function field(
   opts: { size?: number; align?: TextAlignment; multiline?: boolean } = {},
 ) {
   const f = ctx.form.createTextField(`f${ctx.n++}`);
-  f.setText(value ?? "");
+  f.setText(sanitize(value));
   if (opts.multiline) {
     f.enableMultiline();
   }
@@ -238,9 +226,7 @@ function stat(
 ) {
   box(ctx, x, y, w, h, true);
   field(ctx, x + 2, y + 12, w - 4, h - 14, value, { size, align: TextAlignment.Center });
-  const captionText = pdfLabel(ctx.locale, label).toUpperCase();
-  const captionSize = 6.5;
-  caption(ctx, x + (w - ctx.bold.widthOfTextAtSize(captionText, captionSize)) / 2, y + 3, label, captionSize);
+  caption(ctx, x + w / 2 - label.length * 1.7, y + 3, label);
 }
 
 // Prefers bytes the caller already fetched (the browser half transcodes
@@ -292,18 +278,18 @@ function drawHeader(ctx: Ctx, c: PdfCharacter) {
   // Class & level, background, race, alignment, XP grid.
   const classes = classListFor(c);
   const classLine = classes
-    .map((entry) => `${pdfContent(ctx, "classes", findClass(entry.id)?.name ?? entry.id)} ${entry.level}`)
+    .map((entry) => `${titleCase(findClass(entry.id)?.name ?? entry.id)} ${entry.level}`)
     .join(" / ");
   const gx = MARGIN + 262;
   const gw = PAGE_W - MARGIN - gx;
   const cellW = gw / 3;
   const cells: Array<[string, string]> = [
     ["Class & Level", classLine],
-    ["Race", pdfContent(ctx, "species", c.race)],
-    ["Background", pdfContent(ctx, "backgrounds", c.background)],
-    ["Alignment", translate(ctx.locale, c.alignment)],
+    ["Race", titleCase(c.race)],
+    ["Background", titleCase(c.background)],
+    ["Alignment", c.alignment],
     ["Experience", String(c.xp)],
-    ["Subclass", pdfContent(ctx, "subclasses", c.subclass)],
+    ["Subclass", c.subclass],
   ];
   cells.forEach(([label, value], i) => {
     const col = i % 3;
@@ -328,7 +314,7 @@ function drawAbilities(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof com
   const h = 52;
   for (const ability of ["str", "dex", "con", "int", "wis", "cha"] as const) {
     box(ctx, x, y - h, w, h, true);
-    caption(ctx, x + w / 2 - 9, y - 10, abilityShortLabel(ability, ctx.locale), 7);
+    caption(ctx, x + w / 2 - 9, y - 10, ability, 7);
     field(ctx, x + 6, y - 34, w - 12, 16, formatModifier(derived.abilityMods[ability]), {
       size: 15,
       align: TextAlignment.Center,
@@ -364,7 +350,7 @@ function drawSavesAndSkills(
   for (const ability of ["str", "dex", "con", "int", "wis", "cha"] as const) {
     checkbox(ctx, x + 5, ry, 8, c.proficiencies.saves.includes(ability));
     field(ctx, x + 16, ry - 2, 20, 12, formatModifier(derived.saves[ability]), { size: 8, align: TextAlignment.Center });
-    ctx.page.drawText(abilityShortLabel(ability, ctx.locale), { x: x + 40, y: ry, size: 7, font: ctx.font, color: INK });
+    ctx.page.drawText(ability.toUpperCase(), { x: x + 40, y: ry, size: 7, font: ctx.font, color: INK });
     ry -= 12;
   }
   y -= 106;
@@ -379,14 +365,10 @@ function drawSavesAndSkills(
     const proficient = c.proficiencies.skills.includes(skill.id) || expertise.includes(skill.id);
     checkbox(ctx, x + 5, ry, 8, proficient);
     field(ctx, x + 16, ry - 2, 20, 12, formatModifier(derived.skills[skill.id] ?? 0), { size: 8, align: TextAlignment.Center });
-    const skillLine = `${skillLabel(skill.id, ctx.locale)} (${abilityShortLabel(skill.ability, ctx.locale)})`;
-    // Long Czech skill names must still fit the narrow skills column.
-    const naturalWidth = ctx.font.widthOfTextAtSize(skillLine, 6);
-    const labelSize = Math.min(6, (6 * (w - 44)) / Math.max(naturalWidth, 1));
-    ctx.page.drawText(skillLine, {
+    ctx.page.drawText(`${skill.name} (${skill.ability.toUpperCase()})`, {
       x: x + 40,
       y: ry,
-      size: labelSize,
+      size: 6,
       font: ctx.font,
       color: INK,
     });
@@ -409,7 +391,7 @@ function drawCombat(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof comput
   const third = (w - 8) / 3;
   stat(ctx, x, y - 44, third, 44, "Armor Class", String(c.ac), 15);
   stat(ctx, x + third + 4, y - 44, third, 44, "Initiative", formatModifier(derived.initiative), 15);
-  stat(ctx, x + (third + 4) * 2, y - 44, third, 44, "Speed", `${c.speed} ${ctx.locale === "cs" ? "stop" : "ft"}`, 13);
+  stat(ctx, x + (third + 4) * 2, y - 44, third, 44, "Speed", `${c.speed} ft`, 13);
   y -= 54;
 
   // Hit points.
@@ -422,8 +404,8 @@ function drawCombat(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof comput
   const half = (w - 6) / 2;
   stat(ctx, x, y - 30, half, 30, "Hit Dice", `${c.hitDice.total}${c.hitDice.die}`, 11);
   box(ctx, x + half + 6, y - 30, half, 30, true);
-  ctx.page.drawText(pdfLabel(ctx.locale, "Successes"), { x: x + half + 10, y: y - 11, size: 6, font: ctx.font, color: INK });
-  ctx.page.drawText(pdfLabel(ctx.locale, "Failures"), { x: x + half + 10, y: y - 21, size: 6, font: ctx.font, color: INK });
+  ctx.page.drawText("Successes", { x: x + half + 10, y: y - 11, size: 6, font: ctx.font, color: INK });
+  ctx.page.drawText("Failures", { x: x + half + 10, y: y - 21, size: 6, font: ctx.font, color: INK });
   field(ctx, x + half + 48, y - 13, half - 52, 9, "", { size: 8 });
   field(ctx, x + half + 48, y - 23, half - 52, 9, "", { size: 8 });
   caption(ctx, x + half + 10, y - 29, "Death Saves");
@@ -434,15 +416,15 @@ function drawCombat(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof comput
   const rowsH = 8 * 12 + 16;
   box(ctx, x, y - rowsH, w, rowsH, true);
   heading(ctx, x + 4, y - 11, "Attacks & Spellcasting");
-  ctx.page.drawText(pdfLabel(ctx.locale, "Name"), { x: x + 4, y: y - 22, size: 6, font: ctx.bold, color: LINE });
-  ctx.page.drawText(pdfLabel(ctx.locale, "Atk"), { x: x + w - 78, y: y - 22, size: 6, font: ctx.bold, color: LINE });
-  ctx.page.drawText(pdfLabel(ctx.locale, "Damage / Type"), { x: x + w - 58, y: y - 22, size: 6, font: ctx.bold, color: LINE });
+  ctx.page.drawText("Name", { x: x + 4, y: y - 22, size: 6, font: ctx.bold, color: LINE });
+  ctx.page.drawText("Atk", { x: x + w - 78, y: y - 22, size: 6, font: ctx.bold, color: LINE });
+  ctx.page.drawText("Damage / Type", { x: x + w - 58, y: y - 22, size: 6, font: ctx.bold, color: LINE });
   let ry = y - 34;
   for (let i = 0; i < 8; i += 1) {
     const a = attacks[i];
-    field(ctx, x + 4, ry, w - 84, 11, a ? pdfItem(ctx, a.name) : "", { size: 8 });
+    field(ctx, x + 4, ry, w - 84, 11, a?.name ?? "", { size: 8 });
     field(ctx, x + w - 80, ry, 20, 11, a ? formatModifier(a.toHit) : "", { size: 8, align: TextAlignment.Center });
-    field(ctx, x + w - 58, ry, 54, 11, a ? `${damageWords(a.damage, ctx.locale)} ${damageTypeWord(a.type, ctx.locale)}`.trim() : "", { size: 7 });
+    field(ctx, x + w - 58, ry, 54, 11, a ? `${a.damage} ${a.type}`.trim() : "", { size: 7 });
     ry -= 12;
   }
   y -= rowsH + 8;
@@ -452,10 +434,7 @@ function drawCombat(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof comput
   box(ctx, x, MARGIN + 18, w, eqH, true);
   heading(ctx, x + 4, y - 11, "Equipment");
   const eqText = c.equipment
-    .map((item) => {
-      const name = pdfReferencedName("items", item.name, ctx.locale, item.contentRef);
-      return item.qty > 1 ? `${name} ×${item.qty}` : name;
-    })
+    .map((item) => (item.qty > 1 ? `${item.name} x${item.qty}` : item.name))
     .join("\n");
   field(ctx, x + 4, MARGIN + 22, w - 8, eqH - 18, eqText, { size: 8, multiline: true });
   box(ctx, x, MARGIN, w, 16, true);
@@ -474,8 +453,8 @@ async function drawTraits(ctx: Ctx, c: PdfCharacter, portraitBytes?: Uint8Array)
 
   // Features & traits (features + feats).
   const featText = [
-    ...c.features.map((f) => gameFeature(f.name, f.source, ctx.locale, { classId: f.classId ?? c.class, background: c.background })),
-    ...c.feats.map((name) => `${pdfLabel(ctx.locale, "Feat")}: ${pdfContent(ctx, "feats", name)}`),
+    ...c.features.map((f) => f.name),
+    ...c.feats.map((name) => `Feat: ${name}`),
   ].join("\n");
   const featH = 176;
   box(ctx, x, y - featH, w, featH, true);
@@ -486,10 +465,10 @@ async function drawTraits(ctx: Ctx, c: PdfCharacter, portraitBytes?: Uint8Array)
   // Other proficiencies & languages.
   const p = c.proficiencies;
   const profText = [
-    p.armor.length ? `${pdfLabel(ctx.locale, "Armor")}: ${p.armor.map((name) => pdfProficiency(ctx, name, "armor")).join(", ")}` : "",
-    p.weapons.length ? `${pdfLabel(ctx.locale, "Weapons")}: ${p.weapons.map((name) => pdfProficiency(ctx, name, "weapons")).join(", ")}` : "",
-    p.tools.length ? `${pdfLabel(ctx.locale, "Tools")}: ${p.tools.map((name) => translate(ctx.locale, name)).join(", ")}` : "",
-    p.languages.length ? `${pdfLabel(ctx.locale, "Languages")}: ${p.languages.map((name) => translate(ctx.locale, name)).join(", ")}` : "",
+    p.armor.length ? `Armor: ${p.armor.join(", ")}` : "",
+    p.weapons.length ? `Weapons: ${p.weapons.join(", ")}` : "",
+    p.tools.length ? `Tools: ${p.tools.join(", ")}` : "",
+    p.languages.length ? `Languages: ${p.languages.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -503,7 +482,7 @@ async function drawTraits(ctx: Ctx, c: PdfCharacter, portraitBytes?: Uint8Array)
   const bioH = y - MARGIN;
   box(ctx, x, MARGIN, w, bioH, true);
   heading(ctx, x + 4, y - 11, "Backstory & Notes");
-  const bioText = [c.personality ? `${pdfLabel(ctx.locale, "Personality")}: ${gamePersonalityLine(c.personality, ctx.locale)}` : "", c.backstory, c.notes].filter(Boolean).join("\n\n");
+  const bioText = [c.personality ? `Personality: ${c.personality}` : "", c.backstory, c.notes].filter(Boolean).join("\n\n");
   field(ctx, x + 4, MARGIN + 3, w - 8, bioH - 16, bioText, { size: 8, multiline: true });
 }
 
@@ -545,11 +524,13 @@ function drawSpellPage(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof com
   let y = PAGE_H - MARGIN;
 
   // Header line: class, ability, save DC, attack bonus.
-  const casterName = pdfContent(ctx, "classes", classListFor(c).find((entry) => findClass(entry.id)?.spellAbility)?.id ?? c.class);
+  const casterName = titleCase(
+    classListFor(c).find((entry) => findClass(entry.id)?.spellAbility)?.id ?? c.class,
+  );
   box(ctx, MARGIN, y - 40, PAGE_W - MARGIN * 2, 40, true);
-  field(ctx, MARGIN + 6, y - 28, 200, 20, `${casterName} ${pdfLabel(ctx.locale, "Spellcasting")}`, { size: 13 });
+  field(ctx, MARGIN + 6, y - 28, 200, 20, `${casterName} Spellcasting`, { size: 13 });
   const infoX = MARGIN + 230;
-  stat(ctx, infoX, y - 34, 90, 30, "Ability", abilityShortLabel(sc.ability, ctx.locale), 11);
+  stat(ctx, infoX, y - 34, 90, 30, "Ability", sc.ability.toUpperCase(), 11);
   stat(ctx, infoX + 96, y - 34, 90, 30, "Spell Save DC", String(derived.spellSaveDc ?? ""), 11);
   stat(ctx, infoX + 192, y - 34, 90, 30, "Spell Atk", formatModifier(derived.spellAttack ?? 0), 11);
   y -= 52;
@@ -567,7 +548,7 @@ function drawSpellPage(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof com
     const max = stored[String(lvl)]?.max ?? slots[String(lvl)] ?? 0;
     caption(ctx, cx + colW / 2 - 3, y - 20, String(lvl), 8);
     field(ctx, cx + 2, y - 40, colW - 4, 16, max ? String(max) : "", { size: 10, align: TextAlignment.Center });
-    ctx.page.drawText(max ? `${pdfLabel(ctx.locale, "used")} ${stored[String(lvl)]?.used ?? 0}` : "", {
+    ctx.page.drawText(max ? `used ${stored[String(lvl)]?.used ?? 0}` : "", {
       x: cx + 4,
       y: y - 30,
       size: 5,
@@ -578,20 +559,18 @@ function drawSpellPage(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof com
   // Pact magic column.
   if (sc.pact) {
     const cx = MARGIN + 9 * colW;
-    caption(ctx, cx + 2, y - 20, `${pdfLabel(ctx.locale, "Pact")} ${sc.pact.level}`, 6);
+    caption(ctx, cx + 2, y - 20, `Pact ${sc.pact.level}`, 6);
     field(ctx, cx + 2, y - 40, colW - 4, 16, String(sc.pact.max), { size: 10, align: TextAlignment.Center });
   }
   y -= 54;
 
-  // Cantrips, then known / prepared spells. A source reference must win
-  // over a same-name SRD alias belonging to another book.
-  const pdfSpell = (name: string) => pdfReferencedName("spells", name, ctx.locale, sc.contentRefs?.[name]);
+  // Cantrips, then known / prepared spells.
   const spellText = [
-    sc.cantrips?.length ? `${pdfLabel(ctx.locale, "Cantrips")}:\n${sc.cantrips.map(pdfSpell).join(", ")}` : "",
-    sc.prepared.length ? `${pdfLabel(ctx.locale, "Prepared")}:\n${sc.prepared.map(pdfSpell).join(", ")}` : "",
-    sc.known.length ? `${pdfLabel(ctx.locale, "Known")}:\n${sc.known.map(pdfSpell).join(", ")}` : "",
-    sc.pending?.length ? `${pdfLabel(ctx.locale, "Prepared after the next long rest")}:\n${sc.pending.map(pdfSpell).join(", ")}` : "",
-    sc.spellbook?.length ? `${pdfLabel(ctx.locale, "Spellbook")}:\n${sc.spellbook.map(pdfSpell).join(", ")}` : "",
+    sc.cantrips?.length ? `Cantrips:\n${sc.cantrips.join(", ")}` : "",
+    sc.prepared.length ? `Prepared:\n${sc.prepared.join(", ")}` : "",
+    sc.known.length ? `Known:\n${sc.known.join(", ")}` : "",
+    sc.pending?.length ? `Prepared after the next long rest:\n${sc.pending.join(", ")}` : "",
+    sc.spellbook?.length ? `Spellbook:\n${sc.spellbook.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -605,11 +584,6 @@ function drawSpellPage(ctx: Ctx, c: PdfCharacter, derived: ReturnType<typeof com
 }
 
 export type BuildPdfOptions = {
-  // Already-bundled Liberation Sans TTFs, supplied by browser or Node caller.
-  // Required so no export accidentally falls back to WinAnsi standard fonts.
-  fontBytes: Uint8Array;
-  boldFontBytes: Uint8Array;
-  locale?: Locale;
   // Pre-fetched PNG or JPEG portrait bytes. When given, the builder never
   // fetches the portrait url itself.
   portraitBytes?: Uint8Array;
@@ -617,19 +591,16 @@ export type BuildPdfOptions = {
 
 export async function buildCharacterSheetPdf(
   character: PdfCharacter,
-  options: BuildPdfOptions,
+  options: BuildPdfOptions = {},
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  // Do not subset: fillable fields must retain Czech glyphs even after edits
-  // in a PDF reader, not just for the prefilled character.
-  const font = await doc.embedFont(options.fontBytes, { subset: false });
-  const bold = await doc.embedFont(options.boldFontBytes, { subset: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const form = doc.getForm();
   const derived = computeSheetDerived(character);
 
   const page1 = doc.addPage([PAGE_W, PAGE_H]);
-  const ctx: Ctx = { doc, page: page1, form, font, bold, locale: options.locale ?? "en", n: 0 };
+  const ctx: Ctx = { doc, page: page1, form, font, bold, n: 0 };
   drawHeader(ctx, character);
   drawAbilities(ctx, character, derived);
   drawSavesAndSkills(ctx, character, derived);

@@ -1,6 +1,6 @@
 {
   "name": "open-game-master",
-  "version": "0.39.0",
+  "version": "0.42.0",
   "private": true,
   "description": "Multiplayer D&D 5e campaigns with an AI Game Master, fully on-device",
   "license": "MIT",
@@ -29,14 +29,7 @@
     "fetch-ambience": "node scripts/fetch-ambience.mjs",
     "postinstall": "node scripts/copy-dice-assets.mjs",
     "generate-ambience": "node scripts/generate-ambience.mjs",
-    "pack-ambience": "node scripts/pack-ambience.mjs",
-    "i18n:cs:report": "node scripts/generate-cs-localization.mjs --report",
-    "i18n:cs:ui-report": "node scripts/audit-cs-ui-keys.mjs",
-    "i18n:cs:ui-check": "node scripts/audit-cs-ui-keys.mjs --check",
-    "i18n:cs:ui-test": "node scripts/audit-cs-ui-keys.mjs --self-test",
-    "i18n:cs:check": "node scripts/generate-cs-localization.mjs --check",
-    "i18n:cs:generate": "node scripts/generate-cs-localization.mjs",
-    "i18n:cs:deepl": "node scripts/deepl-cs-localization.mjs"
+    "pack-ambience": "node scripts/pack-ambience.mjs"
   },
   "dependencies": {
     "@3d-dice/dice-box-threejs": "^0.0.12",
@@ -46,7 +39,6 @@
     "@jsquash/resize": "^2.1.1",
     "@jsquash/webp": "^1.5.0",
     "@modelcontextprotocol/server": "2.3.1",
-    "@pdf-lib/fontkit": "^1.1.1",
     "@radix-ui/react-alert-dialog": "^1.1.24",
     "@radix-ui/react-dialog": "^1.2.0",
     "@radix-ui/react-dropdown-menu": "^2.1.25",

@@ -22,8 +22,9 @@
 // or mutations.
 
 import type { Campaign } from "@/lib/db/campaigns";
+import { saveSaid } from "@/lib/roll-parts";
 import { closeStandInTurn, openStandInTurn, type DmTurn } from "@/lib/db/dm-turns";
-import { listTokens, type BattleMap } from "@/lib/db/battle-maps";
+import { listStandings, type BattleMap } from "@/lib/db/battle-maps";
 import { getEnemy, setEnemyConcentration, type Encounter } from "@/lib/db/encounters";
 import { getSheetById } from "@/lib/db/sheets";
 import { rollExpression } from "@/lib/dice";
@@ -36,8 +37,8 @@ import { applyPcDamage } from "@/lib/dm/pc-damage";
 import { handleSetCondition } from "@/lib/dm/set-condition";
 import { breakConcentration, clearSpellConditionsByName } from "@/lib/dm/concentration";
 import { laySpellConditionsOnEnemy } from "@/lib/dm/spell-effects";
-import { rollCard } from "@/lib/dm/roll-card";
-import { rollOn } from "@/lib/roll-labels";
+import { sourceDamage } from "@/lib/dm/roll-card";
+import { fallSource } from "@/lib/roll-sources";
 import { layPetCondition } from "@/lib/dm/pet-condition-lay";
 import { rollPetSave } from "@/lib/dm/pet-save-roll";
 
@@ -58,7 +59,7 @@ const prone = (conditions: string[]) => conditions.some((entry) => entry.toLower
 // that is not flying.
 function groundedIn(map: BattleMap, cells: number[]): BattleToken[] {
   const inside = new Set(cells);
-  return listTokens(map.id).filter(
+  return listStandings(map.id).filter(
     (token) => (token.kind === "pc" || token.kind === "enemy") && token.movement !== "fly" && inside.has(tileIndex(map.width, token.x, token.y)),
   );
 }
@@ -79,14 +80,14 @@ export function quakeShake(campaign: Campaign, map: BattleMap, zone: SpellZone, 
           continue;
         }
         if (!prone(enemy.conditions)) {
-          const save = rollEnemySave(campaign.id, enemy, "dex", dc, { magical: true, against: "prone", record: { turn, detail: `${enemy.displayName}: DEX save against ${zone.spell}` } });
+          const save = rollEnemySave(campaign.id, enemy, "dex", dc, { magical: true, against: "prone", record: { turn, save: saveSaid("against", zone.spell) } });
           if (!save.success && laySpellConditionsOnEnemy(enemy.id, ["prone"], {}).length) {
             lines.push(`${enemy.displayName} is knocked prone by ${zone.spell}.`);
           }
         }
         const standing = getEnemy(enemy.id);
         if (standing?.concentration) {
-          const kept = rollEnemySave(campaign.id, standing, "con", dc, { magical: true, record: { turn, detail: `${standing.displayName}: CON save to keep concentration in ${zone.spell}` } });
+          const kept = rollEnemySave(campaign.id, standing, "con", dc, { magical: true, record: { turn, save: saveSaid("keep_in", zone.spell), purpose: "concentration" } });
           if (!kept.success) {
             const spell = standing.concentration;
             setEnemyConcentration(standing.id, null);
@@ -101,7 +102,7 @@ export function quakeShake(campaign: Campaign, map: BattleMap, zone: SpellZone, 
         continue;
       }
       if (!prone(sheet.conditions)) {
-        const save = rollCharacterSave(campaign, turn, sheet, "dex", dc, `DEX save against ${zone.spell}`, { magical: true });
+        const save = rollCharacterSave(campaign, turn, sheet, "dex", dc, saveSaid("against", zone.spell), { magical: true });
         if (!save.success) {
           const laid = handleSetCondition(campaign, turn.id, getSheetById(sheet.id) ?? sheet, { condition: "prone" }, zone.spell);
           if (!("error" in laid)) {
@@ -123,7 +124,7 @@ export function quakeShake(campaign: Campaign, map: BattleMap, zone: SpellZone, 
       }
       const standing = getSheetById(sheet.id);
       if (standing?.concentratingOn) {
-        const kept = rollCharacterSave(campaign, turn, standing, "con", dc, `CON save to keep concentration in ${zone.spell}`);
+        const kept = rollCharacterSave(campaign, turn, standing, "con", dc, saveSaid("keep_in", zone.spell), undefined, null, null, false, { purpose: "concentration" });
         if (!kept.success) {
           const spell = breakConcentration(campaign, turn.id, standing.id, `lost in ${zone.spell}`);
           if (spell) {
@@ -179,17 +180,17 @@ export function quakeFissures(campaign: Campaign, encounter: Encounter, map: Bat
 function fallIn(campaign: Campaign, encounter: Encounter, zone: SpellZone, token: BattleToken, dc: number, depth: number): string | null {
   const dice = `${Math.min(20, Math.max(1, Math.floor(depth / 10)))}d6`;
   // A fall: nobody made it, as an enemy's fall (src/lib/dm/enemy-fall.ts).
-  const fall = `${depth} ft fall into a fissure (${dice} bludgeoning)`;
+  const fall = { note: `${depth} ft into a fissure`, dice, type: "bludgeoning" };
   if (token.kind === "enemy") {
     const enemy = getEnemy(token.refId);
     if (!enemy || enemy.status !== "alive") {
       return null;
     }
-    const save = rollEnemySave(campaign.id, enemy, "dex", dc, { magical: true, record: { detail: `${enemy.displayName}: DEX save against a fissure of ${zone.spell}` } });
+    const save = rollEnemySave(campaign.id, enemy, "dex", dc, { magical: true, record: { save: saveSaid("fissure", zone.spell) } });
     if (save.success) {
       return `${enemy.displayName} keeps its footing at the fissure's edge.`;
     }
-    const landed = rollCard(campaign, null, null, "damage", rollOn(fall, [enemy.displayName]), dice, null).total;
+    const landed = sourceDamage(campaign, null, fallSource(), { names: [enemy.displayName] }, fall).total;
     const hurt = hurtEnemy(campaign, encounter, enemy, landed, "bludgeoning", `falling ${depth} feet into a fissure`);
     const standing = getEnemy(enemy.id);
     if (standing?.status === "alive") {
@@ -202,11 +203,11 @@ function fallIn(campaign: Campaign, encounter: Encounter, zone: SpellZone, token
     return null;
   }
   return withQuakeTurn(campaign.id, (turn) => {
-    const save = rollCharacterSave(campaign, turn, sheet, "dex", dc, `DEX save against a fissure of ${zone.spell}`, { magical: true });
+    const save = rollCharacterSave(campaign, turn, sheet, "dex", dc, saveSaid("fissure", zone.spell), { magical: true });
     if (save.success) {
       return `${sheet.name} keeps their footing at the fissure's edge.`;
     }
-    const amount = rollCard(campaign, turn, sheet.id, "damage", rollOn(fall, [sheet.name]), dice, null).total;
+    const amount = sourceDamage(campaign, turn, fallSource(), { characterId: sheet.id, names: [sheet.name] }, fall).total;
     applyPcDamage(campaign, turn.id, getSheetById(sheet.id) ?? sheet, { noCreature: true, amount, type: "bludgeoning", reason: `fell ${depth} feet into a fissure (${zone.spell})` });
     const standing = getSheetById(sheet.id);
     if (standing && !standing.deathSaves?.dead && !prone(standing.conditions)) {

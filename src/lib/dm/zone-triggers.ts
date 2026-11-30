@@ -16,22 +16,25 @@
 // roll row and its damage lands through spell-aura.ts hurtEnemy. Returns
 // the lines for the table.
 
-import { mountMoved } from "@/lib/dm/mount-moved";
+import { mountMoved, wentWithMount } from "@/lib/dm/mount-moved";
+import { pushedFromSaddle } from "@/lib/dm/pc-rider-push";
+import { getMounts } from "@/lib/db/mounts";
+import { forcedEnemyMove } from "@/lib/dm/enemy-rider-falls";
 import { maskKeepsOut } from "@/lib/dm/genre-cc-a-drones";
 import { bindsWorthResisting } from "@/lib/dm/legendary-logic";
 import type { Campaign } from "@/lib/db/campaigns";
 import { closeStandInTurn, openStandInTurn, type DmTurn } from "@/lib/db/dm-turns";
-import { getBattleMap, getBattleMapForEncounter, listHiddenRefIds, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
+import { getBattleMap, getBattleMapForEncounter, getTokenByRef, listHiddenRefIds, listStandings, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import type { RollAttacker } from "@/lib/db/rolls";
-import { rollCard } from "@/lib/dm/roll-card";
+import { wordedCard } from "@/lib/dm/roll-card";
 import { spellBombardment } from "@/lib/dm/ar-ws-bombardment";
-import { rollAgainst } from "@/lib/roll-labels";
+import { castParts, foeTarget, saveSaid, sheetTarget, zoneUsed } from "@/lib/roll-parts";
 import { getActiveEncounter, getEnemy, patchEnemyConditions, setEnemyConcentration, turnKey, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
 import { getSheetById } from "@/lib/db/sheets";
 import { patchSheetAudited } from "@/lib/dm/audited-patch";
 import { spellSaveDcFor } from "@/lib/srd";
 import { addDice } from "@/lib/srd/spell-scaling";
-import { blocksMove, chebyshev, tileAt, tileIndex, type BattleToken, type XY } from "@/lib/battlemap/types";
+import { chebyshev, type BattleToken, type XY } from "@/lib/battlemap/types";
 import { hostileTo, layZone, type SpellZone } from "@/lib/battlemap/zones";
 import { zoneRowFor, type ZoneMoment, type ZoneRow, type ZoneTrigger } from "@/lib/battlemap/zones-spells";
 import { holdGasesBack } from "@/lib/battlemap/zones-walls";
@@ -53,7 +56,8 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { saveAgainst } from "@/lib/dm/roll-about";
 import { withActor } from "@/lib/dm/acting-party";
 import { tokenFootprint } from "@/lib/dm/board-reach";
-import { footprintIndexes } from "@/lib/battlemap/footprint";
+import { footprintIndexes, spaceRefusal } from "@/lib/battlemap/footprint";
+import { occupiedTiles } from "@/lib/battlemap/view";
 
 // Whether a creature standing at `at` is in an area: any square of its space
 // inside it. A Large ogre with three of its four squares in a Moonbeam was
@@ -113,26 +117,39 @@ const holds = (conditions: string[], name: string) => conditions.some((entry) =>
 
 // Pushes a creature `feet` along the line away from the zone's caster,
 // square by square, stopping at a wall, the edge or another creature.
-function pushAlong(map: BattleMap, zone: SpellZone, token: BattleToken, feet: number): XY | null {
+// `enemy` is the enemy pushed, which is not always whose token moves: a
+// ridden mount stands on its rider's token.
+function pushAlong(map: BattleMap, zone: SpellZone, token: BattleToken, feet: number, enemy: EncounterEnemy | null = null, saddle: Campaign | null = null): XY | null {
   const toward = zone.toward ?? token;
   const distance = Math.max(1, chebyshev(zone.origin.x, zone.origin.y, toward.x, toward.y));
   const ux = Math.round((toward.x - zone.origin.x) / distance);
   const uy = Math.round((toward.y - zone.origin.y) / distance);
-  const taken = new Set(listTokens(map.id).filter((other) => other.id !== token.id).map((other) => tileIndex(map.width, other.x, other.y)));
+  // Every other token's whole space, and the pushed one's own: a rider the
+  // area caught (an enemy, or a character sent with `saddle`) goes alone, one
+  // square; anyone else, a ridden mount with its rider, as wide as it stands. By corners alone a pushed Large
+  // creature, or anyone pushed past one, came to rest half inside another.
+  const taken = occupiedTiles(map, listTokens(map.id), token, tokenFootprint);
+  const wide = saddle || (enemy?.ridesEnemyId && token.refId === enemy.id) ? 1 : tokenFootprint(token);
   let at: XY = { x: token.x, y: token.y };
   for (let step = 0; step < Math.floor(feet / 5); step += 1) {
     const next = { x: at.x + ux, y: at.y + uy };
-    if (
-      next.x < 0 || next.y < 0 || next.x >= map.width || next.y >= map.height ||
-      blocksMove(tileAt(map.terrain, map.width, next.x, next.y)) ||
-      taken.has(tileIndex(map.width, next.x, next.y))
-    ) {
+    if (spaceRefusal(map, taken, next, wide)) {
       break;
     }
     at = next;
   }
   if (at.x === token.x && at.y === token.y) {
     return null;
+  }
+  // An enemy is moved as the pair it may be half of (enemy-rider-falls.ts): a
+  // rider the area caught goes alone, out of the saddle, and a mount goes with
+  // its rider on it.
+  if (enemy) {
+    return forcedEnemyMove({ id: map.campaignId }, map.id, enemy, at)?.at ?? null;
+  }
+  // A character the area caught in the saddle, the same (pc-rider-push.ts).
+  if (saddle) {
+    return pushedFromSaddle(saddle, map, token.refId, at)?.at ?? null;
   }
   moveToken(token.id, at.x, at.y, token.movedThisRound);
   return at;
@@ -177,7 +194,7 @@ function strike(
     }
     const immune = immuneSucceeds(trigger, [enemy.stats.immune ?? "", ...petrifiedImmunities(enemy.conditions)].join(", "));
     const save = trigger.save && !immune && !held
-      ? rollEnemySave(campaign.id, enemy, trigger.save, dc, { magical: !row.mundane, resist: Boolean(trigger.condition) && bindsWorthResisting([trigger.condition ?? ""]), against: trigger.condition ?? [], record: { detail: `${enemy.displayName}: ${trigger.save.toUpperCase()} save against ${zone.spell}` } })
+      ? rollEnemySave(campaign.id, enemy, trigger.save, dc, { magical: !row.mundane, resist: Boolean(trigger.condition) && bindsWorthResisting([trigger.condition ?? ""]), against: trigger.condition ?? [], record: { save: saveSaid("against", zoneUsed(zone, row)) } })
       : null;
     const failed = !held && (trigger.save ? !immune && !save?.success : true);
     if (trigger.save && !held) {
@@ -185,7 +202,7 @@ function strike(
     }
     let dealt = 0;
     if (dice && (failed || (trigger.half && !trigger.damageOnFail))) {
-      const thrown = rollCard(campaign, null, zone.casterKind === "pc" ? zone.casterId : null, "damage", rollAgainst(zone.spell, enemy.displayName), dice, by);
+      const thrown = wordedCard(campaign, null, zone.casterKind === "pc" ? zone.casterId : null, "damage", castParts(zoneUsed(zone, row), foeTarget(enemy)), dice, by);
       // Spell Bombardment on a character's standing spell (src/lib/dm/ar-ws-bombardment.ts).
       const caster = zone.casterKind === "pc" ? getSheetById(zone.casterId) : null;
       const rolled = ((caster ? spellBombardment({ campaign, turn: null, sheet: caster, outcome: thrown, spell: zone.spell }) : null)?.outcome ?? thrown).total;
@@ -208,7 +225,7 @@ function strike(
     // Sleet Storm's concentration save is its own, whatever the DEX save did.
     const holding = getEnemy(enemy.id);
     if (trigger.concentrationSave && holding?.status === "alive" && holding.concentration) {
-      const kept = rollEnemySave(campaign.id, holding, "con", dc, { magical: true, record: { detail: `${holding.displayName}: CON save to keep concentration in ${zone.spell}` } });
+      const kept = rollEnemySave(campaign.id, holding, "con", dc, { magical: true, record: { save: saveSaid("keep_in", zoneUsed(zone, row)), purpose: "concentration" } });
       if (!kept.success) {
         const spell = holding.concentration;
         setEnemyConcentration(holding.id, null);
@@ -235,14 +252,14 @@ function strike(
   const immune = immuneSucceeds(trigger, pcImmunities(sheet));
   return withZoneTurn(campaign.id, (turn) => {
     const save = trigger.save && !held && !immune
-      ? rollCharacterSave(campaign, turn, sheet, trigger.save, dc, `${trigger.save.toUpperCase()} save against ${zone.spell}`, saveAgainst({ damageType: trigger.type, magical: !row.mundane }))
+      ? rollCharacterSave(campaign, turn, sheet, trigger.save, dc, saveSaid("against", zoneUsed(zone, row)), saveAgainst({ damageType: trigger.type, magical: !row.mundane }))
       : null;
     const failed = !held && (trigger.save ? !immune && !save?.success : true);
     if (trigger.save && !held) {
       lines.push(`${sheet.name} ${failed ? "fails" : "makes"} the ${trigger.save.toUpperCase()} save against ${zone.spell} (DC ${dc}).`);
     }
     if (dice && (failed || (trigger.half && !trigger.damageOnFail))) {
-      const rolled = rollCard(campaign, turn, sheet.id, "damage", rollAgainst(zone.spell, sheet.name), dice, by).total;
+      const rolled = wordedCard(campaign, turn, sheet.id, "damage", castParts(zoneUsed(zone, row), sheetTarget(sheet)), dice, by).total;
       // The one save-for-half rule, Evasion included (src/lib/srd/trait-rules.ts).
       const taken = trigger.save
         ? saveDamageTaken({ total: rolled, saved: !failed, halfOnSave: Boolean(trigger.half && !trigger.damageOnFail), ability: trigger.save, sheet })
@@ -272,7 +289,7 @@ function strike(
     // Sleet Storm's concentration save is its own, whatever the DEX save did.
     const holding = getSheetById(sheet.id);
     if (trigger.concentrationSave && holding?.concentratingOn && !holding.deathSaves?.dead) {
-      const kept = rollCharacterSave(campaign, turn, holding, "con", dc, `CON save to keep concentration in ${zone.spell}`);
+      const kept = rollCharacterSave(campaign, turn, holding, "con", dc, saveSaid("keep_in", zoneUsed(zone, row)), undefined, null, null, false, { purpose: "concentration" });
       if (!kept.success) {
         const spell = breakConcentration(campaign, turn.id, holding.id, `lost in ${zone.spell}`);
         if (spell) {
@@ -364,8 +381,10 @@ function afterFailOnEnemy(map: BattleMap, zone: SpellZone, trigger: ZoneTrigger,
     lines.push(`${enemy.displayName} spends its action this turn retching.`);
   }
   if (trigger.pushFeet) {
-    const token = listTokens(map.id).find((entry) => entry.refId === enemy.id);
-    const at = token ? pushAlong(map, zone, token, trigger.pushFeet) : null;
+    // A ridden mount has no token of its own: the pair's is found for it.
+    // Looked up by its own id, the mount an area pushed stood where it was.
+    const token = getTokenByRef(map.id, enemy.id);
+    const at = token ? pushAlong(map, zone, token, trigger.pushFeet, getEnemy(enemy.id) ?? enemy) : null;
     if (at) {
       lines.push(`${enemy.displayName} is pushed to (${at.x},${at.y}).`);
     }
@@ -396,13 +415,24 @@ function afterFailOnCharacter(campaign: Campaign, turn: DmTurn, map: BattleMap, 
     lines.push(`${sheet.name} spends their action this turn retching.`);
   }
   if (trigger.pushFeet) {
-    const token = listTokens(map.id).find((entry) => entry.refId === sheet.id);
-    const at = token ? pushAlong(map, zone, token, trigger.pushFeet) : null;
-    if (at) {
+    // A character's mount with its rider on it stands on the rider's token
+    // (getTokenByRef): a push that caught the mount moves the pair, and it is
+    // the rider who saves to stay on. One that caught the rider takes them
+    // alone out of the saddle (issue 1055, ruling 6), unless the mount it
+    // caught a moment ago has already carried them.
+    const token = getTokenByRef(map.id, sheet.id);
+    const rides = Boolean(token && token.refId === sheet.id && getMounts(campaign.id)[sheet.id]);
+    if (rides && wentWithMount(campaign.id, sheet.id)) {
+      return lines;
+    }
+    const at = token ? pushAlong(map, zone, token, trigger.pushFeet, null, rides ? campaign : null) : null;
+    if (at && rides) {
+      lines.push(`${sheet.name} is pushed out of the saddle to (${at.x},${at.y}).`);
+    } else if (at) {
       lines.push(`${sheet.name} is pushed to (${at.x},${at.y}).`);
       // Gust of Wind's push moves a rider's mount against its will: the save
       // to stay on is asked as the call finishes (mount-moved.ts).
-      mountMoved(campaign.id, sheet.id);
+      mountMoved(campaign.id, token?.kind === "pc" ? token.refId : sheet.id);
     }
   }
   return lines;
@@ -543,7 +573,9 @@ function areasAfterMove(
     }
   }
   if (stopAt) {
-    const token = listTokens(map.id).find((entry) => entry.refId === victim.id);
+    // The pair's token for a ridden mount, which has none of its own: a mount
+    // the webs caught walked on to the square it was making for.
+    const token = getTokenByRef(map.id, victim.id);
     if (token && (token.x !== stopAt.x || token.y !== stopAt.y)) {
       moveToken(token.id, stopAt.x, stopAt.y, token.movedThisRound);
       lines.push(`It is held fast at (${stopAt.x},${stopAt.y}).`);
@@ -585,7 +617,7 @@ export function zoneTurnStart(campaign: Campaign, encounter: Encounter, combatan
     return [];
   }
   const zones = liveZones(map, encounter);
-  const tokens = listTokens(map.id);
+  const tokens = listStandings(map.id);
   const lines: string[] = [];
   for (const zone of zones) {
     const row = zoneRowFor(zone);
@@ -636,7 +668,7 @@ export function zoneTurnEnd(campaign: Campaign, encounterId: string, combatantId
     return [];
   }
   const zones = liveZones(map, encounter);
-  const lines = momentFor(campaign, encounter, map, zones, listTokens(map.id), combatantIds, "end");
+  const lines = momentFor(campaign, encounter, map, zones, listStandings(map.id), combatantIds, "end");
   // Earthquake shakes the ground again as its caster's turn ends
   // (zone-quake.ts): once a turn, an enemy caster's once for each turn begun.
   let shook = false;
@@ -666,6 +698,10 @@ function momentFor(
 ): string[] {
   const lines: string[] = [];
   for (const id of combatantIds) {
+    // A ridden mount stands on its rider's token and suffers the area in its
+    // own name, on its own turn (listStandings). Looked up among the pieces
+    // on the board it had none, and its turn began and ended inside an area
+    // untouched.
     const token = tokens.find((entry) => entry.refId === id);
     const victim = token ? victimOf(token) : null;
     if (!token || !victim) {

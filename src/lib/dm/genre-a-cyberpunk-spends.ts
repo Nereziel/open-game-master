@@ -24,16 +24,17 @@ import { patchSheetAudited } from "@/lib/dm/audited-patch";
 import { withinFeet } from "@/lib/dm/authored-saves";
 import { riggerDrones } from "@/lib/dm/genre-a-summons";
 import { hurtEnemy } from "@/lib/dm/spell-aura";
-import { rollCard } from "@/lib/dm/roll-card";
+import { rollCard, sheetAttacker } from "@/lib/dm/roll-card";
 import { attacksAllowedFor, budgetFor, storeBudget } from "@/lib/dm/turn-budget";
 import { conditionTurnShape } from "@/lib/srd/condition-effects";
 import { matchWeapon } from "@/lib/srd/weapons";
 import { computeSheetDerived } from "@/lib/srd";
 import type { ToolError } from "@/lib/dm/tool-errors";
 import { textKey } from "@/lib/language/text-logic";
-import { listRecentRolls } from "@/lib/db/rolls";
+import { latestRoll } from "@/lib/db/rolls";
 import { rollCharacterCheck } from "@/lib/dm/contest-roll";
 import type { SpendDoes } from "@/lib/srd/authored-effects-types";
+import { rollAbility, rollSkill } from "@/lib/roll-parts";
 
 export type CyberSpend = "ghost_protocol" | "lazarus" | "whirl" | "synaptic" | "grease";
 export const SPELL_HIT = "spell-hit:";
@@ -129,7 +130,7 @@ function whirl({ campaign, sheet, label }: Ctx): Out {
   }
   const mods = computeSheetDerived(sheet).abilityMods;
   const mod = weapon.finesse ? Math.max(mods.str, mods.dex) : mods.str;
-  const rolled = rollCard(campaign, null, sheet.id, "damage", `${label} (${weapon.name})`, mod ? `${weapon.dice}${mod > 0 ? "+" : ""}${mod}` : weapon.dice, null).total;
+  const rolled = rollCard(campaign, null, sheet.id, "damage", `${label} (${weapon.name})`, mod ? `${weapon.dice}${mod > 0 ? "+" : ""}${mod}` : weapon.dice, sheetAttacker(sheet)).total;
   storeBudget(encounter, { ...budget, actionUsed: true, attacksMade: budget.attacksMade + 1 });
   const lines = foes.map((enemy) => hurtEnemy(campaign, getActiveEncounter(campaign.id) ?? encounter, getEnemy(enemy.id) ?? enemy, Math.max(0, rolled), weapon.type, label, true));
   return { result: { applied: lines, damage: rolled } };
@@ -166,16 +167,14 @@ export function spendRealityRend(campaign: Campaign, caster: CharacterSheet): st
 // Grease the Wheels, "1/short rest, reroll a failed CHA-based check": the
 // fixer's last check that missed its DC, a Charisma check or one of the
 // Charisma skills, rolled again through the check's own door; the new roll
-// stands. The Charisma skills, as the check's card names them:
-const CHA_SKILL = /\b(persuasion|deception|intimidation|performance)\b/i;
+// stands. The Charisma skills, by their ids:
+const CHA_SKILLS = ["persuasion", "deception", "intimidation", "performance"];
 
 function grease({ campaign, sheet, label }: Ctx): Out {
-  // The rolls come oldest first: the last failure is the latest one.
-  const failed = listRecentRolls(campaign.id, 60).reverse().find(
-    (roll) => roll.characterId === sheet.id && (roll.kind === "skill_check" || roll.kind === "ability_check") && roll.dc !== null && roll.total < roll.dc,
-  );
-  const skill = failed ? textKey(CHA_SKILL.exec(failed.detail)?.[1] ?? "") || undefined : undefined;
-  const chaCheck = failed && (skill || (failed.kind === "ability_check" && /\bcha(risma)?\b/i.test(failed.detail)));
+  const failed = latestRoll(campaign.id, 60, (roll) => roll.characterId === sheet.id && (roll.kind === "skill_check" || roll.kind === "ability_check") && roll.dc !== null && roll.total < roll.dc);
+  // What the check was made with, off its fields (src/lib/roll-parts.ts).
+  const skill = failed ? (rollSkill(failed, CHA_SKILLS) ?? undefined) : undefined;
+  const chaCheck = failed && (skill || (failed.kind === "ability_check" && rollAbility(failed, ["cha"])));
   if (!failed || !chaCheck) {
     return refuse(`${sheet.name}'s last check that failed was no Charisma-based check, so ${label} has nothing to reroll.`);
   }

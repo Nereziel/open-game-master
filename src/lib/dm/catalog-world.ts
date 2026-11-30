@@ -99,7 +99,7 @@ export const WORLD_ADJUDICATIONS: CatalogEntry[] = [
       { name: "visionClear", label: "They can see it", kind: "boolean", default: true, help: "Off in darkness or fog: no map is drawn." },
       SCENE_FIELD,
       // Issue 563: the party splitting up, where a companion may slip away.
-      { name: "characterIds", label: "Who goes", kind: "characters", help: "Leave empty for the whole party. Naming some splits the party: the rest stay behind." },
+      { name: "characterIds", label: "Who goes", kind: "characters", help: "Leave empty for everyone the story is with. Naming some splits the party: the rest stay behind. Naming those who are elsewhere brings the story to them." },
       // Fork PR 1019: a raft's deck stayed behind when it beached. After a
       // Travel ridden aboard it comes along anyway; this is for a boat that
       // drifts or a cart pulled on with no Travel.
@@ -204,8 +204,8 @@ export const WORLD_ADJUDICATIONS: CatalogEntry[] = [
     category: "world",
     summary: "Puts a character on a mount, at the mount's speed and half their movement.",
     fields: [
-      { name: "characterId", label: "Character", kind: "character", required: true },
-      { name: "mount", label: "Mount", kind: "text", placeholder: "warhorse" },
+      { name: "characterId", label: "Rider", kind: "combatant", required: true, help: "A character, or in a fight an enemy that mounts another enemy beside it." },
+      { name: "mount", label: "Mount", kind: "text", placeholder: "warhorse", help: "For an enemy rider: the enemy it gets on, by its name on the tracker." },
       { name: "customName", label: "Or write one", kind: "text" },
       { name: "speed", label: "Its speed", kind: "number", min: 0, max: 200 },
       {
@@ -228,7 +228,9 @@ export const WORLD_ADJUDICATIONS: CatalogEntry[] = [
     category: "world",
     summary: "Deliberately, or because the mount was moved: then the DC 10 Dexterity save decides whether they come off. A rider knocked prone makes that save by itself.",
     fields: [
-      { name: "characterId", label: "Character", kind: "character", required: true },
+      { name: "characterId", label: "Rider", kind: "combatant", required: true },
+      { name: "x", label: "Column", kind: "number", help: "For an enemy, with the row: the square it steps down toward. Empty takes the nearest open one beside its mount." },
+      { name: "y", label: "Row", kind: "number" },
       {
         name: "cause",
         label: "How",

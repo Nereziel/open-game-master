@@ -31,10 +31,10 @@ import { useRovingGroup } from "../roving";
 import type { BuilderState } from "../useBuilderState";
 import { fillSpells } from "../quickBuild";
 import { spellOnSavedList, spellShortageLines, spellSupplyOf } from "../spellSupply";
+import { preparedFormulaLine } from "../casting";
 import { capLines, castingNumbers, swapChoices, swapInList, swapQuestion, type PendingSwap } from "../spellDesk";
 import { StepPanel, inputClass } from "./shared";
 import { textKey } from "@/lib/language/text-logic";
-import { selectedSpellReference, updateChosenSpellReference } from "@/lib/content/translations/spell-selection-reference";
 
 const noSubscribe = () => () => {};
 
@@ -235,8 +235,9 @@ export function SpellsSection({
   pack: WorldPack | null;
 }) {
   const t = useT();
+  const locale = useLocale();
   const tp = useTp();
-  const { spells, setSpells, cantrips, setCantrips, bookPrepared, setBookPrepared, setSpellContentRefs } = state;
+  const { spells, setSpells, cantrips, setCantrips, bookPrepared, setBookPrepared } = state;
   const {
     spellAdvice,
     cantripAdvice,
@@ -263,7 +264,8 @@ export function SpellsSection({
   const spellCap = spellAdvice?.count ?? null;
   const bookCap = spellbookAdvice;
   // The working behind a prepared caster's count, said with the limit.
-  const limitWhy = spellAdvice?.formula ? `: ${spellAdvice.formula}` : "";
+  const formula = spellAdvice?.sum ? preparedFormulaLine(spellAdvice.sum, locale) : spellAdvice?.formula;
+  const limitWhy = formula ? `: ${formula}` : "";
   const wizard = spellStyle === "spellbook";
   // A wizard fills the book first, then prepares from it.
   const [phase, setPhase] = useState<"book" | "prepare">("book");
@@ -299,12 +301,6 @@ export function SpellsSection({
   // on top of the class's count too.
   const isFeat = (name: string) => has([...featSpells.cantrips, ...featSpells.spells], name);
   const poolByName = new Map(pool.map((row) => [textKey(row.name), row]));
-  const rememberSpell = (name: string) => {
-    const ref = selectedSpellReference(name, [...pool, ...anyPool]);
-    setSpellContentRefs((current) => updateChosenSpellReference(current, name, ref));
-  };
-  const forgetSpell = (name: string) =>
-    setSpellContentRefs((current) => updateChosenSpellReference(current, name, null));
   // The picks off the class's list are the group's, read once the class's
   // list is in (until then every pick would look off it).
   const onClassList = (name: string) => poolByName.has(textKey(name));
@@ -339,6 +335,7 @@ export function SpellsSection({
   // `without` is the spell a swap takes out to make room.
   const offSchool = (name: string, without?: string) =>
     thirdCasterSchoolProblem({
+      locale,
       classId: klass.id,
       subclass: derived.casterSubclass ?? state.subclass,
       profile: subclassCastingProfileFor(klass.id, derived.casterSubclass ?? state.subclass),
@@ -410,8 +407,6 @@ export function SpellsSection({
     const into = swap.name;
     if (swap.kind === "cantrip") {
       setCantrips((current) => swapInList(current, out, into));
-      forgetSpell(out);
-      rememberSpell(into);
     } else if (swap.kind === "prepared") {
       setBookPrepared((current) => swapInList(current, out, into));
     } else {
@@ -423,8 +418,6 @@ export function SpellsSection({
         return;
       }
       setSpells((current) => swapInList(current, out, into));
-      forgetSpell(out);
-      rememberSpell(into);
       // A spell that leaves the book leaves what is prepared from it.
       setBookPrepared((current) => current.filter((entry) => textKey(entry) !== textKey(out)));
     }
@@ -436,7 +429,6 @@ export function SpellsSection({
   function toggleCantrip(name: string) {
     if (has(cantrips, name)) {
       setCantrips((current) => current.filter((entry) => textKey(entry) !== textKey(name)));
-      forgetSpell(name);
       return;
     }
     if (keptForNamed(name)) {
@@ -451,12 +443,10 @@ export function SpellsSection({
       return;
     }
     setCantrips((current) => [...current, name]);
-    rememberSpell(name);
   }
   function toggleSpell(name: string) {
     if (has(spells, name)) {
       setSpells((current) => current.filter((entry) => textKey(entry) !== textKey(name)));
-      forgetSpell(name);
       setBookPrepared((current) => current.filter((entry) => textKey(entry) !== textKey(name)));
       return;
     }
@@ -468,7 +458,6 @@ export function SpellsSection({
         return;
       }
       setSpells((current) => [...current, name]);
-      rememberSpell(name);
       return;
     }
     // A full list first, as the tile says (blockedFor below), then the
@@ -487,7 +476,7 @@ export function SpellsSection({
       setLimitNote(
         wizard
           ? t("Your spellbook starts with {count} spells. Remove one to write in {name}.", { count: cap, name })
-          : t("You already have {count} {label}{why}. Remove one to choose {name}.", { count: cap, label: spellAdvice?.label ?? t("spells"), why: limitWhy, name }),
+          : t("You already have {count} {label}{why}. Remove one to choose {name}.", { count: cap, label: t(spellAdvice?.label ?? "spells"), why: limitWhy, name }),
       );
       return;
     }
@@ -497,7 +486,6 @@ export function SpellsSection({
       return;
     }
     setSpells((current) => [...current, name]);
-    rememberSpell(name);
   }
   function togglePrepared(name: string) {
     if (has(bookPrepared, name)) {
@@ -687,7 +675,6 @@ export function SpellsSection({
     const setList = tile.level === 0 ? setCantrips : setSpells;
     if (anyChosenKeys.has(key)) {
       setList((current) => current.filter((entry) => textKey(entry) !== key));
-      forgetSpell(tile.name);
       return;
     }
     const refusal = anyRefusal(tile.name, tile.level === 0);
@@ -696,7 +683,6 @@ export function SpellsSection({
       return;
     }
     setList((current) => [...current, tile.name]);
-    rememberSpell(tile.name);
   }
 
   const counters = [
@@ -724,15 +710,15 @@ export function SpellsSection({
     spellSaveDc: derived.preview?.derived.spellSaveDc,
     spellAttack: derived.preview?.derived.spellAttack,
     spellSlots: derived.spellSlots,
-  });
+  }, t);
   const caps = capLines({
-    className: klass.name,
+    className: contentName("classes", { name: klass.name, slug: klass.id, documentSlug: klass.documentSlug, source: klass.documentSlug && klass.source !== "Homebrew" ? undefined : klass.source }, locale),
     level: derived.casterLevel ?? derived.effectiveLevel,
     cantripCap,
     spellbookCap: wizard ? bookCap : null,
     spellCap: spellAdvice,
     known: spellStyle === "known",
-  });
+  }, locale);
   const listTitle = spellStyle === "known" ? t("Known spells") : t("Prepared");
   const named = (list: string[]) => list.map((name) => displayName(pack, "spells", name));
   const chosenLists = [

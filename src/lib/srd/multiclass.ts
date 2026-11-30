@@ -8,9 +8,7 @@ import spellSlotsJson from "@/lib/srd/spell-slots.json";
 import { findClass, spellSlotsFor } from "@/lib/srd";
 import { isThirdCaster, type ThirdCasterSetting } from "@/lib/srd/third-caster";
 import type { Ability, AbilityScores, ClassEntry } from "@/lib/schemas/sheet";
-import type { Locale } from "@/lib/i18n/translate";
-import { trainingProficiencyLabel } from "@/lib/content/proficiency-labels";
-import { toolLabel } from "@/lib/srd/tool-choices";
+import { translate, type Locale } from "@/lib/messages-logic";
 
 // UI sanity cap: RAW is unbounded, but nobody at this table needs four.
 export const MULTICLASS_CAP = 3;
@@ -233,14 +231,8 @@ export function describePrereqT(t: T, classId: string): string {
 }
 
 // The proficiencies a second class grants, in the reader's words.
-export function describeGrantT(t: T, grant: MulticlassGrant, locale: Locale = "en"): string {
-  // Read from the same category catalog as the sheet and its PDF. The
-  // underlying grant remains in English for the multiclass rule engine.
-  const parts = [
-    ...grant.armor.map((entry) => trainingProficiencyLabel(entry, "armor", locale, true) ?? t(entry)),
-    ...grant.weapons.map((entry) => trainingProficiencyLabel(entry, "weapons", locale, true) ?? t(entry)),
-    ...grant.tools.map((entry) => locale === "cs" ? toolLabel(entry, t) : t(entry)),
-  ];
+export function describeGrantT(t: T, grant: MulticlassGrant): string {
+  const parts = [...grant.armor, ...grant.weapons, ...grant.tools];
   if (grant.skillChoice) {
     parts.push(t(grant.skillChoice.from.length ? "one skill from its class list" : "one skill of your choice"));
   }
@@ -250,36 +242,28 @@ export function describeGrantT(t: T, grant: MulticlassGrant, locale: Locale = "e
 // Whether the character may take a first level in a NEW class. RAW checks
 // both directions: they must meet the new class's prerequisite AND the
 // prerequisites of every class they already have.
-// The English error remains for server callers. UI readers use reason
-// and relatedClassId to render the same refusal in their own language.
-export type MulticlassCheck = {
-  ok: boolean;
-  error?: string;
-  reason?: "unknown" | "already" | "limit" | "new_prereq" | "held_prereq";
-  relatedClassId?: string;
-};
-
 export function canMulticlassInto(
   sheet: ClassListSource & { abilities: AbilityScores },
   classId: string,
-): MulticlassCheck {
+  locale: Locale = "en",
+): { ok: boolean; error?: string } {
+  const t: T = (key, vars) => translate(locale, key, vars);
   const klass = findClass(classId);
   if (!klass) {
-    return { ok: false, error: `Unknown class "${classId}".`, reason: "unknown" };
+    return { ok: false, error: t('Unknown class "{name}".', { name: classId }) };
   }
   const classList = classListFor(sheet);
   const wanted = classId.trim().toLowerCase();
   if (classList.some((entry) => entry.id.toLowerCase() === wanted)) {
-    return { ok: false, error: `They already have levels in ${klass.name}.`, reason: "already" };
+    return { ok: false, error: t("They already have levels in {className}.", { className: klass.name }) };
   }
   if (classList.length >= MULTICLASS_CAP) {
-    return { ok: false, error: `At most ${MULTICLASS_CAP} classes per character.`, reason: "limit" };
+    return { ok: false, error: t("At most {count} classes per character.", { count: MULTICLASS_CAP }) };
   }
   if (!meetsPrereq(sheet.abilities, classId)) {
     return {
       ok: false,
-      error: `Multiclassing into ${klass.name} requires ${describePrereq(classId)}.`,
-      reason: "new_prereq",
+      error: t("Multiclassing into {className} requires {prerequisite}.", { className: klass.name, prerequisite: describePrereqT(t, classId) }),
     };
   }
   for (const entry of classList) {
@@ -287,9 +271,7 @@ export function canMulticlassInto(
       const held = findClass(entry.id)?.name ?? entry.id;
       return {
         ok: false,
-        error: `Leaving ${held} for another class requires ${describePrereq(entry.id)} (RAW checks both directions).`,
-        reason: "held_prereq",
-        relatedClassId: entry.id,
+        error: t("Leaving {className} for another class requires {prerequisite} (RAW checks both directions).", { className: held, prerequisite: describePrereqT(t, entry.id) }),
       };
     }
   }

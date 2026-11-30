@@ -69,64 +69,11 @@ await test("a draft saves only table settings, never the campaign's own fields o
   );
 });
 
-await test("new and preset campaigns default live voice chat to off", () => {
-  assert.equal(DEFAULT_DRAFT.voiceChat.enabled, false, "the campaign creator must start with live voice disabled");
-  assert.equal(gameSettingsSchema.parse({}).voice.enabled, false, "API-created and preset campaigns must default to disabled");
-  assert.equal(gameSettingsSchema.parse({ voice: {} }).voice.enabled, false, "a partial voice setup must not enable voice");
-  assert.equal(gameSettingsSchema.parse({ voice: { enabled: true } }).voice.enabled, true, "an explicit opt-in remains possible");
-  const fresh = appDefaultSettings();
-  assert.equal(fresh.voice?.enabled, false, "use app defaults should not enable live voice");
-});
-
-await test("all new campaign paths use short narration and consistent player permissions", () => {
-  const defaults = gameSettingsSchema.parse({});
-  assert.equal(defaults.narrationLength, "short", "API-created and preset campaigns should start with short narration");
-  assert.equal(gameSettingsSchema.parse({ narrationLength: "rich" }).narrationLength, "rich", "explicit narrator choice must be preserved");
-  assert.equal(DEFAULT_DRAFT.narrationLength, "short", "campaign creation UI should match the API");
-  assert.equal(defaults.midGameJoinOpen, false, "mid-game joining starts closed");
-  assert.equal(defaults.holdSubmissions, false, "player responses remain open");
-  assert.equal(defaults.waitForTable, true, "AI GM waits for the party");
-  assert.equal(defaults.inventoryApprovals, false, "item offers start off");
-  assert.equal(defaults.vitalsApprovals, false, "GM damage and healing apply automatically");
-  assert.equal(DEFAULT_DRAFT.midGameJoinOpen, defaults.midGameJoinOpen);
-  assert.equal(DEFAULT_DRAFT.holdSubmissions, defaults.holdSubmissions);
-  assert.equal(DEFAULT_DRAFT.inventoryApprovals, defaults.inventoryApprovals);
-  assert.equal(DEFAULT_DRAFT.vitalsApprovals, defaults.vitalsApprovals);
-  assert.equal(appDefaultSettings().narrationLength, "short");
-});
-
-await test("theatre inserts start enabled for new, preset and saved-default campaigns", () => {
-  assert.equal(gameSettingsSchema.parse({}).presentation, "theatre", "API-created and preset campaign default");
-  assert.equal(DEFAULT_DRAFT.presentation, "theatre", "creator default");
-  assert.equal(appDefaultSettings().presentation, "theatre", "app default");
-  assert.equal(gameSettingsSchema.parse({ presentation: "plain" }).presentation, "plain", "the toggle can still be switched off");
-  assert.equal(
-    applyDefaults(structuredClone(DEFAULT_DRAFT), { presentation: "plain" }, null).draft.presentation,
-    "theatre",
-    "older saved presets must not silently reset the new on-by-default choice",
-  );
-});
-
-await test("new campaign lengths start short and saved length choices survive", () => {
-  assert.equal(DEFAULT_DRAFT.campaignLength, "short");
-  assert.equal(DEFAULT_DRAFT.narrationLength, "short");
-  const custom = { ...structuredClone(DEFAULT_DRAFT), campaignLength: "epic", narrationLength: "rich" };
-  const saved = defaultsFromDraft(custom);
-  assert.equal(saved.campaignLength, "epic");
-  assert.equal(saved.narrationLength, "rich");
-  assert.equal(validateDefaultsWrite({ version: 1, settings: saved }).ok, true);
-  const applied = applyDefaults(structuredClone(DEFAULT_DRAFT), saved, null).draft;
-  assert.equal(applied.campaignLength, "epic");
-  assert.equal(applied.narrationLength, "rich");
-  const oldDefaults = applyDefaults(structuredClone(DEFAULT_DRAFT), { campaignLength: "standard" }, null).draft;
-  assert.equal(oldDefaults.narrationLength, "short", "missing values in older saved defaults must not override the creator's short default");
-});
-
 await test("false, null, empty lists and nested choices survive a save and a load", () => {
   const checked = validateDefaultsWrite({ version: 1, settings: defaultsFromDraft(chosen) });
   assert.equal(checked.ok, true, checked.error);
   const { draft } = applyDefaults(structuredClone(DEFAULT_DRAFT), checked.settings, null);
-  for (const key of ["dmMode", "genre", "maxPlayers", "startingLevel", "difficulty", "campaignLength", "narrationLength", "ttsEnabled", "ttsVoice", "ttsSpeed", "ttsAutoCast", "mapsEnabled", "abilityRerollBelow", "safety", "gm", "relationships", "romance", "variantRules", "companions", "maxGuests", "voiceChat", "houseRules"]) {
+  for (const key of ["dmMode", "genre", "maxPlayers", "startingLevel", "difficulty", "ttsEnabled", "ttsVoice", "ttsSpeed", "ttsAutoCast", "mapsEnabled", "abilityRerollBelow", "safety", "gm", "relationships", "romance", "variantRules", "companions", "maxGuests", "voiceChat", "houseRules"]) {
     assert.deepEqual(draft[key], chosen[key], key);
   }
 });

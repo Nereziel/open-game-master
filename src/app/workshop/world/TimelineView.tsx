@@ -41,7 +41,7 @@ export function TimelineView({ api, world, onOpen }: { api: WorldApi; world: Wor
     setCalendar(null);
   }
   async function dropCalendar(entry: Calendar) {
-    if (await appConfirm("Years written in it keep their numbers and read on the shared line.", { title: `Remove ${entry.name}?`, actionLabel: "Remove" })) {
+    if (await appConfirm(t("Years written in it keep their numbers and read on the shared line."), { title: t("Remove {name}?", { name: entry.name }), actionLabel: t("Remove") })) {
       await api.patch({ calendars: doc.calendars.filter((other) => other.id !== entry.id) });
     }
   }
@@ -93,7 +93,7 @@ export function TimelineView({ api, world, onOpen }: { api: WorldApi; world: Wor
           const issues = event.refs
             .map((ref) => byRef.get(ref))
             .filter((entity) => entity !== undefined)
-            .map((entity) => ({ entity, issue: lifespanIssue(lifespan(typeOf(doc, entity), entity.entry, doc.calendars), at) }))
+            .map((entity) => ({ entity, issue: lifespanIssue(lifespan(typeOf(doc, entity), entity.entry, doc.calendars), at, t.locale) }))
             .filter((entry) => entry.issue);
           if (editing?.id === event.id) {
             return (
@@ -108,14 +108,14 @@ export function TimelineView({ api, world, onOpen }: { api: WorldApi; world: Wor
               <span className={cn("absolute -left-[1.62rem] size-2.5 rounded-full border border-amber-400 bg-stone-950", header ? "top-9" : "top-3.5")} aria-hidden="true" />
               <div className="panel rounded-lg p-2.5">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-display text-sm text-amber-200">{year.primary || "Undated"}</span>
+                  <span className="font-display text-sm text-amber-200">{year.primary || t("Undated")}</span>
                   <span className="text-sm text-stone-100">{event.title}</span>
-                  {event.canon !== "canon" ? <span className="text-[10px] uppercase tracking-[0.12em] text-stone-500">{event.canon}</span> : null}
+                  {event.canon !== "canon" ? <span className="text-[10px] uppercase tracking-[0.12em] text-stone-500">{t(event.canon, { context: "world.canon" })}</span> : null}
                   <span className="ml-auto flex gap-1">
-                    <KitButton tone="icon" aria-label={`Edit ${event.title}`} onClick={() => setEditing(event)}>
+                    <KitButton tone="icon" aria-label={t("Edit {name}", { name: event.title })} onClick={() => setEditing(event)}>
                       <Pencil className="size-3.5" />
                     </KitButton>
-                    <KitButton tone="iconDanger" aria-label={`Delete ${event.title}`} onClick={() => api.patch({ events: doc.events.filter((entry) => entry.id !== event.id) })}>
+                    <KitButton tone="iconDanger" aria-label={t("Delete {name}", { name: event.title })} onClick={() => api.patch({ events: doc.events.filter((entry) => entry.id !== event.id) })}>
                       <Trash2 className="size-3.5" />
                     </KitButton>
                   </span>
@@ -155,9 +155,9 @@ function CalendarForm({ calendar, onSave, onCancel }: { calendar: Calendar; onSa
     <form className="panel motion-pop grid gap-2 rounded-lg p-3 @lg:grid-cols-[1fr_6rem_8rem]" onSubmit={(event) => { event.preventDefault(); if (draft.name.trim()) onSave(draft); }}>
       {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens because the author just asked to add or edit a calendar */}
       <input className={ui.input} placeholder={t("Reckoning of Tides")} aria-label={t("Calendar name")} maxLength={80} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} autoFocus />
-      <input className={ui.input} placeholder="RT" aria-label={t("Abbreviation")} maxLength={12} value={draft.abbrev} onChange={(event) => setDraft({ ...draft, abbrev: event.target.value })} />
+      <input className={ui.input} placeholder={t("RT")} aria-label={t("Abbreviation")} maxLength={12} value={draft.abbrev} onChange={(event) => setDraft({ ...draft, abbrev: event.target.value })} />
       <input className={ui.input} type="number" aria-label={t("Where its year 0 falls")} value={draft.epochOffset} onChange={(event) => setDraft({ ...draft, epochOffset: Math.round(Number(event.target.value) || 0) })} />
-      <p className="text-[11px] text-stone-500 @lg:col-span-3">{t("The last box places this calendar’s year 0 on the shared line: give the first calendar 0, and a later reckoning that began 1240 years after it 1240.")}</p>
+      <p className="text-[11px] text-stone-500 @lg:col-span-3">{t("The last box places this calendar's year 0 on the shared line: give the first calendar 0, and a later reckoning that began 1240 years after it 1240.")}</p>
       <div className="flex justify-end gap-1.5 @lg:col-span-3">
         <KitButton tone="small" onClick={onCancel}><X className="size-3.5" /> {t("Cancel")}</KitButton>
         <KitButton tone="primary" type="submit" disabled={!draft.name.trim()}><Check className="size-3.5" /> {t("Save")}</KitButton>
@@ -167,8 +167,8 @@ function CalendarForm({ calendar, onSave, onCancel }: { calendar: Calendar; onSa
 }
 
 function EventForm({ event, world, eras, onSave, onCancel }: { event: WorldEvent; world: WorldState; eras: string[]; onSave: (event: WorldEvent) => void; onCancel: () => void }) {
-  const t = useT();
   const { doc, entities } = world;
+  const t = useT();
   const [draft, setDraft] = useState(event);
   const [picking, setPicking] = useState(false);
   const toggle = (ref: string) => setDraft((current) => ({ ...current, refs: current.refs.includes(ref) ? current.refs.filter((entry) => entry !== ref) : [...current.refs, ref] }));
@@ -191,7 +191,7 @@ function EventForm({ event, world, eras, onSave, onCancel }: { event: WorldEvent
         ))}
         <div className="ml-auto flex gap-1" role="radiogroup" aria-label={t("Canon")}>
           {CANON_STATES.map((state) => (
-            <button key={state} type="button" role="radio" aria-checked={draft.canon === state} onClick={() => setDraft({ ...draft, canon: state })} className={cn("rounded-md border border-stone-700 px-1.5 py-0.5 text-[11px] motion-press", draft.canon === state ? "bg-amber-400/10 text-amber-100" : "text-stone-500")}>{state}</button>
+            <button key={state} type="button" role="radio" aria-checked={draft.canon === state} onClick={() => setDraft({ ...draft, canon: state })} className={cn("rounded-md border border-stone-700 px-1.5 py-0.5 text-[11px] motion-press", draft.canon === state ? "bg-amber-400/10 text-amber-100" : "text-stone-500")}>{t(state, { context: "world.canon" })}</button>
           ))}
         </div>
       </div>
@@ -201,7 +201,7 @@ function EventForm({ event, world, eras, onSave, onCancel }: { event: WorldEvent
         {draft.refs.map((ref) => {
           const entity = entities.find((entry) => entry.ref === ref);
           return entity ? (
-            <button key={ref} type="button" onClick={() => toggle(ref)} className="pk-chip motion-pop text-[11px]" aria-label={`Take ${entity.name} off`}>
+            <button key={ref} type="button" onClick={() => toggle(ref)} className="pk-chip motion-pop text-[11px]" aria-label={t("Take {name} off", { name: entity.name })}>
               <EntityAvatar entity={entity} type={typeOf(doc, entity)} size="size-4" /> {entity.name} <X className="size-3" />
             </button>
           ) : null;

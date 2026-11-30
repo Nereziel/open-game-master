@@ -10,7 +10,126 @@
 //
 // Pure, for the test suite.
 
+import { textKey } from "@/lib/language/text-logic";
+
 export const UNSEEN_NAME = "someone unseen";
+
+const NO_IDS: ReadonlySet<string> = new Set();
+
+// The sentences of a roll or a waiting card whose parts make its words, as
+// they read once its targets are replaced (src/lib/roll-words.ts
+// seatSentences): `sent` is the record after the replacement, `kept` as it
+// was. Null for a record whose words are a sentence its site wrote, which
+// keeps the text replacement.
+export type Reword = (sent: Record<string, unknown>, kept: Record<string, unknown>) => { detail: string; reason?: string } | null;
+
+// A record that says its words in parts takes its sentences from them: the
+// text replacement cannot tell a hidden "Bandit" from the word inside a
+// seen "Bandit Captain", and the parts can. True when a sentence changed.
+function reworded(out: Record<string, unknown>, record: Record<string, unknown>, reword: Reword | undefined): boolean {
+  if (!reword || typeof record.detail !== "string" || !record.parts || typeof record.parts !== "object") {
+    return false;
+  }
+  const said = reword(out, record);
+  if (!said) {
+    return false;
+  }
+  Object.assign(out, said);
+  return out.detail !== record.detail || out.reason !== record.reason;
+}
+
+// A row written before the fight under way began (hideNames `since`).
+function writtenBefore(record: Record<string, unknown>, since: string | undefined): boolean {
+  return Boolean(since) && typeof record.createdAt === "string" && record.createdAt < (since as string);
+}
+
+// A saving throw's own words name creatures too (src/lib/roll-parts.ts
+// RollSave): who rolls it (`who`) and whose effect it is against (`of`).
+// Each is hidden as a target is. How it is said (`say`) is the id of one of
+// the engine's sentences, and stays whatever a creature is called. What
+// forces it (`from`) is read as any text is, since a GM may have named it
+// in words that name a creature ("Bandit's poisoned dart"); it never opens
+// the save's sentence, so a name replaced at its start is in lower case
+// there, as it was when the sentence itself was read.
+function isSave(key: string, value: unknown): value is Record<string, unknown> {
+  return key === "save" && Boolean(value) && typeof value === "object" && !Array.isArray(value) && typeof (value as Record<string, unknown>).say === "string";
+}
+function saveSeen(save: Record<string, unknown>, seen: (target: unknown) => unknown, rest: (value: unknown) => unknown): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(save).map(([key, inner]) => [
+      key,
+      key === "who" || key === "of" ? seen(inner) : key === "say" ? inner : key === "from" ? midSentence(engineIds(key, inner, rest) ?? rest(inner), inner) : rest(inner),
+    ]),
+  );
+}
+
+// The engine's own ids in a roll's parts (src/lib/roll-parts.ts) are no text
+// a creature's name can be in, and stay whatever a creature is called: a
+// note's id ("hurt", a ray's "red"), the two aims, and the key of what was
+// used where its kind has a closed list of them (an ability's "dex", a
+// skill, the engine's name for what nobody named). Replaced, a hidden "Dex"
+// made every Dexterity save read "SOMEONE UNSEEN save". A key made from a
+// name (a spell's, a weapon's, an action's) is read as that name is: it may
+// hold what a person typed. Undefined for a field that is none of these.
+const CLOSED_KINDS: ReadonlySet<string> = new Set(["ability", "skill", "effect"]);
+function engineIds(key: string, value: unknown, rest: (value: unknown) => unknown): unknown {
+  if (key === "aim" && (value === "vs" || value === "on")) {
+    return value;
+  }
+  if (key === "notes" && Array.isArray(value)) {
+    return value.map((note) => (note && typeof note === "object" && typeof (note as Record<string, unknown>).engine === "string" ? note : rest(note)));
+  }
+  if ((key === "used" || key === "from") && value && typeof value === "object" && !Array.isArray(value)) {
+    const used = value as Record<string, unknown>;
+    if (typeof used.kind === "string" && CLOSED_KINDS.has(used.kind) && typeof used.key === "string") {
+      return Object.fromEntries(Object.entries(used).map(([field, inner]) => [field, field === "key" || field === "kind" ? inner : rest(inner)]));
+    }
+  }
+  return undefined;
+}
+// The same words where they open a sentence (the walk below writes them).
+const OPENING_UNSEEN = "Someone unseen";
+function midSentence(sent: unknown, kept: unknown): unknown {
+  const name = sent && typeof sent === "object" ? (sent as Record<string, unknown>).name : undefined;
+  const was = kept && typeof kept === "object" ? (kept as Record<string, unknown>).name : undefined;
+  // A source whose own words open so (a GM wrote them) keeps them as written.
+  if (typeof name !== "string" || name === was || !name.startsWith(OPENING_UNSEEN) || (typeof was === "string" && was.startsWith(OPENING_UNSEEN))) {
+    return sent;
+  }
+  return { ...(sent as Record<string, unknown>), name: `${UNSEEN_NAME}${name.slice(OPENING_UNSEEN.length)}` };
+}
+
+// Only whom a roll is against, by id: for a payload no hidden name is in.
+function hideTargets<T>(payload: T, ids: ReadonlySet<string>, reword?: Reword, since?: string): T {
+  let changed = false;
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      return value.map(walk);
+    }
+    if (value && typeof value === "object") {
+      if (writtenBefore(value as Record<string, unknown>, since)) {
+        return value;
+      }
+      const out: Record<string, unknown> = {};
+      const byId = (target: unknown): unknown => {
+        const id = target && typeof target === "object" ? (target as Record<string, unknown>).id : undefined;
+        if (typeof id === "string" && ids.has(id)) {
+          changed = true;
+          return { kind: "unseen" };
+        }
+        return target;
+      };
+      for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+        out[key] = key === "targets" && Array.isArray(inner) ? inner.map(byId) : isSave(key, inner) ? saveSeen(inner, byId, walk) : walk(inner);
+      }
+      reworded(out, value as Record<string, unknown>, reword);
+      return out;
+    }
+    return value;
+  };
+  const next = walk(payload);
+  return changed ? (next as T) : payload;
+}
 
 // The names to keep from the table: the hidden ones, less any a creature the
 // table does see (or a hero) also answers to, which the table must keep.
@@ -27,12 +146,53 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // replaced by "someone unseen" ("Someone unseen" where it opens a sentence),
 // and an order entry for a creature so named marked hidden. The same object
 // when nothing in it names one.
-export function hideNames<T>(payload: T, names: readonly string[]): T {
-  if (!names.length || payload === null || typeof payload !== "object") {
+// `ids` are the hidden creatures themselves: what a roll's target is matched
+// by, where it says who it is. `reword` makes the sentences of a roll whose
+// parts make its words (above).
+//
+// `since` is for what a seat reads outside the stream, which comes as rows
+// that each say when they were written (a message, a roll, a sheet change).
+// The stream replaces a name only in what it sends while the creature is
+// hidden in the fight under way, so a row written before that fight began is
+// left as it reads: with a bandit hidden, "the bandit camp" in an older page
+// of the story stays what the table read.
+export type HideOptions = { ids?: ReadonlySet<string>; reword?: Reword; since?: string };
+
+export function hideNames<T>(payload: T, names: readonly string[], options: HideOptions = {}): T {
+  const { ids = NO_IDS, reword, since } = options;
+  if ((!names.length && !ids.size) || payload === null || typeof payload !== "object") {
     return payload;
+  }
+  if (!names.length) {
+    // A hidden creature the table also knows by a seen one's name: no text
+    // is its alone, and its id still is.
+    return hideTargets(payload, ids, reword, since);
   }
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map(escape).join("|")})(?![\\p{L}\\p{N}])`, "giu");
   let changed = false;
+  // Whom a roll is against (src/lib/roll-parts.ts RollTarget). A creature
+  // kept from the table is no name and no id there: the roll's words say
+  // "someone unseen" for it, in the reader's language. Its name replaced in
+  // the field would open that string, and read with a capital in the middle
+  // of the card's words; and its id is what the table is not owed.
+  // A creature is matched by what it is, never by its name inside another's:
+  // with "Bandit" hidden, a "Bandit Captain" the table sees is still the
+  // Captain. One that says its id is hidden or not by that id alone, and
+  // keeps its name as it is. One sent by name only (a waiting card's) is
+  // hidden when the name is, whole, a hidden creature's.
+  const whole = new Set(names.map(textKey));
+  const target = (value: unknown): unknown => {
+    const named = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+    if (!named || named.kind === "object" || typeof named.name !== "string") {
+      return walk(value);
+    }
+    const unseen = typeof named.id === "string" ? ids.has(named.id) : whole.has(textKey(named.name));
+    if (unseen) {
+      changed = true;
+      return { kind: "unseen" };
+    }
+    return value;
+  };
   const walk = (value: unknown): unknown => {
     if (typeof value === "string") {
       const next = value.replace(pattern, (_match, offset: number, whole: string) => {
@@ -47,13 +207,19 @@ export function hideNames<T>(payload: T, names: readonly string[]): T {
     }
     if (value && typeof value === "object") {
       const record = value as Record<string, unknown>;
+      if (writtenBefore(record, since)) {
+        return value;
+      }
       const out: Record<string, unknown> = {};
       for (const [key, inner] of Object.entries(record)) {
-        out[key] = walk(inner);
+        out[key] = key === "targets" && Array.isArray(inner) ? inner.map(target) : isSave(key, inner) ? saveSeen(inner, target, walk) : (engineIds(key, inner, walk) ?? walk(inner));
       }
       // A tracker entry ({ name, hidden }) of a creature kept from the table.
       if (typeof record.name === "string" && "hidden" in record && out.name !== record.name) {
         out.hidden = true;
+      }
+      if (reworded(out, record, reword)) {
+        changed = true;
       }
       return out;
     }

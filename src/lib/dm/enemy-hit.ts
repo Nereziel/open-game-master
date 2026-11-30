@@ -10,7 +10,7 @@ import { getEnemy, patchEnemyHp, type EncounterEnemy } from "@/lib/db/encounters
 import { enemyHpCap } from "@/lib/dm/monster-abilities";
 import { getSheetById, patchSheet } from "@/lib/db/sheets";
 import { recordRoll } from "@/lib/dm/roll-record";
-import { rollAgainst } from "@/lib/roll-labels";
+import { actionParts, riderNote, sheetTarget } from "@/lib/roll-parts";
 import { publishPersisted } from "@/lib/events";
 import { isValidExpression, rollExpression, type RollResult } from "@/lib/dice";
 import { sizeRank } from "@/lib/bestiary/enemy-numbers";
@@ -32,6 +32,7 @@ import { drainConditionName, drainOf } from "@/lib/srd/ability-drain-logic";
 import { effectiveAbilities } from "@/lib/srd/magic-items";
 import { dmRoll } from "@/lib/dm/roll-card";
 import { withHold } from "@/lib/dm/creature-hold";
+import { asPartOfAHit } from "@/lib/dm/acting-party";
 
 // What an enemy's hit does once it lands (SRD 5.1): each damage type in the
 // blow meets the target's resistances on its own ("piercing plus fire"
@@ -176,7 +177,7 @@ export function resolveOnHit(
       characterId: target.id,
       requestedBy: "dm",
       kind: "damage",
-      detail: rollAgainst(`${attack.name} (${rider.damageType ?? "rider"})`, target.name),
+      parts: actionParts(attack, sheetTarget(target), riderNote(rider.damageType)),
       result: outcome,
       attacker: { kind: "enemy", id: enemy.id, name: enemy.displayName },
       turn,
@@ -189,7 +190,11 @@ export function resolveOnHit(
       out.evasion = taken.evasion;
     }
     if (dealt > 0) {
-      const applied = applyDmMutation(
+      // Part of the attack's hit, whose record is its caller's to keep
+      // (acting-party.ts asPartOfAHit). On a turn the backstop plays, and on
+      // an opportunity attack from the board, no call is counted around the
+      // attack, and this was kept as a second hit.
+      const applied = asPartOfAHit(() => applyDmMutation(
         campaign,
         turn.id,
         "apply_damage",
@@ -201,7 +206,7 @@ export function resolveOnHit(
         }),
         sheets,
         sheetsById,
-      ).result;
+      ).result);
       out.riderDamage = dealt;
       if (typeof applied.hp === "string") {
         out.targetHp = applied.hp;

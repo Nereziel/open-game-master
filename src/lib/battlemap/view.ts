@@ -31,10 +31,12 @@ import { funeralMarchCovers } from "@/lib/dm/genre-cc-a-march";
 import { listSheets } from "@/lib/db/sheets";
 import { footprintDistance, enemyFootprint, footprintIndexes, type Footprint } from "@/lib/battlemap/footprint";
 import { healthWord } from "@/lib/battlemap/health-words";
+import { mountVitals } from "@/lib/dm/mount-link";
 import {
   getBattleMapForEncounter,
   getExplored,
   getTokenByRef,
+  listStandings,
   listTokens,
   mergeExplored,
   type BattleMap,
@@ -61,6 +63,7 @@ import { enemyActedThisRound } from "@/lib/dm/can-act";
 import { namesLookup } from "@/lib/battlemap/condition-notes";
 import { characterHealthWord, characterStageRows, enemyStageRows } from "@/lib/battlemap/view-stage";
 import { ownSquareFacts, targetEdges, targetSight } from "@/lib/battlemap/view-tactics";
+import { hiddenFromSeat } from "@/lib/table-delivery";
 import { lightSourcesWithZones, lightsWithZones, sightTerrainFor, withZoneSteps } from "@/lib/dm/zone-rules";
 import { viewZones } from "@/lib/dm/zone-view";
 import { addSilenceChips, movesProne, viewerMoves } from "@/lib/battlemap/view-moves";
@@ -69,7 +72,7 @@ import { undoableMove, undoOffer } from "@/lib/battlemap/move-undo";
 import type { AuraTone, PlayerMapView } from "@/lib/battlemap/view-types";
 import { ENEMY_TURN_NAME, turnOwner } from "@/lib/dm/turn-owner";
 import { holdsFeature } from "@/lib/srd/feature-names";
-import { translate } from "@/lib/messages-logic";
+import { tableTranslator } from "@/lib/messages-logic";
 import { foeLook, pickedGender, storedSex, type Sex } from "@/lib/actor-sex-logic";
 import { castLookup, npcFace } from "@/lib/db/npc-faces";
 import { enemiesAhead, ownTurnOf } from "@/lib/dm/held-turn";
@@ -81,7 +84,7 @@ export type { PlayerMapView } from "@/lib/battlemap/view-types";
 // notes ride to every seat, so they are written where they are built.
 function tableT(campaignId: string): (key: string, vars?: Record<string, string | number>) => string {
   const language = getCampaignById(campaignId)?.gameSettings.tableLanguage ?? "english";
-  return (key, vars) => translate(language === "french" ? "fr" : "en", key, vars);
+  return tableTranslator(language);
 }
 
 // A token's side when it is not its kind's: the rim the board draws.
@@ -521,10 +524,18 @@ export function buildPlayerMapView(
   ]);
   const tokenConditions: PlayerMapView["tokenConditions"] = {};
   const tokenHealth: PlayerMapView["tokenHealth"] = {};
+  // The mount under each shown rider (issue 1055): its own health word and
+  // conditions, under the same gate as the rider's, since they ride the
+  // rider's token and a token this viewer is not shown is not in the loop.
+  const tokenMounts: NonNullable<PlayerMapView["tokenMounts"]> = {};
+  const riddenBy = getMounts(campaignId);
   const tokenAuras: PlayerMapView["tokenAuras"] = {};
   const tokenFootprint: PlayerMapView["tokenFootprint"] = {};
   const tokenElevation: PlayerMapView["tokenElevation"] = {};
-  const tokenByRef = new Map(tokens.map((token) => [token.refId, token]));
+  // A mount under a rider is found on its rider's token (listStandings): on
+  // the mount's turn the pair's figure is the one lit, and a line drawn from
+  // or to the mount ends on it.
+  const tokenByRef = new Map(listStandings(map.id).map((token) => [token.refId, token]));
   const effectAuras = new Map<string, Array<{ id: string; radiusFeet: number; tone: AuraTone }>>();
   for (const effect of listEffects(campaignId)) {
     // An effect the party cannot tell is there draws no ring on their board.
@@ -554,6 +565,11 @@ export function buildPlayerMapView(
       tokenHealth[shown.id] = healthWord(enemy.currentHp, enemy.maxHp, {
         dead: enemy.status === "dead",
       });
+      const under = enemy.ridesEnemyId ? enemiesById.get(enemy.ridesEnemyId) : undefined;
+      if (under && under.status === "alive") {
+        const mountRows = enemyStageRows(under, nameOf, tableT(campaignId));
+        tokenMounts[shown.id] = { refId: under.id, name: under.displayName, health: healthWord(under.currentHp, under.maxHp), ...(mountRows.length ? { conditions: mountRows } : {}) };
+      }
       const footprint = enemyFootprint(enemy);
       if (footprint > 1) {
         tokenFootprint[shown.id] = footprint;
@@ -568,6 +584,18 @@ export function buildPlayerMapView(
         tokenConditions[shown.id] = rows;
       }
       tokenHealth[shown.id] = characterHealthWord(pcSheet);
+      // What the character rides: a steed that is a creature's sheet is read
+      // from that sheet; a mount on record has a health word only when the
+      // record keeps hit points (mountVitals), which a blow to it lowers.
+      const ridden = riddenBy[pcSheet.id];
+      if (ridden) {
+        const steed = ridden.sheetId ? sheetsById.get(ridden.sheetId) : undefined;
+        const steedRows = steed ? characterStageRows(steed, nameOf, tableT(campaignId)) : [];
+        const vitals = steed ? null : mountVitals(ridden);
+        tokenMounts[shown.id] = steed
+          ? { refId: steed.id, name: steed.name, health: characterHealthWord(steed), ...(steedRows.length ? { conditions: steedRows } : {}) }
+          : { ...(ridden.sheetId ? {} : { slug: ridden.ref }), name: ridden.name, ...(vitals ? { health: healthWord(vitals.hp, vitals.maxHp) } : {}) };
+      }
       // A rider is drawn in the mount's space (issue 1055).
       const riding = characterFootprint(pcSheet.id);
       if (riding > 1) {
@@ -672,11 +700,12 @@ export function buildPlayerMapView(
     fullVision,
     labels: labelsFor(map.labels, map.width, { dm: fullVision, explored }),
     drops: dropsOn(campaignId, map.id, map.width, explored, myToken),
-    mounts: Object.fromEntries(Object.entries(getMounts(campaignId)).map(([characterId, mount]) => [characterId, mount.name])),
+    mounts: Object.fromEntries(Object.entries(riddenBy).map(([characterId, mount]) => [characterId, mount.name])),
     spellZones,
     drawings: drawingsFor(map.drawings, { dm: fullVision, round: encounter.round }),
     tokenConditions,
     tokenHealth,
+    tokenMounts,
     tokenAuras,
     tokenFootprint,
     tokenElevation,
@@ -694,7 +723,11 @@ export function buildPlayerMapView(
             flankingRule: getCampaignById(campaignId)?.gameSettings.variantRules.flanking === true,
           })
         : {},
-    ...(sheet && myToken ? { self: ownSquareFacts(campaignId, encounter, sheet) } : {}),
+    // The engine's own words for the viewer's square name whoever stands in
+    // their way ("cannot hide: Bandit sees them clearly"): one the GM keeps
+    // off the board is "someone unseen" there, to a view that does not see
+    // the whole map, as the tokens above leave it out.
+    ...(sheet && myToken ? { self: hiddenFromSeat(campaignId, fullVision, ownSquareFacts(campaignId, encounter, sheet)) } : {}),
     ...(sheet && myToken && encounter.kind === "fight"
       ? { sight: targetSight({ campaignId, encounterId: encounter.id, characterId: sheet.id, enemyIds: tokens.filter((token) => token.kind === "enemy" && (!token.hidden || fullVision)).map((token) => token.refId) }) }
       : {}),

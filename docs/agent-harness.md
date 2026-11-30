@@ -1,4 +1,4 @@
-# Agent programs: Claude Code, Codex, opencode, Grok Build, Pi, Antigravity CLI
+# Agent programs: Claude Code, Codex, opencode, Grok Build, Pi
 
 Open Game Master can use an agent program you already have, signed in
 on the server's computer, in two ways:
@@ -10,29 +10,6 @@ on the server's computer, in two ways:
    character, or runs a table where you hold the GM seat.
 
 Neither way ever asks for, reads or stores the program's password or key.
-
-## Czech campaigns and the MCP tool protocol
-
-The MCP endpoint and `tools/list` remain **English**. Tool names (for example
-`request_roll`, `cast_at_enemy`, `odm_dm_invoke`), JSON field names, enum
-values, character IDs and session permissions are unchanged. A model narrating
-in Czech should use those stable tool names and follow the English schema.
-
-For compatibility, the MCP call boundary recognizes known Czech D&D 5e names
-in structured rule fields and resolves them to canonical English engine
-names before invoking the existing server handlers. Examples:
-
-- `request_roll {"skill":"Plížení","ability":"Moudrost"}` resolves the
-  structured fields to `stealth` and `wis`;
-- `cast_at_enemy {"spell":"Ohnivá koule"}` passes `Fireball`;
-- a connected agent's `odm_dm_invoke` normalizes only the nested
-  `args`, not the MCP tool name or the action name.
-
-This is an **exact glossary lookup**, not a general translator: unfamiliar
-values are passed unchanged for the normal server validator to accept or
-reject. Free-form player text, NPC and location names, narration, security
-checks and allowed tool profiles are never translated. The existing
-restriction on native tools remains in force for CLI agents.
 
 ## The storyteller
 
@@ -48,13 +25,11 @@ agent" in a campaign's Setup tab.
 
 ### What it can and cannot do
 
-The supported programs are configured to use **only the game engine's
-tools**. No shell, files, web, or personal MCP servers should be available.
-Antigravity is an exception to verifiable isolation: its CLI does not expose
-a trustworthy model-facing tool list, so the adapter cannot prove all
-native tools have been removed (see below). The game engine's tools are
-served by the server's own MCP endpoint on a token that works from this
-computer only and dies with the turn. Every call goes through the same GM loop as the built-in
+The program is started with **none of its own tools**. No shell, no files,
+no web, none of your own MCP servers, settings, hooks or CLAUDE.md. Its only
+tools are the GM's tools for the turn it is narrating, served by the
+server's own MCP endpoint on a token that works from this computer only and
+dies with the turn. Every call goes through the same GM loop as the built-in
 storyteller, so the server rolls the dice, the per-turn caps apply, a
 physical-dice roll parks the turn, and the narration guard checks its prose.
 The program never sees the server's database key or any provider key.
@@ -65,62 +40,39 @@ The program never sees the server's database key or any provider key.
 | opencode 2.x | `opencode serve`, HTTP | removed (deny-all agent, checked before every run); its own config folder, with only your providers and default model carried over; each run's session deleted from opencode's session list (below); checked on 2.0.27 |
 | Codex | `codex app-server`, JSON-RPC | boxed in: shell, web search, image viewer, sub-agents, goals, clock, plugins and skills off, read-only, approvals refused; ODM's tools offered directly rather than through its code runner; its patch tool, an ask-the-user tool (answered empty) and three readers of ODM's own MCP resources have no switch. Each run gets its own Codex home linking only your sign-in and config, so your `AGENTS.md` and skills stay out, and Codex's stores go with the run; checked on 0.162.1. A setting the installed Codex no longer recognises is named on the admin card |
 | Grok Build | `grok agent stdio`, ACP | boxed in: dontAsk, only ODM tools allowed |
-| Antigravity CLI (reduced rules, unverified isolation) | `agy -p`, stream JSON | an isolated custom agent uses an explicit `tools` allowlist for ODM's MCP tools and disables default and inherited customizations. Per-run permission denials remain active. The `init.tools` catalogue is not authorization evidence; the selected agent is checked, and a tool step not in the game's MCP allowlist stops the run. The CLI does not supply a trustworthy model-facing tool inventory, so removal of every native capability remains unverified |
 | Pi | `pi --mode rpc`, JSON lines | removed: an allowlist of ODM's tools only (`--tools mcp__odm__*`), extensions but its MCP support, skills, prompt templates, themes, context files and your own MCP servers off; a run whose tool list holds anything else is stopped; the token reaches it by environment variable only; checked on 1.5.2 |
 
-Codex, Grok Build and Pi show **(untested)** until a Test the table
-run passes on your machine. Antigravity's **model-facing native-tool
-isolation remains unverified**, even after a successful functional test.
+Codex, Grok Build and Pi show **(untested)** until a Test the table run
+passes on your machine.
 
-### Antigravity tool-capacity limitation (upstream 0.38.2)
+### The Antigravity CLI: not supported
 
-The upstream maintainers report that signed-in Antigravity CLI 1.5.12 accepts
-only about **20,000 tokens of tool definitions**, below the roughly 28K
-required for the full rules. The adapter consequently uses a **reduced tool
-profile** and restarts when a turn's tool set changes. Combat and other
-complex rules may not behave reliably. The admin and setup screens hide
-Antigravity by default unless **Add it anyway** is selected. The upstream
-integration also supports a separately restricted `generate_image` run for
-pictures, plus model efforts and quota readings.
+The Antigravity CLI (`agy`) can be run, but Open Game Master does not support,
+test or recommend it. It loads at most 20,000 tokens of tool definitions and
+drops the largest first, so it cannot hold the table's full tool set (about
+28K): pc_attack, request_roll and start_encounter are among the first to go.
+It is played on the compact tool set instead, served only the tools each call
+offers and started again when those change mid-turn, and fights and other
+rules may not run properly. The admin page and the guided setup leave it off
+their lists; **Add it anyway** shows it, with a warning.
 
-The signed-in check was performed by an upstream contributor, not on this
-fork's host. Its reported 60 native names in `init.tools` are a CLI-wide
-inventory, **not proof of the model's actual permissions**. This fork retains
-its explicit model tool allowlist, per-run denial rules, and checks on
-invoked tools; successful functional tests do not certify isolation.
+Its lockdown: each run brings its own custom agent with Antigravity's default
+prompt and built-in tools excluded (`excludeDefaultComponents`), none of your
+skills, rules, plugins, subagents or MCP servers (`inheritCustomizations:
+false`), and ODM's server as its only one; settings for that run alone deny
+commands, files and web reads, and deny by name every built-in tool that could
+reach past the table, and allow only ODM's tools. Signed in, agy lists its 60
+built-in tools at startup even with its defaults excluded, so a run that
+reports any tool beyond those 60 is stopped before its turn, and a tool step
+for anything but ODM's tools stops the run. Built against 1.5.12 and
+run signed in by a contributor, not by the maintainers.
 
-Antigravity CLI issues
-[#1614](https://github.com/google-antigravity/antigravity-cli/issues/1614)
-and [#1615](https://github.com/google-antigravity/antigravity-cli/issues/1615)
-show that `init.tools` can always include a global native-tool catalogue.
-It neither proves those tools are callable nor proves that unwanted tools
-were excluded. Issue
-[#1015](https://github.com/google-antigravity/antigravity-cli/issues/1015)
-also reports `manage_task` being declared despite default-component
-exclusion.
-
-Open Game Master does not trust `init.tools` for authorization. It
-requires the expected custom agent, restricts its configured tools to ODM
-MCP, keeps permission denials, and **stops a turn if any observed tool step
-uses an unauthorized name**. The game MCP server independently enforces
-the session's token and rules. A normal successful `Test the table` shows
-that the allowed MCP tool works and no forbidden call was observed; it
-**does not prove** that the CLI gave the model no other capabilities. An
-unauthorized native tool could already have side effects before its
-`step_update` reaches the adapter. Treat this as an unverified CLI
-isolation limit, not a security certification. For strict tool isolation
-use another verified adapter until the CLI exposes verifiable
-model-facing declarations or a strong sandbox.
-
-Do not remove the runtime tool check, disable permission denials, or
-add native tools to the allowlist.
-
-The Antigravity CLI (`agy`) signs in with a Google account: run `agy` once as
-the user the server runs as (on a machine with no browser it prints a link and
-takes the code back). A Gemini API key works too, with `"modelProvider":
-"gemini"` in `~/.gemini/antigravity-cli/settings.json` and `GEMINI_API_KEY` set
-for the server. It is not on npm, so the Docker image's `AGENT_PROGRAMS` cannot
-install it.
+It signs in with a Google account: run `agy` once as the user the server runs
+as (on a machine with no browser it prints a link and takes the code back). A
+Gemini API key works too, with `"modelProvider": "gemini"` in
+`~/.gemini/antigravity-cli/settings.json` and `GEMINI_API_KEY` set for the
+server. It is not on npm, so the Docker image's `AGENT_PROGRAMS` cannot install
+it.
 
 opencode keeps every session, transcript included, in its own store
 (`opencode.db` in its data folder, `~/.local/share/opencode` on Linux, or

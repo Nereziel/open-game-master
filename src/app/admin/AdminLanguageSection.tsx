@@ -1,9 +1,9 @@
 "use client";
 
 import { PageSection } from "@/components/PageShell";
-import { useT } from "@/lib/locale";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { Field } from "@/app/admin/AdminSettingsFields";
+import { useT } from "@/lib/locale";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 
 // What the GM's memory reads with now (GET/PATCH /api/admin/settings

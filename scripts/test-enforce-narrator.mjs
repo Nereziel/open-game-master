@@ -483,7 +483,7 @@ await test("request_roll kind=damage with no character still lands on an enemy (
   world.dice(3);
   const out = handleRequestRoll(
     world.campaign(), ai.turn(), JSON.stringify({ kind: "damage", expression: "1d6", targetEnemyId: enemy.id }),
-    sheets, new Map(sheets.map((sheet) => [sheet.id, sheet])), new Set(), { toolCallId: null },
+    sheets, new Map(sheets.map((sheet) => [sheet.id, sheet])), new Set(), { toolCallId: null }, true,
   );
   world.clearDice();
   assert.equal(out.ok, true, out.error);
@@ -967,7 +967,9 @@ await test("An agent program's narration is checked against the live encounter, 
   await agentWorld.beginFight([{ monster: "goblin", count: 1 }]);
   const before = listRecentMessages(agentWorld.campaignId, 50).length;
   const [goblinEnemy] = agentWorld.enemies();
-  routeModel.claims([[{ kind: "dies", target: normalizeCreatureName(goblinEnemy.displayName, "english"), quote: "Tamsin cuts down the goblin." }]]);
+  // Keyed to the passage: a reader call from an earlier world's turn that
+  // lands first on a slow runner took a plain entry and the kill went through.
+  routeModel.claims([{ for: "Tamsin cuts down the goblin.", claims: [{ kind: "dies", target: normalizeCreatureName(goblinEnemy.displayName, "english"), quote: "Tamsin cuts down the goblin." }] }]);
   const refused = await agentCall(agentWorld, agentWorld.owner.id, "campaigns/[campaignId]/dm/narrate", {
     content: "Tamsin cuts down the goblin.",
   });

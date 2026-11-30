@@ -51,7 +51,7 @@ import type { LoreTrace } from "@/lib/dm/world-lore-logic";
 import { renderWorldArcsForPrompt } from "@/lib/dm/world-arc-logic";
 import { renderFactsForPrompt, type FactLike } from "@/lib/dm/fact-logic";
 import { MOMENT_INSTRUCTION, splitAtMoment, THIS_MOMENT_HEADING, THIS_TURN_HEADING } from "@/lib/prompt-boundary";
-import { closingVarietyNote, repeatedClosing } from "@/lib/dm/narration-tidy-logic";
+import { closingVarietyNote, repeatedClosing, withoutLineLabels } from "@/lib/dm/narration-tidy-logic";
 import { companionMode } from "@/lib/dm/companion-tools";
 import { conscienceSetting, consciousCompanions, souredLeaving } from "@/lib/dm/conscience";
 import type { SouredLeaving } from "@/lib/dm/relationship-logic";
@@ -98,9 +98,12 @@ import { describeIntent } from "@/lib/dm/intent-logic";
 import { withoutServerLines } from "@/lib/dm/tool-text";
 import { withoutWrittenCalls } from "@/lib/dm/written-calls";
 import { describeEquipmentItem } from "@/lib/dm/equipment-line";
+import { narrationItemAlias } from "@/lib/dm/czech-narration-item";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 import { summonStateLine } from "@/lib/dm/summon-rules";
 import { dmSystemText, encounterRulesText, tracksAmmunition, type RuleContext } from "@/lib/dm/prompt-rules";
 import { healthState } from "@/lib/bestiary/health";
+import { fightRosterLine } from "@/lib/dm/foe-carry-logic";
 import { rollerName } from "@/lib/roll-labels";
 import { tableHazards } from "@/lib/srd/table-hazards";
 import { waypointProperty } from "@/lib/dm/waypoint-logic";
@@ -206,6 +209,9 @@ export type DmEncounterState = {
   // The current combatant's name while their turn waits on their player
   // (src/lib/dm/player-word.ts characterAwaitingPlayer).
   awaitingPlayer: string | null;
+  // Their player only spoke in character since the DM last spoke (issue
+  // 1108); optional for a state built before it existed.
+  awaitingSpoke?: boolean;
   // The current character's name while their player keeps them where they
   // stand (src/lib/dm/player-word.ts characterHeld); optional for a state
   // built before it existed.
@@ -245,6 +251,9 @@ export type DmEncounterState = {
     moving?: string;
     // Who it rides or carries (issue 1055).
     pair?: string;
+    // On an enemy the genre draws in disguise, until it is revealed: how to
+    // say the mask is off (src/lib/dm/reveal-tools.ts disguiseNote).
+    disguise?: string;
   }>;
   // Combatants fighting on the side their kind does not (issue 503): a
   // character turned against the party, a creature the party dominates.
@@ -326,6 +335,10 @@ export type DmGameState = {
   // A player answering someone who just spoke to them
   // (src/lib/dm/conversation-logic.ts): that person answers first.
   conversation?: Conversation | null;
+  // A party split up (src/lib/dm/party-split.ts): the lines that say who the
+  // scene is with, and where each character who is not in it is, by id.
+  splitBlock?: string;
+  elsewhere?: Map<string, string>;
   // Tracked NPCs and how they currently feel about the party, plus a
   // bounded agency fragment (personality leans, bonds, goals, pressure).
   npcs?: Array<{
@@ -536,6 +549,12 @@ export const PLAYER_WHISPER_RULES = `Private player messages: one or more player
 
 // Appended to the system prompt only when at least one present character's
 // player rolls real dice, so digital-only tables see no prompt change.
+// Said once under the enemies when any of them carries reveal-tools.ts
+// DISGUISE_MARK. The last sentence is for the reskinned genres, which draw
+// most of their bestiary that way: a Gutter Punk is the setting's punk, not a
+// goblin in disguise, and revealing him would only draw the fantasy goblin.
+export const DISGUISE_RULE = `An enemy marked "token hides its stat block's creature" keeps the setting's face until the table has seen what it really is (the doctor turns into the wolf): then set_condition with its enemyId and condition "revealed" draws the creature, and clear_condition puts the face back. A creature the setting only calls by another name is no disguise: leave it.`;
+
 export const REAL_DICE_RULE = `Physical dice at this table: some players roll their own real dice (marked "rolls PHYSICAL dice" in the Party list). When you call request_roll for one of their characters, the game shows that player a roll card and pauses until they enter the number they rolled. The card does the asking: send the call with no narration beside it, and narrate once the result is back. Only marked players enter numbers; everyone else's dice roll automatically, so never ask anyone for a number. A pc_attack for a marked player pauses twice: first they enter their d20 attack roll, and on a hit the game pauses again for their damage dice; the server adjudicates and applies both.`;
 
 // Exported so Ask can answer sheet questions from exactly the same rendering
@@ -631,7 +650,7 @@ export function describeSheet(
   // backstory keeps its start there, and says it was cut.
   // `romance`: the table plays romance, so who they are drawn to rides, and
   // `advances`: the safety tools allow NPC advances, so the opt-in does.
-  options: { encumbrance?: boolean; ownerUserId?: string; authors?: string[]; compact?: boolean; romance?: boolean; advances?: boolean } = {},
+  options: { encumbrance?: boolean; ownerUserId?: string; authors?: string[]; compact?: boolean; romance?: boolean; advances?: boolean; tableLanguage?: TableLanguage } = {},
 ): string {
   const derived = computeSheetDerived(sheet);
   // A workshop or pack subclass's features carry their own text.
@@ -907,7 +926,7 @@ export function describeSheet(
   lines.push(
     `  Equipment (complete inventory, they carry nothing else): ${
       sheet.equipment.length
-        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment)).join(", ")
+        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment) + narrationItemAlias(item, options.tableLanguage)).join(", ")
         : "none"
     } | Purse: ${formatPrice(purseCopper({ gold: sheet.gold, copper: sheet.copper ?? 0 }))}`,
   );
@@ -1096,6 +1115,13 @@ export function buildGameStateBlock(state: DmGameState): string {
   );
   if (partyBlock) {
     sections.push(partyBlock);
+    if (campaign.gameSettings?.tableLanguage === "czech") {
+      const aliases = normalizeParty(campaign.party).inventory.flatMap((item) => {
+        const alias = narrationItemAlias(item, "czech");
+        return alias ? [item.name + alias] : [];
+      });
+      if (aliases.length) sections.push("Shared pack vocabulary (for Czech narration only): " + aliases.join(", "));
+    }
   }
   // A structured non-combat scene, if one is running: the clock, the stakes
   // and what has been tried (src/lib/dm/scene-tracker-logic.ts). Empty when
@@ -1147,6 +1173,9 @@ export function buildGameStateBlock(state: DmGameState): string {
   }
   if (state.conversation) {
     moment.push(conversationNote(state.conversation));
+  }
+  if (state.splitBlock) {
+    moment.push(state.splitBlock);
   }
   if (campaign.scene) {
     sections.push(`Current scene: ${campaign.scene}`);
@@ -1210,7 +1239,9 @@ export function buildGameStateBlock(state: DmGameState): string {
       } else if (encounter.awaitingPlayer) {
         const name = encounter.awaitingPlayer;
         lines.push(
-          `Waiting on ${name}'s player: they have not declared an action this turn. Set the scene and ask what ${name} does; the server refuses any action or end_turn for ${name} until they do.`,
+          encounter.awaitingSpoke
+            ? `Waiting on ${name}'s player: they only spoke in character, and talking costs no action. Let whoever they spoke to answer in the story, then ask what ${name} does; the server refuses any action or end_turn for ${name} until they say.`
+            : `Waiting on ${name}'s player: they have not declared an action this turn. Set the scene and ask what ${name} does; the server refuses any action or end_turn for ${name} until they do.`,
         );
       }
       if (encounter.holding) {
@@ -1241,6 +1272,7 @@ export function buildGameStateBlock(state: DmGameState): string {
     lines.push(
       "Enemies (GM-SECRET numbers, never revealed to players; HP and AC are server-authoritative and change only through tool results: pc_attack and the spell tools for the party's blows, enemy_attack for theirs, apply_damage only for harm that is neither an attack nor a spell):",
     );
+    let disguised = false;
     for (const enemy of encounter.enemies) {
       if (enemy.status !== "alive") {
         lines.push(`- ${enemy.name} [enemyId=${enemy.enemyId}] ${enemy.status.toUpperCase()}`);
@@ -1285,7 +1317,21 @@ export function buildGameStateBlock(state: DmGameState): string {
       if (enemy.pair) {
         parts.push(enemy.pair);
       }
+      if (enemy.disguise) {
+        parts.push(enemy.disguise);
+        disguised = true;
+      }
       lines.push(parts.join(" | "));
+    }
+    // How to lift the mark reveal-tools.ts disguiseNote puts on a line, said
+    // once for the fight rather than on each marked enemy.
+    if (disguised) {
+      lines.push(DISGUISE_RULE);
+    }
+    // The count, and that the list is the whole fight (issue #1094).
+    const roster = fightRosterLine(encounter.enemies);
+    if (roster) {
+      lines.push(roster);
     }
     if (encounter.sides?.length) {
       lines.push(
@@ -1496,13 +1542,18 @@ export function buildGameStateBlock(state: DmGameState): string {
             authors: spellAuthorsFor(state.campaign),
             compact: Boolean(state.ruleContext),
             romance: romanceOn,
+            tableLanguage: state.campaign.gameSettings?.tableLanguage,
           },
         );
         const events = state.recentEventsByCharacter?.get(sheet.id);
         const between = state.betweenBySheet?.get(sheet.id);
+        // Said on the character's own line too: a long party block is read
+        // line by line, and a small model acted for whoever it found there.
+        const place = state.elsewhere?.get(sheet.id);
+        const placed = place === undefined ? base : `${base}\n  NOT IN THIS SCENE: elsewhere${place ? `, at ${place}` : ""}.`;
         const withBetween = between?.length
-          ? `${base}\n  Afflictions, lifestyle and downtime (server-held): ${between.join(" | ")}`
-          : base;
+          ? `${placed}\n  Afflictions, lifestyle and downtime (server-held): ${between.join(" | ")}`
+          : placed;
         return events?.length
           ? `${withBetween}\n  Recent developments: ${events.join(" | ")}`
           : withBetween;
@@ -1578,19 +1629,36 @@ function tableHazardLine(campaignId: string): string {
 // The request_roll tool. characterId must match a party characterId from
 // GAME STATE; the server computes the modifier from the sheet, so the model
 // never supplies raw numbers except the DC.
+//
+// One tool, one meaning (issue 915): the roll is the roll of the character it
+// names, the one who would pick up the dice at a table. "Aria, roll your
+// damage" is Aria's roll; a trap's dice are never handed to the character
+// they land on. Harm done to a character is rolled by the tool that deals it
+// (apply_hazard, cast_at_player, apply_damage with dice), which names what
+// rolled. The roll cannot tell the two intents apart once it is stored, so
+// the words here have to. "A character's own dice" rides in the tool's first
+// sentence, the one a compact call keeps (src/lib/dm/tool-profiles.ts).
+// characterId says whose roll it is not in a second sentence, which a
+// compact call drops: a 16K window had no room for it, and with it in the
+// first the players' words no longer opened a group on the first call
+// (scripts/test-tool-profiles.mjs). The trimmed tool set has a token budget
+// too (scripts/test-prompt-window.mjs), so those words are paid for by a
+// sentence targetEnemyId used to end on ("A party character's damage goes
+// through pc_attack or the spell tools"), which the server says itself when
+// a model tries it (src/lib/dm/invoke-roll.ts).
 export const requestRollTool = {
   type: "function",
   function: {
     name: "request_roll",
     description:
-      "Roll dice for an uncertain outcome; the server takes the modifier from the sheet.",
+      "Roll a character's own dice for an uncertain outcome; the server takes the modifier from the sheet.",
     parameters: {
       type: "object",
       additionalProperties: false,
       properties: {
         characterId: {
           type: "string",
-          description: "Exact characterId from GAME STATE.",
+          description: "Exact characterId from GAME STATE. Who rolls, never who a trap or hazard harms.",
         },
         kind: {
           type: "string",
@@ -1633,7 +1701,7 @@ export const requestRollTool = {
         damageType: {
           type: "string",
           description:
-            "damage only: the damage type (fire, slashing), for resistance, immunity, vulnerability.",
+            "damage only: the damage type (fire, slashing), for resistances.",
         },
         advantage: {
           type: "string",
@@ -1655,7 +1723,7 @@ export const requestRollTool = {
         targetEnemyId: {
           type: "string",
           description:
-            "damage only, in combat, by an NPC with no sheet: the enemy struck (enemyId). Exact enemyId from GAME STATE; the server applies the total, no apply_damage after. A party character's damage goes through pc_attack or the spell tools.",
+            "damage only, by an NPC with no sheet in combat: the enemy struck, exact enemyId from GAME STATE. The server applies the total; no apply_damage after.",
         },
         reason: {
           type: "string",
@@ -1680,32 +1748,32 @@ export const requestRollTool = {
         tool: {
           type: "string",
           description:
-            "ability_check with a tool only: the tool's name as the sheet lists it (\"thieves' tools\"). Thieves' tools pick a lock or disarm a trap. The server adds the proficiency bonus when they are proficient; never add it yourself.",
+            "ability_check with a tool only: its name as the sheet lists it (\"thieves' tools\"). Locks and traps take them. The server adds the proficiency bonus; never add it.",
         },
         useInspiration: {
           type: "boolean",
           description:
-            "True when the player spends the character's Inspiration for advantage. Refused when they hold none.",
+            "The player spends the character's Inspiration for advantage (refused with none held).",
         },
         luck: {
           type: "boolean",
           description:
-            "Lucky: spend a luck point for an extra d20 on this roll, the best kept. The server checks the feat and spends the point.",
+            "Lucky: spend a luck point for an extra d20, the best kept; the server spends it.",
         },
         againstEnemyId: {
           type: "string",
           description:
-            "A contest in a fight: the enemy opposing this skill or ability check, exact enemyId from GAME STATE. The server rolls its check from its stat block (Insight against Deception, Perception against Stealth); a tie changes nothing. Send no dc or difficulty with it.",
+            "A contest in a fight: the opposing enemy, exact enemyId from GAME STATE. The server rolls its check (Insight vs Deception, Perception vs Stealth); a tie changes nothing. Send no dc or difficulty.",
         },
         againstMonster: {
           type: "string",
           description:
-            "Out of a fight: the stat block, by name, of the creature opposing the check (a guard, a goblin). Rolled as for againstEnemyId.",
+            "Out of a fight: the opposing creature's stat block by name (a guard, a goblin). Rolled as for againstEnemyId.",
         },
         contestSkill: {
           type: "string",
           description:
-            "The creature's skill in the contest ('athletics'), when not the usual pairing.",
+            "The creature's contest skill ('athletics'), when not the usual pairing.",
         },
       },
       required: ["kind"],
@@ -1803,7 +1871,7 @@ export const movePartyTool = {
         characterIds: {
           type: "array",
           items: { type: "string" },
-          description: "Only when the party splits up: exact characterIds (GAME STATE) of who goes; the rest stay behind.",
+          description: "When only some go and the rest stay or wait: exact characterIds (GAME STATE) of who goes.",
         },
         aboard: {
           type: "boolean",
@@ -2027,33 +2095,27 @@ export function buildDmMessages(
   // A companion who came back holds a new sheet: the lines from before they
   // left name the ids it held then (formerSheetIds), and read "Unknown" here.
   const sheetsById = new Map(state.sheets.flatMap((sheet) => [...(sheet.formerSheetIds ?? []).map((id) => [id, sheet] as const), [sheet.id, sheet] as const]));
-  // A small model reads the server's "[roll:<id>]" markers in its own past
+  // A model reads the server's "[roll:<id>]" markers in its own past
   // narration as something to write: Qwen3.5 9B wrote "[roll:pc_attack]" in
-  // place of the attack. The short rules leave them out of the transcript.
+  // place of the attack, and Qwen3.6-35B on the full rules answered "Roll for
+  // a perception check" with a marker of its own and no request_roll (1 of 12
+  // asks, scripts/smoke-local.mjs --scenario rollask). The marker holds only
+  // an id, nothing the model can use, so no transcript carries it.
   // A passage stored before issue 900's fix may hold the card line the model
   // copied then: read back as the model's own words, it would be copied again.
   // So would a call it wrote out as argument lines before issue 1025's fix.
+  const partyNames = state.sheets.map((sheet) => sheet.name);
   const dmText = (text: string) => {
-    const said = withoutWrittenCalls(withoutServerLines(text));
-    return state.ruleContext?.brief ? said.replace(/\[roll:[0-9a-f-]{36}\]\s*/g, "") : said;
+    // Nor a passage that opens on a player's line label ("[Avery] ..."),
+    // stored before the turn's tidy cut it (narration-tidy-logic.ts).
+    const said = withoutLineLabels(withoutWrittenCalls(withoutServerLines(text)), partyNames);
+    return said.replace(/\[roll:[0-9a-f-]{36}\]\s*/g, "");
   };
 
   // A halted turn's notice ("The GM ran into a problem: ...") is for the
   // table, not the story: a turn started over by Retry read it as a table
   // note and could narrate the server's trouble into the scene.
   const told = history.filter((message) => !(message.authorType === "system" && haltedTurnPrefix(message.content)));
-  // The first user-visible cue is very short, and an agent can improvise a
-  // different settlement despite the canonical premise already in GAME STATE.
-  // Put the opening's exact setting back at the end of the latest table note.
-  // This applies only to the bootstrap note, never to play that later
-  // legitimately moves away from the planned opening location.
-  const openingBeat = state.campaign.storyArc?.beats.find((beat) => beat.status === "active");
-  const openingCanon = [
-    state.campaign.description
-      ? `CANONICAL CAMPAIGN PREMISE: ${state.campaign.description.slice(0, 550)}`
-      : "",
-    openingBeat ? `CURRENT OPENING BEAT: ${openingBeat.text.slice(0, 260)}` : "",
-  ].filter(Boolean).join("\n");
   const rendered = told.map((message) => {
     const name = message.characterId
       ? sheetsById.get(message.characterId)?.name ?? "Unknown"
@@ -2067,7 +2129,7 @@ export function buildDmMessages(
             : message.content.startsWith(OFFER_NOTE_PREFIX)
               ? `[An offer was settled by the player's own answer; authoritative, and never to be offered or asked again] ${message.content.slice(OFFER_NOTE_PREFIX.length)}`
               : message.content === ADVENTURE_BEGINS_NOTE
-                ? `[Table note] ${ADVENTURE_BEGINS_NOTE} ${OPENING_SCENE_CUE}${openingCanon ? `\n${openingCanon}\nOPEN IN THE EXACT ESTABLISHED LOCATION. Do not rename the settlement or invent a different village. Your first move_party/update_location must use the place named in the premise or active beat; match the scene and its NPCs before improvising.` : ""}`
+                ? `[Table note] ${ADVENTURE_BEGINS_NOTE} ${OPENING_SCENE_CUE}`
                 : `[Table note] ${message.content}`
           : message.content.startsWith('"') || message.content.startsWith("(ooc)")
             ? `[${name}] ${message.content}`

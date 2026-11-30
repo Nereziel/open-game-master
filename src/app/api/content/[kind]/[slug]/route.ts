@@ -1,15 +1,17 @@
 import { currentUser, unauthorized } from "@/lib/auth";
 import { getEntryDetail } from "@/lib/content";
 import { withBestEffort } from "@/lib/content/entry-labels";
-import { withSupplementCzechDisplay } from "@/lib/content/translations/supplements/server-display";
-import { matchesRequestedCatalogDocument } from "@/lib/content/translations/supplements/display";
+import "@/lib/i18n/server-catalogs";
+import { localizeEntry } from "@/lib/content/entry-descriptions";
+import { bookLocaleOf, BOOK_LOCALE_VARY } from "@/lib/rulebook/book";
 import { bundledItemRows, bundledSpellRows } from "@/lib/rulebook/catalog-rows";
 import { bundledGearRow } from "@/lib/workshop/bundled-gear-rows";
+import { bundledArchetypeRows, bundledBackgroundRows, bundledRaceRows } from "@/lib/workshop/catalog-mechanics";
+import { bundledClassRows } from "@/lib/workshop/class-catalog";
+import { ALL_CLASSES } from "@/lib/srd";
 import { contentScopeFor } from "@/lib/content/scope";
 import { findHomebrewBySlug, getAuthorsHomebrew } from "@/lib/db/homebrew";
 import type { HomebrewKind } from "@/lib/schemas/homebrew";
-import { bookLocaleOf } from "@/lib/rulebook/book";
-import { withCatalogDisplay } from "@/lib/content/translations/catalog-display";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,16 +50,7 @@ export async function GET(
   if ("error" in scope) {
     return Response.json({ error: scope.error }, { status: scope.status });
   }
-  const requestedLocale = new URL(request.url).searchParams.get("locale");
-  const locale = requestedLocale === "cs" || requestedLocale === "en" || requestedLocale === "fr"
-    ? requestedLocale
-    : bookLocaleOf(request);
-  const localizedEntry = (row: Parameters<typeof withCatalogDisplay>[1]) => {
-    const original = withCatalogDisplay(kind, row, locale);
-    return locale === "cs" ? withSupplementCzechDisplay(kind, original, true) : original;
-  };
   const homebrewKind = KINDS[kind];
-  const requestedDocument = new URL(request.url).searchParams.get("documentSlug");
   const asEntry = (entry: { id: string; name: string; data: Record<string, unknown> }) =>
     Response.json({
       entry: { slug: `homebrew:${entry.id}`, name: entry.name, source: "homebrew", documentSlug: "homebrew", data: entry.data },
@@ -65,7 +58,6 @@ export async function GET(
 
   const decoded = decodeURIComponent(slug);
   if (decoded.startsWith("homebrew:")) {
-    if (requestedDocument) return Response.json({ error: "Not found in this source document." }, { status: 404 });
     const entry = getAuthorsHomebrew(scope.userIds, decoded.slice("homebrew:".length));
     if (!entry || (homebrewKind && entry.kind !== homebrewKind)) {
       return Response.json({ error: "Not found." }, { status: 404 });
@@ -73,15 +65,13 @@ export async function GET(
     return asEntry(entry);
   }
 
-  const entry = getEntryDetail(kind as Parameters<typeof getEntryDetail>[0], decoded, requestedDocument ?? undefined);
-  if (entry && !matchesRequestedCatalogDocument(entry, requestedDocument)) {
-    return Response.json({ error: "The selected entry is not from this source document." }, { status: 404 });
-  }
+  const locale = bookLocaleOf(request);
+  const localizedResponse = (row: unknown) =>
+    Response.json({ entry: localizeEntry(kind, row, locale) }, { headers: { Vary: BOOK_LOCALE_VARY } });
+  const entry = getEntryDetail(kind as Parameters<typeof getEntryDetail>[0], decoded);
   if (entry) {
-    return Response.json({ entry: localizedEntry(withBestEffort(kind, entry, { classSlug: String(entry.data.class_slug ?? "") || undefined })) });
-  }
-  if (requestedDocument) {
-    return Response.json({ error: "Not found in this source document." }, { status: 404 });
+    const withLabel = withBestEffort(kind, entry, { classSlug: String(entry.data.class_slug ?? "") || undefined });
+    return localizedResponse(withLabel);
   }
   // The bundled book's rows the search serves with no pack ("srd:web",
   // "srd-gear:longsword"), so their info reads with no pack too.
@@ -94,8 +84,30 @@ export async function GET(
           ? bundledGearRow(decoded)
           : null;
   if (bundled) {
-    return Response.json({ entry: localizedEntry(bundled) });
+    return localizedResponse(bundled);
   }
   const brewed = homebrewKind ? findHomebrewBySlug(scope.userIds, homebrewKind, decoded) : null;
-  return brewed ? asEntry(brewed) : Response.json({ error: "Not found." }, { status: 404 });
+  if (brewed) return asEntry(brewed);
+  // The info button may know the canonical ID without the bundled srd: prefix.
+  if (!decoded.includes(":")) {
+    const row = kind === "spells" ? bundledSpellRows().find((r) => r.slug === `srd:${decoded}`)
+      : kind === "items" ? bundledItemRows().find((r) => r.slug === `srd:${decoded}`) ?? bundledGearRow(`srd-gear:${decoded}`) : undefined;
+    if (row) return localizedResponse(row);
+  }
+  // The workshop's bundled lists also expose exact slugs for these
+  // entries. Published and scoped homebrew lookups above keep precedence.
+  const bundledRows = kind === "races" ? bundledRaceRows("", [])
+    : kind === "backgrounds" ? bundledBackgroundRows("", [])
+    : kind === "classes" ? bundledClassRows("", [])
+    : kind === "archetypes" ? ALL_CLASSES
+      .filter((klass) => decoded.startsWith(`${klass.id}-`))
+      .flatMap((klass) => bundledArchetypeRows(klass.id, "", []))
+    : [];
+  const bundledDetail = bundledRows.find((row) => row.slug === decoded);
+  if (bundledDetail) {
+    const classSlug = kind === "archetypes"
+      ? (bundledDetail.table as { classSlug?: string } | undefined)?.classSlug : undefined;
+    return localizedResponse(withBestEffort(kind, bundledDetail, { classSlug }));
+  }
+  return Response.json({ error: "Not found." }, { status: 404 });
 }

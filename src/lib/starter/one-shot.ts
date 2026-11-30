@@ -1,7 +1,7 @@
 import { createCampaign, getCampaignForUser, setDmOutline, type Campaign } from "@/lib/db/campaigns";
 import { getClock, setClockInstant } from "@/lib/db/clock";
-import type { Locale } from "@/lib/messages-logic";
-import { tableLanguageForLocale } from "@/lib/table-language-default";
+import type { Locale } from "@/lib/i18n/translate";
+import { serverLanguageOfLocale } from "@/lib/i18n/locale";
 import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@/lib/dm/calendar";
 
 // The starter one-shot: a table that opens in ten minutes for people who
@@ -53,36 +53,40 @@ export const STARTER_ONE_SHOT_FR = {
   ].join("\n\n"),
 };
 
-// The same complete adventure in Czech: players see the premise in Czech
-// and the AI storyteller receives its secret outline in Czech too.
-export const STARTER_ONE_SHOT_CS = {
-  title: "Umlklý zvon Marrowova Brodu",
+// The Czech table uses the same adventure and canonical identity.
+const STARTER_ONE_SHOT_CS = {
+  title: "Umlklý zvon v Marrowově Brodě",
   tagline: "Dobrodružství na jeden večer pro začátečníky s připravenými hrdiny.",
   description:
-    "Marrowův Brod je vesnice na řece se čtyřiceti obyvateli. Zvon zdejší kaple odbíjel hodiny celých dvě stě let. Před třemi nocemi ale umlkl. Po kostelníkovi se slehla zem, přívoz po setmění nevyplouvá a vesnická rada nabízí dvacet zlatých na hlavu tomu, kdo zjistí proč. Přicházíte za soumraku, právě když se nad hladinou zvedá mlha.",
-  theme: "Říční vesnice zahalená mlhou, kaple na kopci a krypta pod ní",
+    "Marrowův Brod je vesnice na břehu řeky se čtyřiceti obyvateli. Zvon v její kapli odbíjel hodiny už dvě stě let. Před třemi nocemi umlkl. Kostelníka od té doby nikdo neviděl, přívoz po setmění nejezdí a vesnická rada vyplatí dvacet zlaťáků na osobu tomu, kdo zjistí proč. Přicházíte za soumraku, když se nad řekou zvedá mlha.",
+  theme: "Vesnice u řeky zahalená mlhou, kaple na kopci a krypta pod ní",
   outline: [
-    "JEDNORÁZOVÉ DOBRODRUŽSTVÍ: tři části, jeden večer. Udržuj scény krátké, každých několik odstavců dej družině možnost rozhodnout se a příběh uzavři ve třetí části. Hrdinové zůstávají po celou dobu na 1. úrovni, bez postupu na další úroveň.",
-    "PRAVDA PRO PJ: Kostelník Aldo Merrin sám ukradl zvon kaple, aby splatil dluh pašerákům. Jeho švagr Tam Rill, místní převozník, mu pomohl spustit zvon do zatopené krypty pod kaplí. Chtěli ho prodat po proudu řeky. Aldo se následující noci vrátil zvon přemístit, vyrušil dávné mrtvé a zemřel. Nyní se v kryptě potuluje jako ghúl. Tam má strach, lže a nese vinu. Tuto pravdu neprozrazuj předčasně.",
-    "ČÁST 1 – VESNICE ZA SOUMRAKU: Rada nabízí odměnu, mluví za ni matka Hesková, bystrá a vyčerpaná žena. V prázdném kostelníkově domku leží účetní kniha s přeškrtnutými dluhy a značkou pašeráků v podobě rybářského háčku. Převozník Tam se nikomu nepodívá do očí. Úspěch při Přesvědčování nebo Odhadu úmyslů odhalí jeho dluh; neúspěch družinu nasměruje ke kapli pouze s účetní knihou. Odměňuj zvídavost a nikdy nezablokuj další cestu.",
-    "ČÁST 2 – KAPLE A KRYPTA: Provaz zvonu ve zvonici byl čistě přeříznut, k sestupnému schodišti vedou stopy po vlečení těžkého nákladu a spodní část krypty zaplavuje černá voda až po kolena. Hrozby v pořadí: hejno obřích krys v kostnici, smyčková past na schodišti (SO 12 pro Vnímání při odhalování, při spuštění 1k6 zranění) a nakonec ghúl, kterým se stal Aldo, v místnosti se zvonem. Čtyři hrdinové 1. úrovně jej mohou porazit v boji; dvěma až třem umožni nalákat ho do vody či zabarikádovat dveře. Aldo má na šňůrce stále kostelníkův klíč. Hráče předem varuj, že ghúl dokáže ochromit.",
-    "ČÁST 3 – ZÚČTOVÁNÍ: Družina najde zvon a rozhodne, co prozradí. Pokud Tama usvědčí, rada ho vyžene a vesnice musí najít nového převozníka. Pokud ho ochrání, zvon se znovu rozezní, ale pašerácký dluh bude hrdiny pronásledovat po proudu řeky jako zápletka pro další dobrodružství. V každém případě zvon zazní za úsvitu. Zakonči vyprávění zvukem, který se rozléhá nad řekou, a zeptej se každého hráče, co jeho hrdina udělá s dvaceti zlatými.",
-    "ATMOSFÉRA: Jemný gotický horor u řeky, mlha a světlo luceren, bez naturalistického násilí. Postavy: matka Hesková (vesnická rada), Tam Rill (převozník), Aldo Merrin (kostelník) a vdova Pellová (hostinská; zná všechny místní a vyměňuje drby za pomoc u kamen). Celé dobrodružství vyprávěj česky.",
+    "JEDNORÁZOVÉ DOBRODRUŽSTVÍ: tři části, jeden večer. Udržuj scény krátké, každých několik pasáží dej družině možnost rozhodnout se a uzavři příběh ve třetí části. Po celou dobu 1. úroveň; žádný postup na vyšší úroveň.",
+    "Pravda: kostelník Aldo Merrin sám ukradl zvon z kaple, aby splatil dluh u pašeráka. Jeho švagr Tam (převozník) mu pomohl spustit zvon do zatopené krypty pod kaplí. Chtěli ho prodat po proudu řeky. Aldo se následující noc vrátil sám, aby zvon přemístil, vyrušil dávné mrtvé a byl zabit. Nyní se kryptou potuluje jako ghúl. Tam je vyděšený, lže a nese vinu.",
+    "Část 1, vesnice za soumraku: nabídka rady (matka Hesk, rázná a unavená), opuštěná kostelníkova chalupa (účetní kniha s přeškrtnutými dluhy a pašeráckou značkou v podobě rybářského háčku), Tam u přívozu, který se nikomu nedokáže podívat do očí. Úspěšné ověření Přesvědčování nebo Vhledu při jednání s Tamem odhalí dluh; při neúspěchu se družina vydá ke kapli pouze s účetní knihou. Odměňuj zvídavost a nikdy nezablokuj další postup.",
+    "Část 2, kaple a krypta: lano ve zvonici je čistě přeříznuté, stopy po vlečení vedou ke schodům do krypty a v dolní kryptě sahá černá voda po kolena. Hrozby v pořadí: hejno obřích krys v kostnici, smyčková past na schodech (SO 12 při ověření Vnímání k jejímu odhalení, 1k6 zranění při spuštění), nakonec ghúl, jímž se stal Aldo, v místnosti se zvonem vedle samotného zvonu. Čtyři hrdinové na 1. úrovni mohou ghúla porazit; dva nebo tři by měli dostat možnost vlákat ho do vody nebo zatarasit dveře. Aldo stále nosí kostelníkův klíč na šňůrce; předem naznač nebezpečí ghúlovy paralýzy.",
+    "Část 3, zúčtování: zvon je nalezen a hrdinové se rozhodnou, co řeknou. Pokud Tama odhalí, rada ho vyžene a přívoz bude potřebovat nového převozníka. Pokud ho budou krýt, zvon se znovu rozezní a dluh je bude pronásledovat po proudu řeky jako námět na další večer. V obou případech se za úsvitu rozezní zvon. Uzavři příběh zvukem nesoucím se nad vodou a zeptej se každého hráče, co jeho hrdina udělá s dvaceti zlaťáky.",
+    "Atmosféra: mírný gotický horor u řeky, mlha a světlo lamp, bez krvavých detailů. CP: matka Hesk (rada), Tam Rill (převozník), Aldo Merrin (kostelník), vdova Pell (vede hostinec, ví o každém všechno a vyměňuje klepy za pomoc u kamen).",
   ].join("\n\n"),
 };
 
 // The seed the creator reads: the request’s language, English by default,
 // so an English table’s stored premise and spine stay English.
+const STARTER_ONE_SHOT_BY_LOCALE: Partial<Record<Locale, Omit<typeof STARTER_ONE_SHOT, "id">>> = {
+  fr: STARTER_ONE_SHOT_FR,
+  cs: STARTER_ONE_SHOT_CS,
+};
+
 export function starterSeedFor(locale: Locale) {
-  return locale === "fr" ? { ...STARTER_ONE_SHOT, ...STARTER_ONE_SHOT_FR }
-    : locale === "cs" ? { ...STARTER_ONE_SHOT, ...STARTER_ONE_SHOT_CS }
-    : STARTER_ONE_SHOT;
+  const localized = STARTER_ONE_SHOT_BY_LOCALE[locale];
+  return localized ? { ...STARTER_ONE_SHOT, ...localized } : STARTER_ONE_SHOT;
 }
 
 // narration: whether the server can read aloud (narrationAvailable in
 // src/lib/capabilities.ts); unsaid, the table's switch starts on.
 export function createStarterCampaign(userId: string, options: { solo: boolean; narration?: boolean; locale?: Locale }): Campaign {
-  const seed = starterSeedFor(options.locale ?? "en");
+  const locale = options.locale ?? "en";
+  const seed = starterSeedFor(locale);
   const campaign = createCampaign(userId, {
     title: seed.title,
     description: seed.description,
@@ -93,15 +97,13 @@ export function createStarterCampaign(userId: string, options: { solo: boolean; 
     gameSettings: {
       dmMode: "ai",
       genre: "high_fantasy",
-      // The localized seed is also a localized game; otherwise the narrator
-      // still receives an English table-language directive after creation.
-      tableLanguage: tableLanguageForLocale(options.locale ?? "en"),
+      tableLanguage: serverLanguageOfLocale(locale),
       campaignLength: "short",
       ttsEnabled: options.narration ?? true,
       // The outline is written below, before anyone presses Begin, so the
       // setup pass stands aside (src/lib/dm/setup.ts runs only for a table
       // with no outline yet) and the arc planner builds from the outline.
-      // The setting stays at its default; it has nothing to do here.
+      // Keep the table language aligned with the localized premise and outline.
       aiStorySetup: true,
     },
   });

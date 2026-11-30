@@ -14,7 +14,7 @@ import type { Genre } from "@/lib/schemas/game-settings";
 import { applyPack, clearPack, DEFAULT_DRAFT, type CampaignDraft, type WizardGates } from "@/app/create-campaign/draft";
 import { appDefaultSettings, applyDefaults, defaultsFromDraft } from "@/app/create-campaign/defaults";
 import { DefaultsBar, DefaultsDialog, DefaultsPanel, type DefaultsActions, type StartFrom } from "@/app/create-campaign/DefaultsFields";
-import { presetTheme, relocalizePresetTheme } from "@/app/create-campaign/portals";
+import { presetTheme } from "@/app/create-campaign/portals";
 import { useLocale } from "@/lib/locale";
 import { EssentialsStep } from "@/app/create-campaign/EssentialsStep";
 import { ExperienceStep } from "@/app/create-campaign/ExperienceStep";
@@ -23,10 +23,8 @@ import type { GroupId, StepKey } from "@/app/create-campaign/groups";
 import { useCampaignDefaults } from "@/app/create-campaign/useCampaignDefaults";
 import { withCapabilities, type ServerCapabilities } from "@/app/create-campaign/capabilities";
 import { narratorVoiceFor } from "@/lib/tts-voices";
-import { useTtsVoices } from "@/components/VoicePicker";
 import { campaignPayload } from "@/app/create-campaign/payload";
 import { useT, useTp } from "@/lib/locale";
-import { newTableLanguage, tableLanguageForLocale } from "@/lib/table-language-default";
 
 const STEP_KEYS: readonly StepKey[] = ["essentials", "experience", "review"];
 
@@ -62,17 +60,13 @@ export function CreateCampaignDialog({
   // The default genre's preset writes the first theme, exactly as picking any
   // other portal would; typing in the field takes it over for good.
   const locale = useLocale();
-  const voiceProvider = useTtsVoices().provider;
   // The handlers below read the locale through a ref, kept current after
   // each render (never written during one).
   const localeRef = useRef(locale);
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
-  const edited = useRef(false);
-  const fromSaved = useRef(false);
-  const previousLocale = useRef(locale);
-  const [draft, setDraft] = useState<CampaignDraft>(() => presetTheme({ ...DEFAULT_DRAFT, tableLanguage: tableLanguageForLocale(locale) }, locale));
+  const [draft, setDraft] = useState<CampaignDraft>(() => presetTheme(DEFAULT_DRAFT, locale));
   // Every write goes through here, from handlers and callbacks only, so the
   // ref is always the draft as last written: a save pressed right after
   // typing reads the line just typed.
@@ -81,30 +75,14 @@ export function CreateCampaignDialog({
     latest.current = next;
     setDraft(next);
   };
-  // Locale selection can finish hydrating after the wizard's initial draft.
-  // Re-localize only built-in preset text; keep player edits and pack notes.
-  useEffect(() => {
-    const current = latest.current;
-    const localized = relocalizePresetTheme(current, locale);
-    const from = previousLocale.current;
-    previousLocale.current = locale;
-    // Relocalize the language of an untouched new campaign along with its
-    // preset prose, not just the menus. Never override an edited or saved choice.
-    const changeLanguage = from !== locale && !edited.current && !fromSaved.current
-      && current.tableLanguage === tableLanguageForLocale(from);
-    const next = changeLanguage
-      ? { ...localized, tableLanguage: tableLanguageForLocale(locale), ttsVoice: narratorVoiceFor(tableLanguageForLocale(locale), current.ttsVoice, voiceProvider === "openai") }
-      : localized;
-    if (next !== current) {
-      latest.current = next;
-      setDraft(next);
-    }
-  }, [locale, voiceProvider]);
   // Whether the person has changed anything themselves: saved defaults that
   // arrive after that are offered, never laid over their work.
+  const edited = useRef(false);
   // What they wanted where the server overrode it (withCapabilities).
   const wanted = useRef<Partial<Pick<CampaignDraft, "dmMode" | "ttsEnabled">>>({});
-  // A saved setup retains its own table language (fromSaved is declared above).
+  // Whether a saved setup was laid over the draft: its language stands over
+  // the server's.
+  const fromSaved = useRef(false);
   const [step, setStep] = useState(0);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<GroupId>>(() => new Set());
   // Arrived at a step from the review's Edit, so the way back is offered.
@@ -182,7 +160,7 @@ export function CreateCampaignDialog({
     const applied = applyDefaults(latest.current, settings, selectedPack, localeRef.current);
     const limits = capabilitiesNow.current;
     // The app's own setup plays in the server's language, as a fresh draft does.
-    const language = source === "mine" ? undefined : newTableLanguage(localeRef.current, limits?.language);
+    const language = source === "mine" ? undefined : limits?.language;
     const base = language
       ? { ...applied.draft, tableLanguage: language, ttsVoice: narratorVoiceFor(language, applied.draft.ttsVoice, limits?.tts?.provider === "openai") }
       : applied.draft;
@@ -236,9 +214,9 @@ export function CreateCampaignDialog({
         setCapabilities(data);
         // A new table plays in the server's language, unless the person
         // already chose one or their saved setup names one.
-        const language = newTableLanguage(localeRef.current, data.language);
+        const language = data.language;
         const start =
-          !edited.current && !fromSaved.current && latest.current.tableLanguage === tableLanguageForLocale(localeRef.current)
+          language && !edited.current && !fromSaved.current && latest.current.tableLanguage === DEFAULT_DRAFT.tableLanguage
             ? { ...latest.current, tableLanguage: language, ttsVoice: narratorVoiceFor(language, latest.current.ttsVoice, data.tts?.provider === "openai") }
             : latest.current;
         // Defaults follow reality: a table should not discover on turn one

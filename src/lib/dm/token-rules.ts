@@ -1,4 +1,5 @@
 import { readiedReleaseFor } from "@/lib/dm/readied-release";
+import type { MessageVars } from "@/lib/messages-logic";
 import { noteRun } from "@/lib/dm/mt-fb-charge";
 import { endShadowInvisibility } from "@/lib/dm/one-with-shadows";
 import { cloakIntoLight } from "@/lib/dm/mt-mr-spends";
@@ -29,7 +30,7 @@ import { removeConditions, type ConditionMeta } from "@/lib/dm/condition-logic";
 import { awayFromFear, fearSourcesAt } from "@/lib/dm/enemy-approach";
 import { abilityNames } from "@/lib/dm/monster-abilities";
 import { applyDmMutation } from "@/lib/dm/mutations";
-import { characterDrag, dragLandings } from "@/lib/dm/drag-move";
+import { characterDrag, dragLandings, draggedWords, setDownDragged } from "@/lib/dm/drag-move";
 import { walkCostFactor } from "@/lib/dm/drag";
 import { releaseGrapplesOutOfReach } from "@/lib/dm/grapple";
 import { resolveOpportunityAttacks } from "@/lib/dm/opportunity";
@@ -177,10 +178,10 @@ export function stillAt(tokens: BattleToken[], mover: BattleToken): string {
 // that walk carries them (SRD 5.1, Controlling a Mount; issue 1036, rulings
 // 2 and 3). Their own turn keeps their action, and getting down. Null for
 // anyone else, and in a scene, which has no turns to move on.
-export function carriedRefusal(campaignId: string, encounter: Pick<Encounter, "kind">, sheet: Pick<CharacterSheet, "id" | "name">): string | null {
+export function carriedRefusal(campaignId: string, encounter: Pick<Encounter, "kind">, sheet: Pick<CharacterSheet, "id" | "name">, t?: (key: string, vars?: MessageVars) => string): string | null {
   const mount = encounter.kind === "scene" ? null : independentMountOf(campaignId, sheet.id);
   return mount
-    ? `${sheet.name} rides ${mount.name}, an independent mount: it moves on its own turn, as the GM plays it, and carries ${sheet.name} with it. On their own turn ${sheet.name} acts, or gets down (dismount), and does not move the pair.`
+    ? t ? t("{name} rides {mount}, an independent mount: it moves on its own turn, as the GM plays it, and carries {name} with it. On their own turn {name} acts, or dismounts, and does not move the pair.", { name: sheet.name, mount: mount.name }) : `${sheet.name} rides ${mount.name}, an independent mount: it moves on its own turn, as the GM plays it, and carries ${sheet.name} with it. On their own turn ${sheet.name} acts, or gets down (dismount), and does not move the pair.`
     : null;
 }
 
@@ -319,9 +320,8 @@ export function walkCharacter(
   // Moving ends One with Shadows' invisibility (one-with-shadows.ts).
   endShadowInvisibility(campaign.id, sheet.id, "moves");
   cloakIntoLight(campaign.id, sheet.id);
-  for (const entry of carried) {
-    moveToken(entry.token.id, entry.at.x, entry.at.y, entry.token.movedThisRound);
-  }
+  // An enemy rider leaves the saddle, and its mount stays (drag-move.ts).
+  const setDown = setDownDragged(campaign, map, carried, sheet.name);
   // Walking away from a grapple ends it (grapple.ts), and away from a
   // creature it leashes ends the leash (condition-leash.ts); the board shows
   // the walk at once rather than at the end of the DM turn.
@@ -357,7 +357,7 @@ export function walkCharacter(
     ...released,
     ...distancesFrom(listTokens(map.id), token, landed),
     ...(prone ? { stood: `stood up for ${standCost * 5} ft of movement` } : {}),
-    ...(carried.length ? { dragged: carried.map((entry) => `${entry.token.name} to (${entry.at.x},${entry.at.y})`).join("; ") } : {}),
+    ...(setDown.length ? { dragged: draggedWords(setDown) } : {}),
     ...(opportunity.notes.length
       ? {
           opportunityAttacks: opportunity.notes,

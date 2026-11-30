@@ -51,22 +51,19 @@ jobs:
       - name: The built server keeps its Windows code
         run: node scripts/check-built-platform.mjs
 
-  # The suite took 30 of its 45 minutes in one job by 0.30.0; the runners
-  # share its files instead, each running its share a few at a time
-  # (vitest.config.mts). A share takes 18 to 20 minutes on a usual runner; a
-  # slow one ran out its 30 on 0.35.0 with every test still passing, so the
-  # limit leaves room for a slow runner and still stops a hung test.
+  # Keep at most two Windows test runners occupied even in full mode.
+  # All five shards still run; other repositories retain available capacity.
   tests:
+    name: windows tests (${{ matrix.shard }}/5)
     needs: build
     if: ${{ github.event_name == 'pull_request' || inputs.mode == 'full' }}
-    name: windows tests (${{ matrix.shard }}/3)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 40
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -80,5 +77,5 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Tests
-        run: npm test -- --shard=${{ matrix.shard }}/3
+      - name: Full tests
+        run: npm test -- --shard=${{ matrix.shard }}/5

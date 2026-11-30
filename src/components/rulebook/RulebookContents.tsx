@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import type { ContentsChapter, ContentsEntry, RulebookContents as Contents, RulebookPart, SearchHit } from "@/lib/rulebook/types";
 import { Digits } from "./RulebookPage";
 import { splitWords, textKey } from "@/lib/language/text-logic";
-import { useLocale, useT, useTp, odmLocaleHeaders } from "@/lib/locale";
+import { useLocale, useT, useTp } from "@/lib/locale";
 
 // The left-hand page: the book's name, a search line, the rules a table
 // reaches for mid-session, the reader's bookmarks, and the contents, book by
@@ -135,7 +135,7 @@ export function RulebookContents({
   searchRef: RefObject<HTMLInputElement | null>;
 }) {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<{ query: string; locale: string; hits: SearchHit[] } | null>(null);
+  const [result, setResult] = useState<{ query: string; hits: SearchHit[] } | null>(null);
   const [searching, setSearching] = useState(false);
   const t = useT();
   const tp = useTp();
@@ -162,19 +162,16 @@ export function RulebookContents({
   const asked = useRef("");
   useEffect(() => {
     const q = query.trim();
-    const key = `${locale}:${q}`;
-    asked.current = key;
+    asked.current = q;
     if (!q) return;
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const response = await fetch(`/api/rulebook/search?q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": locale, ...odmLocaleHeaders() } });
+        const response = await fetch(`/api/rulebook/search?q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": locale } });
         const data = response.ok ? await response.json() : { hits: [] };
-        if (asked.current === key) setResult({ query: q, locale, hits: data.hits ?? [] });
-      } catch {
-        if (asked.current === key) setResult({ query: q, locale, hits: [] });
+        if (asked.current === q) setResult({ query: q, hits: data.hits ?? [] });
       } finally {
-        if (asked.current === key) setSearching(false);
+        if (asked.current === q) setSearching(false);
       }
     }, 180);
     return () => clearTimeout(timer);
@@ -214,7 +211,7 @@ export function RulebookContents({
   }, [contents]);
 
   const searchingNow = Boolean(query.trim());
-  const shown = searchingNow && result?.query === query.trim() && result.locale === locale ? result : null;
+  const shown = searchingNow && result?.query === query.trim() ? result : null;
   const marks = useMemo(() => bookmarks.map((id) => entries.get(id)).filter((entry): entry is ContentsEntry => Boolean(entry)), [bookmarks, entries]);
 
   return (
@@ -225,26 +222,16 @@ export function RulebookContents({
         <p className="rb-book-sub">{t("Fifth Edition · System Reference Document 5.1")}</p>
       </header>
 
-      {locale === "cs" ? (
-        <p className="rb-legal">
-          Česká verze postupně nabízí úplné překlady pravidel, povolání, ras, kouzel, nestvůr a magických předmětů SRD 5.1.
-          U dosud nepřeložených položek může být k dispozici český přehled a původní anglické znění. Anglický originál zůstává dostupný pro porovnání.{" "}
-          <a href="https://dnd5esrd.d20.cz/" target="_blank" rel="noreferrer">
-            Komunitní český překlad na d20.cz
-          </a>
-        </p>
-      ) : null}
-
       <label className="rb-search">
         <Search className="rb-search-icon" aria-hidden="true" />
         <input
           ref={searchRef}
           value={query}
-          onChange={(event) => { setSearching(false); setQuery(event.target.value); }}
+          onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && query) {
               event.stopPropagation();
-              setSearching(false); setQuery("");
+              setQuery("");
             }
             if (event.key === "Enter" && shown?.hits[0]) {
               const hit = shown.hits[0];
@@ -256,7 +243,7 @@ export function RulebookContents({
           spellCheck={false}
           enterKeyHint="search"
         />
-        {searchingNow && searching ? (
+        {searching ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src="/assets/ui/quill.webp" alt="" className="rb-quill" />
         ) : query ? (

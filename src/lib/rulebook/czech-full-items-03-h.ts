@@ -3,24 +3,24 @@
 export const CZECH_FULL_ITEMS_03_H: Readonly<Record<string, string>> = {
   "wand-of-secrets": `*Hůlka, neobvyklá*
 
-Tato hůlka má 3 dávky. Když ji držíš, můžeš jako akci utratit 1 její dávku. Pokud se do vzdálenosti 30 stop od tebe nacházejí tajné dveře nebo past, hůlka začne pulzovat a ukáže na nejbližší z nich. Hůlka si každý den za úsvitu obnoví 1k3 spotřebovaných dávek.`,
+Tato hůlka má 3 náboje. Když ji držíš, můžeš jako akci utratit 1 její náboj. Pokud se do vzdálenosti 30 stop od tebe nacházejí tajné dveře nebo past, hůlka začne pulzovat a ukáže na nejbližší z nich. Hůlka si každý den za úsvitu obnoví 1k3 spotřebovaných nábojů.`,
   "wand-of-the-war-mage-1-2-or-3": `*Hůlka, neobvyklá (+1), vzácná (+2) nebo velmi vzácná (+3) (vyžaduje sladění sesilatelem kouzel)*
 
 Když držíš tuto hůlku, získáváš bonus k hodům na útok kouzlem podle vzácnosti hůlky. Navíc při provádění útoku kouzlem ignoruješ poloviční kryt.`,
   "wand-of-web": `*Hůlka, neobvyklá (vyžaduje sladění sesilatelem kouzel)*
 
-Tato hůlka má 7 dávek. Když ji držíš, můžeš jako akci utratit 1 dávku a seslat z ní kouzlo *pavučina* (SO záchrany 15).
+Tato hůlka má 7 nábojů. Když ji držíš, můžeš jako akci utratit 1 náboj a seslat z ní kouzlo *pavučina* (SO záchrany 15).
 
-Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných dávek. Pokud utratíš poslední dávku, hoď k20. Při výsledku 1 se hůlka rozpadne na popel a je zničena.`,
+Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných nábojů. Pokud utratíš poslední náboj, hoď k20. Při výsledku 1 se hůlka rozpadne na popel a je zničena.`,
   "wand-of-wonder": `*Hůlka, vzácná (vyžaduje sladění sesilatelem kouzel)*
 
-Tato hůlka má 7 dávek. Když ji držíš, můžeš jako akci utratit 1 dávku a zvolit cíl do vzdálenosti 120 stop od sebe. Cílem může být tvor, předmět nebo bod v prostoru. Hoď k100 a podle následující tabulky urči, co se stane.
+Tato hůlka má 7 nábojů. Když ji držíš, můžeš jako akci utratit 1 náboj a zvolit cíl do vzdálenosti 120 stop od sebe. Cílem může být tvor, předmět nebo bod v prostoru. Hoď k100 a podle následující tabulky urči, co se stane.
 
 Pokud účinek způsobí, že z hůlky sešleš kouzlo, je SO záchrany proti kouzlu 15. Pokud má kouzlo běžně dosah udaný ve stopách, změní se jeho dosah na 120 stop, není-li už takový.
 
 Pokud účinek pokrývá oblast, musíš kouzlo vystředit na vybraný cíl a zahrnout ho do oblasti. Pokud může být účinkem zasaženo několik možných objektů nebo tvorů, PJ náhodně určí, na které dopadne.
 
-Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných dávek. Pokud utratíš poslední dávku, hoď k20. Při výsledku 1 se hůlka rozpadne na prach a je zničena.
+Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných nábojů. Pokud utratíš poslední náboj, hoď k20. Při výsledku 1 se hůlka rozpadne na prach a je zničena.
 
 **Tabulka – Hůlka divů**
 
@@ -28,7 +28,7 @@ Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných dávek. Pokud ut
 |------|--------|
 | 01–05 | Sešleš kouzlo *zpomalení*. |
 | 06–10 | Sešleš kouzlo *vílí oheň*. |
-| 11–15 | Jsi omráčený až do začátku svého příštího tahu, protože věříš, že se právě stalo něco úžasného. |
+| 11–15 | Jsi ochromený až do začátku svého příštího tahu, protože věříš, že se právě stalo něco úžasného. |
 | 16–20 | Sešleš kouzlo *poryv větru*. |
 | 21–25 | Sešleš kouzlo *odhal myšlenky* na vybraný cíl. Pokud jsi jako cíl nevybral tvora, místo toho utrpíš psychické zranění 1k6. |
 | 26–30 | Sešleš kouzlo *páchnoucí oblak*. |
@@ -47,7 +47,7 @@ Hůlka si každý den za úsvitu obnoví 1k6+1 spotřebovaných dávek. Pokud ut
 | 88–90 | Z hrotu hůlky vystřelí proud 1k4 × 10 drahokamů, každý v hodnotě 1 zl, v čáře dlouhé 30 stop a široké 5 stop. Každý drahokam způsobí 1 drtivé zranění a celkové zranění od drahokamů se rovnoměrně rozdělí mezi všechny tvory v čáře. |
 | 91–95 | Z tebe se do okruhu 30 stop rozšíří záblesk barevného třpytivého světla. Ty i každý tvor v oblasti, který vidí, musíte uspět v záchranném hodu na Odolnost se SO 15, jinak oslepnete na 1 minutu. Každý takový tvor může na konci každého svého tahu záchranný hod zopakovat a při úspěchu účinek na něj skončí. |
 | 96–97 | Kůže cíle se na 1k10 dní zbarví jasně modře. Pokud jsi zvolil bod v prostoru, je zasažen tvor nejbližší tomuto bodu. |
-| 98–100 | Pokud jsi zacílil tvora, musí provést záchranný hod na Odolnost se SO 15. Pokud jsi nezacílil tvora, staneš se cílem ty a musíš tento hod provést. Pokud je výsledek záchranného hodu neúspěšný o 5 nebo více, cíl okamžitě zkamení. Při jakémkoli jiném neúspěšném záchranném hodu je cíl zadržený a začíná se měnit v kámen. Dokud je takto zadržený, musí na konci svého příštího tahu záchranný hod zopakovat. Při neúspěchu zkamení, při úspěchu účinek skončí. Zkamenění trvá, dokud není cíl osvobozen kouzlem *větší navrácení* nebo podobnou magií. |`,
+| 98–100 | Pokud jsi zacílil tvora, musí provést záchranný hod na Odolnost se SO 15. Pokud jsi nezacílil tvora, staneš se cílem ty a musíš tento hod provést. Pokud je výsledek záchranného hodu neúspěšný o 5 nebo více, cíl okamžitě zkamení. Při jakémkoli jiném neúspěšném záchranném hodu je cíl zadržený a začíná se měnit v kámen. Dokud je takto zadržený, musí na konci svého příštího tahu záchranný hod zopakovat. Při neúspěchu zkamení, při úspěchu účinek skončí. Zkamenění trvá, dokud není cíl osvobozen kouzlem *mocné navrácení* nebo podobnou magií. |`,
   "weapon-1-2-or-3": `*Zbraň (libovolná), neobvyklá (+1), vzácná (+2) nebo velmi vzácná (+3)*
 
 S touto magickou zbraní získáváš bonus k hodům na útok i zranění. Výše bonusu závisí na vzácnosti zbraně.`,

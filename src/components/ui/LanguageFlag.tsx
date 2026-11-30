@@ -17,7 +17,7 @@ const FLAGS: Record<string, React.ReactNode> = {
   ),
   cz: (
     <>
-      <rect width="30" height="10" fill="#fff" />
+      <rect width="30" height="20" fill="#fff" />
       <rect y="10" width="30" height="10" fill="#D7141A" />
       <path d="M0 0L15 10L0 20Z" fill="#11457E" />
     </>

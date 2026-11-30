@@ -24,6 +24,11 @@
 // - spells / monsters / species / backgrounds: the row slug ("acid-arrow",
 //   "adult-black-dragon");
 // - weapons / armor: the Open5e row slug ("crossbow-light", "chain-mail");
+// - actions: the slug of a creature attack's English name ("bite",
+//   "tail-spike"), as a stat block has it. Not extracted with the rest: the
+//   table was paired from the two rulebooks in the repository
+//   (scripts/pair-action-names-fr.mjs), so an extraction folder with no
+//   actions-fr.json keeps the table names-fr.ts already has;
 // - gear: the gearKey of the SRD gear's English name
 //   (src/lib/srd/adventuring-gear.ts): lowercase words, punctuation and
 //   apostrophes dropped ("alchemists fire flask");
@@ -57,6 +62,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { register } from "node:module";
+import { collectItemAliases, sortedItemAliases } from "./lib/localized-item-index.mjs";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
@@ -68,15 +74,19 @@ const args = process.argv.slice(2);
 const check = args.includes("--check");
 const fromAt = args.indexOf("--from");
 const fromDir = fromAt >= 0 ? args[fromAt + 1] : null;
+if (check && fromAt >= 0) {
+  throw new Error("--check is read-only; use --from in a separate generation run");
+}
 if (fromAt >= 0 && !fromDir) {
   throw new Error("--from needs the extraction folder that holds the <table>-fr.json files");
 }
 
 // table -> export name. names-fr.ts commits every table under the key the
-// render helper (src/lib/content/names.ts) unions as a FrNamesTable.
+// render helper (src/lib/content/names.ts) unions as a LocalizedNamesTable.
 const TABLES = {
   spells: "SPELL_NAMES_FR",
   weapons: "WEAPON_NAMES_FR",
+  actions: "ACTION_NAMES_FR",
   armor: "ARMOR_NAMES_FR",
   gear: "GEAR_NAMES_FR",
   magicitems: "MAGIC_ITEM_NAMES_FR",
@@ -92,6 +102,19 @@ const TABLES = {
   subclasses: "SUBCLASS_NAMES_FR",
 };
 
+// The comment a table is written under, where it has one of its own.
+const TABLE_NOTES = {
+  actions: `// Les noms des attaques des créatures, par le slug du nom anglais
+// (« Bite » : "bite"), tels que le livre français les imprime dans les blocs
+// de statistiques : un jet d'attaque ou de dégâts d'une créature les lit
+// (src/lib/roll-words.ts). Un nom imprimé de plusieurs façons (la « Griffe »
+// d'un dragon, la « Pince » d'un scorpion géant) prend la plus fréquente ; une
+// attaque qui porte le nom d'une arme (« Scimitar ») se lit dans la table des
+// armes et n'a pas de ligne ici. scripts/pair-action-names-fr.mjs les
+// réimprime depuis les deux livres du dépôt.
+`,
+};
+
 const tsLiteral = (value) => JSON.stringify(value);
 const record = (name, entries, type = "Record<string, string>") =>
   `export const ${name}: ${type} = {\n${Object.entries(entries)
@@ -102,6 +125,13 @@ const record = (name, entries, type = "Record<string, string>") =>
 // contributor's own pipeline does after a new extraction.
 function writeNamesFrom(dir) {
   const read = (table) => JSON.parse(readFileSync(join(resolve(dir), `${table}-fr.json`), "utf8"));
+  // A table as names-fr.ts has it now, read from its lines.
+  const kept = (name) => {
+    const text = readFileSync(namesFile, "utf8").replace(/\r\n/g, "\n");
+    const from = text.indexOf(`export const ${name}:`);
+    const block = from < 0 ? "" : text.slice(from, text.indexOf("\n};", from));
+    return Object.fromEntries([...block.matchAll(/^  (".*?"): (".*"),$/gm)].map((line) => [JSON.parse(line[1]), JSON.parse(line[2])]));
+  };
   // The classes file carries the 12 bare class names beside the feature keys
   // ("cleric:..."), which the extractor wrote into one JSON; split them.
   const classes = {};
@@ -112,6 +142,7 @@ function writeNamesFrom(dir) {
   const tables = {
     spells: read("spells"),
     weapons: read("weapons"),
+    actions: existsSync(join(resolve(dir), "actions-fr.json")) ? read("actions") : kept(TABLES.actions),
     armor: read("armor"),
     gear: read("gear"),
     magicitems: read("magic-items"),
@@ -148,7 +179,7 @@ function writeNamesFrom(dir) {
 // les aptitudes de classe. L'aide qui les lit est src/lib/content/names.ts.
 `;
   const body = [
-    ...Object.entries(TABLES).map(([table, name]) => record(name, tables[table])),
+    ...Object.entries(TABLES).map(([table, name]) => `${TABLE_NOTES[table] ?? ""}${record(name, tables[table])}`),
     `// The combined lookup the render helper reads, one table at a time. Typed`,
     `// as a plain string-keyed record: the table names are data here, and the`,
     `// narrow union of tables lives in src/lib/content/names.ts.`,
@@ -170,7 +201,13 @@ if (fromDir) {
 // The English tables load the item math, which imports the item map: a
 // checkout without one starts from an empty map, which the tables never read.
 if (!existsSync(itemFile)) {
+  if (check) throw new Error("Missing generated item-names-fr.ts; run node scripts/build-names-fr.mjs");
   writeFileSync(itemFile, "export const ITEM_EN_BY_FR: Readonly<Record<string, string>> = {};\n", "utf8");
+}
+const sharedItemFile = join(root, "src", "lib", "srd", "item-names-localized.ts");
+if (!existsSync(sharedItemFile)) {
+  if (check) throw new Error("Missing generated item-names-localized.ts; run node scripts/build-names-fr.mjs");
+  writeFileSync(sharedItemFile, "export const ITEM_EN_BY_LOCALIZED_NAME: Readonly<Record<string, string>> = {};\n", "utf8");
 }
 const { FR_NAMES_BY_TABLE } = await import(pathToFileURL(namesFile).href);
 const { textKey } = await import("../src/lib/language/text-logic.ts");
@@ -207,35 +244,12 @@ const englishByKey = new Map(
   [...itemTags.map(([name]) => name), ...SRD_WEAPONS.map((weapon) => weapon.name), ...SRD_ARMOR.map((armor) => armor.name), ...gearByKey.values()].map((name) => [textKey(name), name]),
 );
 
-const items = new Map();
-const left = [];
-for (const [table, englishOf] of Object.entries(ENGLISH)) {
-  for (const [key, french] of Object.entries(FR_NAMES_BY_TABLE[table])) {
-    const english = englishOf(key);
-    if (!english) {
-      // Not an item: an armor table row for a class feature or a spell
-      // (Unarmored Defense, Mage Armor), the weapon table's Unarmed Strike.
-      left.push(`${table} ${key}: no English item row`);
-      continue;
-    }
-    const frenchKey = textKey(french);
-    if (frenchKey === textKey(english)) {
-      continue; // "Trident" is found as it is.
-    }
-    const clash = englishByKey.get(frenchKey);
-    if (clash && textKey(clash) !== textKey(english)) {
-      left.push(`${table} ${key}: "${french}" is the English "${clash}"`);
-      continue;
-    }
-    if (items.has(frenchKey) && items.get(frenchKey) !== english) {
-      left.push(`${table} ${key}: "${french}" also names "${items.get(frenchKey)}"`);
-      items.set(frenchKey, null);
-      continue;
-    }
-    items.set(frenchKey, english);
-  }
-}
-const sorted = Object.fromEntries([...items].filter(([, english]) => english).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+// The legacy FR artifact retains its exact historical target comparison.
+const { aliases: items, left } = collectItemAliases({
+  tables: FR_NAMES_BY_TABLE, englishOf: ENGLISH, englishByKey, textKey,
+  sameTarget: (a, b) => a === b,
+});
+const sorted = sortedItemAliases(items);
 
 const itemModule = `// GENERATED by scripts/build-names-fr.mjs from src/lib/content/names-fr.ts
 // (the official French SRD 5.1 names) and the English item tables. Do not edit
@@ -252,7 +266,31 @@ const itemModule = `// GENERATED by scripts/build-names-fr.mjs from src/lib/cont
 
 ${record("ITEM_EN_BY_FR", sorted, "Readonly<Record<string, string>>")}`;
 
+// The shared index uses the same collector for every registered source.
+// The same canonical row or official English book title is available to
+// every source. Book-only +1/+2/+3 families are name aliases, not concrete
+// item grants: srdNameFor still refuses family names carrying bonuses.
+const { CS_NAMES_BY_TABLE } = await import("../src/lib/content/names-cs.ts");
+const additionalSources = [
+  { tables: CS_NAMES_BY_TABLE, englishOf: ENGLISH },
+];
+// Preserve rejected FR candidates as well as the accepted ones.
+const localizedItems = new Map(items);
+for (const source of additionalSources) {
+  collectItemAliases({ ...source, englishByKey, textKey, aliases: localizedItems });
+}
+const localizedSorted = sortedItemAliases(localizedItems);
+const localizedFile = join(root, "src", "lib", "srd", "item-names-localized.ts");
+const localizedModule = "// GENERATED by scripts/build-names-fr.mjs from supported localized item names.\n// English row names remain canonical; ambiguous names are omitted.\n// Do not edit by hand. Run node scripts/build-names-fr.mjs.\n\n" + record("ITEM_EN_BY_LOCALIZED_NAME", localizedSorted, "Readonly<Record<string, string>>");
+
 const problems = [];
+if (check) {
+  if (!existsSync(localizedFile) || readFileSync(localizedFile, "utf8").replace(/\r\n/g, "\n") !== localizedModule) {
+    problems.push("src/lib/srd/item-names-localized.ts is stale: run node scripts/build-names-fr.mjs");
+  }
+} else {
+  writeFileSync(localizedFile, localizedModule, "utf8");
+}
 if (check) {
   if (!existsSync(itemFile) || readFileSync(itemFile, "utf8").replace(/\r\n/g, "\n") !== itemModule) {
     problems.push("src/lib/srd/item-names-fr.ts is not what names-fr.ts gives: run node scripts/build-names-fr.mjs");

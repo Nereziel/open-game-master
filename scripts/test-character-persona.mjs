@@ -194,14 +194,14 @@ await test("the GM reads them every turn beside the backstory, and a blank panel
 await test("the builder asks on the Identity step, the sheet shows them and its owner edits them, on hosts that keep them", async () => {
   const step = read("src/app/characters/builder/steps/IdentityStep.tsx");
   assert.match(step, /<PersonalityFields/);
-  assert.match(step, /title=\{t\("Personality \(optional\)"\)\}/);
+  assert.match(step, /title="Personality \(optional\)"/);
   assert.match(read("src/app/characters/builder/submit.ts"), /persona: personaOrNothing\(state\.persona\)/);
   assert.match(read("src/app/characters/builder/useBuilderState.ts"), /useState<Persona>\(initial\?\.persona \?\? EMPTY_PERSONA\)/);
   assert.match(read("src/app/campaigns/[campaignId]/CharacterSheetDialog.tsx"), /<SheetPersonality sheet=\{sheet\} mine=\{mine\}/);
   assert.match(read("src/app/characters/[characterId]/SheetSections.tsx"), /<PersonaLines persona=\{sheet\.persona\}/);
   const fields = read("src/app/characters/builder/PersonalityFields.tsx");
   // Labelled for screen readers, finger-sized, a line of one's own.
-  assert.match(fields, /aria-label=\{t\("\{field\}, in your own words"/);
+  assert.match(fields, /aria-label=\{`\$\{PERSONA_LABELS\[key\]\}, in your own words`\}/);
   assert.match(fields, /min-h-10/);
   assert.match(fields, /Write my own/);
   const { SERVER_FEATURES } = await import("../src/lib/capabilities.ts");

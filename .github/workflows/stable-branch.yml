@@ -5,8 +5,14 @@ name: Stable branch
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Stable release tag the branch should point at (vX.Y.Z)"
+        required: true
+        type: string
+
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: stable-branch
@@ -16,6 +22,7 @@ jobs:
   move:
     if: ${{ false }} # Intentionally disabled on this fork
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:

@@ -1,4 +1,5 @@
 import { dominationOrderOf, otherSide } from "@/lib/dm/combat-sides-logic";
+import { FIGHT_CAST_NOTE } from "@/lib/dm/foe-carry-logic";
 import { layStandingWards } from "@/lib/dm/genre-gh-wards";
 import { hiddenNow } from "@/lib/dm/board-hidden";
 import { cannotBeSurprised } from "@/lib/dm/surprise-guard";
@@ -11,12 +12,12 @@ import type { SystemGlyph } from "@/lib/system-glyphs";
 import { holdsOn } from "@/lib/dm/vitals-logic";
 import { fieldedSheets } from "@/lib/dm/roster";
 import { atTheFight, resolveAwayNames, withFollowers } from "@/lib/dm/fight-away-logic";
+import { elsewhereBySheet } from "@/lib/dm/party-split";
 import { arriveAtFight } from "@/lib/dm/fight-away";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
 import { sceneIds } from "@/lib/ambience/catalog";
 import { z } from "zod";
 import {
-  allocateSeq,
   getCampaignById,
   latestSeq,
   listMembers,
@@ -47,7 +48,8 @@ import {
 } from "@/lib/db/encounters";
 import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { feralInstinctOpening } from "@/lib/dm/mt-srd-barbarian";
-import { getRoll, insertRoll } from "@/lib/db/rolls";
+import { getRoll } from "@/lib/db/rolls";
+import { recordRoll } from "@/lib/dm/roll-record";
 import { getLatestDmMessage, insertCampaignMessage, listRecentMessages } from "@/lib/db/messages";
 import { closeStandInTurn, getDmTurn, listOpenPendingRolls, listPendingForTurn, openStandInTurn, saveDmTurn, setPendingAttack, type DmTurn } from "@/lib/db/dm-turns";
 import { currentTurnId, runInTurnScope } from "@/lib/dm/job-control";
@@ -57,10 +59,11 @@ import { publishPersisted, publishWithSeq } from "@/lib/events";
 import { computeSheetDerived } from "@/lib/srd";
 import { fightingParty, MAX_COMBATANTS, rosterBudget } from "@/lib/dm/party-budget";
 import { suggestEnemies } from "@/lib/bestiary";
-import { carriedIndexes, enemyRequestSchema, groupInitiatives, pairLine, resolveEnemyRequests } from "@/lib/dm/encounter-spawn";
-import { linkPairs, onOwnToken } from "@/lib/dm/enemy-riders";
+import { paintFightingCast } from "@/lib/dm/fight-portraits";
+import { carriedIndexes, enemyRequestSchema, groupInitiatives, ledIndexes, pairLine, resolveEnemyRequests } from "@/lib/dm/encounter-spawn";
+import { linkPairs, onOwnToken, seatFreedMounts, takingOwnTurn, unseatLedMounts } from "@/lib/dm/enemy-riders";
 import { arrivalsFor, unknownReturning } from "@/lib/dm/foe-return";
-import { fieldPartyNpcs } from "@/lib/dm/party-npcs-fight";
+import { fieldPartyNpcs, partyNpcRows } from "@/lib/dm/party-npcs-fight";
 import { isKnockedOut } from "@/lib/dm/knockout";
 import { BUILDING_SIDES, MAX_OPENINGS, holdsBuilding } from "@/lib/battlemap/building";
 import { fieldSheetFoes, sheetFoeIds, turnedFoes } from "@/lib/dm/sheet-foes";
@@ -70,7 +73,7 @@ import { askThoseTheOpeningLeft } from "@/lib/dm/fight-opening-ask";
 import { releaseGrapplesHeldByAny } from "@/lib/dm/grapple";
 import { hasHumanDm } from "@/lib/dm/viewer";
 import { decideAmbush, rollOpeningInitiative } from "@/lib/dm/encounter-open";
-import { heldRollUserIds } from "@/lib/dice/held-rolls";
+import { heldRollUserIds, seatHolds } from "@/lib/dice/held-rolls";
 import { healthState } from "@/lib/bestiary/health";
 import {
   advanceOrder,
@@ -126,7 +129,7 @@ import { companionShot, endTurnAsked } from "@/lib/dm/pc-attack-approach";
 import { backstopAttack, handleEnemyAttack } from "@/lib/dm/enemy-attack";
 import { landWaits } from "@/lib/dm/retort-wait";
 import { isCompanionUserId } from "@/lib/db/users";
-import { commanderOf, dmPlaysTurn, dominatedRefusal, turnUserId, gmCompanionTurn } from "@/lib/dm/companion-command";
+import { aiPlaysSheet, commanderOf, dmPlaysTurn, dominatedRefusal, turnUserId, gmCompanionTurn } from "@/lib/dm/companion-command";
 import { setInitiativeFloor } from "@/lib/dm/initiative-floor";
 import { wakeDm } from "@/lib/dm/wake";
 import { resolveSheetRef, unknownSheetRef } from "@/lib/dm/rolls";
@@ -154,6 +157,7 @@ import { endEncounterTool, endTurnTool, enemyAttackTool, startEncounterTool, typ
 import { RUN_PREPARED_ENCOUNTER, runPreparedEncounter } from "@/lib/dm/prepared-encounter-tool";
 import { asEventTurn, fireFightEvents } from "@/lib/dm/fight-events";
 import { proneRiders, settleProneRiders } from "@/lib/dm/mount-thrown";
+import { pronePairs, settleEnemyRiders } from "@/lib/dm/enemy-rider-falls";
 import { settleMovedRiders } from "@/lib/dm/mount-tools";
 import { onFoot, riderCarriedBy, takesOwnTurn } from "@/lib/dm/mount-link";
 import { rollDeathSave } from "@/lib/dm/death";
@@ -387,7 +391,9 @@ function handleStartEncounter(
   if (!standingRoster.length) {
     return { error: "Every foe named is still lying knocked out from the last fight: there is nobody standing to fight.", refused: "rules" };
   }
-  if (standingRoster.length > MAX_COMBATANTS) {
+  // A controlled mount takes no turn, so it is no combatant under the cap
+  // (issue 1055, ruling 3).
+  if (standingRoster.filter((entry) => !entry.led).length > MAX_COMBATANTS) {
     return { error: `Too many enemies; keep encounters to ${MAX_COMBATANTS} combatants or fewer.`, retry: true };
   }
   const named = resolved.flatMap((entry) => (entry.sheetFoe ? [entry.sheetFoe] : []));
@@ -399,7 +405,10 @@ function handleStartEncounter(
   if ("error" in away) {
     return { error: away.error, retry: true };
   }
-  const awayIds = withFollowers(away.ids, sheets);
+  // Whoever is elsewhere while the party is split up is not at it either
+  // (issue 951), named in `absent` or not: the fight is where the scene is.
+  const elsewhere = [...elsewhereBySheet(campaign.id, sheets).keys()];
+  const awayIds = withFollowers([...new Set([...away.ids, ...elsewhere])], sheets);
   const awaySheets = sheets.filter((sheet) => awayIds.includes(sheet.id));
   // A creature carrying a rider as a controlled mount fights under them; an
   // independent one rolls its own initiative (mount-link.ts takesOwnTurn).
@@ -454,6 +463,7 @@ function handleStartEncounter(
     campaign.id,
     rows.map((entry, index) => (arrivals.carries[index] ? { ...entry, group: undefined } : entry)),
     names,
+    ledIndexes(rows),
   );
   const made = rows.map((entry, index) => {
     const carry = arrivals.carries[index];
@@ -467,11 +477,12 @@ function handleStartEncounter(
       ...(entry.npcId ? { npcId: entry.npcId } : {}),
       race: entry.race,
       gender: entry.gender,
+      revealed: entry.revealed,
       ...(carry ? { arrives: carry.arrives } : {}),
     });
   });
   // Each rider on its mount (issue 1055, enemy-riders.ts).
-  const enemies = linkPairs(made, carriedIndexes(rows));
+  const enemies = linkPairs(made, carriedIndexes(rows), rows.map((entry) => entry.led));
   // Surprise: the ambushed side loses its first turn. Stored as ids the
   // initiative pointer skips through round 1 and then forgets. An ambush is
   // decided per creature, Stealth against passive Perception; a side named
@@ -508,6 +519,8 @@ function handleStartEncounter(
   );
   initLegendaryPools(encounter, enemies, args.lair === true, kept);
   saveEncounter(encounter);
+  // A Cast member fielded with no face is painted one (fight-portraits.ts).
+  paintFightingCast(campaign, enemies);
   // Whoever travels with the party is at its fight, on its side
   // (src/lib/dm/party-npcs-fight.ts): the captain, her guards, the prisoners
   // on the cart, struck and striking like anyone on the board.
@@ -757,9 +770,18 @@ export function fightHoldsFloor(campaignId: string): boolean {
   return initiativeFloorFor(campaignId) !== null || (combatOwnsFloor(getFloor(campaignId)) && !staleFightFloor(campaignId));
 }
 
+// A controlled mount has no place of its own (enemy-riders.ts takingOwnTurn),
+// so it is named beside its rider's: the line that opens a fight goes on
+// "Only the creatures in that order are in this fight" (FIGHT_CAST_NOTE), and
+// a steered wolf left out of the order was told out of the fight with it.
 function describeOrder(encounter: Encounter): string {
+  const steered = new Map(listEnemies(encounter.id).flatMap((enemy) => (enemy.ledBy && enemy.status === "alive" ? [[enemy.ledBy, enemy.displayName] as const] : [])));
   return encounter.order
-    .map((entry, index) => (index === encounter.turnIndex ? `${entry.name} (CURRENT)` : entry.name))
+    .map((entry, index) => {
+      const mount = entry.kind === "enemy" ? steered.get(entry.enemyId) : undefined;
+      const name = mount ? `${entry.name} (riding ${mount}, the mount it steers)` : entry.name;
+      return index === encounter.turnIndex ? `${name} (CURRENT)` : name;
+    })
     .join(" > ");
 }
 
@@ -868,7 +890,9 @@ function placeInitiativeRoll(
   };
   encounter.order = buildOrder(
     withReflexTurns(staged, reflexes, encounter.surprisedIds),
-    enemies.map((enemy) => ({
+    // A controlled mount acts on its rider's turn and takes no place of its
+    // own (enemy-riders.ts takingOwnTurn).
+    takingOwnTurn(enemies).map((enemy) => ({
       enemyId: enemy.id,
       name: enemy.displayName,
       initiative: enemy.initiative ?? 0,
@@ -921,7 +945,7 @@ function placeInitiativeRoll(
     actFirst.length
       ? ` ${actFirst.join(" and ")} act${actFirst.length === 1 ? "s" : ""} first: call enemy_attack for each now, then narrate and stop.`
       : ` It is ${current?.name}'s turn; narrate the scene and stop for their action.`
-  }`;
+  }${FIGHT_CAST_NOTE}`;
 }
 
 // The whole party was surprised: round 1 belongs to the enemies. The order
@@ -945,7 +969,7 @@ function openAfterAmbush(
   encounter.turnIndex = first.turnIndex;
   encounter.turnBudget = null;
   encounter.waitingSeq = latestSeq(campaignId);
-  const ambushers = enemies.filter((enemy) => enemy.status === "alive");
+  const ambushers = takingOwnTurn(enemies).filter((enemy) => enemy.status === "alive");
   oweEnemiesAnAction(
     encounter,
     ambushers.map((enemy) => enemy.id),
@@ -998,7 +1022,7 @@ export function ensureInitiativeProgress(campaign: Campaign): string | null {
   // Rolling for one who is away would bring them to the fight.
   const held = heldRollUserIds(campaign.gameSettings.dicePolicy, listMembers(campaign.id));
   const missing = takesOwnTurn(campaign.id, atTheFight(encounter, fieldedSheets(campaign))).filter(
-    (sheet) => !staged.has(sheet.id) && !sheet.deathSaves?.dead && !held.has(sheet.userId),
+    (sheet) => !staged.has(sheet.id) && !sheet.deathSaves?.dead && !seatHolds(held, sheet.userId, "initiative"),
   );
   if (!missing.length) {
     return null;
@@ -1010,17 +1034,17 @@ export function ensureInitiativeProgress(campaign: Campaign): string | null {
     const outcome = rollExpression(characterInitiativeExpression(campaign, sheet, computeSheetDerived(sheet).initiative), undefined, {
       purpose: { roller: "hero", kind: "initiative", who: sheet.name },
     });
-    const roll = insertRoll({
+    // Rolled before the AI's turn is opened (turn.ts openTurn), so it is on
+    // no turn.
+    recordRoll({
       campaignId: campaign.id,
       characterId: sheet.id,
       requestedBy: "dm",
       kind: "initiative",
       detail: "initiative",
       result: outcome,
-    });
-    publishWithSeq(campaign.id, allocateSeq(campaign.id), "roll_result", {
-      roll,
-      source: "digital",
+      // Thrown here, on the server's dice.
+      landing: null,
     });
     note = recordInitiativeRoll(campaign.id, sheet.id, outcome.total) ?? note;
   }
@@ -1086,8 +1110,13 @@ function handleDamageEnemy(
   }
   // Double-apply guard: a damage roll carrying targetEnemyId already landed
   // this hit the moment the dice resolved; a damage_enemy call repeating the
-  // same number out of habit must not stack the damage.
-  const alreadyApplied = turn.rollIds
+  // same number out of habit must not stack the damage. The habit is a
+  // model's, so the guard is for an AI's turn: a number a person sends from
+  // the console is their ruling and lands. Their turn stays open while a
+  // roll card of it waits, and a damage card that landed on it is on its
+  // cards from that moment (pending-roll-land.ts): read here, it swallowed
+  // the GM's own damage of the same amount on the same creature.
+  const alreadyApplied = turn.actor === "ai" && turn.rollIds
     .map((rollId) => getRoll(rollId))
     .some(
       (roll) => roll?.applied && roll.targetEnemyId === enemy.id && roll.total === amount,
@@ -1124,6 +1153,12 @@ function handleDamageEnemy(
 // leave the fight stuck open while the narration declared it over.
 // resolveEncounterOutcome takes a listed value and reads anything else off
 // the roster.
+//
+// An end that leaves foes alive names them in its answer: the narrator
+// called a fight over with its last foe hurt and on its feet, told the party
+// standing over the bodies, and went on to tell that foe glaring at them
+// (issue 1104). Whether a foe yields or runs is the GM's to rule; the story
+// has to say which, and tell no bodies of the living.
 const endArgsSchema = z.object({
   outcome: z.string().max(80).optional(),
   reason: z.string().optional(),
@@ -1172,8 +1207,13 @@ function handleEndEncounter(
   }
   // A foe lying knocked out is beaten, not standing (issue #667: the fight
   // read as a truce, paid half and marked the beaten foe fled).
-  const statuses = listEnemies(encounter.id).map((enemy) => (isKnockedOut(enemy) ? "down" : enemy.status));
+  const fought = listEnemies(encounter.id);
+  const statuses = fought.map((enemy) => (isKnockedOut(enemy) ? "down" : enemy.status));
   const { outcome, inferred } = resolveEncounterOutcome(args.outcome, statuses);
+  // The foes still on their feet: alive, not knocked out, and not one of the
+  // party's own people on the board (party-npcs-fight.ts).
+  const allies = new Set(partyNpcRows(encounter, fought).map((row) => row.id));
+  const standing = fought.filter((enemy) => enemy.status === "alive" && !isKnockedOut(enemy) && !allies.has(enemy.id)).map((enemy) => enemy.displayName);
   // Its creatures let go of whoever they held: none of them is in reach
   // once the fight is over (grapple.ts releaseGrapplesHeldByAny).
   releaseGrapplesHeldByAny(campaign, listEnemies(encounter.id).map((enemy) => enemy.id));
@@ -1183,6 +1223,9 @@ function handleEndEncounter(
       ? { note: `Outcome "${args.outcome ?? ""}" was not recognized; recorded as ${outcome}.` }
       : {}),
     ...finishEncounter(campaign, turn, encounter, outcome, sheets, sheetsById),
+    ...(standing.length
+      ? { survivors: `${standing.join(" and ")} left this fight alive. Tell the table how it ended for them (they ran, they yielded, both sides stopped), as your reason has it: none of them is dead, so tell no bodies of theirs.` }
+      : {}),
   };
 }
 
@@ -1286,6 +1329,27 @@ function handleEndTurn(
   const ending = heldMoveLine(encounter, sheet.id);
   if (ending) {
     return { error: `${ending} Nothing was changed.`, refused: "rules" };
+  }
+  // The AI's own end_turn takes nothing the turn still owes its player: the
+  // swings of Extra Attack the Attack action paid for, and the bonus swing it
+  // earned. pc_attack's endTurn and a narration that hands the turn on were
+  // already held to this (endTurnAfterAttack, narration-guard.ts); the plain
+  // call was not, so a two-weapon fighter's scimitar card was answered with
+  // end_turn, the enemy went, and the Second Wind and off-hand swing they
+  // were about to play came back as "the fight moved on" (issue 1104). Their
+  // player ends it: the End Turn button, or their own words. A character the
+  // AI plays is its to end.
+  if (turn.actor === "ai" && !aiPlaysSheet(campaign, sheet)) {
+    const owed = turnStillOwes(campaign.id, sheet.id);
+    const endsInWords = campaign.gameSettings.tableLanguage === "english" && englishEndsTurn(wordsThisTurn(campaign.id, sheet.id));
+    if (!endsInWords && (owed.swings > 0 || owed.bonusSwing)) {
+      const left = owed.swings;
+      const what = left > 0 ? `${left === 1 ? "1 attack" : `${left} attacks`} of this turn's Attack action to make` : `${owed.bonusSwing} to make, earned with this turn's Attack action`;
+      return {
+        error: `${sheet.name} still has ${what}, and their player has not ended the turn, so it stays open and nothing was changed. Narrate what has resolved, ask what else ${sheet.name} does, and stop: their player makes it or ends the turn.`,
+        retry: true,
+      };
+    }
   }
   markTurnResolved(turn, sheet.id);
   finishPassBeforeMove(campaign);
@@ -1608,6 +1672,9 @@ export type TurnHolder = {
   // The mounted riders already prone (mount-thrown.ts): the call that lays a
   // rider prone is the one that asks for their save.
   proneRiders: string[];
+  // The enemies in a pair already prone (enemy-rider-falls.ts), for the same
+  // reason.
+  pronePairs: string[];
 };
 
 export function turnHolder(campaignId: string): TurnHolder | null {
@@ -1622,6 +1689,7 @@ export function turnHolder(campaignId: string): TurnHolder | null {
     floor: fightFloor(campaignId),
     partyCouldRise: partyCanRise(encounter),
     proneRiders: proneRiders(campaignId),
+    pronePairs: pronePairs(campaignId),
   };
 }
 
@@ -1664,7 +1732,12 @@ function resumeAfter(before: Pick<TurnHolder, "order" | "turnIndex">, order: Ord
 export function settleTurn(campaign: Campaign, before: TurnHolder | null): string[] {
   // A rider the call pushed, pulled or dragged makes the same save, asked
   // first: one thrown by the move is prone by the fall, which asks no second.
-  const thrown = [...settleMovedRiders(campaign), ...(before ? settleProneRiders(campaign, before.proneRiders) : [])];
+  // An enemy on another enemy is asked the same way (enemy-rider-falls.ts).
+  const thrown = [
+    ...settleMovedRiders(campaign),
+    ...(before ? settleProneRiders(campaign, before.proneRiders) : []),
+    ...settleEnemyRiders(campaign, before?.pronePairs ?? null),
+  ];
   if (before) {
     passOnFrom(campaign, before);
     // The call may have downed the last of the party (a blow on a dying or a
@@ -1811,6 +1884,15 @@ function advancePointer(
   if (leaving && !options?.rest && !options?.chained) {
     landWaits(campaign, null, { holdVictory: true, tell: true });
   }
+  // A controlled mount whose rider came off it has its own place in the
+  // order from here on (enemy-riders.ts): made sure of on this copy of the
+  // fight, the one this walk saves.
+  // One steered from the middle of the fight has given its place up (issue
+  // 1091), made sure of here for the same reason.
+  const unseated = unseatLedMounts(encounter);
+  if (seatFreedMounts(encounter, { settle: true }) || unseated) {
+    saveEncounter(encounter);
+  }
   const enemiesById = new Map(listEnemies(encounter.id).map((enemy) => [enemy.id, enemy]));
   // A turn held for the enemies before it has begun by the time the pointer
   // moves again (src/lib/dm/held-turn.ts).
@@ -1874,6 +1956,14 @@ function advancePointer(
     }
     if (index === walkTo || starting.length >= encounter.order.length) {
       break;
+    }
+  }
+  // A controlled mount's turn is its rider's (enemy-riders.ts): what starts
+  // with a turn (its Dodge ending, its Dash forgotten, its reaction back)
+  // starts for it as its rider's turn does.
+  for (const enemy of enemiesById.values()) {
+    if (enemy.ledBy && enemy.status === "alive" && starting.includes(enemy.ledBy)) {
+      starting.push(enemy.id);
     }
   }
   // The enemies whose turns this walk hands out. A walk that turns the
@@ -2603,12 +2693,19 @@ function advanceAfterNarration(campaign: Campaign, turn?: DmTurn) {
 // The riders the backstop's enemies knocked prone make the save to stay
 // mounted. settleTurn asks it at the end of an engine call; the backstop
 // plays enemies outside one (after the narration, or resumed after a held
-// roll), so it asks here, once for the stretch it played.
+// roll), so it asks here, once for the stretch it played. A turn a player
+// ends or the lead skips passes outside one too, and the turn's end and the
+// next one's start may knock a rider or a mount prone or push it (an
+// Earthquake at its caster's turn end, a Gust of Wind at a turn's start):
+// asked there as well, before anyone acts. Left to the next engine call, a
+// pair both knocked prone was already prone as that call began, so nobody
+// was asked and the rider sat on its fallen mount.
 function settleBackstopRiders(campaign: Campaign, holder: TurnHolder | null) {
   settleMovedRiders(campaign);
   if (holder) {
     settleProneRiders(campaign, holder.proneRiders);
   }
+  settleEnemyRiders(campaign, holder?.pronePairs ?? null);
 }
 
 function playEnemiesDue(campaign: Campaign, turn: DmTurn) {
@@ -3087,9 +3184,11 @@ function passOwnTurn(campaign: Campaign, characterId: string): boolean {
   // A person moved the fight on: the rounds it may go round alone start
   // again (idledOut). The pass below saves it.
   delete encounter.legendary.idle;
+  const holder = turnHolder(campaign.id);
   if (!advancePointer(campaign, encounter, { announce: endsTurnAnnounce(current) })) {
     return false;
   }
+  settleBackstopRiders(campaign, holder);
   // The death saves the pass rolled may have left nobody able to rise.
   partyFallen(campaign, couldRise);
   // A round this pass began brings on its prepared events (fight-events.ts).
@@ -3286,6 +3385,7 @@ function skipCurrentTurnNow(campaignId: string): boolean {
   const skipped = encounter.order[encounter.turnIndex];
   const couldRise = partyCanRise(encounter);
   delete encounter.legendary.idle;
+  const holder = turnHolder(campaign.id);
   if (
     !advancePointer(campaign, encounter, {
       announce: (next, dying) => passTurnLine(`The party lead skipped ${skipped?.name ?? "the current"}'s turn.`, skipped, next, dying),
@@ -3293,6 +3393,7 @@ function skipCurrentTurnNow(campaignId: string): boolean {
   ) {
     return false;
   }
+  settleBackstopRiders(campaign, holder);
   partyFallen(campaign, couldRise);
   fireFightEvents(campaign);
   return true;

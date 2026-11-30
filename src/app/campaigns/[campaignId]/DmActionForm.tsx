@@ -160,7 +160,7 @@ export function DmActionForm({
     // What cannot be taken back asks first (end the fight, dismiss a
     // companion, a death).
     const question = needsConfirm(entry, args);
-    if (question && !(await appConfirm(question, { title: t(entry.label), actionLabel: t("Run it", { context: "dm.action.runIt" }) }))) {
+    if (question && !(await appConfirm(question, { title: entry.label, actionLabel: t("Run it", { context: "dm.action.runIt" }) }))) {
       return;
     }
     setBusy(true);
@@ -206,8 +206,8 @@ export function DmActionForm({
       <div className="flex items-start gap-2.5">
         <GameIcon icon={{ kind: "glyph", key: glyph }} size="size-8" className="shrink-0" />
         <div className="min-w-0">
-          <p className="gold-title font-display text-sm tracking-wide">{t(entry.label)}</p>
-          <p className="text-xs leading-snug text-stone-400">{t(entry.summary)}</p>
+          <p className="gold-title font-display text-sm tracking-wide">{entry.label}</p>
+          <p className="text-xs leading-snug text-stone-400">{entry.summary}</p>
         </div>
       </div>
 
@@ -223,18 +223,9 @@ export function DmActionForm({
           its caption was tapped. Each control carries the field's name. */}
       <div className="stagger space-y-2.5">
         {shown.map((rawField) => {
-          const baseField = rawField.name === "meal" && rawField.variant === "supplies"
+          const field = rawField.name === "meal" && rawField.variant === "supplies"
             ? { ...rawField, label: t("Meal from the story"), placeholder: t("The host's dinner and the well"), help: t("Only when the party eats and drinks from something other than their packs. Covers the next dawn: no ration, no thirst. Scarce water still applies.") }
             : rawField;
-          // The names and values sent to the engine stay untouched; translate
-          // only labels, options and hints rendered in the human DM console.
-          const field = {
-            ...baseField,
-            label: t(baseField.label),
-            ...(baseField.placeholder ? { placeholder: t(baseField.placeholder) } : {}),
-            ...(baseField.help ? { help: t(baseField.help) } : {}),
-            ...(baseField.options ? { options: baseField.options.map((option) => ({ ...option, label: t(option.label) })) } : {}),
-          };
           return (
           <div key={field.name} className={cn(field.kind === "boolean" && "flex flex-wrap items-center justify-between gap-x-3")}>
             <div className={cn(field.square && "flex flex-wrap items-center gap-x-2")}>

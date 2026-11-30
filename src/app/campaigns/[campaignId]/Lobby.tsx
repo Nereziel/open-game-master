@@ -14,9 +14,10 @@ import { useShellShare } from "@/lib/use-shell-share";
 import { ScheduleSection } from "@/components/ScheduleSection";
 import { ui } from "@/lib/ui";
 import { GameSettingsPanel } from "@/app/campaigns/[campaignId]/GameSettingsPanel";
+import { TableThemeControl, ThemeButton } from "@/components/ThemePanelHost";
 import { LobbyActions } from "@/app/campaigns/[campaignId]/LobbyActions";
 import { LobbyParty } from "@/app/campaigns/[campaignId]/LobbyParty";
-import { LobbyGroupHead, LobbyHero, LobbyRealDice, enter } from "@/app/campaigns/[campaignId]/LobbyPieces";
+import { LobbyGroupHead, LobbyHero, LobbyDice, enter } from "@/app/campaigns/[campaignId]/LobbyPieces";
 import { LobbyRoomCode } from "@/app/campaigns/[campaignId]/LobbyRoomCode";
 import { LorePanel } from "@/app/campaigns/[campaignId]/LorePanel";
 import { PartyStory } from "@/app/campaigns/[campaignId]/PartyStory";
@@ -398,14 +399,6 @@ export function Lobby({
     }
   }
 
-  async function toggleRealDice() {
-    await fetch(`/api/campaigns/${campaign!.id}/members/me`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ useRealDice: !myMember?.useRealDice }),
-    });
-  }
-
   // Lobby-only: drop your character so you can create or pick another. The
   // sheet_deleted stream event flips the UI back to "Create your character".
   async function removeCharacter() {
@@ -491,13 +484,17 @@ export function Lobby({
           </button>
         </div>
       ) : (
-        <Link
-          href="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm text-stone-500 transition-colors hover:text-amber-200"
-        >
-          <ArrowLeft className="size-4" /> {t("All campaigns")}
-        </Link>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm text-stone-500 transition-colors hover:text-amber-200"
+          >
+            <ArrowLeft className="size-4" /> {t("All campaigns")}
+          </Link>
+          <ThemeButton />
+        </div>
       )}
+      <TableThemeControl campaignId={campaign.id} canSet={steersStory} />
 
       <div className="theme-lobby-shell lobby-layout flex flex-col lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8">
         <ThemeOrnaments surface="lobby" />
@@ -555,7 +552,7 @@ export function Lobby({
 
           <div className={cn("lobby-actions lobby-enter order-4", prep ? "mb-4" : "mb-8")} style={enter(3)}>
             {campaign.gameSettings.multiCharacter !== "off" && mySheets.length > 1 ? (
-              <div className="mb-3 flex flex-wrap justify-center gap-2" aria-label={t("Your characters")}>
+              <div className="mb-3 flex flex-wrap justify-center gap-2" role="group" aria-label={t("Your characters")}>
                 {mySheets.map((sheet) => (
                   <button key={sheet.id} type="button" disabled={busy}
                     aria-pressed={mySheet?.id === sheet.id}
@@ -685,10 +682,11 @@ export function Lobby({
             />
           ) : null}
 
-          {campaign.gameSettings.dicePolicy === "real_allowed" && mySheet ? (
-            <LobbyRealDice
-              on={Boolean(myMember?.useRealDice)}
-              onToggle={() => void toggleRealDice()}
+          {mySheet && myMember ? (
+            <LobbyDice
+              campaignId={campaign.id}
+              member={myMember}
+              realDiceAllowed={campaign.gameSettings.dicePolicy === "real_allowed"}
               className="lobby-enter order-6"
               style={enter(3)}
             />

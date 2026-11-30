@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/Switch";
 import { CopyLine } from "@/components/CopyLine";
 import { Field, SelectField } from "@/app/admin/AdminSettingsFields";
 import { useT, useTp } from "@/lib/locale";
-import { localizeAgentDiagnostic } from "@/lib/i18n/agent-diagnostics";
 import type { MessageKey } from "@/lib/messages-logic";
 import { blanks } from "@/app/admin/model-blanks";
 import type { AdminConfigDraftPatch } from "@/app/admin/merge-config-draft";
@@ -21,6 +20,7 @@ import type { SpeedChannel, SpeedNote } from "@/lib/speed-status";
 import { effortChoices, utilityEffortChoices, withOfferedEffort } from "@/lib/harness/effort-choices";
 import type { HarnessConfig, HarnessId, HarnessStatus } from "@/lib/harness/types";
 import { useRecheckOnReturn } from "@/app/admin/recheck-on-return";
+import { LoadingBlock } from "@/components/PageSkeleton";
 
 type Payload = {
   statuses: HarnessStatus[];
@@ -184,7 +184,7 @@ export function AdminHarnessSection({
   if (!data || !draft) {
     return (
       <PageSection id="admin-harness" heading={t("Agent program")} glyph="ui-agent">
-        <div className="skeleton-block h-28 rounded-xl" aria-label={t("Looking for agent programs")} />
+        <LoadingBlock className="h-28 rounded-xl" label={t("Looking for agent programs")} />
       </PageSection>
     );
   }
@@ -283,7 +283,7 @@ export function AdminHarnessSection({
       </p>
       {everywhereUnavailable ? (
         <p className="reveal mb-3 rounded-lg border border-amber-700/40 bg-amber-950/30 p-3 text-xs text-amber-200">
-          {data.statuses[0]?.message ? localizeAgentDiagnostic(data.statuses[0].message, t) : null}
+          {data.statuses[0]?.message}
         </p>
       ) : null}
 
@@ -362,7 +362,7 @@ export function AdminHarnessSection({
                 </span>
               </p>
             ) : null}
-            {chosen.message ? <p className="text-xs text-amber-300/90">{localizeAgentDiagnostic(chosen.message, t)}</p> : null}
+            {chosen.message ? <p className="text-xs text-amber-300/90">{chosen.message}</p> : null}
             {chosen.availability === "ok" && !chosen.installed ? (
               <Field label={t("Install it on this machine, then check again")}>
                 <CopyLine text={chosen.installHint ?? ""} label="install command" />

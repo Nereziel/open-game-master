@@ -10,18 +10,19 @@
 // stays English: only the words on screen change, the way skillLabel
 // (src/lib/srd/index.ts) already works for skills.
 
-import { textKey } from "@/lib/language/text-logic";
-import { translate, type Locale } from "@/lib/i18n/translate";
-import { csTables } from "@/lib/i18n/cs-tables";
+import { textKey, searchKey } from "@/lib/language/text-logic";
+import type { Locale } from "@/lib/i18n/translate";
 import { srdRaceId } from "@/lib/srd/race-id";
-import { frTables } from "@/lib/i18n/fr-tables";
-import { genreClassCs } from "@/lib/classes/genre-class-cs";
-import { genreFeatureNameCs, genreSubclassNameCs } from "@/lib/classes/feature-help-cs";
+import { localizedTables } from "@/lib/i18n/localized-tables";
+import { expansionTranslation } from "./expansion-identity";
 
 // The tables the maps carry, as the helper's callers name them.
-export type FrNamesTable =
+export type LocalizedNamesTable =
   | "spells"
   | "weapons"
+  // A creature's attack by its name ("Bite"), as its stat block has it: read
+  // only for a roll's creature action (src/lib/roll-words.ts).
+  | "actions"
   | "armor"
   | "gear"
   | "magicitems"
@@ -43,9 +44,6 @@ export type NamedRow = {
   name: string;
   source?: string;
   documentSlug?: string;
-  // Verified, display-only fields from the source-scoped catalog API.
-  display?: { name?: string };
-  localizedCs?: { name?: string };
 };
 
 // The gear table is keyed by the SRD gear's gearKey (adventuring-gear.ts):
@@ -97,7 +95,7 @@ const WEAPON_KEY_OVERRIDES = new Map<string, string>(
 // the end the magic items (an Adamantine Armor or a Bag of Holding, keyed by
 // the SRD item slug the rulebook's item pages carry). An item the maps do
 // not carry stays English.
-const ITEM_TABLES: readonly FrNamesTable[] = ["gear", "weapons", "armor", "magicitems"];
+const ITEM_TABLES: readonly LocalizedNamesTable[] = ["gear", "weapons", "armor", "magicitems"];
 
 // One table's names, by its key. A Map rather than the generated record
 // itself: the lookup stays a data read, not a site the tables' key shape
@@ -105,15 +103,18 @@ const ITEM_TABLES: readonly FrNamesTable[] = ["gear", "weapons", "armor", "magic
 // The tables arrive with the French catalog (src/lib/i18n/fr-tables.ts);
 // before they do, every name reads as its English row.
 const NONE: Record<string, Record<string, string>> = {};
-const frNames = () => frTables()?.names ?? NONE;
-const frTranslated = () => frTables()?.translated ?? NONE;
-const csNames = () => csTables()?.names ?? NONE;
+const namesFor = (locale: Locale) => localizedTables(locale)?.names ?? NONE;
+const translatedFor = (locale: Locale) => localizedTables(locale)?.translated ?? NONE;
 
-function lookup(table: FrNamesTable, key: string, locale: "fr" | "cs"): string | null {
+export function localizedExpansionName(table: string, row: NamedRow, locale: Locale): string | undefined {
+  return expansionTranslation(localizedTables(locale)?.expansionNames, table, row)?.name;
+}
+
+function lookup(table: LocalizedNamesTable, key: string, locale: Locale): string | null {
   if (!key) {
     return null;
   }
-  const names = (locale === "cs" ? csNames() : frNames())[table];
+  const names = namesFor(locale)[table];
   if (names) {
     if (table === "weapons") {
       const overridden = WEAPON_KEY_OVERRIDES.get(key);
@@ -121,27 +122,38 @@ function lookup(table: FrNamesTable, key: string, locale: "fr" | "cs"): string |
         return names[overridden];
       }
     }
-    if (names[key]) {
-      return names[key];
+    // The key can come from an authored name, e.g. "constructor". Never
+    // treat an inherited prototype function as a translated string.
+    if (typeof names[key] === "string") {
+      return names[key] || null;
     }
   }
-  return locale === "fr" ? frTranslated()[table]?.[key] ?? null : null;
+  const translated = translatedFor(locale)[table]?.[key];
+  return typeof translated === "string" ? translated : null;
 }
 
 // The keys a table tries, in order: a row's own slug first (a third-party
 // document may slugify differently, and the row's slug is what its pack
 // calls it: the pack's rows are homebrew or a translation the pack made,
 // and neither is translated here), then the name as the tables spell it.
-function keysFor(table: FrNamesTable, row: NamedRow): string[] {
+function keysFor(table: LocalizedNamesTable, row: NamedRow): string[] {
   if (table === "gear") {
     // A pack row's slug ("alchemists-fire-flask") reads as a gearKey with
     // its hyphens as spaces, so both spellings are tried.
     return [
       gearKey(row.name),
-      ...(row.slug ? [slugKey(row.slug).replace(/-/g, " ")] : []),
+      ...(row.slug ? [slugKey(row.slug.replace(/^srd(?:-gear)?:/, "")).replace(/-/g, " ")] : []),
     ];
   }
-  return [...(row.slug ? [slugKey(row.slug)] : []), slugKey(row.name)];
+  return [...(row.slug ? [slugKey(row.slug.replace(/^srd(?:-gear)?:/, ""))] : []), slugKey(row.name)];
+}
+
+// Common maps cover the core and ODM's own authored content. A known
+// foreign document needs an exact source-specific translation instead.
+const COMMON_DOCUMENTS = new Set(["wotc-srd", "srd-2014", "odm-expanded", "odm"]);
+function canUseCommonNames(row: NamedRow): boolean {
+  return (!row.source || ["open5e", "srd", "bundled"].includes(row.source)) &&
+    (!row.documentSlug || COMMON_DOCUMENTS.has(row.documentSlug));
 }
 
 // An official name beside its English one. `ref` is a content row (matched
@@ -151,41 +163,16 @@ function keysFor(table: FrNamesTable, row: NamedRow): string[] {
 // weapons and armor. Returns the name unchanged unless the locale's map
 // carries it.
 export function contentName(
-  table: FrNamesTable | "items",
+  table: LocalizedNamesTable | "items",
   ref: NamedRow | string,
   locale: Locale,
 ): string {
   const row: NamedRow = typeof ref === "string" ? { name: ref } : ref;
-  if (locale === "en" || !row.name) return row.name;
-  // The bundled SRD catalog also has source:"srd" rather than "open5e".
-  // Only use an explicitly resolved, display-only value for those records:
-  // never translate homebrew or arbitrary bundled works by matching a title.
-  if (row.source === "srd" || (row.source === "bundled" && row.documentSlug === "wotc-srd")) {
-    return locale === "cs" ? row.display?.name ?? row.name : row.name;
-  }
-  if (row.source && row.source !== "open5e") return row.name;
-  // A content row is not identified by its English title alone. In
-  // particular, a Tome of Heroes "Shield" must never inherit the SRD Shield
-  // translation simply because both appear in an old name table.
-  // The catalog adapter has already validated these presentation fields
-  // against the exact source book and canonical ID.
-  if (row.source === "open5e" && row.documentSlug) {
-    if (row.documentSlug !== "wotc-srd") {
-      return locale === "cs" ? row.localizedCs?.name ?? row.name : row.name;
-    }
-    if (row.display?.name) return row.display.name;
-  }
-  // Acolyte's kit contains incense sticks, not the SRD's incense blocks.
-  // The full phrase is a stored inventory name, not a quantity parsed here.
-  if (locale === "cs" && table === "items" && row.name.trim().toLowerCase() === "5 sticks of incense") {
-    return "5 vonných tyčinek";
-  }
-  if (locale === "cs" && table === "classes") {
-    const id = (row.slug || slugKey(row.name)).replace(/-/g, "_");
-    const bundled = genreClassCs(id);
-    if (bundled) return bundled.name;
-  }
-  const tables: readonly FrNamesTable[] = table === "items" ? ITEM_TABLES : [table];
+  if (!localizedTables(locale) || !row.name || (row.source && !["open5e", "srd", "bundled"].includes(row.source))) return row.name;
+  const translated = localizedExpansionName(table, row, locale);
+  if (translated) return translated;
+  if (!canUseCommonNames(row)) return row.name;
+  const tables: readonly LocalizedNamesTable[] = table === "items" ? ITEM_TABLES : [table];
   for (const each of tables) {
     for (const key of keysFor(each, row)) {
       const hit = lookup(each, key, locale);
@@ -194,66 +181,22 @@ export function contentName(
       }
     }
   }
-  // Original, bundled custom backgrounds also have Czech names in the UI
-  // catalog. Unrecognized content-pack and homebrew names stay unchanged.
-  return locale === "cs" && table === "backgrounds"
-    ? translate(locale, row.name)
-    : row.name;
+  return row.name;
 }
 
-// Only known game-system classes use the cross-class feature-name fallback.
-// Homebrew class names must remain exactly as their author wrote them.
-const CS_FEATURE_CLASS_IDS = new Set([
-  "barbarian",
-  "bard",
-  "cleric",
-  "druid",
-  "fighter",
-  "monk",
-  "paladin",
-  "ranger",
-  "rogue",
-  "sorcerer",
-  "warlock",
-  "wizard",
-  "artificer",
-  "netrunner",
-  "street_samurai",
-  "rigger",
-  "fixer",
-  "esper",
-  "trauma_doc",
-  "witch_hunter",
-  "plague_doctor",
-  "grave_knight",
-  "penitent",
-  "dirgesinger",
-  "vermin_lord",
-  "exorcist",
-  "occultist",
-  "survivor",
-  "slayer",
-  "parapsychologist",
-  "apostate",
-  "detective",
-  "alienist",
-  "grifter",
-  "enforcer",
-  "muckraker",
-  "spirit_medium",
-  "scavenger",
-  "road_warrior",
-  "aberrant",
-  "salvage_tech",
-  "waste_preacher",
-  "packmaster",
-  "machinist",
-  "aeronaut",
-  "alchemist",
-  "gadgeteer",
-  "aether_channeler",
-  "steam_knight"
-]);
+// Display search only: never use accent-folded matches as a stored identity.
+export function contentNameMatches(table: string, row: NamedRow, query: string, locale: Locale, classId = ""): boolean {
+  const needle = textKey(query);
+  if (!needle || textKey(row.name).includes(needle)) return true;
+  if (locale === "en") return false;
+  const kind = table === "races" ? "species" : table === "archetypes" ? "subclasses" : table;
+  const exact = localizedExpansionName(kind, row, locale);
+  const label = exact ?? (kind === "subclasses" && classId && canUseCommonNames(row)
+    ? subclassName(classId, row.name, locale)
+    : contentName(kind as LocalizedNamesTable | "items", row, locale));
+  const folded = searchKey(query);
+  return label !== row.name && Boolean(folded) && searchKey(label).includes(folded);
+}
 
 // A class feature's name ("Channel Divinity: Turn Undead", "Bonus
 // Proficiency (heavy armor)") in the reader's language: the maps key a
@@ -262,21 +205,11 @@ const CS_FEATURE_CLASS_IDS = new Set([
 // not carry (an artificer's, as the French SRD does not print the class, or a
 // workshop class's) stays English.
 export function classFeatureName(classId: string, featureName: string, locale: Locale): string {
-  if (locale === "en" || !featureName) {
+  if (!localizedTables(locale) || !featureName) {
     return featureName;
   }
   const key = `${classId.trim().toLowerCase()}:${canonicalKey(featureName)}`;
-  if (locale === "cs") {
-    const genre = genreFeatureNameCs(classId, featureName);
-    if (genre) return genre;
-    const names = csNames();
-    return names.classFeatures?.[key]
-      ?? (CS_FEATURE_CLASS_IDS.has(classId.trim().toLowerCase().replace(/-/g, "_"))
-        ? names.resourceFeatureNames?.[canonicalKey(featureName)]
-        : undefined)
-      ?? featureName;
-  }
-  return frNames().classFeatures?.[key] ?? featureName;
+  return namesFor(locale).classFeatures?.[key] ?? featureName;
 }
 
 // A species trait line ("Darkvision 60 ft", "Perception proficiency (Keen
@@ -288,86 +221,24 @@ export function classFeatureName(classId: string, featureName: string, locale: L
 // "+1 HP per level"): it is the app's own shorthand, and only the official
 // name is translated. A trait the species's map does not carry (the French
 // SRD prints the subraces' own traits for some peoples only) stays English.
-function localizeTraitTail(tail: string): string {
-  return tail
-    .replace(/\badv\. vs poison\b/gi, "avant. c/ poison")
-    .replace(/\b(\d+)\s*ft\b/gi, "$1 pi")
-    .replace(/\blight and medium armor\b/gi, "armures légères et intermédiaires")
-    .replace(/\bbattleaxe\b/gi, "hache d’armes")
-    .replace(/\bhandaxe\b/gi, "hachette")
-    .replace(/\blight hammer\b/gi, "marteau léger")
-    .replace(/\bwarhammer\b/gi, "marteau de guerre")
-    .replace(/\blongsword\b/gi, "épée longue")
-    .replace(/\bshortsword\b/gi, "épée courte")
-    .replace(/\blongbow\b/gi, "arc long")
-    .replace(/\bshortbow\b/gi, "arc court")
-    .replace(/\brapier\b/gi, "rapière");
+function localizeTraitTail(tail: string, locale: Locale): string {
+  const rules = localizedTables(locale)?.traitText;
+  if (!rules) return tail;
+  const localized = tail
+    .replace(/\badv\. vs poison\b/gi, rules.poisonAdvantage)
+    .replace(/\b(\d+)\s*ft\b/gi, (_, distance: string) => `${distance} ${rules.feet}`)
+    .replace(/\blight and medium armor\b/gi, rules.lightMediumArmor)
+    .replace(/\b(battleaxe|handaxe|light hammer|warhammer|longsword|shortsword|longbow|shortbow|rapier)\b/gi,
+      (weapon) => rules.weaponNames?.[weapon.toLowerCase()] ?? contentName("weapons", weapon, locale));
+  return rules.hpPerLevel ? localized.replace(/\bHP per level\b/gi, rules.hpPerLevel) : localized;
 }
 
-// Known species only: homebrew trait names retain their authored wording.
-const CS_SPECIES_IDS = new Set([
-  "hill-dwarf",
-  "mountain-dwarf",
-  "duergar",
-  "high-elf",
-  "wood-elf",
-  "drow",
-  "eladrin",
-  "sea-elf",
-  "lightfoot-halfling",
-  "stout-halfling",
-  "human",
-  "variant-human",
-  "dragonborn",
-  "rock-gnome",
-  "forest-gnome",
-  "deep-gnome",
-  "half-elf",
-  "half-orc",
-  "tiefling",
-  "aasimar",
-  "goliath",
-  "firbolg",
-  "tabaxi",
-  "kenku",
-  "tortle",
-  "fire-genasi",
-  "water-genasi",
-  "air-genasi",
-  "earth-genasi",
-  "changeling",
-  "warforged",
-  "goblin",
-  "bugbear",
-  "lizardfolk",
-  "orc",
-  "triton",
-  "serpentfolk",
-  "kobold",
-  "aarakocra",
-  "hobgoblin",
-  "satyr",
-  "fairy",
-  "owlfolk",
-  "centaur",
-  "rabbitfolk",
-  "shifter"
-]);
-
 export function speciesTraitName(raceId: string, traitLine: string, locale: Locale): string {
-  if (locale === "en" || !traitLine) {
+  if (!localizedTables(locale) || !traitLine) {
     return traitLine;
   }
-  if (locale === "cs") {
-    const species = canonicalKey(srdRaceId(raceId));
-    const key = `${species}:${canonicalKey(traitLine)}`;
-    const names = csNames();
-    return names.speciesTraits?.[key]
-      ?? (CS_SPECIES_IDS.has(species) ? names.resourceFeatureNames?.[canonicalKey(traitLine)] : undefined)
-      ?? traitLine;
-  }
-  const traits = (frNames().speciesTraits ?? {});
-  const extraTraits = frTranslated().speciesTraits ?? {};
+  const traits = (namesFor(locale).speciesTraits ?? {});
+  const extraTraits = translatedFor(locale).speciesTraits ?? {};
   const species = canonicalKey(srdRaceId(raceId));
   const carries = (name: string) => {
     const k = `${species}:${canonicalKey(name)}`;
@@ -380,14 +251,14 @@ export function speciesTraitName(raceId: string, traitLine: string, locale: Loca
   const bracketed = /\s*\(([^()]*)\)\s*$/.exec(traitLine);
   if (bracketed) {
     const head = traitLine.slice(0, bracketed.index);
-    const after = localizeTraitTail(traitLine.slice(bracketed.index));
+    const after = localizeTraitTail(traitLine.slice(bracketed.index), locale);
     const headHit = carries(head);
     if (headHit) {
       return `${headHit}${after}`;
     }
     const noted = carries(bracketed[1]);
     if (noted) {
-      return `${head} (${noted})`;
+      return `${localizedTables(locale)?.traitText?.localizeNotedHead ? localizeTraitTail(head, locale) : head} (${noted})`;
     }
   }
   // A trailing measurement the trait's name does not carry
@@ -396,10 +267,19 @@ export function speciesTraitName(raceId: string, traitLine: string, locale: Loca
   if (measured) {
     const bare = carries(traitLine.slice(0, measured.index));
     if (bare) {
-      return `${bare}${localizeTraitTail(traitLine.slice(measured.index))}`;
+      return `${bare}${localizeTraitTail(traitLine.slice(measured.index), locale)}`;
     }
   }
-  return localizeTraitTail(traitLine);
+  return localizeTraitTail(traitLine, locale);
+}
+
+// Catalog traits must not borrow a core race's name by coincidence. A
+// published row supplies the actual species id and source; custom and
+// external species keep their own trait headings unless a reviewed map
+// for that source is available.
+export function publishedSpeciesTraitName(row: NamedRow, trait: string, locale: Locale): string {
+  if (!row.slug || !row.source || !row.documentSlug || !canUseCommonNames(row)) return trait;
+  return speciesTraitName(row.slug.replace(/^srd:/, ""), trait, locale);
 }
 
 // A background's granted feature as the sheet carries it ("Shelter of the
@@ -409,7 +289,7 @@ export function speciesTraitName(raceId: string, traitLine: string, locale: Loca
 // feature the map does not carry (the French SRD prints one background as an
 // example) stays English.
 export function backgroundFeatureName(featureName: string, locale: Locale): string {
-  if (locale === "en" || !featureName) {
+  if (!localizedTables(locale) || !featureName) {
     return featureName;
   }
   const bracketed = /\s*\(([^()]*)\)\s*$/.exec(featureName);
@@ -419,37 +299,44 @@ export function backgroundFeatureName(featureName: string, locale: Locale): stri
   const feature = featureName.slice(0, bracketed.index);
   const background = bracketed[1];
   const bgKey = `${canonicalKey(background)}:${canonicalKey(feature)}`;
-  const hit = locale === "cs"
-    ? csNames().backgroundFeatures?.[bgKey]
-    : frNames().backgroundFeatures?.[bgKey] ?? frTranslated().backgroundFeatures?.[bgKey];
-  const translated = hit ?? (locale === "cs" ? translate(locale, feature) : feature);
-  if (translated === feature) {
+  const hit =
+    namesFor(locale).backgroundFeatures?.[bgKey] ??
+    translatedFor(locale).backgroundFeatures?.[bgKey];
+  if (!hit) {
     return featureName;
   }
-  const localizedBackground = contentName("backgrounds", background, locale);
-  return `${translated} (${locale === "cs" ? translate(locale, localizedBackground) : localizedBackground})`;
+  return `${hit} (${contentName("backgrounds", background, locale)})`;
 }
 
 // A background feature's translated name when the background is already known
 // from surrounding context (e.g. BackgroundPanel).
 export function backgroundFeatureLabel(backgroundName: string, feature: string, locale: Locale): string {
-  if (locale === "en" || !feature) {
+  if (!localizedTables(locale) || !feature) {
     return feature;
   }
   const bgKey = `${canonicalKey(backgroundName)}:${canonicalKey(feature)}`;
-  return locale === "cs"
-    ? csNames().backgroundFeatures?.[bgKey] ?? translate(locale, feature)
-    : frNames().backgroundFeatures?.[bgKey] ?? frTranslated().backgroundFeatures?.[bgKey] ?? feature;
+  return (
+    namesFor(locale).backgroundFeatures?.[bgKey] ??
+    translatedFor(locale).backgroundFeatures?.[bgKey] ??
+    feature
+  );
 }
 
 // A subclass as the sheet stores it ("Life Domain", "life", "Evocation")
 // in the reader's language: the maps key a subclass by its class and its
 // name, whole or bare ("cleric:life-domain", "cleric:life"). A subclass the
 // map does not carry (a workshop or pack archetype) stays as it was stored.
+// A catalog subclass uses its full source identity, unlike a stored name.
+export function archetypeDisplayName(classId: string, name: string, locale: Locale, row?: NamedRow): string {
+  if (!row) return subclassName(classId, name, locale);
+  return localizedExpansionName("subclasses", row, locale) ??
+    (canUseCommonNames(row) ? subclassName(classId, name, locale) : name);
+}
+
 export function subclassName(classId: string, subclass: string, locale: Locale): string {
-  if (locale === "en" || !subclass) {
+  if (!localizedTables(locale) || !subclass) {
     return subclass;
   }
   const key = `${classId.trim().toLowerCase()}:${canonicalKey(subclass)}`;
-  return (locale === "cs" ? genreSubclassNameCs(classId, subclass) ?? csNames().subclasses?.[key] : frNames().subclasses?.[key]) ?? subclass;
+  return namesFor(locale).subclasses?.[key] ?? subclass;
 }

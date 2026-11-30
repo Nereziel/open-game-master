@@ -146,7 +146,7 @@ export function VoiceDock({
           aria-expanded={open}
           data-tour="header-voice"
           className={cn(
-            headerButtonClass(open, "md:pl-1 md:pr-2.5"),
+            headerButtonClass(open, "session-hbtn-wide"),
             // Emerald while on the call so the header says so at a glance,
             // without stealing the gold that marks an open menu.
             !open && onCall && "session-hbtn-call",
@@ -158,9 +158,9 @@ export function VoiceDock({
             <span
               key={count}
               className="count-pop absolute -right-1 -top-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-1 text-[9px] font-semibold leading-3 text-amber-950 shadow-glow-gold md:static md:ml-0.5 md:px-1.5 md:text-[10px] md:leading-4"
-              aria-label={t("{count} on the call", { count })}
             >
-              {count}
+              <span className="sr-only">{t("{count} on the call", { count })}</span>
+              <span aria-hidden="true">{count}</span>
             </span>
           ) : null}
         </button>
@@ -203,7 +203,7 @@ export function VoiceDock({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label={t("Close", { context: "voice.close" })}
-                  className="absolute right-2 top-1 z-10 rounded-md p-1.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-200 lg:hidden"
+                  className="tap-reach absolute right-2 top-1 z-10 rounded-md p-1.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-200 lg:hidden"
                 >
                   <X className="size-4" />
                 </button>

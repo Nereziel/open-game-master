@@ -214,6 +214,10 @@ const CLASSIFIED = {
   // JSON list of who the prose holds, frees or downs, read by the server.
   "src/lib/dm/npc-state-guard.ts": { prose: 0, machine: 1 },
   "src/lib/dm/player-word-read.ts": { prose: 0, machine: 1 },
+  // The read of the players' words for whether the party parts
+  // (src/lib/dm/party-split.ts readParting): JSON the server parses. The one
+  // text it keeps, the place the others go to, is the players' own words.
+  "src/lib/dm/party-split.ts": { prose: 0, machine: 1 },
   "src/lib/dm/continue-scene.ts": { prose: 1, machine: 0 },
   "src/lib/dm/renarrate.ts": { prose: 1, machine: 0 },
   "src/lib/dm/narration-guard.ts": { prose: 1, machine: 0 },
@@ -225,7 +229,7 @@ const CLASSIFIED = {
   // answers are listed values, and its note is read at the table when an
   // act's recap falls back on it) and the act recap; the beat judge answers
   // YES or NO.
-  "src/lib/dm/arc.ts": { prose: 18, machine: 1 },
+  "src/lib/dm/arc.ts": { prose: 17, machine: 1 },
   "src/lib/dm/ask.ts": { prose: 2, machine: 0 },
   "src/lib/dm/assist.ts": { prose: 2, machine: 0 },
   "src/lib/dm/beats.ts": { prose: 1, machine: 0 },
@@ -243,12 +247,15 @@ const CLASSIFIED = {
   // The AI-drafted pregens: names, concepts and backstories the players read,
   // in a JSON shape the engine reads (src/lib/dm/pregen-draft.ts).
   "src/lib/dm/pregen-draft.ts": { prose: 1, machine: 0 },
-  "src/lib/dm/world-arc.ts": { prose: 2, machine: 0 },
+  "src/lib/dm/world-arc.ts": { prose: 1, machine: 0 },
   // WorldForge's forge, ask and draft, through one helper.
   "src/lib/dm/world-ai.ts": { prose: 1, machine: 0 },
   // The claims reader and the waypoint judge: a JSON claim list, a list of
   // step numbers.
   "src/lib/dm/claims.ts": { prose: 0, machine: 1 },
+  // The read of an exchange for things and money changing hands (issue
+  // 1097): a JSON claim list the server holds to its own refs.
+  "src/lib/dm/item-claims.ts": { prose: 0, machine: 1 },
   "src/lib/dm/waypoint-tick.ts": { prose: 0, machine: 1 },
   // The image rewrite: English for an image model, never the table's language.
   "src/lib/image-english.ts": { prose: 0, machine: 1 },

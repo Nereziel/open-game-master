@@ -5,7 +5,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { Select } from "@/components/ui/Select";
 import { STANDARD_LANGUAGES } from "@/lib/content/mechanics";
-import { languageLabel } from "@/lib/content/languages-cs";
 import { describeRace } from "@/lib/help";
 import type { Reskinned } from "@/lib/worlds/reskin-logic";
 import { LineageCarousel, type LineageSlide } from "../LineageCarousel";
@@ -14,14 +13,13 @@ import { flattenGroups, lineageArt, srdRaceFor } from "../lineage";
 import { lineageFits } from "../lineageFits";
 import { SRD_CLASSES } from "@/lib/srd";
 import { useLocale, useT, useTp } from "@/lib/locale";
-import { textKey } from "@/lib/language/text-logic";
 import type { Locale } from "@/lib/messages-logic";
+import { textKey } from "@/lib/language/text-logic";
 import type { CardFacet } from "../OptionCardGrid";
 import type { Ability } from "@/lib/schemas/sheet";
 import { OptionCardGrid, type OptionCardGroup } from "../OptionCardGrid";
 import type { PickerGroup } from "../OptionPicker";
 import { contentName } from "@/lib/content/names";
-import { czechBundledSpeciesTrait } from "@/lib/content/species-traits-cs";
 import { knownTraining } from "../FeatChoicesFields";
 import { RacialChoicesSection } from "../RacialChoicesSection";
 import type { BackgroundOption, RaceOption } from "../useBuilderOptions";
@@ -31,18 +29,20 @@ import { bonusLanguageCount } from "../submit";
 import { StepPanel, inputClass } from "./shared";
 
 function languageHelp(t: (key: string, vars?: Record<string, string | number>) => string, race: RaceOption, background: BackgroundOption | undefined, locale: Locale = "en"): string {
-  const langs = race.languages.map((language) => languageLabel(language, locale)).join(locale === "fr" ? " et " : locale === "cs" ? " a " : " and ");
+  const languageName = (name: string) => t(name, { context: "character.language" });
+  const joinLanguages = (names: string[]) => names.map(languageName).join(` ${t("and")} `);
+  const langs = joinLanguages(race.languages);
   const parts = [t("{race} speaks {langs}", { race: contentName("species", race.name, locale), langs })];
   const choice = race.languageChoice;
   const open = race.bonusLanguages - (choice?.count ?? 0);
   if (choice) {
-    parts.push(t(choice.count === 1 ? "plus one of {from}" : "plus {count} of {from}", { count: choice.count, from: choice.from.map((language) => languageLabel(language, locale)).join(", ") }));
+    parts.push(t(choice.count === 1 ? "plus one of {from}" : "plus {count} of {from}", { count: choice.count, from: choice.from.map(languageName).join(", ") }));
   }
   if (open > 0) {
     parts.push(t("{join} {count} of your choice", { join: choice ? t("and") : t("plus"), count: open }));
   }
   if (background?.knownLanguages?.length) {
-    parts.push(t("and {langs} from your {background} background", { langs: background.knownLanguages.map((language) => languageLabel(language, locale)).join(locale === "cs" ? " a " : " and "), background: contentName("backgrounds", background.name, locale) }));
+    parts.push(t("and {langs} from your {background} background", { langs: joinLanguages(background.knownLanguages), background: contentName("backgrounds", background.name, locale) }));
   }
   if (background?.languages) {
     parts.push(
@@ -91,11 +91,6 @@ export function AncestryStep({
   const t = useT();
   const tp = useTp();
   const locale = useLocale();
-  const bundledRace = race && !race.source ? srdRaceFor(race.id) : null;
-  const localizedRaceNote = locale === "cs" && bundledRace
-    ? bundledRace.traits.map((line) => { const trait = czechBundledSpeciesTrait(line); return trait ? `${trait.name}: ${trait.description}` : line; }).join(" · ")
-    : race?.note;
-  const localizedRaceInfo = locale === "cs" && bundledRace ? localizedRaceNote : (race ? describeRace(race.id) ?? race.note : undefined);
 
   // One slide per picker row, in the picker's order, so the carousel walks
   // exactly what the grid shows.
@@ -143,11 +138,11 @@ export function AncestryStep({
               <span className="text-amber-200">{contentName("species", race.name, locale)}</span>
               {race.source ? <span className="font-mono text-[0.875rem] text-stone-500"> · {race.source}</span> : null}
               <span className="text-amber-200">: </span>
-              {localizedRaceNote}
+              {race.note}
             </span>
             <InfoButton
               label={contentName("species", race.name, locale)}
-              text={localizedRaceInfo}
+              text={describeRace(race.id, locale) ?? race.note}
               reference={{ kind: "races", slug: race.slug ?? race.id }}
             />
           </span>
@@ -213,7 +208,7 @@ export function AncestryStep({
                       !race.languages.includes(language) &&
                       !(background?.knownLanguages ?? []).includes(language) &&
                       (state.bonusLanguages[index] === language || !state.bonusLanguages.includes(language)),
-                  ).map((language) => ({ value: language as string, label: languageLabel(language, locale) })),
+                  ).map((language) => ({ value: language as string, label: t(language, { context: "character.language" }) })),
                 ]}
               />
             ))}
@@ -318,7 +313,7 @@ function sizeLabel(t: (key: string, vars?: Record<string, string | number>) => s
 // its size and its book. Each offers only the values some lineage has. A
 // lineage whose bumps are the player's to place raises anything they like
 // and suits any class.
-function raceFacets(t: (key: string, vars?: Record<string, string | number>) => string, locale: Locale, slides: LineageSlide[]): CardFacet[] {
+function raceFacets(t: (key: string, vars?: Record<string, string | number>) => string, locale: "en" | "fr" | "cs", slides: LineageSlide[]): CardFacet[] {
   const byId = new Map(slides.map((slide) => [slide.id, slide]));
   const sizeOf = (id: string) => srdRaceFor(id)?.size ?? "";
   const bookOf = (slide: LineageSlide) => slide.source || t("Core rules");

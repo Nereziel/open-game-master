@@ -2,16 +2,30 @@ import type { Locale } from "./translate";
 
 export const LOCALE_COOKIE = "odm_locale";
 
+// One registry for supported UI languages and their server-language names.
+export const LOCALE_METADATA = {
+  en: { serverLanguage: "english", tag: "en-US", nativeName: "English" },
+  fr: { serverLanguage: "french", tag: "fr-FR", nativeName: "Français" },
+  cs: { serverLanguage: "czech", tag: "cs-CZ", nativeName: "Čeština" },
+} as const satisfies Record<Locale, { serverLanguage: string; tag: string; nativeName: string }>;
+
+export function localeTag(locale: Locale): string {
+  return (LOCALE_METADATA[locale] ?? LOCALE_METADATA.en).tag;
+}
+
+export function serverLanguageOfLocale(locale: Locale) {
+  return (LOCALE_METADATA[locale] ?? LOCALE_METADATA.en).serverLanguage;
+}
+
 export function parseLocale(raw: string | null | undefined): Locale | null {
-  if (raw === "fr" || raw === "en" || raw === "cs") return raw;
-  return null;
+  return raw && Object.hasOwn(LOCALE_METADATA, raw) ? raw as Locale : null;
 }
 
 // The menus' language a server's own language asks for (global config
-// serverLanguage, set by its admin): French or Czech, with English as fallback. English is every server's default and says nothing
+// serverLanguage, set by its admin): a supported non-English UI language. English is every server's default and says nothing
 // about its readers, so it leaves the choice to them and their browser.
 export function localeOfServerLanguage(language: string | null | undefined): Locale | null {
-  return language === "french" ? "fr" : language === "czech" ? "cs" : null;
+  return (Object.keys(LOCALE_METADATA) as Locale[]).find((locale) => locale !== "en" && LOCALE_METADATA[locale].serverLanguage === language) ?? null;
 }
 
 export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
@@ -27,9 +41,8 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Loc
     .filter(({ weight }) => weight > 0)
     .sort((a, b) => b.weight - a.weight || a.at - b.at);
   for (const { tag } of tags) {
-    if (tag === "fr" || tag.startsWith("fr-")) return "fr";
-    if (tag === "cs" || tag.startsWith("cs-")) return "cs";
-    if (tag === "en" || tag.startsWith("en-")) return "en";
+    const locale = parseLocale(tag.split("-")[0]);
+    if (locale) return locale;
   }
   return "en";
 }
@@ -40,7 +53,11 @@ function cookieValue(cookieHeader: string | null, name: string): string | null {
     const eq = part.indexOf("=");
     if (eq === -1) continue;
     if (part.slice(0, eq).trim() === name) {
-      return decodeURIComponent(part.slice(eq + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;
@@ -73,4 +90,9 @@ export function resolveRequestLocale(request: Request, savedLocale?: string | nu
     serverLocale,
     acceptLanguage: request.headers.get("accept-language"),
   });
+}
+
+// API readers may explicitly override their UI language. SSR profile resolution stays separate.
+export function resolveApiLocale(request: Request, serverLocale?: Locale | null): Locale {
+  return parseLocale(request.headers.get("x-odm-locale")) ?? resolveRequestLocale(request, null, serverLocale);
 }

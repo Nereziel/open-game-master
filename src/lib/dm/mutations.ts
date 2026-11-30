@@ -136,6 +136,7 @@ import { healCeiling } from "@/lib/dm/afflictions";
 import { spreadGear } from "@/lib/dm/gear-zones";
 import { actorOfCall, calledOnItsOwn, withActor } from "@/lib/dm/acting-party";
 import { openEffect } from "@/lib/dm/last-hit";
+import { harmSource, UNNAMED_HARM } from "@/lib/roll-sources";
 
 
 // DM stat authority: the model changes sheets ONLY through these tools.
@@ -336,7 +337,7 @@ export const mutationTools: ToolDef[] = [
       },
     },
   }, ["items"]),
-  tool("remove_item", "Take an item from a character for good (stolen, destroyed, burned up). Something dropped, set down or knocked away is NOT removed: use handle_item drop, which leaves it where it fell. For consumables being USED, use use_item; for sales, use purchase.", {
+  tool("remove_item", "Take an item from a character for good (given away, stolen, destroyed). Something dropped, set down or knocked away is NOT removed: use handle_item drop, which leaves it where it fell. For consumables being USED, use use_item; sales use purchase.", {
     item: { type: "string", description: "The item as named on the character's sheet." },
     qty: { type: "integer", minimum: 1, maximum: 99 },
   }, ["item"]),
@@ -527,13 +528,6 @@ const argsSchema = z.object({
   qty: z.coerce.number().int().optional(),
   // use_item / purchase / use_resource.
   item: z.string().optional(),
-  // When selling two same-name items from different books, require a
-  // sourced catalog ref rather than selecting the first name match.
-  itemRef: z.object({
-    sourceId: z.string().trim().min(1).max(100),
-    contentId: z.string().trim().min(1).max(200),
-    documentSlug: z.string().trim().max(100).optional(),
-  }).optional(),
   // use_item: charges a charged item spends (src/lib/dm/item-use.ts).
   charges: z.coerce.number().int().min(1).max(50).optional(),
   targetCharacterId: z.string().optional(),
@@ -946,7 +940,9 @@ function dmMutation(
         noCreature: true,
         reason,
       });
-      effect?.close({ raw: Math.min(amount, 200), type: args.type ?? "", name: args.spell?.trim() || reason || "the harm" });
+      // The source the harm's own dice name, when the model sent dice
+      // (ai-gate.ts): both are built from the call's spell and reason.
+      effect?.close({ raw: Math.min(amount, 200), type: args.type ?? "", by: harmSource(args.spell, reason, UNNAMED_HARM) });
       return { result: landed };
     }
     case "heal": {
@@ -1428,7 +1424,6 @@ function dmMutation(
         qty: args.qty ?? 1,
         action,
         srdName: listed.srdName,
-        ...(action === "sell" && args.itemRef ? { itemRef: { ...args.itemRef, contentType: "items" as const } } : {}),
       });
       if ("error" in outcome) {
         return { result: outcome };

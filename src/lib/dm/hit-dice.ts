@@ -23,10 +23,10 @@ import { getSheetById, listSheets, patchSheet } from "@/lib/db/sheets";
 import { claimRestDie, restDieLeft } from "@/lib/db/clock";
 import { hearsSong } from "@/lib/dm/mt-srd-bard";
 import { insertSheetAudit } from "@/lib/db/sheet-audit";
-import { insertRoll } from "@/lib/db/rolls";
+import { recordRoll } from "@/lib/dm/roll-record";
 import { rollEnteredDice, rollExpression, type RollResult } from "@/lib/dice";
 import { rollCharacterDice, type DoorLanding } from "@/lib/dm/character-roll";
-import { onlineUserIds, publishPersisted, publishWithSeq } from "@/lib/events";
+import { onlineUserIds, publishPersisted } from "@/lib/events";
 import { computeSheetDerived } from "@/lib/srd";
 import { songOfRestDieFor } from "@/lib/srd/feature-effects";
 import { healMath } from "@/lib/dm/mutation-math";
@@ -37,6 +37,7 @@ import type { ToolError } from "@/lib/dm/tool-errors";
 import { sanctuaryDieBonus } from "@/lib/dm/genie-vessel";
 import { WOUND_CLOSURE, wearsWorkingItem } from "@/lib/srd/magic-items";
 import { textKey } from "@/lib/language/text-logic";
+import { translate, type Locale } from "@/lib/messages-logic";
 
 // The day after a Potion of Vitality (src/lib/dm/consumables.ts): "For the
 // next 24 hours, you regain the maximum number of hit points for any Hit
@@ -83,6 +84,7 @@ export function spendHitDice(input: {
   chefDie?: string | null;
   reason: string;
   requestedBy: "dm" | "player";
+  locale?: Locale;
   // The player's own dice, one entry for each die of the roll (hitDiceRoll):
   // a face they rolled, or null for a die the server draws. Left out, the
   // server rolls them all.
@@ -93,22 +95,23 @@ export function spendHitDice(input: {
   mayWait?: boolean;
 }): HitDiceOutcome {
   const { campaign } = input;
+  const locale = input.locale ?? "en";
   const sheet = getSheetById(input.sheetId);
   if (!sheet) {
-    return { error: "Character not found.", retry: true };
+    return { error: translate(locale, "Character not found."), retry: true };
   }
   if (sheet.deathSaves?.dead) {
-    return { error: `${sheet.name} is dead and spends no hit dice.`, refused: "rules" };
+    return { error: translate(locale, "{name} is dead and spends no hit dice.", { name: sheet.name }), refused: "rules" };
   }
   if (sheet.currentHp <= 0) {
     return {
-      error: `${sheet.name} is unconscious at 0 hit points; hit dice cannot be spent until they are healed or stable and awake.`,
+      error: translate(locale, "{name} is unconscious at 0 hit points; hit dice cannot be spent until they are healed or stable and awake.", { name: sheet.name }),
       refused: "rules",
     };
   }
   const ask = hitDiceRoll(sheet, input.requested, input);
   if (!ask) {
-    return { error: `${sheet.name} has no hit dice left; they come back with a long rest.`, refused: "rules" };
+    return { error: translate(locale, "{name} has no hit dice left; they come back with a long rest.", { name: sheet.name }), refused: "rules" };
   }
   const { count, conMod, expression } = ask;
   // Inside a Genie's Sanctuary Vessel each die restores the warlock's
@@ -137,15 +140,18 @@ export function spendHitDice(input: {
   } else {
     outcome = rollExpression(expression);
   }
-  const roll = insertRoll({
+  // On the turn of the call that spends them (the rest's, a feature's). The
+  // player's own spend from their sheet is made on no turn.
+  const roll = recordRoll({
     campaignId: campaign.id,
     characterId: sheet.id,
     requestedBy: input.requestedBy,
     kind: "custom",
-    detail: landing?.physical ? `${detail} (physical)` : detail,
+    detail,
     result: outcome,
+    turnId: input.turnId,
+    landing,
   });
-  publishWithSeq(campaign.id, allocateSeq(campaign.id), "roll_result", { roll, source: landing?.source ?? "digital" });
   // Each die is floored at 0 on its own; the total is not what is floored.
   // Sewer plague: hit dice heal half the normal number (afflictions.ts).
   // Durable floors each die at twice the Constitution modifier; Stalwart

@@ -25,8 +25,6 @@ export type CampaignDraft = {
   startingLevel: number;
   difficulty: CampaignDifficulty;
   campaignLength: CampaignLengthSetting;
-  // Approximate length of each AI narration passage, independent of saga length.
-  narrationLength: GameSettings["narrationLength"];
   genre: Genre;
   customGenreText: string;
   tableLanguage: TableLanguage;
@@ -97,8 +95,7 @@ export const DEFAULT_DRAFT: CampaignDraft = {
   maxPlayers: 5,
   startingLevel: 1,
   difficulty: "normal",
-  campaignLength: "short",
-  narrationLength: "short",
+  campaignLength: "standard",
   genre: "high_fantasy",
   customGenreText: "",
   tableLanguage: "english",
@@ -117,7 +114,7 @@ export const DEFAULT_DRAFT: CampaignDraft = {
   ambienceAuto: true,
   boardDrawing: true,
   enemyIntent: true,
-  presentation: "theatre",
+  presentation: "plain",
   multiCharacter: "off",
   multiclassingEnabled: true,
   worldSimulation: true,
@@ -151,7 +148,7 @@ export const DEFAULT_DRAFT: CampaignDraft = {
   maxCompanions: 2,
   maxGuests: 2,
   voiceChat: {
-    enabled: false,
+    enabled: true,
     turnEnforcement: "soft",
     transcribe: false,
     rules: {

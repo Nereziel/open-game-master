@@ -76,7 +76,7 @@ export const gameSettingsSchema = z.object({
   ttsAutoCast: z.boolean().default(false),
   // Theatre inserts (docs/vtt-parity-implementation-plan.md 8.3): the
   // speaking NPC's portrait over the scene art while their lines play.
-  presentation: z.enum(["plain", "theatre"]).default("theatre"),
+  presentation: z.enum(["plain", "theatre"]).default("plain"),
   // Several characters per player (docs/vtt-parity-implementation-plan.md
   // 11.3): off, one in play at a time (the others wait out fights), or
   // all of them fielded at once for a solo table running a whole party.
@@ -209,7 +209,7 @@ export const gameSettingsSchema = z.object({
   // should write (issue #383): the model-agnostic way to fit a table's prose
   // to its model and its taste, where a per-model prompt would go stale.
   // Standard and blank change nothing in the prompt.
-  narrationLength: z.enum(["short", "standard", "rich"]).default("short"),
+  narrationLength: z.enum(["short", "standard", "rich"]).default("standard"),
   styleNotes: z.string().trim().max(500).default(""),
   // How often the AI DM's world brings a fight (issue #432): the encounter
   // dice of the world tick (src/lib/dm/world-tick-logic.ts pacedTickConfig),
@@ -286,7 +286,7 @@ export const gameSettingsSchema = z.object({
   // (src/lib/voice/audibility.ts) rather than separate features.
   voice: z
     .object({
-      enabled: z.boolean().default(false),
+      enabled: z.boolean().default(true),
       // How hard the floor (open / hold / spotlight / initiative) is enforced
       // on microphones. "soft" shows whose turn it is without muting anyone,
       // and is the default because hard-muting a friend mid-sentence is an
@@ -324,7 +324,7 @@ export const gameSettingsSchema = z.object({
         }),
     })
     .default({
-      enabled: false,
+      enabled: true,
       turnEnforcement: "soft",
       transcribe: false,
       rules: {

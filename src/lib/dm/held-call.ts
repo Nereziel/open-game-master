@@ -24,7 +24,7 @@
 // more to write.
 
 import { getDatabase, nowIso } from "@/lib/db/core";
-import { holdDeliveries, publishPersisted, publishWithSeq } from "@/lib/events";
+import { holdDeliveries, publishPersisted } from "@/lib/events";
 import {
   createPendingRoll,
   ensurePendingColumns,
@@ -40,11 +40,16 @@ import {
   type WatchPower,
   type WatchStop,
 } from "@/lib/db/dm-turns";
+import type { RollParts } from "@/lib/roll-parts";
+import type { CardLine } from "@/lib/roll-words";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
-import { allocateSeq, type Campaign } from "@/lib/db/campaigns";
+import type { Campaign } from "@/lib/db/campaigns";
 import { getActiveEncounter, turnKey } from "@/lib/db/encounters";
 import { ownTurnOf } from "@/lib/dm/held-turn";
-import { getRoll, insertRoll, markRollSpent, type RollKind, type RollVisibility, type StoredRoll } from "@/lib/db/rolls";
+import { getRoll, kindAndRoller, type RollKind, type RollVisibility, type StoredRoll } from "@/lib/db/rolls";
+import { getSheetById } from "@/lib/db/sheets";
+import { cardRoller } from "@/lib/dm/roll-card";
+import { recordRoll } from "@/lib/dm/roll-record";
 import type { Advantage, RollResult } from "@/lib/dice";
 import type { ThrownRoll } from "@/lib/dm/after-roll-logic";
 import type { ToolResult } from "@/lib/dm/tool-errors";
@@ -62,6 +67,9 @@ export type HeldPark = {
   advantage: Advantage;
   dc: number | null;
   reason: string;
+  // The card's own line in fields, where its site says one
+  // (src/lib/roll-words.ts cardLine): the reason kept is then built from it.
+  line?: CardLine;
   visibility: RollVisibility;
   parkedFor: "real_dice" | "held" | "after_roll" | "foretold" | "opportunity";
   // The dice already thrown, for the after-the-roll card.
@@ -71,6 +79,8 @@ export type HeldPark = {
   ask?: OpportunityAsk;
   // What the call answers while it waits.
   note: string;
+  // What the roll says of itself as fields (character-roll.ts CharacterRoll).
+  parts?: RollParts;
 };
 
 type Trial = {
@@ -290,30 +300,6 @@ function rearm(campaignId: string, armed: ReturnType<typeof armedNow>) {
   }
 }
 
-// The dice a call threw are the engine's own, used where they were thrown: a
-// spell's damage, a hazard's, a potion's healing. An AI GM may send a bare
-// number for damage or healing only when it is a total it asked the server
-// for this turn and nothing has spent (request_roll; src/lib/dm/ai-gate.ts
-// number). So as a call of any other name ends on an AI's turn, the damage
-// and custom rolls it added to the turn are stamped spent. Left unspent, the
-// total of a blow the engine had already landed paid for the model's own
-// apply_damage of the same number, and the blow landed twice.
-function spendOwnRolls(turn: DmTurn, call: HeldCallSpec, from: number, result: unknown) {
-  if (turn.actor !== "ai" || call.name === "request_roll") {
-    return;
-  }
-  const spend = () => {
-    for (const id of turn.rollIds.slice(from)) {
-      markRollSpent(id);
-    }
-  };
-  spend();
-  // An async handler's dice after its first wait.
-  if (result && typeof (result as { then?: unknown }).then === "function") {
-    void (result as unknown as Promise<unknown>).then(spend, () => {});
-  }
-}
-
 // Runs one tool call so a roll inside it may wait on its player. A call
 // inside another held call is part of it: the outer one is what waits.
 export function runHeld<T>(campaign: Campaign, turn: DmTurn, call: HeldCallSpec, run: () => T, previous?: Previous): T | ToolResult {
@@ -338,7 +324,15 @@ export function runHeld<T>(campaign: Campaign, turn: DmTurn, call: HeldCallSpec,
     drawn: [],
     park: null,
   };
+  // Where the turn's lists stand as the call begins: a run that parks is
+  // taken back, and they are cut back to here with it. The marks for the
+  // rolls an AI GM asked for (dm-turns.ts askedRollIds, paidRollIds) go back
+  // with the rolls, so no mark outlives the roll it was for. What the gate
+  // paid for this call was paid before the call began (ai-gate.ts), and
+  // stands whether the call parks or not.
   const rollIds = turn.rollIds.length;
+  const askedRollIds = turn.askedRollIds.length;
+  const paidRollIds = turn.paidRollIds.length;
   const armed = armedNow(campaign.id);
   const deliveries = holdDeliveries();
   let result: T | undefined;
@@ -405,7 +399,6 @@ export function runHeld<T>(campaign: Campaign, turn: DmTurn, call: HeldCallSpec,
   }
   if (!rolledBack || (!trial.park && !trial.watchStop)) {
     deliveries.release(true);
-    spendOwnRolls(turn, call, rollIds, result);
     return result as T;
   }
   // The watch's card was opened inside the run and rolled back with it:
@@ -416,6 +409,8 @@ export function runHeld<T>(campaign: Campaign, turn: DmTurn, call: HeldCallSpec,
     void (result as unknown as Promise<unknown>).catch(() => {});
   }
   turn.rollIds.length = rollIds;
+  turn.askedRollIds.length = askedRollIds;
+  turn.paidRollIds.length = paidRollIds;
   rearm(campaign.id, armed);
   if (!trial.park) {
     return parkWatch(campaign, turn, call, trial);
@@ -473,8 +468,10 @@ function parkCard(campaign: Campaign, turn: DmTurn, call: HeldCallSpec, trial: T
     advantage: park.advantage,
     dc: park.dc,
     reason: park.reason.slice(0, 200),
+    ...(park.line ? { line: park.line } : {}),
     visibility: park.visibility,
     parkedFor: park.parkedFor,
+    ...(park.parts ? { parts: park.parts } : {}),
     ...(park.thrown ? { thrown: park.thrown } : {}),
     carry: { call: held, ...(park.ask ? { ask: park.ask } : {}) },
   });
@@ -524,7 +521,7 @@ function runnerFor(name: string): HeldRunner | undefined {
 }
 
 // A held roll has landed: the call runs again with it, and what it answered
-// is kept for the turn to hand on (turn.ts resumeDmTurn). The roll the run
+// is kept for the turn to hand on (turn.ts answerLandedCards). The roll the run
 // recorded for the player is the card's; with none (the call was refused
 // this time) the player's dice are recorded as they landed.
 //
@@ -556,7 +553,7 @@ export function runHeldAgain(
     outcome,
     raw: !call.siteThrew,
     landing: { physical: landing.physical, source: landing.source },
-    ...(ask ? { choice: { walkerId: ask.walkerId, strike: ask.strike !== false, ...(ask.smite && ask.strike !== false ? { smite: true } : {}), ...(ask.timedOut ? { timedOut: true } : {}) } } : {}),
+    ...(ask ? { choice: { walkerId: ask.walkerId, strike: ask.strike !== false, ...(ask.smite && ask.strike !== false ? { smite: true } : {}), ...(ask.target && ask.strike !== false ? { targetId: ask.target } : {}), ...(ask.timedOut ? { timedOut: true } : {}) } } : {}),
   };
   const spec = { name: call.name, rawArguments: call.rawArguments, toolCallId: call.toolCallId };
   let answer: ToolResult;
@@ -587,19 +584,28 @@ export function runHeldAgain(
   let roll: StoredRoll | null = found ? getRoll(found.id) : null;
   const recorded = Boolean(roll);
   if (!roll && !waits && !ask) {
-    roll = insertRoll({
+    // The run is over, so nothing holds the turn: the roll goes on record
+    // through the one door (roll-record.ts) on the turn the call was made on,
+    // as the player's own dice, and takes its card down. By hand it was on
+    // no turn. No AI GM asked for it with request_roll (the call it was for
+    // was another, and was refused), so it carries no mark and pays for
+    // nothing the GM sends (ai-gate.ts).
+    roll = recordRoll({
       campaignId: campaign.id,
       characterId: pending.characterId,
       requestedBy: "player",
-      kind: pending.kind,
-      detail: landing.physical ? `${pending.detail || pending.kind} (physical)`.trim() : pending.detail,
+      // A card's own attack or damage dice are its character's.
+      ...kindAndRoller(pending.kind, null, cardRoller(getSheetById(pending.characterId))),
+      detail: pending.detail,
+      parts: pending.parts,
       advantage: pending.advantage,
       dc: pending.dc,
       result: outcome,
-      attacker: null,
       visibility: pending.visibility,
+      turn,
+      landing,
+      answers: pending.id,
     });
-    publishWithSeq(campaign.id, allocateSeq(campaign.id), "roll_result", { roll, pendingRollId: pending.id, source: landing.source });
   }
   const told = waits ? null : answer;
   getDatabase()

@@ -18,7 +18,8 @@ import { CharacterVoices } from "@/app/campaigns/[campaignId]/CharacterVoices";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
 import { SafetyToneFields } from "@/components/SafetyToneFields";
 import type { GameSettings } from "@/lib/schemas/game-settings";
-import { APPEARANCE_THEMES, type CampaignAppearance } from "@/lib/appearance-themes";
+import { APPEARANCE_THEMES, themeName } from "@/lib/appearance-themes";
+import { ThemeButton } from "@/components/ThemePanelHost";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { REROLL_LOW_DEFAULT, rerollBelowFor, rerollChoiceOf, type RerollChoice } from "@/lib/srd/ability-rerolls";
 import {
@@ -177,7 +178,7 @@ export function CharacterGroup({ settings, patch, serverRerollLabel }: Base & { 
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="pk-rowlabel">{t("Dice")}</span>
-        <Tooltip content={t("Real dice lets each player opt in to rolling at their table: the game parks until they type the result, read it from a paired Pixels Bluetooth die, or let the server roll per die (Dice sources, in the Party tab). They roll their attacks and damage, initiative, and the checks and saves the GM asks for; the table rolls the rest, such as death saves and concentration.")}>
+        <Tooltip content={t("Every player chooses who rolls their dice, in the Dice menu: the server (server dice) or themselves on screen (digital dice), where the server still draws every number. Allowing physical dice adds a third choice: a player rolls real dice and types the result, or a paired Pixels Bluetooth die reports it, and the game trusts what they enter.")}>
           <span className="inline-flex min-w-0 max-w-full">
             <Select<DicePolicy>
               size="sm"
@@ -185,8 +186,8 @@ export function CharacterGroup({ settings, patch, serverRerollLabel }: Base & { 
               value={settings.dicePolicy}
               onChange={(dicePolicy) => patch({ dicePolicy })}
               options={[
-                { value: "digital_only", label: t("Digital only"), icon: { kind: "glyph", key: "tab-dice" } },
-                { value: "real_allowed", label: t("Real dice allowed"), icon: { kind: "glyph", key: "die-d20" } },
+                { value: "digital_only", label: t("No physical dice"), icon: { kind: "glyph", key: "tab-dice" } },
+                { value: "real_allowed", label: t("Physical dice allowed"), icon: { kind: "glyph", key: "die-d20" } },
               ]}
               className={selectClass}
             />
@@ -281,7 +282,7 @@ export function NarrationGroup({
       {narrating ? <NarratorLanguageNote language={settings.tableLanguage} /> : null}
       {narrating ? <CharacterVoices campaignId={campaignId} settings={settings} steersStory patch={patch} /> : null}
       {narrating || narrationOff ? <NarrationNote /> : null}
-      <p className="text-stone-500">{t("This switch controls server-generated narration for the table. Each player can separately choose free browser speech under Settings > Playback, even when server narration is off.")}</p>
+      <p className="text-stone-500">{t("Whether the story is read aloud is the whole table's setting. How loud it plays, or muting it, is each person's own, from the speaker button at the table.")}</p>
     </>
   );
 }
@@ -299,18 +300,15 @@ export function AtmosphereGroup({
 }) {
   const capabilities = useCapabilities();
   const t = useT();
+  const tableThemeName = APPEARANCE_THEMES.find((theme) => theme.id === settings.appearanceTheme);
   return (
     <>
       {hostOffers(capabilities, "appearanceThemes") ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="pk-rowlabel">Visual theme</span>
-          <Select<CampaignAppearance>
-            value={settings.appearanceTheme ?? "genre"}
-            onChange={(appearanceTheme) => patch({ appearanceTheme })}
-            options={[{ value: "genre", label: "Follow genre" }, ...APPEARANCE_THEMES.map((theme) => ({ value: theme.id, label: theme.name }))]}
-            label="Campaign visual theme"
-          />
-          <span className="text-stone-500">Sets the table’s appearance. Each player keeps their own brightness and can choose a personal theme.</span>
+          <span className="pk-rowlabel">{t("Visual theme")}</span>
+          <span className="text-stone-200" data-table-theme="">{tableThemeName ? themeName(t, tableThemeName) : t("Matches the genre")}</span>
+          <ThemeButton />
+          <span className="text-stone-500">{t("Opens the theme panel: choose Whole table there. Each player keeps their own brightness and can choose a personal theme.")}</span>
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -423,7 +421,7 @@ export function AiGroup({ settings, patch }: Base) {
       {aiNarrates ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="pk-rowlabel">{t("Prose")}</span>
-          <Tooltip content={t("After each turn the server compares the GM's narration against what the dice and tools actually resolved: a hit written on a miss, a death the hit points deny, a damage number no die rolled. A contradiction is sent back to the GM once for a rewrite. It also does what the GM left undone: a spell a player asked for that the story cast is cast for real, and a kindness or flirt a player declared is recorded on their bonds.")}>
+          <Tooltip content={t("After each turn the server compares the GM's narration against what the dice and tools actually resolved: a hit written on a miss, a death the hit points deny, a damage number no die rolled. A contradiction is sent back to the GM once for a rewrite. It also does what the GM left undone: a spell a player asked for that the story cast is cast for real, a kindness or flirt a player declared is recorded on their bonds, and a thing a player handed over or used that the story took leaves their pack.")}>
             <SettingToggle on={settings.narrationGuard} onToggle={() => patch({ narrationGuard: !settings.narrationGuard })}>
               {settings.narrationGuard ? t("Outcome check on") : t("Outcome check off")}
             </SettingToggle>

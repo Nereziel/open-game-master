@@ -77,6 +77,8 @@ export type ItemEntry = ContentEntry & {
 
 type SearchOptions = {
   q?: string;
+  // Reader-facing matching, before pack pagination; engine callers omit it.
+  matchName?: (table: string, row: Pick<ContentEntry, "slug" | "name" | "source" | "documentSlug">) => boolean;
   limit?: number;
   offset?: number;
   // Whose homebrew a search reads: `userId` one author (their own shelf),
@@ -119,12 +121,12 @@ function foundSlugs(
   const clauses = table === "conditions" ? where.clauses : [PLAYED_DOCUMENTS_SQL, ...where.clauses];
   const filter = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
   const rows = db
-    .prepare(`SELECT slug, name FROM ${table}${filter} ORDER BY name, slug`)
-    .all(...where.params) as Array<{ slug: string; name: string }>;
+    .prepare(`SELECT slug, name, document_slug FROM ${table}${filter} ORDER BY name, slug`)
+    .all(...where.params) as Array<{ slug: string; name: string; document_slug: string }>;
   return rows
     // Level Up's version of an SRD entry never reaches a 5.1 table: the SRD
     // row answers the name (issue #570).
-    .filter((row) => textKey(row.name).includes(needle) && !isTwinSlug(table, row.slug) && (options.unoffered || offeredSlug(table, row.slug)))
+    .filter((row) => (textKey(row.name).includes(needle) || options.matchName?.(table, { slug: row.slug, name: row.name, source: "open5e", documentSlug: row.document_slug })) && !isTwinSlug(table, row.slug) && (options.unoffered || offeredSlug(table, row.slug)))
     .slice(offset, offset + clampLimit(options.limit))
     .map((row) => row.slug);
 }
@@ -283,6 +285,7 @@ export function searchSpells(
       (row) =>
         (!needle ||
           textKey(row.name).includes(needle) ||
+          options.matchName?.("spells", row) ||
           row.aliases.some((alias) => textKey(alias).includes(needle))) &&
         // The class as a whole entry of the row's lists, as the save's check
         // reads them (spellOnListKey): a substring match offered a paladin the
@@ -539,9 +542,9 @@ export function searchFeats(options: SearchOptions = {}): ContentEntry[] {
   const packRows = options.offset
     ? []
     : (getContentDb()
-        ?.prepare(`SELECT name FROM feats WHERE ${PLAYED_DOCUMENTS_SQL}`)
-        .all() as Array<{ name: string }> | undefined) ?? [];
-  const packNames = packRows.map((row) => row.name).filter((name) => textKey(name).includes(needle));
+        ?.prepare(`SELECT slug, name, document_slug FROM feats WHERE ${PLAYED_DOCUMENTS_SQL}`)
+        .all() as Array<{ slug: string; name: string; document_slug: string }> | undefined) ?? [];
+  const packNames = packRows.filter((row) => textKey(row.name).includes(needle) || options.matchName?.("feats", { slug: row.slug, name: row.name, source: "open5e", documentSlug: row.document_slug })).map((row) => row.name);
   return [
     ...homebrewEntries(options, "feat", options.q),
     ...withAuthoredFeats(served, { ...options, packNames }),
@@ -721,31 +724,21 @@ const DOCUMENT_ORDER = `CASE document_slug WHEN 'wotc-srd' THEN 0 WHEN 'srd-2014
 export function getEntryDetail(
   kind: "spells" | "feats" | "conditions" | "backgrounds" | "races" | "classes" | "archetypes" | "items" | "monsters",
   slug: string,
-  documentSlug?: string,
 ): ContentEntry | null {
   const db = getContentDb();
   if (slug.startsWith("homebrew:")) {
     return null;
   }
-  // An explicitly selected Open5e book is part of the lookup identity.
-  // Legacy slug-only callers retain the original search behavior.
-  const row = documentSlug
-    ? db?.prepare(`SELECT slug, name, document_slug, data_json FROM ${kind} WHERE slug = ? AND document_slug = ?`).get(slug, documentSlug) as DetailRow | undefined
-    : db?.prepare(`SELECT slug, name, document_slug, data_json FROM ${kind} WHERE slug = ?`).get(slug) as DetailRow | undefined;
+  const row = db
+    ?.prepare(`SELECT slug, name, document_slug, data_json FROM ${kind} WHERE slug = ?`)
+    .get(slug) as DetailRow | undefined;
   if (kind === "spells") {
     const served = allPackSpells();
-    if (documentSlug) {
-      // An explicit selection must never resolve another same-name spell,
-      // even within the same book. A pack row itself is the safe fallback.
-      return row ? served.find((entry) => entry.slug === slug && entry.documentSlug === documentSlug)
-        ?? detailEntry(row, kind) : null;
-    }
-    return served.find((entry) => entry.slug === slug)
-      ?? (row ? served.find((entry) => spellNameMatches(entry, row.name)) ?? null : null);
+    return served.find((entry) => entry.slug === slug) ?? (row ? served.find((entry) => spellNameMatches(entry, row.name)) ?? null : null);
   }
   // A feat ODM wrote answers for its name where the pack has none, or has
   // only a 2024 row.
-  if (!documentSlug && kind === "feats" && (!row || EDITION_2024_DOCUMENTS.has(row.document_slug))) {
+  if (kind === "feats" && (!row || EDITION_2024_DOCUMENTS.has(row.document_slug))) {
     const authored = authoredFeatBySlug(slug);
     if (authored) {
       return authored;
@@ -755,7 +748,6 @@ export function getEntryDetail(
     return null;
   }
   if (EDITION_2024_DOCUMENTS.has(row.document_slug)) {
-    if (documentSlug) return null; // A specific 2024 book cannot stand in for SRD 5.1.
     const twin = db
       ?.prepare(`SELECT slug, name, document_slug, data_json FROM ${kind} WHERE name = ? AND ${PLAYED_DOCUMENTS_SQL} ORDER BY ${DOCUMENT_ORDER}, slug LIMIT 1`)
       .get(row.name) as DetailRow | undefined;
@@ -764,7 +756,7 @@ export function getEntryDetail(
   // Level Up's version of an SRD entry answers as the SRD's (issue #570): a
   // world pack or an old sheet naming "goblin-a5e" gets the SRD goblin.
   const served = servedSlug(kind, row.slug);
-  if (!documentSlug && served !== row.slug) {
+  if (served !== row.slug) {
     const srd = db?.prepare(`SELECT slug, name, document_slug, data_json FROM ${kind} WHERE slug = ?`).get(served) as DetailRow | undefined;
     if (srd) {
       return detailEntry(srd, kind);

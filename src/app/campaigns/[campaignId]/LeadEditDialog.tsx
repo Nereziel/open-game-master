@@ -16,34 +16,29 @@ import { KitButton, PanelError } from "./PanelKit";
 import { GiveStats, useUnknownGear } from "./GiveStats";
 import {
   ChipList,
-  LocalizedItemNameInput,
   ItemFlags,
   SlotSteppers,
   editedSpellSlots,
   equipmentFrom,
   highestStoredSlot,
   itemRowsOf,
+  useLeadItemReferences,
   spellListOf,
   syncCasterLists,
   type ItemRow,
   type SlotEdits,
 } from "./LeadEditParts";
 import { coinCorrection, coinFields, earnedExpertise, expertiseOverCap, skillLevelsOf, trainingFrom, type SkillLevel } from "./lead-edit-logic";
-import { acBreakdownFor, effectiveAcFor, SRD_SKILLS, skillLabel } from "@/lib/srd";
+import { acBreakdownFor, effectiveAcFor, skillLabel, SRD_SKILLS } from "@/lib/srd";
 import { isCantripName } from "@/lib/srd/spell-lists";
 import { spellStyleFor } from "@/lib/srd/spell-prep";
-import { priceText } from "@/lib/srd/currency";
-import MultiContentPicker, { type MultiPick } from "@/app/characters/builder/MultiContentPicker";
-import { keepChosenSpellReferences, updateChosenSpellReference } from "@/lib/content/translations/spell-selection-reference";
-import type { StoredContentReference } from "@/lib/content/translations/stored-reference";
+import { leadItemName, leadItemMeta, leadSpellMeta } from "./lead-edit-display";
+import MultiContentPicker from "@/app/characters/builder/MultiContentPicker";
 import { ABILITIES, type Ability, type CharacterSheet, type Proficiencies } from "@/lib/schemas/sheet";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
-import { useLocale, useT } from "@/lib/locale";
-import { contentName } from "@/lib/content/names";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
-import { GameTerm } from "@/components/ui/GameTerm";
-import { localizeAcParts } from "@/app/characters/builder/derivedReasons";
+import { useT } from "@/lib/locale";
 
+const ABILITY_SHORT: Record<string, string> = { str: "STR", dex: "DEX", con: "CON", int: "INT", wis: "WIS", cha: "CHA" };
 
 // The training levels, their labels as message keys read with the dialog's
 // translator at draw time (the STATE_KEYS pattern, SpellBook.tsx).
@@ -67,9 +62,6 @@ export function LeadEditDialog({
   onClose: () => void;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const localizedLevelMeta = (entry: { level?: number }) =>
-    entry.level === undefined ? "" : entry.level === 0 ? t("cantrip", { context: "lead.edit.cantripMeta" }) : t("Level {level}", { level: entry.level });
   const [currentHp, setCurrentHp] = useState(String(sheet.currentHp));
   const [tempHp, setTempHp] = useState(String(sheet.tempHp));
   const [maxHp, setMaxHp] = useState(String(sheet.maxHp));
@@ -91,12 +83,11 @@ export function LeadEditDialog({
   const [xp, setXp] = useState(String(sheet.xp));
   const [conditions, setConditions] = useState(sheet.conditions.join(", "));
   const [items, setItems] = useState<ItemRow[]>(() => itemRowsOf(sheet.equipment));
+  const itemReferences = useLeadItemReferences(campaignId, items.map((row) => row.base), t.locale);
+  const displayItem = (row: ItemRow) => leadItemName({ ...row.base, name: row.name }, t.locale, itemReferences && row.base.slug ? itemReferences.get(row.base.slug) : undefined);
   const [prepared, setPrepared] = useState<string[]>(sheet.spellcasting?.prepared ?? []);
   const [known, setKnown] = useState<string[]>(sheet.spellcasting?.known ?? []);
   const [cantrips, setCantrips] = useState<string[]>(sheet.spellcasting?.cantrips ?? []);
-  const [spellContentRefs, setSpellContentRefs] = useState<Record<string, StoredContentReference>>(
-    () => sheet.spellcasting?.contentRefs ?? {},
-  );
   const [pending, setPending] = useState<string[]>(sheet.spellcasting?.pending ?? []);
   // Which lists this class actually uses (src/lib/srd/spell-prep.ts), so the
   // dialog never offers a cleric a "known" list or a bard a "prepared" one.
@@ -119,12 +110,7 @@ export function LeadEditDialog({
     entry.level === 0 || (entry.level === undefined && isCantripName(entry.name));
   // A cantrip picked from any levelled search still lands in the cantrip
   // list; the other lists hold levelled spells only.
-  const addCantrips = (entries: MultiPick[]) => {
-    // Every spell picker passes through here, including levelled spells.
-    // Unverified free text remains name-only; never infer a book from text.
-    setSpellContentRefs((current) => entries.reduce(
-      (refs, entry) => updateChosenSpellReference(refs, entry.name, entry.contentRef ?? null), current,
-    ));
+  const addCantrips = (entries: Array<{ name: string; level?: number }>) => {
     const picked = entries.filter(isCantrip).map((entry) => entry.name);
     if (picked.length) {
       setCantrips((list) => [...list, ...picked.filter((name) => !list.includes(name))]);
@@ -160,19 +146,7 @@ export function LeadEditDialog({
   const [error, setError] = useState("");
 
   function setItem(index: number, patch: Partial<ItemRow>) {
-    setItems((rows) => rows.map((row, i) => {
-      if (i !== index) return row;
-      if (patch.name !== undefined && patch.name !== row.name) {
-        // Renaming a catalog item makes it free text. Do not retain its
-        // former book identity while keeping wear/attunement flags intact.
-        const base = { ...row.base };
-        delete base.slug;
-        delete base.contentRef;
-        delete base.gear; // Old homebrew mechanics do not belong to a renamed item.
-        return { ...row, ...patch, base };
-      }
-      return { ...row, ...patch };
-    }));
+    setItems((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
 
   function splitList(raw: string): string[] {
@@ -248,20 +222,6 @@ export function LeadEditDialog({
           syncCasterLists(sheet.spellcasting, nextSpellcasting, sheet),
         );
       }
-      const activeSpellNames = [
-        ...nextSpellcasting.known, ...nextSpellcasting.prepared,
-        ...nextSpellcasting.cantrips, ...(nextSpellcasting.pending ?? []),
-        ...(nextSpellcasting.spellbook ?? []),
-        ...(nextSpellcasting.casters ?? []).flatMap((caster) => [
-          ...caster.known, ...caster.prepared, ...caster.cantrips,
-          ...(caster.pending ?? []), ...(caster.spellbook ?? []),
-        ]),
-      ];
-      const refs = keepChosenSpellReferences(spellContentRefs, activeSpellNames);
-      // Send an empty map explicitly to delete previously saved links;
-      // the campaign API merges other spellcasting fields for old clients.
-      if (Object.keys(refs).length || sheet.spellcasting.contentRefs) nextSpellcasting.contentRefs = refs;
-      else delete nextSpellcasting.contentRefs;
       if (JSON.stringify(nextSpellcasting) !== JSON.stringify(sheet.spellcasting)) {
         patch.spellcasting = nextSpellcasting;
       }
@@ -371,7 +331,7 @@ export function LeadEditDialog({
           <div className="mt-2 space-y-1.5 rounded-lg border border-stone-700/50 bg-stone-950/40 p-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-1 text-stone-400">
-                <GameIcon icon={{ kind: "glyph", key: "rest-ac" }} size="size-4" /> <GameTerm id="armor_class">{t("AC")}</GameTerm>
+                <GameIcon icon={{ kind: "glyph", key: "rest-ac" }} size="size-4" /> {t("AC")}
               </span>
               <Switch on={pinned} onChange={setPinned} label={t("Pin the armor class by hand")} />
             </div>
@@ -384,8 +344,8 @@ export function LeadEditDialog({
               </div>
             ) : (
               <p className="reveal text-[11px] text-stone-400">
-                {t("Armor sets the AC: {ac}", { ac: derived.ac })}
-                {derived.parts.length ? ` (${localizeAcParts(derived.parts, t, locale).join(", ")})` : ""}
+                {t("Armor sets it: {ac}", { ac: derived.ac })} <span className="text-stone-100"></span>
+                {derived.parts.length ? ` (${derived.parts.join(", ")})` : ""}
               </p>
             )}
             {facing !== (pinned ? Number(ac) : derived.ac) ? (
@@ -406,10 +366,10 @@ export function LeadEditDialog({
 
           <div className="mt-3 space-y-2 text-xs">
             <SectionHead title={t("Scores and training")} glyph="rest-level-up" level="h3" />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               {ABILITIES.map((ability) => (
-                <div key={ability} className="min-w-0 space-y-1">
-                  <span className="block truncate text-stone-400">{({ "str": t("Strength"), "dex": t("Dexterity"), "con": t("Constitution"), "int": t("Intelligence"), "wis": t("Wisdom"), "cha": t("Charisma") } as Record<string, string>)[ability] ?? String(ability)}</span>
+                <div key={ability} className="space-y-1">
+                  <span className="text-stone-400">{({ "str": t("Strength"), "dex": t("Dexterity"), "con": t("Constitution"), "int": t("Intelligence"), "wis": t("Wisdom"), "cha": t("Charisma") } as Record<string, string>)[ability] ?? String(ability)}</span>
                   <NumberStepper
                     size="sm"
                     value={abilities[ability]}
@@ -449,16 +409,16 @@ export function LeadEditDialog({
               </span>
               <ul className="divide-y divide-stone-800/60">
                 {SRD_SKILLS.map((skill) => (
-                  <li key={skill.id} className="flex flex-col items-start gap-1.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+                  <li key={skill.id} className="flex items-center justify-between gap-2 py-1">
                     <span className="min-w-0 text-stone-200">
-                      {skillLabel(skill.id, locale)} <span className="text-stone-500">{abilityShortLabel(skill.ability, locale)}</span>
+                      {skillLabel(skill.id, t.locale)} <span className="text-stone-500">{t(ABILITY_SHORT[skill.ability])}</span>
                     </span>
                     <SegmentedControl
                       options={SKILL_LEVELS.map((level) => ({ ...level, label: t(level.label) }))}
                       value={skillLevels[skill.id] ?? "none"}
                       onChange={(level) => setSkillLevels((levels) => ({ ...levels, [skill.id]: level }))}
                       size="sm"
-                      label={skillLabel(skill.id, locale)}
+                      label={skillLabel(skill.id, t.locale)}
                       className="shrink-0"
                       optionClassName="pointer-coarse:min-h-10"
                     />
@@ -475,20 +435,21 @@ export function LeadEditDialog({
               <div className="flex items-center gap-2">
                 <GameIcon icon={{ kind: "item", key: row.name, family: "item-gear" }} size="size-6" className="shrink-0" />
                 {row.base.slug ? (
-                  <span className={cn(field, "min-w-0 truncate")}>{contentName("items", row.name, locale)}</span>
+                  <span className={cn(field, "truncate")} title={displayItem(row)}>{displayItem(row)}</span>
                 ) : (
-                  <LocalizedItemNameInput
-                    name={row.name}
-                    onChange={(name) => setItem(index, { name })}
+                  <input
+                    value={row.name}
+                    onChange={(event) => setItem(index, { name: event.target.value })}
                     placeholder={t("Item name")}
                     className={field}
                   />
                 )}
-                <NumberStepper size="sm" min={1} value={Number(row.qty) || 1} onChange={(next) => setItem(index, { qty: String(next) })} label={t("Quantity of {name}", { name: row.name || t("item") })} className="shrink-0" />
+                <NumberStepper size="sm" min={1} value={Number(row.qty) || 1} onChange={(next) => setItem(index, { qty: String(next) })} label={t("Quantity of {name}", { name: displayItem(row) || t("item") })} className="shrink-0" />
                 <KitButton tone="iconDanger" always onClick={() => setItems((rows) => rows.filter((_, i) => i !== index))} className="shrink-0" aria-label={t("Remove item")}>
                   <Trash2 className="size-4" />
                 </KitButton>
               </div>
+              {!row.base.slug && displayItem(row) !== row.name ? <span className="block pl-8 text-stone-400">{displayItem(row)}</span> : null}
               <ItemFlags item={row.base} />
               <GiveStats name={row.base.name} gear={unknownGear} unsaved={unsaved} />
               </div>
@@ -504,13 +465,11 @@ export function LeadEditDialog({
                     ...entries.map((entry) => ({
                       name: entry.name,
                       qty: "1",
-                      base: { name: entry.name, qty: 1, ...(entry.slug ? { slug: entry.slug } : {}), ...(entry.contentRef ? { contentRef: entry.contentRef } : {}) },
+                      base: { name: entry.name, qty: 1, ...(entry.slug ? { slug: entry.slug } : {}) },
                     })),
                   ])
                 }
-                renderMeta={(entry) =>
-                  [entry.kind, entry.rarity ?? priceText(entry.cost ?? "")].filter(Boolean).join(" · ")
-                }
+                renderMeta={(entry) => leadItemMeta(entry, t.locale)}
               />
             </div>
           </div>
@@ -521,6 +480,7 @@ export function LeadEditDialog({
               <div className="space-y-1">
                 <span className="eyebrow text-[10px] text-amber-400/80">{t("Cantrips", { context: "lead.edit.cantrips" })}</span>
                 <ChipList
+                  kind="spells"
                   values={cantrips}
                   onRemove={(value) =>
                     setCantrips((list) => list.filter((entry) => entry !== value))
@@ -539,6 +499,7 @@ export function LeadEditDialog({
               <div className="space-y-1">
                 <span className="eyebrow text-[10px] text-amber-400/80">{t("Known", { context: "lead.edit.known" })}</span>
                 <ChipList
+                  kind="spells"
                   values={known}
                   onRemove={(value) => setKnown((list) => list.filter((entry) => entry !== value))}
                 />
@@ -551,7 +512,7 @@ export function LeadEditDialog({
                     addCantrips(entries);
                     setKnown((list) => [...list, ...spellNamesOf(entries)]);
                   }}
-                  renderMeta={localizedLevelMeta}
+                  renderMeta={(entry) => leadSpellMeta(entry, t.locale)}
                 />
               </div>
               ) : null}
@@ -559,6 +520,7 @@ export function LeadEditDialog({
                 <div className="space-y-1">
                   <span className="eyebrow text-[10px] text-amber-400/80">{t("Spellbook")}</span>
                   <ChipList
+                    kind="spells"
                     values={spellbook}
                     onRemove={(value) => {
                       setSpellbook((list) => list.filter((entry) => entry !== value));
@@ -574,14 +536,15 @@ export function LeadEditDialog({
                       addCantrips(entries);
                       setSpellbook((list) => [...list, ...spellNamesOf(entries)]);
                     }}
-                    renderMeta={localizedLevelMeta}
+                    renderMeta={(entry) => leadSpellMeta(entry, t.locale)}
                   />
                 </div>
               ) : null}
               {style !== "known" || prepared.length ? (
               <div className="space-y-1">
-                <span className="eyebrow text-[10px] text-amber-400/80">{t("Prepared spells")}</span>
+                <span className="eyebrow text-[10px] text-amber-400/80">{t("Prepared")}</span>
                 <ChipList
+                  kind="spells"
                   values={prepared}
                   onRemove={(value) =>
                     setPrepared((list) => list.filter((entry) => entry !== value))
@@ -601,7 +564,7 @@ export function LeadEditDialog({
                       setSpellbook((list) => [...list, ...names.filter((name) => !list.includes(name))]);
                     }
                   }}
-                  renderMeta={localizedLevelMeta}
+                  renderMeta={(entry) => leadSpellMeta(entry, t.locale)}
                 />
               </div>
               ) : null}
@@ -609,6 +572,7 @@ export function LeadEditDialog({
                 <div className="space-y-1">
                   <span className="eyebrow text-[10px] text-sky-300/80">{t("Prepared at the next long rest")}</span>
                   <ChipList
+                    kind="spells"
                     values={pending}
                     onRemove={(value) => setPending((list) => list.filter((entry) => entry !== value))}
                   />
@@ -635,7 +599,7 @@ export function LeadEditDialog({
             />
           </div>
           <label className="mt-2 block space-y-1 text-xs">
-            <span className="text-stone-400">{t("Reason for change (shown in the log)")}</span>
+            <span className="text-stone-400">{t("Reason (shown in the log)")}</span>
             <input
               value={reason}
               onChange={(event) => setReason(event.target.value)}

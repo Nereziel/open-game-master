@@ -3,6 +3,7 @@
 // The source SRD 5.1 is CC BY 4.0; untranslated original passages stay in English.
 // All page ids and original English headings stay intact for deep links.
 import type { RulebookData } from "./types";
+import { textKey } from "../language/text-logic";
 import { CZECH_RULE_NOTES } from "./czech-rule-extensions";
 import { CZECH_FULL_RULES_1 } from "./czech-full-rules-1";
 import { CZECH_FULL_RULES_2 } from "./czech-full-rules-2";
@@ -107,7 +108,7 @@ const CZECH_SPELL_NOTE_MAP: ReadonlyMap<string, string> = (() => {
     CZECH_SPELL_NOTES_7C, CZECH_SPELL_NOTES_7D,
   ]) {
     for (const [name, note] of Object.entries(batch)) {
-      const key = name.toLowerCase();
+      const key = textKey(name);
       if (!notes.has(key)) notes.set(key, note);
     }
   }
@@ -214,15 +215,15 @@ const NOTES: Record<string, string> = {
 
   armor: `**Obranné číslo (OČ, anglicky AC)** určuje, jak náročné je postavu zasáhnout útokem. Lehká zbroj započítává opravu Obratnosti; střední zbroj zpravidla nejvýše +2 a těžká zbroj bonus Obratnosti nezapočítává. Štít běžně zvyšuje OČ o 2.
 
-Zbroj, se kterou postava není zdatná, omezuje hody založené na Síle a Obratnosti a znemožňuje sesílání kouzel. Některá těžká zbroj při nedostatečné Síle snižuje rychlost. Konkrétní hodnoty najdete v původní tabulce.`,
+Zbroj, se kterou postava není zdatná, omezuje hody založené na Síle a Obratnosti a znemožňuje sesílání kouzel. Některá těžká zbroj při nedostatečné Síle snižuje rychlost. Konkrétní hodnoty najdeš v české tabulce níže.`,
 
-  weapons: `Zbraně jsou jednoduché nebo válečné a slouží k boji na blízko nebo na dálku. Zdatná postava přičítá k hodu na útok svůj zdatnostní bonus.
+  weapons: `Zbraně jsou jednoduché nebo vojenské a slouží k boji na blízko nebo na dálku. Zdatná postava přičítá k hodu na útok svůj zdatnostní bonus.
 
-Útok zbraní na blízko obvykle používá Sílu, útok zbraní na dálku Obratnost. Vytříbená zbraň dovoluje použít Sílu nebo Obratnost. Kostky zranění a vlastnosti jako dosah, těžká, dvouruční či vrhací určuje konkrétní zbraň.`,
+Útok zbraní na blízko obvykle používá Sílu, útok zbraní na dálku Obratnost. Vytříbená zbraň dovoluje použít Sílu nebo Obratnost. Kostky zranění a vlastnosti jako dlouhá, těžká, dvouruční či vrhací určuje konkrétní zbraň.`,
 
   feats: `Odbornosti jsou volitelnou alternativou k některým zvýšením hodnot vlastností. Postava musí splnit předpoklady dané odbornosti. Účinky se řídí textem konkrétní odbornosti; odbornosti zpravidla nelze získávat opakovaně, pokud to výslovně neumožňují.`,
 
-  "using-ability-scores": `Pro **ověření vlastnosti** hoďte k20 a přičtěte opravu příslušné vlastnosti. Pokud má postava odpovídající zdatnost, přičte také zdatnostní bonus. Pán jeskyně stanovuje obtížnost (DC); hod musí dosáhnout této hodnoty nebo ji překročit.
+  "using-ability-scores": `Pro **ověření vlastnosti** hoďte k20 a přičtěte opravu příslušné vlastnosti. Pokud má postava odpovídající zdatnost, přičte také zdatnostní bonus. Pán jeskyně stanovuje stupeň obtížnosti (SO); hod musí dosáhnout této hodnoty nebo ji překročit.
 
 **Výhoda** znamená hodit dvěma k20 a použít vyšší výsledek; **nevýhoda** znamená použít nižší. Více výhod se nesčítá a výhoda s nevýhodou se navzájem ruší.
 
@@ -240,7 +241,7 @@ V každém tahu se můžete **pohnout** až do své rychlosti a obvykle provést
 
 ## Útoky a zranění
 
-Útok zpravidla znamená hod k20 s opravou vlastnosti a případným bonusem zdatnosti proti **obrannému číslu (AC)** cíle. Při úspěchu se hodí zranění. Přirozená 20 zasáhne kriticky: házejí se dvakrát kostky zranění útoku. Přirozená 1 při útoku vždy mine.
+Útok zpravidla znamená hod k20 s opravou vlastnosti a případným bonusem zdatnosti proti **obrannému číslu (OČ, AC)** cíle. Při úspěchu se hodí zranění. Přirozená 20 zasáhne kriticky: házejí se dvakrát kostky zranění útoku. Přirozená 1 při útoku vždy mine.
 
 ## Ztráta vědomí a smrt
 
@@ -256,9 +257,9 @@ Kouzla s označením **rituál** lze za příslušných podmínek seslat o deset
 
   conditions: `## Přehled stavů
 
-Stavy mění, co může tvor dělat a jaké hody provádí. Patří mezi ně například **oslepený, okouzlený, ohlušený, vystrašený, uchvácený, neschopný, neviditelný, ochromený, zkamenělý, otrávený, sražený, zadržený, omráčený a v bezvědomí**.
+Stavy mění, co může tvor dělat a jaké hody provádí. Patří mezi ně například **slepý, zmámený, hluchý, únava, vystrašený, uchvácený, neschopný, neviditelný, paralyzovaný, zkamenělý, otrávený, ležící, zadržený, ochromený a v bezvědomí**.
 
-Jednotlivé stavy mají různé mechanické účinky. Například tvor **sražený na zem** se pohybuje plazením, jeho vlastní útoky mají nevýhodu a útoky vedené proti němu z bezprostřední blízkosti mají výhodu. Přesné účinky a výjimky jsou v anglických pravidlech níže.`,
+Jednotlivé stavy mají různé mechanické účinky. Například **ležící** tvor se pohybuje plazením, jeho vlastní útoky mají nevýhodu a útoky proti němu ze vzdálenosti nejvýše 5 stop mají výhodu, ostatní nevýhodu. Přesné účinky a výjimky jsou v úplném českém znění níže.`,
 };
 
 // Short terminology index; no copied third-party descriptions.
@@ -275,6 +276,11 @@ const CLASSES_REFERENCE = [
   ...Object.entries(CZECH_CLASSES).map(([en, cs]) => `- ${cs} (${en})`),
 ].join("\n");
 
+// Shared by the book and player-facing content descriptions; never used by the engine.
+export function czechFullTranslation(id: string): string | undefined {
+  return CZECH_FULL_RULES_1[id] ?? CZECH_FULL_RULES_2[id] ?? CZECH_FULL_RULES_3[id] ?? CZECH_FULL_RULES_4[id] ?? CZECH_FULL_RULES_5[id] ?? CZECH_FULL_RULES_6[id] ?? CZECH_FULL_RULES_7[id] ?? CZECH_FULL_RULES_8[id] ?? CZECH_FULL_RULES_9[id] ?? CZECH_FULL_RULES_10[id] ?? CZECH_FULL_RULES_11[id] ?? CZECH_FULL_RULES_12[id] ?? CZECH_FULL_RULES_13[id] ?? CZECH_FULL_RULES_14[id] ?? CZECH_FULL_RULES_15[id] ?? CZECH_FULL_RULES_16[id] ?? CZECH_FULL_RULES_17[id] ?? CZECH_FULL_RULES_18[id] ?? CZECH_FULL_RULES_19[id] ?? CZECH_FULL_RULES_20[id] ?? CZECH_FULL_RULES_21[id] ?? CZECH_FULL_CLASSES_1[id] ?? CZECH_FULL_CLASSES_2[id] ?? CZECH_FULL_CLASSES_3[id] ?? CZECH_FULL_CLASSES_4[id] ?? CZECH_FULL_CLASSES_5[id] ?? CZECH_FULL_CLASSES_6[id] ?? CZECH_FULL_CLASSES_7[id] ?? CZECH_FULL_CLASSES_8[id] ?? CZECH_FULL_CLASSES_9[id] ?? CZECH_FULL_CLASSES_10[id] ?? CZECH_FULL_CLASSES_11[id] ?? CZECH_FULL_CLASSES_12[id] ?? CZECH_FULL_RACES_1[id] ?? CZECH_FULL_RACES_2[id] ?? CZECH_FULL_SPELLS_1[id] ?? CZECH_FULL_SPELLS_2[id] ?? CZECH_FULL_SPELLS_3[id] ?? CZECH_FULL_SPELLS_4[id] ?? CZECH_FULL_SPELLS_5[id] ?? CZECH_FULL_SPELLS_6[id] ?? CZECH_FULL_SPELLS_7[id] ?? CZECH_FULL_SPELLS_8[id] ?? CZECH_FULL_SPELLS_9[id] ?? CZECH_FULL_SPELLS_10[id] ?? CZECH_FULL_SPELLS_11[id] ?? CZECH_FULL_SPELLS_12[id] ?? CZECH_FULL_SPELLS_13[id] ?? CZECH_FULL_SPELLS_14[id] ?? CZECH_FULL_SPELLS_15[id] ?? CZECH_FULL_SPELLS_16[id] ?? CZECH_FULL_SPELLS_17[id] ?? CZECH_FULL_SPELLS_18[id] ?? CZECH_FULL_SPELLS_19[id] ?? CZECH_FULL_SPELLS_20[id] ?? CZECH_FULL_SPELLS_21[id] ?? CZECH_FULL_SPELLS_22[id] ?? CZECH_FULL_SPELLS_23[id] ?? CZECH_FULL_SPELLS_24[id] ?? CZECH_FULL_SPELLS_25[id] ?? CZECH_FULL_SPELLS_26[id] ?? CZECH_FULL_SPELLS_27[id] ?? CZECH_FULL_SPELLS_28[id] ?? CZECH_FULL_SPELLS_29[id] ?? CZECH_FULL_SPELLS_30[id] ?? CZECH_FULL_MONSTERS[id] ?? CZECH_FULL_ITEMS[id];
+}
+
 export function czechCompanionBook(english: RulebookData): RulebookData {
   return {
     source: english.source,
@@ -290,7 +296,7 @@ export function czechCompanionBook(english: RulebookData): RulebookData {
     })),
     pages: english.pages.map((page) => {
       const kindNote = page.kind === "spell"
-        ? CZECH_SPELL_NOTE_MAP.get(page.title.toLowerCase())
+        ? CZECH_SPELL_NOTE_MAP.get(textKey(page.title))
         : page.kind === "monster"
           ? CZECH_MONSTER_NOTES[page.title] ?? CZECH_MONSTER_NOTES_2[page.title] ?? CZECH_MONSTER_NOTES_3[page.title] ?? CZECH_MONSTER_NOTES_4[page.title] ?? CZECH_MONSTER_NOTES_5[page.title] ?? CZECH_MONSTER_NOTES_6[page.title] ?? CZECH_MONSTER_NOTES_7[page.title] ?? CZECH_MONSTER_NOTES_8[page.title] ?? (page.title === "Animated Armor (Animated Object)" ? CZECH_MONSTER_NOTES["Animated Armor"] : undefined)
           : page.kind === "item"
@@ -303,7 +309,7 @@ export function czechCompanionBook(english: RulebookData): RulebookData {
         : page.id === "beyond-1st-level"
           ? `${NOTES[page.id]}\n\n${CLASSES_REFERENCE}`
           : kindNote ?? NOTES[page.id] ?? CZECH_RULE_NOTES[page.id];
-      const fullTranslation = CZECH_FULL_RULES_1[page.id] ?? CZECH_FULL_RULES_2[page.id] ?? CZECH_FULL_RULES_3[page.id] ?? CZECH_FULL_RULES_4[page.id] ?? CZECH_FULL_RULES_5[page.id] ?? CZECH_FULL_RULES_6[page.id] ?? CZECH_FULL_RULES_7[page.id] ?? CZECH_FULL_RULES_8[page.id] ?? CZECH_FULL_RULES_9[page.id] ?? CZECH_FULL_RULES_10[page.id] ?? CZECH_FULL_RULES_11[page.id] ?? CZECH_FULL_RULES_12[page.id] ?? CZECH_FULL_RULES_13[page.id] ?? CZECH_FULL_RULES_14[page.id] ?? CZECH_FULL_RULES_15[page.id] ?? CZECH_FULL_RULES_16[page.id] ?? CZECH_FULL_RULES_17[page.id] ?? CZECH_FULL_RULES_18[page.id] ?? CZECH_FULL_RULES_19[page.id] ?? CZECH_FULL_RULES_20[page.id] ?? CZECH_FULL_RULES_21[page.id] ?? CZECH_FULL_CLASSES_1[page.id] ?? CZECH_FULL_CLASSES_2[page.id] ?? CZECH_FULL_CLASSES_3[page.id] ?? CZECH_FULL_CLASSES_4[page.id] ?? CZECH_FULL_CLASSES_5[page.id] ?? CZECH_FULL_CLASSES_6[page.id] ?? CZECH_FULL_CLASSES_7[page.id] ?? CZECH_FULL_CLASSES_8[page.id] ?? CZECH_FULL_CLASSES_9[page.id] ?? CZECH_FULL_CLASSES_10[page.id] ?? CZECH_FULL_CLASSES_11[page.id] ?? CZECH_FULL_CLASSES_12[page.id] ?? CZECH_FULL_RACES_1[page.id] ?? CZECH_FULL_RACES_2[page.id] ?? CZECH_FULL_SPELLS_1[page.id] ?? CZECH_FULL_SPELLS_2[page.id] ?? CZECH_FULL_SPELLS_3[page.id] ?? CZECH_FULL_SPELLS_4[page.id] ?? CZECH_FULL_SPELLS_5[page.id] ?? CZECH_FULL_SPELLS_6[page.id] ?? CZECH_FULL_SPELLS_7[page.id] ?? CZECH_FULL_SPELLS_8[page.id] ?? CZECH_FULL_SPELLS_9[page.id] ?? CZECH_FULL_SPELLS_10[page.id] ?? CZECH_FULL_SPELLS_11[page.id] ?? CZECH_FULL_SPELLS_12[page.id] ?? CZECH_FULL_SPELLS_13[page.id] ?? CZECH_FULL_SPELLS_14[page.id] ?? CZECH_FULL_SPELLS_15[page.id] ?? CZECH_FULL_SPELLS_16[page.id] ?? CZECH_FULL_SPELLS_17[page.id] ?? CZECH_FULL_SPELLS_18[page.id] ?? CZECH_FULL_SPELLS_19[page.id] ?? CZECH_FULL_SPELLS_20[page.id] ?? CZECH_FULL_SPELLS_21[page.id] ?? CZECH_FULL_SPELLS_22[page.id] ?? CZECH_FULL_SPELLS_23[page.id] ?? CZECH_FULL_SPELLS_24[page.id] ?? CZECH_FULL_SPELLS_25[page.id] ?? CZECH_FULL_SPELLS_26[page.id] ?? CZECH_FULL_SPELLS_27[page.id] ?? CZECH_FULL_SPELLS_28[page.id] ?? CZECH_FULL_SPELLS_29[page.id] ?? CZECH_FULL_SPELLS_30[page.id] ?? CZECH_FULL_MONSTERS[page.id] ?? CZECH_FULL_ITEMS[page.id];
+      const fullTranslation = czechFullTranslation(page.id);
       const czechText = fullTranslation
         ? `${note ?? ""}\n\n## Úplné znění pravidel v češtině\n\n${fullTranslation}`
         : note;

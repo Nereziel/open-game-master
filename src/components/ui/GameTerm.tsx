@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { InfoDialog } from "@/components/ui/InfoDialog";
-import { glossaryTerm } from "@/lib/help";
+import { glossaryTerm, localizedGlossaryTerm } from "@/lib/help";
 import { useLocale } from "@/lib/locale";
 
 // An inline rules word a new player can tap: "Armor Class", "Saving throws",
 // "Concentration". Renders as the label with a dotted underline, so the page
 // stays readable and the help is there when it is wanted.
 //
-// Labels and help paragraphs follow the reader's language. The source
-// remains English for the rules engine; translated names come from the glossary
-// rather than from the caller's English inline children.
+// The label follows the reader's language: in French the glossary's official
+// name wins (WotC's own French SRD 5.1 wording), over both the glossary's
+// English term and the caller's inline children, which are English by
+// convention. The tapped explanation follows too: the glossary's own French
+// bodies when it has them, the English ones otherwise.
 //
 // An unknown id renders as plain text rather than throwing, so a typo
 // degrades to the label it was already showing. scripts/test-help-coverage.mjs
@@ -33,16 +35,9 @@ export function GameTerm({
   if (!entry) {
     return <>{children}</>;
   }
-  const translatedLabel = locale === "cs" ? entry.cs : locale === "fr" ? entry.fr : undefined;
-  const label = translatedLabel || (children ?? entry.term);
-  const shortText = locale === "cs" ? entry.shortCs : locale === "fr" ? entry.shortFr : undefined;
-  const longText = locale === "cs" ? entry.longCs : locale === "fr" ? entry.longFr : undefined;
-  const body = [
-    shortText || entry.short,
-    longText || entry.long,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const localized = localizedGlossaryTerm(entry, locale);
+  const label = localized.label ?? children ?? entry.term;
+  const body = [localized.short, localized.long].filter(Boolean).join("\n\n");
   return (
     <>
       <button

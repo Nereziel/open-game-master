@@ -80,6 +80,7 @@ and clamped by code.
 - **Overworld and region map generation** - seeded value-noise terrain on a 96x72 grid with genre reskins, reconciling locations to anchors lazily as the party travels. A room or street the GM files under a bigger place (move_party's partOf, or a name that opens with the place's own) shares that place's dot; a new place lands at the direction and distance the GM gave; names on the map make way for each other (src/lib/overworld/places.ts, label-layout.ts).
 - **Battle map generation** - seeded tactical maps (terrain, lighting, spawns, line of sight and cover, movement budgets, pathfinding), regenerable from the encounter.
 - **Location persistence** - structured per-area layout, exits, and connections so narration stays spatially consistent, plus an illustrated top-down map image.
+- **A party that splits up** - the server keeps who is where once some of the party goes and the rest stay. The story follows one group at a time and cuts to the others when they act, one reply for each group, so two rooms are never told as one. A call reaches only who is in the scene, a fight, a rest and a group check belong to it, and going where the others wait brings the party back together. A small narrator rarely says who goes, so the players' own words are read as the turn opens, by the utility model, for who stays behind: the narrator is told, and the server records the parting itself when the narrator does not.
 - **Living-world tick engine** - a zero-model-call heartbeat that advances world state on dice and computes encounter pressure after each narration.
 - **World arcs** - one or two escalating off-screen storylines that advance whether or not the party engages them.
 - **NPC agency** - once-per-chapter goal advancement for every tracked NPC with no model call, surfacing outcomes as rumors and world facts.
@@ -148,7 +149,8 @@ and clamped by code.
 
 - **Voice SFU** - in-process mediasoup with floor-aware turn taking, side rooms, hand raising, and optional proximity, whisper/shout range, wall attenuation and downed-deafness rules.
 - **Ambience engine** - a 65-cue catalog in three layers (bed, music, sting) driven by the AI's tools, the GM's hand, or scene inference, with per-listener volume and TTS ducking.
-- **Dice sources** - per die shape, each player picks typed physical entry, a server roll, or a paired Pixels Bluetooth die; rolls auto-submit when no die needs typing.
+- **Who rolls the dice** - each player picks server dice (rolled for them), digital dice (rolled on screen by a button, a thrown die or a shake; the server draws the number) or physical dice, for all their rolls or by roll type.
+- **Dice sources** - on physical dice, per die shape, each player picks typed entry, a server roll, or a paired Pixels Bluetooth die; rolls auto-submit when no die needs typing.
 
 ### Platform and multiplayer
 

@@ -4,13 +4,15 @@ import { useMemo } from "react";
 import { classGenres } from "@/lib/classes";
 import { GENRE_PRESETS } from "@/lib/genres";
 import { describeRace } from "@/lib/help";
+import { localizeBackgroundFeatureText } from "@/lib/backgrounds";
+import { translate } from "@/lib/i18n/translate";
 import type { Genre } from "@/lib/schemas/game-settings";
-import { skillLabel } from "@/lib/srd";
+import { SRD_SKILLS } from "@/lib/srd";
 import { subclassBlurb, subclassGate, subclassNamesFor } from "@/lib/srd/features";
 import { packRecommends, type Reskinned } from "@/lib/worlds/reskin-logic";
 import type { WorldPack } from "@/lib/worlds/types";
 import type { PickerGroup, PickerOption } from "./OptionPicker";
-import { backgroundFeatureLabel, contentName, subclassName } from "@/lib/content/names";
+import { backgroundFeatureLabel, contentName, archetypeDisplayName } from "@/lib/content/names";
 import { useLocale, useT } from "@/lib/locale";
 import type { Locale } from "@/lib/messages-logic";
 import type {
@@ -20,9 +22,6 @@ import type {
   RaceOption,
 } from "./useBuilderOptions";
 import { textKey } from "@/lib/language/text-logic";
-import { CZECH_BUILDER_CLASS_RULES } from "./classRulesCs";
-import { genreClassCs } from "@/lib/classes/genre-class-cs";
-import { genreClassRulesCs, genreSubclassDescriptionCs } from "@/lib/classes/feature-help-cs";
 
 export const ALIGNMENTS = ["LG", "NG", "CG", "LN", "N", "CN", "LE", "NE", "CE"];
 
@@ -176,16 +175,9 @@ function tier<T extends { id: string }>(
 // blurb, then the bundled line, then the content pack's full entry, and for
 // a background what its feature does. Joined so a short line and a long
 // rules text both show rather than one hiding the other.
-export function classInfoText(entry: { id?: string; packBlurb?: string; blurb?: string; desc?: string }, t?: (key: string) => string, locale: Locale = "en"): string | undefined {
-  const genre = locale === "cs" && entry.id && !entry.packBlurb ? genreClassCs(entry.id) : undefined;
-  const blurb = entry.packBlurb || genre?.blurb || (entry.blurb && t ? t(entry.blurb) : entry.blurb);
-  // Official SRD classes have complete Czech rules, not only translated labels.
-  // Other settings and homebrew retain their own authored descriptions.
-  const czechRules = locale === "cs" && entry.id && !entry.packBlurb
-    ? CZECH_BUILDER_CLASS_RULES[entry.id]
-    : undefined;
-  const genreRules = genre && entry.id ? genreClassRulesCs(entry.id) : null;
-  const parts = [blurb, czechRules ?? genreRules ?? entry.desc].filter(Boolean);
+export function classInfoText(entry: { packBlurb?: string; blurb?: string; desc?: string; localizedDesc?: string }, t?: (key: string) => string): string | undefined {
+  const blurb = entry.packBlurb || (entry.blurb && t ? t(entry.blurb) : entry.blurb);
+  const parts = [blurb, entry.localizedDesc || entry.desc].filter(Boolean);
   return parts.length ? parts.join("\n\n") : undefined;
 }
 
@@ -193,38 +185,30 @@ export function backgroundInfoText(entry: {
   packBlurb?: string;
   blurb?: string;
   desc?: string;
+  localizedDesc?: string;
   feature?: string;
   featureDesc?: string;
   name?: string;
-}, locale: Locale = "en", t: (key: string) => string = (value) => value): string | undefined {
-  const name = entry.feature
-    ? locale === "cs" ? backgroundFeatureLabel(entry.name ?? "", entry.feature, locale) : entry.feature
-    : "";
-  const description = entry.featureDesc
-    ? locale === "cs" ? t(entry.featureDesc) : entry.featureDesc
-    : "";
+}, locale: Locale = "en"): string | undefined {
+  const local = (value: string | undefined) => value ? translate(locale, value) : value;
+  if (entry.localizedDesc) return [entry.packBlurb || local(entry.blurb), entry.localizedDesc].filter(Boolean).join("\n\n");
   const feature = entry.feature
-    ? locale === "cs"
-      ? `**Schopnost: ${name}.**${description ? ` ${description}` : ""}`
-      : `**Feature: ${name}.**${description ? ` ${description}` : ""}`
+    ? `**${translate(locale, "Feature")}: ${entry.name ? backgroundFeatureLabel(entry.name, entry.feature, locale) : entry.feature}.**${entry.featureDesc ? ` ${localizeBackgroundFeatureText(entry.featureDesc, locale)}` : ""}`
     : "";
-  const parts = [
-    entry.packBlurb || (entry.blurb ? locale === "cs" ? t(entry.blurb) : entry.blurb : ""),
-    feature,
-    entry.desc ? locale === "cs" ? t(entry.desc) : entry.desc : "",
-  ].filter(Boolean);
+  const parts = [entry.packBlurb || local(entry.blurb), feature, local(entry.desc)].filter(Boolean);
   return parts.length ? parts.join("\n\n") : undefined;
 }
 
 // An option's own name reads in the reader's language when the official
 // maps carry it; a pack's reskin (packName) is its author's words and
 // stays. The id picked stays whatever it always was.
-function shownOption<T extends { name: string; packName?: string }>(
+function shownOption<T extends { id: string; name: string; packName?: string; documentSlug?: string; slug?: string }>(
   entry: T,
   table: "species" | "classes" | "backgrounds",
   locale: Locale,
 ): string {
-  return entry.packName ? entry.name : contentName(table, entry.name, locale);
+  if (entry.packName) return entry.name;
+  return contentName(table, { name: entry.name, slug: entry.slug ?? entry.id, documentSlug: entry.documentSlug, source: entry.documentSlug === "homebrew" ? "homebrew" : "open5e" }, locale);
 }
 
 export function usePickerGroups({
@@ -330,7 +314,7 @@ export function usePickerGroups({
       // A pack-only lineage has no bundled lines; leaving the text empty
       // lets the dialog fetch the row's full trait write-up instead of
       // showing the card's clipped summary.
-      infoText: entry.packBlurb || describeRace(entry.id) || undefined,
+      infoText: entry.packBlurb || entry.localizedDesc || describeRace(entry.id, locale) || undefined,
       // The pack row behind the option, which is not always the id
       // (src/lib/content/race-options.ts optionIdFor).
       reference: { kind: "races", slug: entry.slug ?? entry.id, name: entry.name },
@@ -362,7 +346,7 @@ export function usePickerGroups({
           ? `d${entry.hitDie} · ${t("caster")}`
           : `d${entry.hitDie}`,
       ...(showSource && entry.source && !isCoreDocument(entry.documentSlug) ? { source: entry.source } : {}),
-      infoText: classInfoText(entry, t, locale),
+      infoText: classInfoText(entry, t),
       reference: { kind: "classes", slug: entry.id, name: entry.name },
     });
     if (classTier.recommended.length) {
@@ -443,10 +427,10 @@ export function usePickerGroups({
             // by; the label reads in the reader's language where the maps
             // carry it (the identity line reads the same way).
             id: name,
-            name: subclassName(klass?.id ?? "", name, locale),
+            name: archetypeDisplayName(klass?.id ?? "", name, locale, match ? { ...match, slug: match.id } : undefined),
             // The pack's full write-up when it has the row, else the
             // bundled line, so no subclass is a bare name.
-            infoText: (locale === "cs" ? genreSubclassDescriptionCs(klass?.id ?? "", name) : null) ?? match?.desc ?? subclassBlurb(klass?.id ?? "", name) ?? undefined,
+            infoText: match?.localizedDesc || match?.desc || subclassBlurb(klass?.id ?? "", name) || undefined,
             reference: match
               ? { kind: "archetypes", slug: match.id, name }
               : undefined,
@@ -471,8 +455,8 @@ export function usePickerGroups({
         label: t("From the content pack"),
         options: packArchetypes.map((entry) => ({
           id: entry.name,
-          name: entry.name,
-          infoText: entry.desc,
+          name: archetypeDisplayName(klass?.id ?? "", entry.name, locale, { ...entry, slug: entry.id }),
+          infoText: entry.localizedDesc || entry.desc,
           reference: { kind: "archetypes", slug: entry.id, name: entry.name },
         })),
       });
@@ -485,10 +469,10 @@ export function usePickerGroups({
       id: entry.id,
       name: shownOption(entry, "backgrounds", locale),
       meta: entry.skills
-        .map((skillId) => skillLabel(skillId, locale))
+        .map((skillId) => SRD_SKILLS.find((skill) => skill.id === skillId)?.name ?? skillId)
         .join(", "),
       ...(showSource && entry.source && !isCoreDocument(entry.documentSlug) ? { source: entry.source } : {}),
-      infoText: backgroundInfoText(entry, locale, t),
+      infoText: backgroundInfoText(entry, locale),
       reference: { kind: "backgrounds", slug: entry.id, name: entry.name },
     });
     if (backgroundTier.recommended.length) {

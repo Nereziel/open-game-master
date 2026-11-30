@@ -1,12 +1,10 @@
-import { textKey } from "@/lib/language/text-logic";
 import type { EquipmentItem } from "@/lib/schemas/sheet";
 import { matchArmor } from "@/lib/srd/armor";
 import { matchWeapon } from "@/lib/srd/weapons";
-import { ITEM_EN_BY_FR } from "@/lib/srd/item-names-fr";
 import type { ToolError } from "@/lib/dm/tool-errors";
 import { hasItemTag, itemRow, itemTags, type TaggedItem } from "@/lib/srd/item-tags";
 import { magicItemNamed, matchMagicItem } from "@/lib/srd/magic-items";
-import { lineNamed, linesNamed, magicItemBonus } from "@/lib/srd/item-row";
+import { lineNamed, linesNamed, magicItemBonus, canonicalLocalizedItemName } from "@/lib/srd/item-row";
 import type { ItemTag } from "@/lib/schemas/item-tags";
 import { compositeGearNamed } from "@/lib/srd/magic-gear";
 import { gearWeaponFor } from "@/lib/srd/gear-weapons";
@@ -33,38 +31,7 @@ export function consumableEffect(item: TaggedItem): ConsumableEffect {
 // The carried item a tool's name picks out (src/lib/srd/item-row.ts
 // lineNamed): "Potion of Healing" finds the "Pozione di guarigione" the DM
 // named by it, and "healing potion" finds neither.
-// A text-only DM action cannot distinguish identical names from different
-// books. Return a specific retry hint instead of incorrectly saying the
-// character has no such item.
-export function ambiguousCarriedItem(
-  equipment: EquipmentItem[],
-  term: string,
-): ToolError | null {
-  const candidates = linesNamed(equipment, term);
-  if (candidates.length < 2) return null;
-  const first = candidates[0].contentRef;
-  const differs = candidates.some((candidate) => {
-    const ref = candidate.contentRef;
-    if (!first || !ref) return first !== ref;
-    return first.sourceId !== ref.sourceId
-      || first.contentType !== ref.contentType
-      || first.contentId !== ref.contentId
-      || (first.documentSlug ?? "") !== (ref.documentSlug ?? "");
-  });
-  if (!differs) return null;
-  const sources = candidates.map((item) =>
-    item.contentRef
-      ? item.contentRef.documentSlug ?? item.contentRef.sourceId
-      : "unidentified source",
-  );
-  return {
-    error: `More than one carried item matches "${term}", from different sources (${[...new Set(sources)].join(", ")}). Choose the exact book-specific item; nothing was removed.`,
-    retry: true,
-  };
-}
-
 export function findCarriedItem(equipment: EquipmentItem[], term: string): EquipmentItem | null {
-  if (ambiguousCarriedItem(equipment, term)) return null;
   return equipment[lineNamed(equipment, term)] ?? null;
 }
 
@@ -185,7 +152,7 @@ export function srdNameFor(srdName: string | undefined, what: string): { srdName
   if (bonus) {
     return { error: `${what}: srdName "${listed}" carries a bonus, which belongs in name. Keep "+${bonus}" in name and send srdName as the item without it ("Longsword" for a +1 longsword). Nothing changed.`, retry: true };
   }
-  const canonical = ITEM_EN_BY_FR[textKey(listed)] ?? listed;
+  const canonical = canonicalLocalizedItemName(listed);
   const row = compositeGearNamed(canonical)?.name ?? magicItemNamed(canonical)?.name ?? itemRow({ name: canonical })?.name;
   if (!row) {
     return { error: `${what}: no SRD or pack item is called "${listed}". Send srdName exactly as the item lists name it in English, or leave it out and name what it is in tags. Nothing changed.`, retry: true };

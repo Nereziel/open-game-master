@@ -14,7 +14,7 @@ import { CardText } from "./CardText";
 import { prefersStillMotion, useEffectsRoot } from "@/lib/effects-mode";
 import type { Genre } from "@/lib/schemas/game-settings";
 import type { Ability, CreateSheetInput } from "@/lib/schemas/sheet";
-import { SRD_SKILLS, skillLabel } from "@/lib/srd";
+import { SRD_SKILLS } from "@/lib/srd";
 import { FIGHTING_STYLES } from "@/lib/srd/feature-effects";
 import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import { applyClassReskins, applyIdReskins } from "@/lib/worlds/reskin-logic";
@@ -28,7 +28,6 @@ import { ContentNotices, GenderField, LevelField } from "./steps/CallingSetup";
 import { ToolGrantPanels } from "./steps/ClassChoices";
 import { FinishStep, type BuilderRole } from "./steps/FinishStep";
 import { IdentityStep } from "./steps/IdentityStep";
-import { PortraitGalleryDialog } from "./PortraitGalleryDialog";
 import { SpellsGearStep } from "./steps/SpellsGearStep";
 import { OwedLine } from "./steps/shared";
 import { owedPicks } from "./owed";
@@ -128,14 +127,14 @@ function offeredRows<T extends { id: string }>(rows: T[], groups: PickerGroup[])
 
 // A dropped pick as the player knows it: skill and style ids by name, an
 // ability by its word, everything else as it was picked.
-function droppedName(drop: DroppedPick, locale: "en" | "fr" | "cs"): string {
+function droppedName(drop: DroppedPick): string {
   switch (drop.target) {
     case "classSkills":
     case "racialSkills":
     case "backgroundSkills":
     case "repeatSkills":
     case "expertise":
-      return skillLabel(SRD_SKILLS.find((skill) => skill.id === drop.value)?.id ?? drop.value, locale);
+      return SRD_SKILLS.find((skill) => skill.id === drop.value)?.name ?? drop.value;
     case "styles":
       return FIGHTING_STYLES.find((style) => style.id === drop.value)?.name ?? drop.value;
     case "racialAsi":
@@ -172,14 +171,13 @@ const DROP_LABELS: Record<string, string> = {
 // Ancestry step." The notice says what went, never that it must be picked
 // again: a language dropped because the new race has fewer slots is not
 // owed, and the step's own gate knows which picks are.
-function droppedMessage(t: (key: string, vars?: Record<string, string | number>) => string, locale: "en" | "fr" | "cs", { because, drops }: DroppedNotice, stepLabel: string | undefined): string {
+function droppedMessage(t: (key: string, vars?: Record<string, string | number>) => string, { because, drops }: DroppedNotice, stepLabel: string | undefined): string {
   const tp = pluralOf(t);
   const list = drops.map((drop) => {
     const dropKey = textKey(drop.label);
     const label = DROP_LABELS[dropKey] ? t(DROP_LABELS[dropKey]) : drop.label;
-    return `${label} ${droppedName(drop, locale)}`;
+    return `${label} ${droppedName(drop)}`;
   });
-  const translatedBecause = locale === "cs" ? ({ background: "minulosti", race: "rasy", class: "povolání", subclass: "podpovolání" } as Record<string, string>)[because] ?? t(because) : t(because);
   const joiner = t("and");
   const named =
     list.length <= 2 ? list.join(` ${joiner} `) : `${list.slice(0, -1).join(", ")} ${joiner} ${list[list.length - 1]}`;
@@ -190,7 +188,7 @@ function droppedMessage(t: (key: string, vars?: Record<string, string | number>)
   if (because === "content pack") {
     return t("The content pack's rows set aside {named}.", { named }) + where;
   }
-  return tp("Changing the {because} set aside {named}: it no longer fits.", "Changing the {because} set aside {named}: they no longer fit.", { count: list.length, because: translatedBecause, named }) + where;
+  return tp("Changing the {because} set aside {named}: it no longer fits.", "Changing the {because} set aside {named}: they no longer fit.", { count: list.length, because, named }) + where;
 }
 
 // Full character creation flow as a six-step wizard: class, ancestry and
@@ -348,13 +346,13 @@ function CharacterBuilderForm({
   const featDescs = featTexts.descs;
   // The classes taken after the first (backlog F9), with their rows.
   const extras = useMemo(() => extraClassRows(state.extraClasses, classes), [state.extraClasses, classes]);
-  const derived = useBuilderDerived({ state, race, klass, background, extras, fixedLevel, rules: table.rules, featDescs, genre });
+  const derived = useBuilderDerived({ state, race, klass, background, extras, fixedLevel, rules: table.rules, featDescs, genre, optionLocale: locale });
   // The header's hit die in words, its die with "Show rules and numbers" on (backlog F11).
   const numbers = useShowNumbers();
   // Each feat's prerequisite judged as the save judges it, against the
   // character as built so far (featPrereqs.ts): the feat pickers read it,
   // and the gates below flag a picked feat a later choice broke.
-  const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial?.feats);
+  const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial?.feats, locale);
   const actions = builderActions(state, klass, race, background);
   const pickers = usePickerGroups({
     races,
@@ -378,7 +376,6 @@ function CharacterBuilderForm({
   // still shows, and keeps its classes there).
   const addsClasses = hostOffers(capabilities, "builderMulticlass");
   const [cropping, setCropping] = useState(false);
-  const [galleryOpen, setGalleryOpen] = useState(false);
   // This builder's own root, so the footer's "Show me" looks inside it and
   // not in another builder on the page.
   const rootId = useId();
@@ -841,12 +838,8 @@ function CharacterBuilderForm({
             pack={pack}
             initial={initial}
             background={background ?? null}
-            raceName={race ? contentName("species", race.name, locale) : undefined}
-            className={klass ? contentName("classes", klass.name, locale) : undefined}
-            backgroundName={background ? contentName("backgrounds", background.name, locale) : undefined}
             paintsPortraits={paintsPortraits}
             onUploadPortrait={() => setCropping(true)}
-            onOpenGallery={() => setGalleryOpen(true)}
             alignmentGroups={pickers.alignmentGroups}
             alignmentInfo={pickers.alignmentInfo}
             onEditGender={() => changePick("gender")}
@@ -909,7 +902,7 @@ function CharacterBuilderForm({
       }
     : dropped
     ? {
-        message: droppedMessage(t, locale, dropped, droppedStep >= 0 ? steps[droppedStep].label : undefined),
+        message: droppedMessage(t, dropped, droppedStep >= 0 ? steps[droppedStep].label : undefined),
         step: droppedStep >= 0 ? droppedStep : undefined,
         onShow: () => locate(dropped.drops[0].target),
         onDismiss: state.dismissDropped,
@@ -1069,17 +1062,6 @@ function CharacterBuilderForm({
             state.setPortrait({ id: image.id, name: image.name, type: image.type, url: image.url });
           }}
           onClose={() => setCropping(false)}
-        />
-      ) : null}
-      {galleryOpen ? (
-        <PortraitGalleryDialog
-          races={races}
-          classes={classes}
-          raceId={state.raceId}
-          classId={state.classId}
-          gender={state.gender}
-          onPicked={(portrait) => state.setPortrait(portrait)}
-          onClose={() => setGalleryOpen(false)}
         />
       ) : null}
     </div>

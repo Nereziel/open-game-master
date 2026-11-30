@@ -37,7 +37,6 @@ import { itemCastNumbers, runningItemSpell } from "@/lib/srd/item-cast-credit";
 
 import type { SrdBackground, SrdClass, SrdRace, SrdSkill } from "@/lib/srd/srd-types";
 import { textKey } from "@/lib/language/text-logic";
-import { CS_SKILLS } from "@/lib/content/translations/common/cs";
 import { infusionWorn } from "@/lib/srd/infusions";
 
 export type { SrdBackground, SrdClass, SrdRace, SrdSkill } from "@/lib/srd/srd-types";
@@ -47,13 +46,33 @@ export const SRD_SKILLS = skillsJson.skills as SrdSkill[];
 // A skill's name in the reader's language. The French names come from
 // Wizards of the Coast's official French SRD 5.1 (see skills.json's fr
 // field); a name the locale does not carry stays English.
+// Display-only Czech labels; canonical skill IDs and engine data stay English.
+const CZECH_SKILLS: Record<string, string> = {
+  Acrobatics: "Akrobacie",
+  "Animal Handling": "Ovládání zvířat",
+  Arcana: "Mystika",
+  Athletics: "Atletika",
+  Deception: "Klamání",
+  History: "Historie",
+  Insight: "Vhled",
+  Intimidation: "Zastrašování",
+  Investigation: "Pátrání",
+  Medicine: "Lékařství",
+  Nature: "Příroda",
+  Perception: "Vnímání",
+  Performance: "Umění",
+  Persuasion: "Přesvědčování",
+  Religion: "Náboženství",
+  "Sleight of Hand": "Čachry",
+  Stealth: "Nenápadnost",
+  Survival: "Přežití",
+};
 
 export function skillLabel(skillId: string, locale: "en" | "fr" | "cs"): string {
   const skill = SRD_SKILLS.find((entry) => entry.id === skillId.trim().toLowerCase());
-  if (!skill) {
-    return skillId;
-  }
-  return locale === "cs" ? CS_SKILLS[skill.name as keyof typeof CS_SKILLS] ?? skill.name : locale === "fr" && skill.fr ? skill.fr : skill.name;
+  if (!skill) return skillId;
+  if (locale === "cs") return CZECH_SKILLS[skill.name] ?? skill.name;
+  return locale === "fr" && skill.fr ? skill.fr : skill.name;
 }
 export const SRD_CLASSES = classesJson.classes as SrdClass[];
 export const SRD_RACES = racesJson.races as SrdRace[];
@@ -439,7 +458,7 @@ export type DerivedPart = { label: string; value: number };
 // label (a pack's own) reads as it was built.
 const MATH_PART_KEYS: Record<string, string> = {
   base: "base",
-  proficiency: "proficiency bonus",
+  proficiency: "proficiency",
   features: "features",
   "subclass features": "subclass features",
   "magic items": "magic items",
@@ -458,35 +477,15 @@ export function mathPartLabel(t: T, label: string): string {
   if (modifier) {
     const ability = modifier[1].toLowerCase();
     if (["str", "dex", "con", "int", "wis", "cha"].includes(ability)) {
-      // English keeps the sheet's own "DEX modifier"; French uses a generic
-      // "modifier" template. Czech requires a different genitive for each
-      // ability ("Oprava Moudrosti", never "Oprava Moudrost").
+      // English keeps the sheet's own "DEX modifier"; a translation names
+      // the ability in full ("modificateur de Dextérité").
       const full = ({ str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" } as Record<string, string>)[ability];
-      const specific = ({
-        str: t("Strength modifier"),
-        dex: t("Dexterity modifier"),
-        con: t("Constitution modifier"),
-        int: t("Intelligence modifier"),
-        wis: t("Wisdom modifier"),
-        cha: t("Charisma modifier"),
-      } as Record<string, string>)[ability];
-      if (specific !== `${full} modifier`) return specific;
       const line = t("{ability} modifier", { ability: t(full) });
       return line === `${full} modifier` ? label : line;
     }
   }
   const key = MATH_PART_KEYS[label];
   return key ? t(key) : label;
-}
-
-// In Czech, an explanation reads naturally with its label first:
-// "Oprava Moudrosti: +0, zdatnostní bonus: +2".
-export function formatMathParts(t: T, parts: DerivedPart[], locale: "en" | "fr" | "cs"): string {
-  return parts.map((part) => {
-    const label = mathPartLabel(t, part.label);
-    const value = formatModifier(part.value);
-    return locale === "cs" ? `${label}: ${value}` : `${value} ${label}`;
-  }).join(", ");
 }
 
 // Every derived number's working. Sums are guaranteed to match the totals

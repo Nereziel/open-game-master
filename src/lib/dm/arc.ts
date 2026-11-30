@@ -1,7 +1,6 @@
+import { dmDebug, dmDebugArcReply } from "@/lib/dm/debug";
+import { currentDmJob, currentJobSignal } from "@/lib/dm/job-control";
 import { withLanguage } from "@/lib/dm/table-language-logic";
-import { arcPlanningLanguageRequest, englishArcPlanningAtCzechTable } from "@/lib/dm/arc-language-logic";
-import { recordDmTrace, withDmTrace } from "@/lib/dm/trace";
-import { openingActFormatRecovery, arcReplyPreview, arcReplyRootKeys } from "@/lib/dm/arc-format-recovery";
 import { campaignSeats, getCampaignById, latestSeq, setStoryArc } from "@/lib/db/campaigns";
 import { listChapters } from "@/lib/db/chapters";
 import { slainFoeNames } from "@/lib/db/encounters";
@@ -35,7 +34,6 @@ import {
   openingActProblems,
   renderSagaPlan,
   sagaPlanProblems,
-  deferConflictingSagaBosses,
   sagaWithOpeningAct,
   applyArcEnrichment,
   applyArcExtension,
@@ -287,14 +285,6 @@ ${SOLVABLE_RULE}
 
 Name people and places exactly as the plan names them, carry any twists a premise or outline you are given already names into events, and keep every promise in the party composition notes when they are given. Every string under 200 characters. Players never see any of this.`;
 
-// The CLI harness gets a flattened final user ask. A model can follow the
-// whole story context yet ignore the schema buried earlier in the system
-// prompt (see DM_TRACE: valid Czech JSON with "acts"/"milestones" or
-// "saga"/"act", instead of the two expected planning shapes).
-// Repeat the distinct contract at the END of that final ask, after the
-// language directive; this avoids spending a retry on readable wrong JSON.
-const SAGA_FINAL_SHAPE = "FINAL JSON CONTRACT: Return one JSON OBJECT with top-level keys title, premise, stakes (one string), antagonist (one string), actPlan (array of 2 or more act SKETCH objects), finale, finaleBoss, cast and subArcs. Each actPlan entry has title, place, milestone (one string), boss {name, detail}, allies (array), hooks (array). Do NOT return acts, milestones, beats, waypoints, language, level, partySize or reward at the top level. Do NOT write the detailed scenes yet. Start with { and end with }.";
-const OPENING_ACT_FINAL_SHAPE = "FINAL JSON CONTRACT: Return one JSON OBJECT with exactly two top-level keys: beats and events. beats is a FLAT array of 3 to 5 objects {text: string, waypoints: [{kind: place|npc|item|objective|fight|narrative, text: string}]}; events is an array. Do NOT return saga, act, milestones, chapters, premise, npcs, hooks or a detailed scenario. No nested act object and no scene-by-scene script. Start with { and end with }.";
 const SAGA_STYLE_RULES = `Name concrete people, factions, and places instead of roles ("Vicar Osseth", "the Ashen Concord", "the drowned undercroft"), and stay consistent with any premise or outline you are given. Hook at least one boss or cast member to each party member's own background, abilities, or backstory, and keep every promise in the party composition notes when they are given. Every string under 200 characters. Players never see any of this.`;
 
 function sagaGenerateSystem(profile: LengthProfile): string {
@@ -315,10 +305,6 @@ ${SAGA_STYLE_RULES}`;
 // edits made meanwhile survive (db/campaigns.ts setStoryArc).
 function storeArc(campaignId: string, arc: StoryArc, base: StoryArc | null = null): boolean {
   const changed = setStoryArc(campaignId, arc, base);
-  // The model reply alone cannot prove which acts and beats the server
-  // persisted after parsing, merging with table edits and world enrichment.
-  // A saved snapshot makes that difference visible in a private DM trace.
-  recordDmTrace("arc_stored", { campaignId, changed, hadBase: Boolean(base), ...(changed ? { arc } : {}) });
   if (changed) {
     publishEphemeral(campaignId, "quests_updated", { at: Date.now() });
   }
@@ -342,141 +328,76 @@ async function sagaFromPlan(
   planRaw: string,
   opening = "",
 ): Promise<{ arc: StoryArc; raw: string } | null> {
+  const trace = { campaignId, jobId: currentDmJob()?.id };
   let raw = planRaw;
-  const language = getCampaignById(campaignId)?.gameSettings.tableLanguage ?? "english";
-  const languageProblem = (value: unknown): string[] =>
-    englishArcPlanningAtCzechTable(value, language)
-      ? ["The narrative prose is in English. Rewrite all human-readable story text in Czech, preserving JSON keys, enum values and established names."]
-      : [];
   let plan = parseSagaPlanJson(raw, profile);
-  recordDmTrace("json_validation", {
-    stage: "saga_plan", attempt: "first", accepted: Boolean(plan) && !languageProblem(plan?.record).length,
-    responseChars: raw.length, receivedKeys: arcReplyRootKeys(raw), problems: plan ? [...sagaPlanProblems(plan), ...languageProblem(plan.record)] : [arcReplyRootKeys(raw).length ? "unexpected-saga-shape" : "invalid-json"],
-  });
+  dmDebug("arc.plan.parse", { ...trace, attempt: 1, chars: raw.length, ok: Boolean(plan), acts: plan?.sketches.length });
   if (!plan) {
     // A model that ignored the plan's shape and answered with a whole arc,
     // beats and all (nested acts, a flat list of beats), still yields a
     // working arc, as it always has.
     const whole = parseSagaJson(raw, profile);
-    if (whole && !languageProblem(whole).length) {
+    if (whole) {
       return { arc: whole, raw };
     }
     // A plan that cannot be read at all (cut short, or prose) is asked for
     // once more before the campaign goes without a spine until its first
     // chapter closes.
-    if (process.env.DM_DEBUG) {
-      console.debug(`[dm-debug] saga plan: ${arcReplyRootKeys(raw).length ? "unexpected JSON structure" : "unreadable JSON"}, retrying (${raw.length} chars; keys=${arcReplyRootKeys(raw).join(",")}): ${arcReplyPreview(raw)}`);
-    }
-    const retryContext = `${context}\n\nFORMAT CORRECTION: The previous answer was not a usable story plan in the required JSON shape or table language. This call is NOT a game turn. Do not continue the story or address the players. Return ONLY one JSON object with title, premise, stakes, antagonist, actPlan (at least two acts with their own places and bosses), finale, finaleBoss, cast and subArcs. Every actPlan entry has title, place, milestone, boss {name, detail}, allies and hooks. Begin with { and end with }. No prose outside JSON.`;
-    // A separate utility/completion route can recover when an agent's
-    // storytelling persona keeps replying with narration to planning tasks.
-    const again = await arcModelCall(campaignId, planSystem, retryContext, "saga plan retry", "arc_plan_recovery");
+    dmDebug("arc.plan.retry", { ...trace, reason: "unreadable_plan" });
+    const again = await arcModelCall(campaignId, planSystem, context, "saga plan retry");
     if (again === null) {
       return null;
     }
     plan = parseSagaPlanJson(again, profile);
-    recordDmTrace("json_validation", {
-      stage: "saga_plan", attempt: "format_recovery", accepted: Boolean(plan) && !languageProblem(plan?.record).length,
-      responseChars: again.length, receivedKeys: arcReplyRootKeys(again), problems: plan ? [...sagaPlanProblems(plan), ...languageProblem(plan.record)] : [arcReplyRootKeys(again).length ? "unexpected-saga-shape" : "invalid-json"],
-    });
+    dmDebug("arc.plan.parse", { ...trace, attempt: 2, chars: again.length, ok: Boolean(plan), acts: plan?.sketches.length });
     if (!plan) {
       const wholeAgain = parseSagaJson(again, profile);
-      if ((!wholeAgain || languageProblem(wholeAgain).length) && process.env.DM_DEBUG) {
-        console.debug(`[dm-debug] saga plan: JSON recovery still unreadable (${again.length} chars): ${arcReplyPreview(again)}`);
-      }
-      return wholeAgain && !languageProblem(wholeAgain).length ? { arc: wholeAgain, raw: again } : null;
+      return wholeAgain ? { arc: wholeAgain, raw: again } : null;
     }
     raw = again;
   }
   const feedback = (problems: string[], what: string) =>
     `Your last ${what} had these problems. Write it again, whole, without them:\n${problems.map((line) => `- ${line}`).join("\n")}`;
-  const planProblems = [...sagaPlanProblems(plan), ...languageProblem(plan.record)];
+  const planProblems = sagaPlanProblems(plan);
+  dmDebug("arc.plan.validate", { ...trace, problems: planProblems.length });
   if (planProblems.length) {
     if (process.env.DM_DEBUG) {
       console.log(`[dm-debug] saga plan: plotting again (${planProblems.join(" | ")})`);
     }
-    const correction = [context, "Previous JSON story plan (keep its plot, people, established names and bosses where possible):", raw, feedback(planProblems, "plan")].join("\n\n");
-    const again = await arcModelCall(campaignId, planSystem, correction, "saga replan");
+    const again = await arcModelCall(campaignId, planSystem, `${context}\n\n${feedback(planProblems, "plan")}`, "saga replan");
     const second = again === null ? null : parseSagaPlanJson(again, profile);
-    recordDmTrace("json_validation", {
-      stage: "saga_plan", attempt: "replot", accepted: Boolean(second) && !languageProblem(second?.record).length,
-      problems: second ? [...sagaPlanProblems(second), ...languageProblem(second.record)] : ["invalid-json-or-saga-shape"],
-    });
-    if (again !== null && second && [...sagaPlanProblems(second), ...languageProblem(second.record)].length < planProblems.length) {
+    dmDebug("arc.plan.replan_result", { ...trace, parsed: Boolean(second), beforeProblems: planProblems.length, afterProblems: second ? sagaPlanProblems(second).length : undefined, stopped: currentJobSignal()?.aborted });
+    if (again !== null && second && sagaPlanProblems(second).length < planProblems.length) {
       plan = second;
       raw = again;
     }
   }
-  // If a second model attempt cannot separate act bosses, defer only the
-  // conflicting earlier bosses. The next act-detail pass can pick a fresh
-  // local opponent; a repeated finale boss must never be kept in act 2.
-  // This also updates plan.record, which sagaWithOpeningAct re-parses.
-  const protectedBosses = deferConflictingSagaBosses(plan);
-  plan = protectedBosses.plan;
-  if (protectedBosses.deferredActs.length || protectedBosses.synchronizedLastAct) {
-    recordDmTrace("saga_boss_protection", {
-      campaignId,
-      deferredActs: protectedBosses.deferredActs,
-      synchronizedLastAct: protectedBosses.synchronizedLastAct,
-      remainingProblems: sagaPlanProblems(plan),
-    });
-    if (process.env.DM_DEBUG) {
-      console.log(`[dm-debug] saga plan: protected final boss; replacement needed in acts ${protectedBosses.deferredActs.join(",") || "none"}`);
-    }
-  }
-  // A structurally valid English plan must not become a Czech campaign arc.
-  if (languageProblem(plan.record).length) {
-    console.warn(`[arc] campaign ${campaignId}: the saga plan was returned in English for a Czech table; refusing to store it`);
-    recordDmTrace("arc_plan_language", { accepted: false, stage: "saga_plan" });
-    return null;
-  }
-  let lastOpeningWasEnglish = false;
-  let lastOpeningRaw = "";
   const user = [context, `The saga's plan:\n${renderSagaPlan(plan)}`, opening].filter(Boolean).join("\n\n");
-  const write = async (extra: string, recoverFormat = false) => {
-    const prompt = recoverFormat ? openingActFormatRecovery(user) : extra ? `${user}\n\n${extra}` : user;
-    const reply = await arcModelCall(
-      campaignId,
-      OPENING_ACT_SYSTEM,
-      prompt,
-      recoverFormat ? "opening act JSON recovery" : "opening act",
-      recoverFormat ? "arc_opening_recovery" : null,
-    );
-    if (reply === null) return null;
-    const parsed = parseOpeningActJson(reply);
-    lastOpeningRaw = reply;
-    lastOpeningWasEnglish = Boolean(parsed && englishArcPlanningAtCzechTable(parsed, language));
-    recordDmTrace("json_validation", {
-      stage: "opening_act", attempt: recoverFormat ? "format_recovery" : extra ? "rewrite" : "first",
-      accepted: Boolean(parsed) && !lastOpeningWasEnglish, beatCount: parsed?.beats.length ?? 0,
-      responseChars: reply.length, receivedKeys: arcReplyRootKeys(reply), problems: parsed ? [...openingActProblems(plan, parsed.beats), ...(lastOpeningWasEnglish ? ["English prose at Czech table"] : [])] : [arcReplyRootKeys(reply).length ? "unexpected-opening-act-shape" : "invalid-json"],
-    });
-    if (!parsed && process.env.DM_DEBUG) {
-      console.debug(`[dm-debug] opening act: ${arcReplyRootKeys(reply).length ? "unexpected JSON structure" : "unreadable JSON"} (${reply.length} chars; keys=${arcReplyRootKeys(reply).join(",")}): ${arcReplyPreview(reply)}`);
-    }
-    return lastOpeningWasEnglish ? null : parsed;
+  let openingAttempt = 0;
+  const write = async (extra: string) => {
+    openingAttempt += 1;
+    const reply = await arcModelCall(campaignId, OPENING_ACT_SYSTEM, extra ? `${user}\n\n${extra}` : user, "opening act");
+    const parsed = reply === null ? null : parseOpeningActJson(reply);
+    dmDebug("arc.opening.parse", { ...trace, attempt: openingAttempt, chars: reply?.length, ok: Boolean(parsed), beats: parsed?.beats.length, stopped: currentJobSignal()?.aborted });
+    return parsed;
   };
   let act = await write("");
   const actProblems = act ? openingActProblems(plan, act.beats) : [];
+  dmDebug("arc.opening.validate", { ...trace, problems: actProblems.length, parsed: Boolean(act) });
   if (!act || actProblems.length) {
     if (process.env.DM_DEBUG) {
       console.log(`[dm-debug] opening act: writing again (${act ? actProblems.join(" | ") : "unreadable reply"})`);
     }
-    const correction = actProblems.length
-      ? feedback(actProblems, "act")
-      : lastOpeningWasEnglish
-        ? `LANGUAGE ERROR: The opening act is written in English. Rewrite the same JSON opening act in natural Czech. Keep its beats, waypoints, events, established names, JSON keys and enum values unchanged:\n${lastOpeningRaw}`
-        : "";
-    const second = await write(correction, !act && !lastOpeningWasEnglish);
+    const second = await write(actProblems.length ? feedback(actProblems, "act") : "");
     if (second && (!act || openingActProblems(plan, second.beats).length < actProblems.length)) {
       act = second;
     }
   }
   if (!act) {
-    console.warn(`[arc] campaign ${campaignId}: opening act unreadable after JSON recovery; the arc was not stored`);
     return null;
   }
   const arc = sagaWithOpeningAct(plan, act, profile);
+  dmDebug("arc.assemble", { ...trace, ok: Boolean(arc), beats: arc?.beats.length });
   return arc ? { arc, raw } : null;
 }
 
@@ -487,8 +408,9 @@ export async function generateStoryArc(
   campaignId: string,
   opts?: { force?: boolean },
 ) {
-  return withDmTrace({ flow: "saga_generation", campaignId }, async () => {
-  recordDmTrace("flow_start", { stage: "saga_generation", force: Boolean(opts?.force) });
+  const trace = { campaignId, jobId: currentDmJob()?.id };
+  const started = Date.now();
+  dmDebug("arc.generate.start", { ...trace, force: Boolean(opts?.force) });
   try {
     const campaign = getCampaignById(campaignId);
     if (!campaign || (campaign.storyArc && !opts?.force)) {
@@ -513,14 +435,15 @@ export async function generateStoryArc(
       .filter(Boolean)
       .join("\n\n");
 
-    const { message, error } = await requestUtilityMessage(
+    const { message, error, finishReason, usage, durationMs } = await requestDmMessage(
       campaign.settings,
       [
         { role: "system", content: withLanguage(sagaGenerateSystem(profile), campaign.gameSettings.tableLanguage) },
-        { role: "user", content: `${arcPlanningLanguageRequest(context, campaign.gameSettings.tableLanguage)}\n\n${SAGA_FINAL_SHAPE}` },
+        { role: "user", content: context },
       ],
-      { meta: { task: "arc_generate" }, timeoutMs: arcTextTimeoutMs(), thinking: false, temperature: 0 },
+      { meta: { task: "arc_generate" }, timeoutMs: arcTextTimeoutMs() },
     );
+    dmDebug("arc.generate.model_result", { ...trace, status: error?.status, finishReason, durationMs, outputTokens: usage?.outputTokens, stopped: currentJobSignal()?.aborted });
     if (error) {
       const payload = (await error
         .clone()
@@ -530,13 +453,11 @@ export async function generateStoryArc(
       return;
     }
     const raw = typeof message?.content === "string" ? message.content : "";
+    dmDebugArcReply("initial saga plan", raw, { ...trace, finishReason });
     const plotted = await sagaFromPlan(campaignId, sagaGenerateSystem(profile), context, profile, raw);
-    recordDmTrace("arc_plan_result", { accepted: Boolean(plotted), responseChars: raw.length });
     if (!plotted) {
       console.warn(`[arc] campaign ${campaignId}: the story arc was not planned; the model's reply was not a readable plan`);
-      if (process.env.DM_DEBUG) {
-        console.debug(`[dm-debug] arc generation: unparseable reply (${raw.length} chars): ${arcReplyPreview(raw)}`);
-      }
+      dmDebug("arc.generate.failed", { ...trace, stopped: currentJobSignal()?.aborted, elapsedMs: Date.now() - started });
       return;
     }
     const arc = plotted.arc;
@@ -547,7 +468,9 @@ export async function generateStoryArc(
     }
     // The off-screen clocks orbit the fresh arc; a failure here simply
     // retries at the next chapter close (ensureWorldArcs is self-healing).
+    dmDebug("arc.world.start", trace);
     const withWorld = await ensureWorldArcs(campaignId, arc);
+    dmDebug("arc.world.end", { ...trace, changed: withWorld !== arc });
     if (withWorld !== arc) {
       storeArc(campaignId, withWorld, arc);
     }
@@ -556,10 +479,9 @@ export async function generateStoryArc(
     // reading the server log needs to see (issue #383).
     console.error(`[arc] campaign ${campaignId}: the story arc could not be planned`, error);
   } finally {
+    dmDebug("arc.generate.end", { ...trace, elapsedMs: Date.now() - started, stopped: currentJobSignal()?.aborted });
     setDmStatus(campaignId, "idle");
-    recordDmTrace("flow_end", { stage: "saga_generation" });
   }
-  });
 }
 
 // complete_beat: the DM reports that the story actually reached the [NOW]
@@ -880,33 +802,26 @@ async function arcModelCall(
   system: string,
   user: string,
   label: string,
-  utilityTask: "arc_plan_recovery" | "arc_opening_recovery" | null = null,
 ): Promise<string | null> {
   const campaign = getCampaignById(campaignId);
   if (!campaign) {
     return null;
   }
-  // The model_request / model_response pair captures the full prompt and
-  // output; this stage marker identifies what the generic arc_plan task was
-  // doing (opening act, next act, replot, correction, etc.).
-  recordDmTrace("arc_step", { campaignId, stage: label, task: utilityTask ?? "arc_plan" });
-  // Every arc call expects structured planning data, never narration.
-  // Use the utility route (a separate model when configured), even for replots.
-  const { message, error } = await requestUtilityMessage(
+  const trace = { campaignId, jobId: currentDmJob()?.id, label };
+  dmDebug("arc.call.start", { ...trace, timeoutMs: arcTextTimeoutMs(), userChars: user.length, stopped: currentJobSignal()?.aborted });
+  const { message, error, finishReason, usage, durationMs } = await requestDmMessage(
     campaign.settings,
     [
       { role: "system", content: withLanguage(system, campaign.gameSettings.tableLanguage) },
-      { role: "user", content: [arcPlanningLanguageRequest(user, campaign.gameSettings.tableLanguage), label.startsWith("opening act") ? OPENING_ACT_FINAL_SHAPE : label.startsWith("saga plan") || label === "saga replan" || label === "saga chain" ? SAGA_FINAL_SHAPE : ""].filter(Boolean).join("\n\n") },
+      { role: "user", content: user },
     ],
-    { meta: { task: utilityTask ?? "arc_plan" }, timeoutMs: arcTextTimeoutMs(), thinking: false, temperature: 0 },
+    { meta: { task: "arc_plan" }, timeoutMs: arcTextTimeoutMs() },
   );
-  if (error) {
-    if (process.env.DM_DEBUG) {
-      console.log(`[dm-debug] ${label}: model call failed`);
-    }
-    return null;
-  }
-  return typeof message?.content === "string" ? message.content : "";
+  dmDebug("arc.call.end", { ...trace, status: error?.status, finishReason, outputTokens: usage?.outputTokens, durationMs, stopped: currentJobSignal()?.aborted });
+  if (error) return null;
+  const raw = typeof message?.content === "string" ? message.content : "";
+  dmDebugArcReply(label, raw, { ...trace, finishReason });
+  return raw;
 }
 
 // One-time v1 -> v2 upgrade for a campaign already in progress: fills in the
@@ -935,30 +850,6 @@ async function enrichStoryArc(campaignId: string, arc: StoryArc): Promise<StoryA
 
 // The party outlasted the plot: append a whole new act rather than leaving
 // the arc with no [NOW] beat to steer by.
-// The JSON parser checks shape, not prose language. The same story-planning
-// contract applies to future-act detail and saga upgrades, not only act 1.
-// Retry once with the actual rejected JSON so names and events survive.
-async function parseCzechArcResult<T>(
-  campaignId: string, system: string, context: string, raw: string,
-  parse: (reply: string) => T | null, label: string,
-): Promise<T | null> {
-  const first = parse(raw);
-  const language = getCampaignById(campaignId)?.gameSettings.tableLanguage ?? "english";
-  if (!first || !englishArcPlanningAtCzechTable(first, language)) return first;
-  recordDmTrace("json_validation", { stage: label, attempt: "language_first", accepted: false, problems: ["English prose at Czech table"] });
-  if (process.env.DM_DEBUG) console.log(`[dm-debug] ${label}: English plan at Czech table; retrying in Czech`);
-  const correction = [
-    context,
-    "LANGUAGE CORRECTION: The following JSON is structurally readable but its story descriptions are in English. Rewrite ALL story prose in natural Czech, while keeping the same plot, event order, established names, JSON keys, enum values and object structure.",
-    raw,
-    "Return only the corrected JSON object. No Markdown or explanation.",
-  ].join("\n\n");
-  const reply = await arcModelCall(campaignId, system, correction, `${label} Czech retry`);
-  const second = reply === null ? null : parse(reply);
-  const accepted = Boolean(second && !englishArcPlanningAtCzechTable(second, language));
-  recordDmTrace("json_validation", { stage: label, attempt: "language_rewrite", accepted, problems: accepted ? [] : ["invalid-json-or-English-prose"] });
-  return accepted ? second : null;
-}
 async function extendStoryArc(campaignId: string, arc: StoryArc): Promise<StoryArc> {
   const chapters = recentChapterLines(campaignId);
   const raw = await arcModelCall(
@@ -976,7 +867,7 @@ async function extendStoryArc(campaignId: string, arc: StoryArc): Promise<StoryA
   if (raw === null) {
     return arc;
   }
-  const extension = await parseCzechArcResult(campaignId, EXTEND_SYSTEM, `Completed arc:\n${renderArcForPrompt(arc)}`, raw, parseArcExtensionJson, "arc_extension");
+  const extension = parseArcExtensionJson(raw);
   if (!extension) {
     if (process.env.DM_DEBUG) {
       console.log("[dm-debug] arc extension: unparseable reply:", raw.slice(0, 500));
@@ -1017,7 +908,7 @@ async function upgradeToSaga(campaignId: string, arc: StoryArc): Promise<StoryAr
   if (raw === null) {
     return arc;
   }
-  const upgrade = await parseCzechArcResult(campaignId, UPGRADE_SYSTEM, `Current arc:\n${renderArcForPrompt(arc)}`, raw, parseSagaUpgradeJson, "saga_upgrade");
+  const upgrade = parseSagaUpgradeJson(raw);
   if (!upgrade) {
     if (process.env.DM_DEBUG) {
       console.log("[dm-debug] saga upgrade: unparseable reply:", raw.slice(0, 500));
@@ -1063,7 +954,7 @@ async function detailNextAct(campaignId: string, arc: StoryArc): Promise<StoryAr
   if (raw === null) {
     return arc;
   }
-  const detail = await parseCzechArcResult(campaignId, ACT_DETAIL_SYSTEM, `Current arc:\n${renderArcForPrompt(arc)}\n\nNext act sketch:\n${sketchLines}`, raw, parseActDetailJson, "act_detail");
+  const detail = parseActDetailJson(raw);
   if (!detail) {
     if (process.env.DM_DEBUG) {
       console.log("[dm-debug] act detail: unparseable reply:", raw.slice(0, 500));
@@ -1154,7 +1045,7 @@ async function replotSaga(
   if (raw === null) {
     return arc;
   }
-  let replot = await parseCzechArcResult(campaignId, REPLOT_SYSTEM, user, raw, (reply) => parseReplotJson(reply, acts), "saga_replot");
+  let replot = parseReplotJson(raw, acts);
   if (!replot) {
     if (process.env.DM_DEBUG) {
       console.log("[dm-debug] saga replot: unparseable reply:", raw.slice(0, 500));
@@ -1181,7 +1072,7 @@ async function replotSaga(
       "saga replot retry",
     );
     const second = again === null ? null : parseReplotJson(again, acts);
-    if (second && !englishArcPlanningAtCzechTable(second, getCampaignById(campaignId)?.gameSettings.tableLanguage ?? "english") && problemsOf(second).length < problems.length) {
+    if (second && problemsOf(second).length < problems.length) {
       replot = second;
     }
   }
@@ -1319,8 +1210,6 @@ export async function refreshStoryArc(
   // `since` is when the closed chapter opened, for the fights it held.
   options: { endAnnounced?: boolean; since?: string } = {},
 ) {
-  return withDmTrace({ flow: "arc_refresh", campaignId }, async () => {
-  recordDmTrace("flow_start", { stage: "arc_refresh", chapterIndex: closedChapter.index });
   try {
     const campaign = getCampaignById(campaignId);
     if (!campaign) {
@@ -1402,9 +1291,7 @@ export async function refreshStoryArc(
     console.error(`[arc] campaign ${campaignId}: the story arc could not be refreshed`, error);
   } finally {
     setDmStatus(campaignId, "idle");
-    recordDmTrace("flow_end", { stage: "arc_refresh" });
   }
-  });
 }
 
 // An exhausted arc gets its next stretch of plot: the sequel saga when the
@@ -1433,8 +1320,6 @@ async function planNextAct(campaignId: string, arc: StoryArc): Promise<StoryArc>
 // model no longer produces a run of stub chapters. Returns true when the
 // arc has a [NOW] beat again.
 export async function planExhaustedArc(campaignId: string): Promise<boolean> {
-  return withDmTrace({ flow: "arc_exhausted_recovery", campaignId }, async () => {
-  recordDmTrace("flow_start", { stage: "arc_exhausted_recovery" });
   try {
     const campaign = getCampaignById(campaignId);
     if (
@@ -1457,9 +1342,7 @@ export async function planExhaustedArc(campaignId: string): Promise<boolean> {
     return false;
   } finally {
     setDmStatus(campaignId, "idle");
-    recordDmTrace("flow_end", { stage: "arc_exhausted_recovery" });
   }
-  });
 }
 
 // ---- Acts, as the table hears them (issue #31) ----

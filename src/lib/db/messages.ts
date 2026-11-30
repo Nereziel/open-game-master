@@ -1,3 +1,4 @@
+import { dmDebugTrace } from "@/lib/dm/debug";
 import { normalizeSpeaker, normalizeSpokenLines, type Speaker, type SpokenLine } from "@/lib/dm/speech";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { touchCampaign } from "@/lib/db/campaigns";
@@ -180,6 +181,7 @@ export function insertCampaignMessage(
     throw new Error("Failed to insert campaign message.");
   }
   namesHeardIn(message);
+  dmDebugTrace("campaign.message.recorded", { campaignId: message.campaignId, turnId: message.dmTurnId, messageId: message.id, seq: message.seq, authorType: message.authorType, characterId: message.characterId, locationId: message.locationId }, { text: message.content, intent: message.intent, rollIds: message.rollIds });
   return message;
 }
 
@@ -234,6 +236,19 @@ export function listRecentMessages(campaignId: string, limit = 100): CampaignMes
     )
     .all(campaignId, limit) as MessageRow[];
   return rows.map(mapMessage);
+}
+
+// Whether a line already carries this roll's card: a roll its site posted a
+// line for has that line as its home (src/lib/dm/roll-record.ts), and is
+// listed on no other.
+export function lineCarriesRoll(campaignId: string, rollId: string): boolean {
+  const found = getDatabase()
+    .prepare(
+      `SELECT 1 FROM campaign_messages AS m, json_each(m.roll_ids_json) AS listed
+       WHERE m.campaign_id = ? AND m.roll_ids_json IS NOT NULL AND listed.value = ? LIMIT 1`,
+    )
+    .get(campaignId, rollId);
+  return Boolean(found);
 }
 
 // The GM's own messages from `sinceSeq` on, the newest `limit` of them, in

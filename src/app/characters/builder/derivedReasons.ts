@@ -8,7 +8,6 @@
 // pattern in home/types.ts), so a language switch rewords the review with
 // the rest of the builder. Pure otherwise: no React, no database.
 import { contentName } from "@/lib/content/names";
-import { abilityShortLabel } from "@/lib/srd/ability-short-label";
 import type { Locale } from "@/lib/messages-logic";
 import { fixedDieValue, type HpMethod } from "@/lib/srd/hit-points";
 import { formatPrice } from "@/lib/srd/currency";
@@ -78,14 +77,14 @@ export function hitPointsLine(t: Translator, input: {
   };
 }
 
+const ABILITY_ABBR = new Set(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
+
 export function localizeAcPart(part: string, t: Translator, locale: Locale): string {
-  if (locale !== "fr" && locale !== "cs") return part;
+  if (locale === "en") return part;
   const match = /^(.+?)\s+([+-]?\d+)$/.exec(part);
   if (!match) return part;
   const [, rawName, num] = match;
-  if (["STR", "DEX", "CON", "INT", "WIS", "CHA"].includes(rawName)) {
-    return `${abilityShortLabel(rawName, locale)} ${num}`;
-  }
+  if (ABILITY_ABBR.has(rawName)) return `${t(rawName)} ${num}`;
   const translated = t(rawName);
   const name = translated !== rawName ? translated : contentName("items", rawName, locale);
   return `${name} ${num}`;

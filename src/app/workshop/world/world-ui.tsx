@@ -1,15 +1,16 @@
 "use client";
 
+import { worldTypeLabel } from "@/lib/worldforge/display";
+
 import { BookOpen, Flag, MapPin, Search, UserRound, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useT } from "@/lib/locale";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
 import type { Shelf, WorldDoc, WorldType } from "@/lib/worldforge/model";
 import { typeFor } from "@/lib/worldforge/model";
 import type { WorldEntity } from "@/lib/db/world-forge";
 import { textKey } from "@/lib/language/text-logic";
-import { useLocale, useT } from "@/lib/locale";
-import { worldTypeLabel } from "@/lib/worldforge/display-labels";
 
 // Small shared pieces of the WorldForge section.
 
@@ -31,13 +32,13 @@ export function tint(color: string, alpha: number): string {
 }
 
 export function TypeChip({ type, className }: { type: WorldType; className?: string }) {
-  const locale = useLocale();
+  const t = useT();
   return (
     <span
       className={cn("inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em]", className)}
       style={{ background: tint(type.color, 0.16), borderColor: tint(type.color, 0.4), color: type.color }}
     >
-      {worldTypeLabel(type, locale)}
+      {worldTypeLabel(t, type)}
     </span>
   );
 }
@@ -78,7 +79,6 @@ export function EntityPicker({
   label: string;
   autoFocus?: boolean;
 }) {
-  const locale = useLocale();
   const t = useT();
   const [query, setQuery] = useState("");
   const groups = useMemo(() => {
@@ -111,7 +111,7 @@ export function EntityPicker({
         {groups.map(({ type, rows }) => (
           <div key={type.id} className="mb-2">
             <p className="eyebrow mb-1 px-1 text-[10px]" style={{ color: type.color }}>
-              {worldTypeLabel(type, locale)}
+              {worldTypeLabel(t, type)}
             </p>
             {rows.map((entity) => (
               <button

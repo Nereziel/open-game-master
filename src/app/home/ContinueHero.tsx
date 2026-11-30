@@ -97,8 +97,7 @@ export function RecapPanel({ campaign }: { campaign: HomeCampaign }) {
   const locale = useLocale();
   const glance = campaign.glance;
   const floor = (campaign as HomeCampaign & { floor?: { mode?: string; round?: number; currentName?: string } }).floor;
-  // Only known UI/system phrases are translated; arbitrary storyteller prose stays unchanged.
-  const recap = t(glance?.recap?.trim() || "");
+  const recap = glance?.recap?.trim() || "";
   const head = recap.charAt(0);
   const tail = recap.slice(1);
   const bits: string[] = [];

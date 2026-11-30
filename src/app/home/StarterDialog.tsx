@@ -3,7 +3,8 @@
 import { Loader2, Play, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ui } from "@/lib/ui";
-import { odmLocaleHeaders, useLocale, useT } from "@/lib/locale";
+import { useT } from "@/lib/locale";
+import type { Locale } from "@/lib/messages-logic";
 import { Dialog } from "@/components/ui/Dialog";
 
 type Starter = {
@@ -24,28 +25,29 @@ export function StarterDialog({
   onCreated: (campaignId: string) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const [starter, setStarter] = useState<Starter | null>(null);
-  const [loadedLocale, setLoadedLocale] = useState<string | null>(null);
+  const locale = t.locale;
+  const [loaded, setLoaded] = useState<{ locale: Locale; data: Starter } | null>(null);
+  const starter = loaded?.locale === locale ? loaded.data : null;
   const [busy, setBusy] = useState<"" | "solo" | "friends">("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!open || (starter && loadedLocale === locale)) return;
-    let active = true;
-    // A player can change UI language without leaving the home screen.
-    // Do not retain the previous language's adventure between openings.
-    fetch("/api/starter", { headers: odmLocaleHeaders() })
+    if (!open || starter) {
+      return;
+    }
+    // A cached preview belongs to its locale. Ignore a late response from
+    // an earlier language (or a dialog that has already closed).
+    let cancelled = false;
+    fetch("/api/starter", { headers: { "X-Odm-Locale": locale } })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: Starter | null) => {
-        if (active && data) {
-          setStarter(data);
-          setLoadedLocale(locale);
+        if (data && !cancelled) {
+          setLoaded({ locale, data });
         }
       })
       .catch(() => undefined);
-    return () => { active = false; };
-  }, [open, starter, loadedLocale, locale]);
+    return () => { cancelled = true; };
+  }, [open, starter, locale]);
 
   async function start(solo: boolean) {
     setBusy(solo ? "solo" : "friends");
@@ -53,7 +55,7 @@ export function StarterDialog({
     try {
       const response = await fetch("/api/starter", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...odmLocaleHeaders() },
+        headers: { "Content-Type": "application/json", "X-Odm-Locale": locale },
         body: JSON.stringify({ solo }),
       });
       const data = await response.json().catch(() => ({}));
@@ -72,15 +74,15 @@ export function StarterDialog({
     <Dialog open={open} onOpenChange={onOpenChange} title={t("Quick start")} icon={<Play className="size-4 text-amber-300" />}>
       <div className="space-y-4">
         <div>
-          <p className="font-display text-lg tracking-wide text-amber-50">{(loadedLocale === locale ? starter?.oneShot.title : null) ?? t("A one-evening adventure")}</p>
+          <p className="font-display text-lg tracking-wide text-amber-50">{starter?.oneShot.title ?? t("A one-evening adventure")}</p>
           <p className="mt-1 text-sm leading-6 text-stone-400">
-            {(loadedLocale === locale ? starter?.oneShot.description : null) ?? t("Loading the adventure...")}
+            {starter?.oneShot.description ?? t("Loading the adventure...")}
           </p>
         </div>
         <div>
           <p className="mb-1.5 text-xs uppercase tracking-wide text-stone-500">{t("Ready-made heroes, picked in the lobby")}</p>
           <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {(loadedLocale === locale ? starter?.pregens ?? [] : []).map((hero) => (
+            {(starter?.pregens ?? []).map((hero) => (
               <li key={hero.id} className="rounded-lg border border-stone-800 bg-stone-950/50 px-3 py-2">
                 <p className="text-sm text-stone-100">{hero.tagline}</p>
                 <p className="text-xs text-stone-500">{hero.blurb}</p>

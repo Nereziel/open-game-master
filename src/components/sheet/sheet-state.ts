@@ -22,14 +22,13 @@ import {
   pcResistances,
 } from "@/lib/dm/condition-logic";
 import { attunementRefusal } from "@/lib/dm/usage-rules";
+import type { HandsFull } from "@/lib/dm/gear-hands";
 import type { CharacterSheet, EquipmentItem, SheetPet } from "@/lib/schemas/sheet";
 import { effectiveAcFor, speedFor } from "@/lib/srd";
 import { UNLIMITED_USES, resourceDef } from "@/lib/srd/class-resources";
 import { resourceGuidance } from "@/lib/srd/class-resources-fr";
 import { translate, type Locale } from "@/lib/messages-logic";
 import { chargeMax, chargeRuleOf, chargesLeft } from "@/lib/srd/item-charge-rules";
-import { contentName } from "@/lib/content/names";
-import { damageTypeWord } from "@/lib/dm/damage-logic";
 import { gearDefFor } from "@/lib/srd/magic-gear";
 import { matchMagicItem } from "@/lib/srd/magic-items";
 import { oneOfKind, wearSlotOf, wornButIdle } from "@/lib/srd/wear-slots";
@@ -45,7 +44,7 @@ import { pluralOf } from "@/lib/messages-logic";
 
 // The caller's translator (home/types.ts agoLabel pattern): the sentences
 // these views build follow the reader's language.
-type Translator = ((key: string, vars?: Record<string, string | number>) => string) & { locale?: Locale };
+type Translator = (key: string, vars?: Record<string, string | number>) => string;
 
 // ---- hit points ----
 
@@ -78,11 +77,10 @@ export function acView(
   t: Translator = (key, vars) => translate("en", key, vars),
 ): { ac: number; note: string | null } {
   const ac = effectiveAcFor(sheet);
-  const beastName = sheet.wildShape ? contentName("monsters", sheet.wildShape.form, t.locale ?? "en") : null;
   const note = sheet.wildShape
     ? ac !== sheet.wildShape.beastAc
-      ? t("The {form}'s armor class, {beastAc} before the spells on it; {name}'s own is {ac}.", { form: beastName ?? sheet.wildShape.form, beastAc: sheet.wildShape.beastAc, name: sheet.name, ac: sheet.ac })
-      : t("The {form}'s armor class; {name}'s own is {ac}.", { form: beastName ?? sheet.wildShape.form, name: sheet.name, ac: sheet.ac })
+      ? t("The {form}'s armor class, {beastAc} before the spells on it; {name}'s own is {ac}.", { form: sheet.wildShape.form, beastAc: sheet.wildShape.beastAc, name: sheet.name, ac: sheet.ac })
+      : t("The {form}'s armor class; {name}'s own is {ac}.", { form: sheet.wildShape.form, name: sheet.name, ac: sheet.ac })
     : ac !== sheet.ac
       ? t("Spells on them change it from {ac}.", { ac: sheet.ac })
       : null;
@@ -108,7 +106,7 @@ export function speedView(
   }
   if (conditioned !== worn) {
     const zeroing = sheet.conditions.find((entry) => ZEROING.includes(entry.trim().toLowerCase()));
-    notes.push(zeroing ? t("{condition}: speed 0.", { condition: contentName("conditions", zeroing, t.locale ?? "en") }) : t("Effects on them change it to {speed} ft.", { speed: conditioned }));
+    notes.push(zeroing ? t("{condition}: speed 0.", { condition: zeroing }) : t("Effects on them change it to {speed} ft.", { speed: conditioned }));
   }
   if (speed !== conditioned) {
     notes.push(exhaustion >= 5 ? t("Exhaustion {level}: speed 0.", { level: exhaustion }) : t("Exhaustion {level}: speed halved.", { level: exhaustion }));
@@ -150,7 +148,7 @@ export function stateTags(t: Translator, sheet: CharacterSheet): StateTag[] {
   if (stopped && sheet.currentHp > 0) {
     tags.push({
       id: "incapacitated",
-      label: t("Cannot act ({what})", { what: contentName("conditions", stopped, t.locale ?? "en") }),
+      label: t("Cannot act ({what})", { what: stopped }),
       tone: "harm",
       note: t("{name} can take no actions or reactions while this lasts.", { name: sheet.name }),
     });
@@ -167,7 +165,7 @@ export function stateTags(t: Translator, sheet: CharacterSheet): StateTag[] {
   if (sheet.concentratingOn) {
     tags.push({
       id: "concentration",
-      label: t("Concentrating: {spell}", { spell: contentName("spells", sheet.concentratingOn, t.locale ?? "en") }),
+      label: t("Concentrating: {spell}", { spell: sheet.concentratingOn }),
       tone: "bless",
       note: t("Damage calls for a CON save (DC 10 or half the damage); another concentration spell, or falling unconscious, ends it."),
     });
@@ -207,13 +205,13 @@ export function conditionDetail(
 // A familiar tucked into its pocket dimension (pet-pocket.ts) is out of reach
 // of everything until summon_pet calls it back. The party panel listed it with
 // its hit points like one at its owner's side, so the player reached for it.
-export function petAwayNote(pet: Pick<SheetPet, "pocketed">): string | null {
-  return pet.pocketed === true ? "In its pocket dimension" : null;
+export function petAwayNote(pet: Pick<SheetPet, "pocketed">, t: typeof enStateT = enStateT): string | null {
+  return pet.pocketed === true ? t("In its pocket dimension") : null;
 }
 
 // The same for a pet's condition: its turn is its owner's (pet-conditions.ts).
-export function petConditionDetail(owner: CharacterSheet, pet: SheetPet, condition: string, nameOf: (id: string) => string | null): string {
-  return conditionNoteLine(conditionNote(condition, pet.conditionMeta?.[condition], nameOf, owner.id));
+export function petConditionDetail(owner: CharacterSheet, pet: SheetPet, condition: string, nameOf: (id: string) => string | null, t: typeof enStateT = enStateT): string {
+  return conditionNoteLine(conditionNote(condition, pet.conditionMeta?.[condition], nameOf, owner.id, t));
 }
 
 // ---- hit dice ----
@@ -237,22 +235,8 @@ export function hitDiceLine(sheet: CharacterSheet): string {
 
 // ---- defenses ----
 
-// The engine returns comma-delimited damage words. Translate only whole
-// canonical type tokens and preserve punctuation and custom descriptors.
-export function localizeDefenseTypes(raw: string, locale: Locale): string {
-  if (locale === "en" || !raw) return raw;
-  return raw.replace(/[^,]+/g, (part) => {
-    const token = part.trim();
-    const display = damageTypeWord(token, locale);
-    return display === token ? part : part.replace(token, display);
-  });
-}
-
-export function defensesView(sheet: CharacterSheet, locale: Locale = "en"): { resist: string; immune: string } {
-  return {
-    resist: localizeDefenseTypes(pcResistances(sheet), locale),
-    immune: localizeDefenseTypes(pcImmunities(sheet), locale),
-  };
+export function defensesView(sheet: CharacterSheet): { resist: string; immune: string } {
+  return { resist: pcResistances(sheet), immune: pcImmunities(sheet) };
 }
 
 // ---- gear ----
@@ -274,8 +258,8 @@ export function itemStatus(t: Translator, sheet: CharacterSheet, item: Equipment
   const rule = chargeRuleOf(item);
   const charges = rule ? t("{left}/{max} charges", { left: chargesLeft(item, rule), max: chargeMax(rule) }) : null;
   const cursed = Boolean(item.attuned && gearDefFor(item)?.cursed);
-  const refusal = attunementRefusal(sheet, { [item.name]: { attuned: !(item.attuned || item.attuning) } });
-  const stored = isSpellStorer(item) ? storedSpellsSummary(item) : null;
+  const refusal = attunementRefusal(sheet, { [item.name]: { attuned: !(item.attuned || item.attuning) } }, t);
+  const stored = isSpellStorer(item) ? storedSpellsSummary(item, t) : null;
   return { charges, stored, attuning: Boolean(item.attuning), cursed, attuneRefusal: refusal };
 }
 
@@ -362,6 +346,31 @@ export function isAttunable(item: Pick<EquipmentItem, "name" | "slug" | "srdName
 // Where a weapon is, in the words the Hand's cards, its More sheet, its
 // weapon picker and the sheet's own toggle all use (HandCard.wield).
 export const WIELD_LABEL: Record<"in-hand" | "stowed", string> = { "in-hand": "In hand", stowed: "Packed" };
+
+// The usage route's answer for full hands (src/lib/dm/gear-hands.ts
+// HandsFull), read off a response: null for an older server's answer, which
+// carries none, and for anything that is not its shape.
+export function handsFullOf(value: unknown): HandsFull | null {
+  const told = value as Partial<HandsFull> | null | undefined;
+  const names = (list: unknown): list is string[] => Array.isArray(list) && list.every((name) => typeof name === "string");
+  if (!told || typeof told.item !== "string" || !names(told.holding) || !Array.isArray(told.swaps) || !told.swaps.every(names)) {
+    return null;
+  }
+  return { item: told.item, holding: told.holding, swaps: told.swaps };
+}
+
+// A fight's full-hands refusal in the reader's language. The Hand's card
+// already said it so (src/lib/battlemap/hand-gear.ts handsFullReason) while
+// the sheet showed the route's English to a French reader. Matched exactly,
+// as there: a sentence this has not met keeps the engine's words.
+export function handsFullWords(t: Translator, said: string, who: string, hands: Pick<HandsFull, "item" | "holding">): string {
+  const items = hands.holding.join(" and ");
+  const what = hands.item;
+  if (said === `${who}'s hands are full (${items}), so ${what} cannot be drawn yet. Dropping one is free; putting one away takes your object interaction this turn.`) {
+    return t("{name}'s hands are full ({items}), so {what} cannot be drawn yet. Dropping one is free; putting one away takes your object interaction this turn.", { name: who, items, what });
+  }
+  return said;
+}
 
 // Whether a row is a weapon the hands hold, by the same table the attack
 // reads (a homebrew block, the SRD by name).

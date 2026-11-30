@@ -23,7 +23,6 @@ env:
   ONNXRUNTIME_NODE_INSTALL: skip
 
 # Full Linux validation on explicit ready-for-review transition or manual request.
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -48,17 +47,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Next.js stores reusable compiler output here. setup-node already caches
-      # npm downloads; cache only .next/cache, never the whole .next build.
-      # The build job is the only writer to avoid six browser-shard uploads.
-      - name: Restore and save Next.js build cache
-        uses: actions/cache@v6
-        with:
-          path: .next/cache
-          key: ${{ runner.os }}-node24-next16-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-node24-next16-${{ hashFiles('package-lock.json') }}-
-
       - name: Lint
         run: npm run lint
 
@@ -80,18 +68,22 @@ jobs:
         run: node scripts/check-built-platform.mjs
 
   # Each runner takes a share of the files and runs them a few at a time
-  # (vitest.config.mts), each file in its own process.
+  # (vitest.config.mts), each file in its own process. The first share is the
+  # heaviest: by 0.40 it ran 27 to 29.5 minutes on usual runners (the other
+  # two 16 to 21), and on the 0.40.0 release commit one ran out its 30 with
+  # 425 files passed and none failed, so the limit is 45. That still stops a
+  # hung test well short of GitHub's own six hours.
   tests:
     needs: build
     if: ${{ github.event_name == 'pull_request' || inputs.mode == 'tests' || inputs.mode == 'full' }}
-    name: tests (${{ matrix.shard }}/3)
+    name: tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -106,9 +98,11 @@ jobs:
         run: npm ci
 
       - name: Tests
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/4
 
-  # Chromium scenarios run only when selected and after any requested unit tests.
+  # The built server in a real Chromium: dialogs, scrolls, polls and
+  # preferences that no static render can exercise (scripts/browser). Each
+  # runner builds, seeds and serves its own share of the scenarios.
   browser:
     needs: [build, tests]
     if: ${{ !cancelled() && needs.build.result == 'success' && (needs.tests.result == 'success' || needs.tests.result == 'skipped') && (github.event_name == 'pull_request' || inputs.mode == 'browser' || inputs.mode == 'full') }}
@@ -132,16 +126,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      # Browser shards can reuse a prior successful main build's compiler cache
-      # but do not upload six copies or depend on the build job finishing.
-      - name: Restore Next.js build cache
-        uses: actions/cache/restore@v6
-        with:
-          path: .next/cache
-          key: ${{ runner.os }}-node24-next16-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-node24-next16-${{ hashFiles('package-lock.json') }}-
 
       - name: Build
         run: npm run build
@@ -168,4 +152,14 @@ jobs:
         run: npx playwright-core install-deps chromium
 
       - name: Browser scenarios
-        run: npm run test:browser -- --shard ${{ matrix.shard }}/6
+        run: npm run test:browser -- --shard ${{ matrix.shard }}/6 --balance --out "$RUNNER_TEMP/odm-browser-${{ matrix.shard }}"
+
+      # Store only timings, not the seeded database, credentials or server log.
+      - name: Browser timing report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-timings-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/odm-browser-${{ matrix.shard }}/timings.json
+          retention-days: 7
+          if-no-files-found: warn

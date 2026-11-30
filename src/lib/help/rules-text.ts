@@ -1,5 +1,3 @@
-import { displayDiceNotation } from "@/lib/language/dice-notation";
-
 // The content pack's descriptions are markdown-ish and come from five
 // sources that each write it a little differently: "***Trait.***" and
 // "**_Trait._**" for a bold lead-in, headings that start a block with no
@@ -16,7 +14,7 @@ export type RulesBlock =
   | { kind: "table"; rows: string[] };
 
 export function normalizeRulesText(text: string): string {
-  return displayDiceNotation(text)
+  return text
     .replace(/\r\n?/g, "\n")
     .replace(/\\n/g, "\n")
     .replace(/\[No description provided\]\.?/gi, "")
@@ -82,65 +80,6 @@ export function parseRulesBlocks(text: string): RulesBlock[] {
   return blocks;
 }
 
-// A table in a rules entry is GitHub-flavoured Markdown, not a preformatted
-// block. Leave badly formed table-like text untouched in the viewer rather
-// than silently discarding any rules or inventing column meanings.
-export type RulesTable = {
-  head: string[];
-  align: Array<"left" | "center" | "right" | null>;
-  rows: string[][];
-};
-
-function tableCells(line: string): string[] {
-  const text = line.trim();
-  const start = text.startsWith("|") ? 1 : 0;
-  const end = text.endsWith("|") && !text.endsWith("\\|") ? text.length - 1 : text.length;
-  const cells: string[] = [];
-  let cell = "";
-  for (let i = start; i < end; i += 1) {
-    if (text[i] === "\\" && text[i + 1] === "|") {
-      cell += "|";
-      i += 1;
-    } else if (text[i] === "|") {
-      cells.push(cell.trim());
-      cell = "";
-    } else {
-      cell += text[i];
-    }
-  }
-  cells.push(cell.trim());
-  return cells;
-}
-
-export function parseRulesTable(lines: readonly string[]): RulesTable | null {
-  if (lines.length < 2) return null;
-  const head = tableCells(lines[0]);
-  const separator = tableCells(lines[1]);
-  if (
-    head.length < 2 ||
-    separator.length !== head.length ||
-    !separator.every((cell) => /^:?-{2,}:?$/.test(cell))
-  ) {
-    return null;
-  }
-  const align = separator.map((cell) =>
-    cell.startsWith(":") && cell.endsWith(":") ? "center"
-    : cell.endsWith(":") ? "right"
-    : cell.startsWith(":") ? "left"
-    : null,
-  );
-  const rows = lines.slice(2).map((line) => {
-    const cells = tableCells(line);
-    // Missing trailing cells are empty. Extra cells are joined rather than
-    // lost, so even a typo in a rules entry keeps every original word.
-    if (cells.length > head.length) {
-      return [...cells.slice(0, head.length - 1), cells.slice(head.length - 1).join(" | ")];
-    }
-    return [...cells, ...Array<string>(head.length - cells.length).fill("")];
-  });
-  return { head, align, rows };
-}
-
 // The text with its markdown taken out, on one line.
 export function stripMarkdown(text: string): string {
   return normalizeRulesText(text)
@@ -160,15 +99,7 @@ export function firstSentence(text: string | null | undefined, max = 160): strin
   if (!plain) {
     return null;
   }
-  // Czech ordinals ("Od 3. úrovně") must not terminate hover previews.
-  const candidates = /[.!?](?=\s|$)/g;
-  let stop = -1;
-  for (const match of plain.matchAll(candidates)) {
-    const index = match.index;
-    if (match[0] === "." && index > 0 && /\d/.test(plain[index - 1])) continue;
-    stop = index;
-    break;
-  }
+  const stop = plain.search(/[.!?](\s|$)/);
   const line = stop > 0 ? plain.slice(0, stop + 1) : plain;
   return line.length > max ? `${line.slice(0, max - 3)}...` : line;
 }

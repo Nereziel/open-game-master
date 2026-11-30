@@ -5,8 +5,9 @@ name: Badge stats
 
 on:
   workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: badge-stats

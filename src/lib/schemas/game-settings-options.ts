@@ -138,4 +138,4 @@ export const TABLE_LANGUAGE_LABELS: Record<TableLanguage, string> = Object.fromE
 
 // Shared by the create dialog and the settings panel.
 export const TABLE_LANGUAGE_HELP =
-  "The Game Master writes the story in this language, and the server reads the story and your messages in it. Menus and rules use the reader’s language where translations are available, with English as fallback.";
+  "The Game Master writes the story in this language, and the server reads the story and your messages in it. The interface and rulebook follow your separate interface language setting, with English as the fallback for untranslated text.";

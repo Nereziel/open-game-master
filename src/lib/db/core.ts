@@ -1,5 +1,6 @@
 import { openDatabase, type SqliteDatabase } from "./driver.ts";
 import { fileSubAreasByName } from "./place-parents-backfill.ts";
+import { fileAnsweredHeldCards, fileAnsweredRollCards } from "./answered-cards-backfill.ts";
 import { backfillNpcHeard } from "./npc-heard-backfill.ts";
 import { repairSkewedPersonalities } from "./npc-personality-repair.ts";
 import { repairFeatSpellMisreadings } from "./feat-spell-repair.ts";
@@ -24,6 +25,7 @@ import { ROW_TEXT, settleLoreTexts } from "@/lib/worldforge/account";
 import { backfillLegacyItemRows } from "@/lib/db/item-row-backfill";
 import { backfillNarratorVoices } from "@/lib/db/narrator-voice-backfill";
 import { installTurnJournal } from "@/lib/db/turn-journal";
+import { registerWorkshopClassesFrom } from "@/lib/db/workshop-class-sync";
 
 const dbPath =
   process.env.SQLITE_DB_PATH || path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "local-roleplay.sqlite");
@@ -1581,6 +1583,11 @@ function ensureSchema(db: SqliteDatabase) {
     // phone, or a tap); the server still draws the numbers, so no policy
     // gates it. See src/lib/dice/held-rolls.ts.
     ["hold_rolls", `INTEGER NOT NULL DEFAULT 0`],
+    // Who throws each kind of the player's rolls (server, digital or
+    // physical dice), once they have chosen with the dice picker; empty until
+    // then, and the two flags above say it for every kind alike. Written
+    // together with them (campaigns.ts setMemberDiceRolls).
+    ["dice_rolls_json", `TEXT`],
   ]);
 
   // How far the reminder job has walked this session's ladder: 0 = nothing
@@ -1849,7 +1856,34 @@ function ensureSchema(db: SqliteDatabase) {
     // openStandInTurn): its rolls are that turn's, and that turn's revert
     // marks it too. Null on every other turn.
     ["owner_turn_id", `TEXT`],
+    // The rolls an AI GM asked for with request_roll on this turn, and the
+    // ones among them that have paid for something it sent (JSON lists of
+    // roll ids; dm-turns.ts askedRollIds, paidRollIds). The gate that holds
+    // the model's numbers reads these two and nothing else
+    // (src/lib/dm/ai-gate.ts). Nothing is filed for the turns already open:
+    // a turn with no marks is refused a bare number, and the model sends
+    // dice or rolls again.
+    ["asked_roll_ids_json", `TEXT NOT NULL DEFAULT '[]'`],
+    ["paid_roll_ids_json", `TEXT NOT NULL DEFAULT '[]'`],
   ]);
+  // The roll cards whose roll the turn's conversation has been handed (a
+  // JSON list of pending_rolls ids; dm-turns.ts answeredPendingIds), so a
+  // turn that waits on dice twice answers each card once. The turns already
+  // open are filed as the column is added, together or not at all: until
+  // now a card's roll joined its turn as the turn answered it, so "on the
+  // turn" was that mark, and the filing reads it that way one last time.
+  // Whether the column is there is asked inside the transaction that adds
+  // it: filed a second time, a card that has landed and not yet been
+  // answered would be marked answered, and the model never told its roll.
+  db.transaction(() => {
+    const kept = (db.prepare(`PRAGMA table_info(dm_turns)`).all() as Array<{ name: string }>).some(
+      (column) => column.name === "answered_pending_ids_json",
+    );
+    if (!kept) {
+      addColumns("dm_turns", [["answered_pending_ids_json", `TEXT NOT NULL DEFAULT '[]'`]]);
+      fileAnsweredRollCards(db);
+    }
+  })();
 
   addColumns("battle_maps", [
     // Under the sky (1) or a roof (0); null means "decide from the theme"
@@ -2221,10 +2255,18 @@ function ensureSchema(db: SqliteDatabase) {
     // plate (src/lib/placeholders.ts). A Cast NPC's own record wins.
     ["race", `TEXT NOT NULL DEFAULT ''`],
     ["gender", `TEXT NOT NULL DEFAULT ''`],
+    // 1 once the table has seen what a disguised creature really is (The
+    // Good Doctor is a werewolf): its token draws the creature it fights as
+    // from then on (reveal_enemy, src/lib/dm/reveal-tools.ts).
+    ["revealed", `INTEGER NOT NULL DEFAULT 0`],
     // The enemy row this one rides ('' on foot): a goblin on a wolf is two
     // rows, and the rider's names its mount (issue 1055,
     // src/lib/dm/enemy-riders.ts).
     ["rides_enemy_id", `TEXT NOT NULL DEFAULT ''`],
+    // On a mount's own row: the rider steering it as a controlled mount,
+    // which takes no turn of its own (issue 1055, ruling 2). '+' once that
+    // rider is off it and its place in the order is still to be made.
+    ["led_by_enemy_id", `TEXT NOT NULL DEFAULT ''`],
   ]);
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_encounter_enemies_npc ON encounter_enemies(campaign_id, npc_id);
@@ -2245,6 +2287,10 @@ function ensureSchema(db: SqliteDatabase) {
     // Who may read the roll once it lands (rolls.visibility): a person's
     // screen survives the roll being parked for real dice or a held roll.
     ["visibility", `TEXT NOT NULL DEFAULT 'public'`],
+    // What the roll this card becomes says of itself as fields (rolls.parts_json
+    // below), kept while the card waits. NULL: a card dealt before the column,
+    // whose roll is stored without parts and read by its words.
+    ["parts_json", `TEXT`],
   ]);
 
   addColumns("rolls", [
@@ -2263,9 +2309,17 @@ function ensureSchema(db: SqliteDatabase) {
     // Who made an attack or damage roll, by name as they were when it was
     // rolled (src/lib/db/rolls.ts RollAttacker). character_id is the PC the
     // roll concerns, which for an enemy's attack is its target, so it cannot
-    // say who rolled. NULL: nobody did (a fall), a roll tool, or a roll
-    // stored before the column.
+    // say who rolled. A roll nobody made (a fall, a trap) names its source
+    // here. NULL: a roll that is neither an attack nor damage, or one stored
+    // before the column.
     ["attacker_json", `TEXT`],
+    // What a rule reads back from a roll, as fields beside its sentence
+    // (src/lib/roll-parts.ts, issue #1064): the weapon, the skill or ability,
+    // what a save was for, whether the dice were the player's own. NULL: a
+    // roll stored before the column, or landed from a card dealt before it
+    // (pending_rolls.parts_json above), read by its words. Every other roll
+    // has its parts, '{}' where it has none to name.
+    ["parts_json", `TEXT`],
   ]);
 
   addColumns("campaign_notes", [
@@ -2549,26 +2603,6 @@ function ensureSchema(db: SqliteDatabase) {
     `);
   }
 
-  // Enable theatre inserts once for ALL saved campaigns, including imported
-  // and prebuilt campaigns. This is a one-time change: future edits to the
-  // Faces toggle must survive restarts.
-  const theatreMarker = db.prepare(`SELECT key FROM app_settings WHERE key = 'theatre_inserts_default_20261122'`).get();
-  if (!theatreMarker) {
-    db.transaction(() => {
-      const rows = db.prepare(`SELECT id, game_settings_json FROM campaigns`).all() as Array<{ id: string; game_settings_json: string }>;
-      const update = db.prepare(`UPDATE campaigns SET game_settings_json = ? WHERE id = ?`);
-      for (const row of rows) {
-        const settings = parseJson<Record<string, unknown>>(row.game_settings_json, {});
-        if (settings.presentation !== "theatre") {
-          update.run(JSON.stringify({ ...settings, presentation: "theatre" }), row.id);
-        }
-      }
-      db.prepare(`INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)`).run(
-        "theatre_inserts_default_20261122", "true", new Date().toISOString(),
-      );
-    })();
-  }
-
   // Folds the old npcs.bonds_json meters into the relationships table so a
   // grudge or a friendship earned before the meter existed arrives at the
   // tier it always meant. One-time, guarded by an app_settings marker.
@@ -2671,6 +2705,21 @@ function ensureSchema(db: SqliteDatabase) {
     db.transaction(() => {
       backfillLegacyItemRows(db);
       db.prepare(`INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)`).run("item_row_backfill_done", "true", new Date().toISOString());
+    })();
+  }
+
+  // A turn lists the held roll cards it has answered with the plain ones
+  // (dm-turns.ts answeredPendingIds, issue #1073), where it used to find a
+  // held card's answer by reading its conversation. The turns open across
+  // the upgrade are read that way one last time
+  // (src/lib/db/answered-cards-backfill.ts). One pass, guarded by an
+  // app_settings marker: read again later, a held card that has landed and
+  // not been answered could be marked, and its call left unanswered.
+  const heldCardMarker = db.prepare(`SELECT key FROM app_settings WHERE key = 'held_cards_answered_backfill_done'`).get();
+  if (!heldCardMarker) {
+    db.transaction(() => {
+      fileAnsweredHeldCards(db);
+      db.prepare(`INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)`).run("held_cards_answered_backfill_done", "true", new Date().toISOString());
     })();
   }
 
@@ -3787,10 +3836,19 @@ function backfillSheetResources(db: SqliteDatabase) {
 export function resyncSheets(db: SqliteDatabase) {
   resyncingDb = db;
   try {
+    // The workshop's classes, registered from this database before a sheet
+    // is re-derived. A server registers them after its first query
+    // (src/instrumentation.ts), and that query is what opens the database
+    // and runs this pass: a sheet of a workshop class was read here as a
+    // class with no features and written back without them.
+    registerWorkshopClassesFrom(db);
     const started = Date.now();
-    const { checked, changed } = resyncSheetResources(db);
+    const { checked, changed, failed, firstFailure } = resyncSheetResources(db);
     if (checked > 0) {
       console.log(`[db] resynced ${checked} character sheets against this build's rules (${changed} changed) in ${Date.now() - started} ms`);
+    }
+    if (failed > 0) {
+      console.warn(`[db] ${failed} character sheets could not be re-derived and stay as stored (the first: ${firstFailure})`);
     }
     const library = resyncLibraryTraining(db);
     if (library > 0) {
@@ -3805,7 +3863,7 @@ export function resyncSheets(db: SqliteDatabase) {
 // boot pay a journal write for every character.
 const RESYNC_BATCH = 200;
 
-function resyncSheetResources(db: SqliteDatabase): { checked: number; changed: number } {
+function resyncSheetResources(db: SqliteDatabase): { checked: number; changed: number; failed: number; firstFailure: string } {
   const sheets = db
     .prepare(
       `SELECT id, campaign_id, class, subclass, race, level, abilities_json, features_json, resources_json,
@@ -3829,7 +3887,7 @@ function resyncSheetResources(db: SqliteDatabase): { checked: number; changed: n
     proficiencies_json: string;
   }>;
   if (!sheets.length) {
-    return { checked: 0, changed: 0 };
+    return { checked: 0, changed: 0, failed: 0, firstFailure: "" };
   }
   const update = db.prepare(
     `UPDATE character_sheets SET features_json = ?, resources_json = ?, proficiencies_json = ? WHERE id = ?`,
@@ -3837,6 +3895,8 @@ function resyncSheetResources(db: SqliteDatabase): { checked: number; changed: n
   const extrasByCampaign = new Map<string, SubclassExtras>();
   const pending: Array<[string, string, string, string]> = [];
   let changed = 0;
+  let failed = 0;
+  let firstFailure = "";
   const flush = db.transaction((rows: Array<[string, string, string, string]>) => {
     for (const [features, resources, proficiencies, id] of rows) {
       update.run(features, resources, proficiencies, id);
@@ -3907,14 +3967,19 @@ function resyncSheetResources(db: SqliteDatabase): { checked: number; changed: n
           flush(pending.splice(0));
         }
       }
-    } catch {
+    } catch (error) {
       // Unparseable rows stay untouched; the sheet UI can still fix them.
+      // Counted for the log, because a fault in the rules lands here too and
+      // was never seen: issue #1129's endless reopening ended, row after
+      // row, as a stack overflow nothing reported.
+      failed += 1;
+      firstFailure ||= error instanceof Error ? error.message : String(error);
     }
   }
   if (pending.length) {
     flush(pending.splice(0));
   }
-  return { checked: sheets.length, changed };
+  return { checked: sheets.length, changed, failed, firstFailure };
 }
 
 // The library's characters, the same repair: a stored Life Domain cleric
@@ -3998,6 +4063,26 @@ function requireDbKey() {
 // includes a full character_sheets backfill and table_info sweeps.
 let schemaEnsured = false;
 
+// The database whose schema pass is running, for a getDatabase call made
+// from inside that pass. The boot resync re-derives every sheet, and the
+// rules it runs read through getDatabase themselves (a workshop species' row,
+// src/lib/characters/species-rules.ts). The database was not handed out yet,
+// so each such read opened the file again and ran the whole pass again
+// inside the first, without end: a server holding one character of a
+// workshop species never answered after its next resync (issue #1129). Such
+// a read is handed the database being opened instead.
+let ensuringDb: SqliteDatabase | null = null;
+
+function ensureSchemaOnce(db: SqliteDatabase) {
+  ensuringDb = db;
+  try {
+    ensureSchema(db);
+    schemaEnsured = true;
+  } finally {
+    ensuringDb = null;
+  }
+}
+
 // Closes the world's database for good in this process: a live restore is
 // about to replace the file (src/lib/ops/backup.ts), and the next open must
 // be a fresh process that reads the restored one.
@@ -4022,10 +4107,12 @@ export function getDatabase() {
   if (maintenance) {
     throw new Error(`The server is in maintenance (${maintenance.reason}); restart it to continue.`);
   }
+  if (ensuringDb) {
+    return ensuringDb;
+  }
   if (globalThis.__localRoleplayDb) {
     if (!schemaEnsured) {
-      ensureSchema(globalThis.__localRoleplayDb);
-      schemaEnsured = true;
+      ensureSchemaOnce(globalThis.__localRoleplayDb);
     }
     installTurnJournal(globalThis.__localRoleplayDb);
     return globalThis.__localRoleplayDb;
@@ -4034,6 +4121,24 @@ export function getDatabase() {
   const key = requireDbKey();
   mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = openDatabase(dbPath);
+  // Nothing below may leave this handle open when it throws: the database is
+  // only kept once it is ready, so every later call opens the file again,
+  // and a start that failed its schema pass held one more handle per request.
+  try {
+    readyDatabase(db, key);
+  } catch (error) {
+    try {
+      db.close();
+    } catch {
+      // The reason the open failed is the error worth reporting.
+    }
+    throw error;
+  }
+  globalThis.__localRoleplayDb = db;
+  return db;
+}
+
+function readyDatabase(db: SqliteDatabase, key: string) {
   if (db.encrypted) {
     db.pragma("cipher='chacha20'");
     db.pragma(`key='${key.replaceAll("'", "''")}'`);
@@ -4049,7 +4154,6 @@ export function getDatabase() {
   try {
     tables = Number(Object.values(db.prepare("SELECT count(*) FROM sqlite_master").get() as object)[0]) || 0;
   } catch {
-    db.close();
     throw new Error(
       db.encrypted
         ? `Could not decrypt ${dbPath}: wrong or missing DB_ENCRYPTION_KEY. ` +
@@ -4061,7 +4165,6 @@ export function getDatabase() {
   // Checked before anything below writes to the file.
   const revision = schemaRevisionOf(db);
   if (revision > SCHEMA_REVISION) {
-    db.close();
     throw new Error(
       `${dbPath} was saved by a newer version of Open Game Master (database revision ${revision}; ` +
         `this version reads up to ${SCHEMA_REVISION}). Update the app or server to open it; nothing in it was changed.`,
@@ -4079,16 +4182,12 @@ export function getDatabase() {
   // the last moment of writes, which the table can live with.
   db.pragma("synchronous = NORMAL");
   db.pragma("foreign_keys = ON");
-  ensureSchema(db);
-  schemaEnsured = true;
+  ensureSchemaOnce(db);
   // Every write a GM turn makes is kept with the turn (turn-journal.ts).
   installTurnJournal(db);
   if (revision < SCHEMA_REVISION) {
     db.pragma(`user_version = ${SCHEMA_REVISION}`);
   }
-
-  globalThis.__localRoleplayDb = db;
-  return db;
 }
 
 export function parseJson<T>(raw: string | null | undefined, fallback: T): T {
