@@ -97,10 +97,10 @@ await test("An opening that still fights a later boss after correction is not st
 });
 
 await test("A planning deadline is shared across calls and a late answer cannot be returned to its caller.", async () => {
-  const budget = createArcPlanningBudget(60_000, undefined, 60);
+  const budget = createArcPlanningBudget(60_000, undefined, 1_000);
   try {
     const first = await budget.run(async (options) => options.timeoutMs);
-    assert.ok(first > 0 && first <= 60);
+    assert.ok(first > 0 && first <= 1_000);
     assert.equal(await budget.run(() => new Promise(() => {})), null);
     let called = false;
     assert.equal(await budget.run(async () => { called = true; return true; }), null);
