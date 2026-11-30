@@ -2535,4 +2535,15 @@ test("Czech casts and saves preserve canonical English and typed names", () => {
   assert.equal(rollWords(cs, castParts("Acid Arrow", foeTarget(GOBLIN), "second_burn")), `${contentName("spells", "Acid Arrow", "cs")} (druhé popálení) proti Goblin`);
 });
 
+test("Czech reads the new checks, saves and asked rolls using the same canonical parts", () => {
+  const hiding = CHECK_SITES.find(([name]) => name === "combat-actions.ts, hiding")[2];
+  const snapshot = structuredClone(hiding);
+  assert.equal(rollWords(cs, hiding), "Aria: Plížení při skrývání: Plížení");
+  assert.equal(rollWords(cs, deathSaveParts([])), "záchranný hod proti smrti");
+  assert.equal(rollWords(cs, characterSave("con", saveSaid("end", conditionUsed("poisoned")))), "Záchranný hod na ODL k ukončení účinku: otrávený");
+  assert.equal(rollWords(cs, ASKED_SITES[0][2]), "Atletika");
+  assert.deepEqual(hiding, snapshot);
+  assert.equal(rollSentence({ parts: hiding }), rollWords(en, hiding));
+});
+
 console.log(`\n${passed} roll words tests passed`);
