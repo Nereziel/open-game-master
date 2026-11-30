@@ -28,6 +28,11 @@
         "identity",
         1,
         "a creature's action carried under more than its own name (a beast form's \"Wolf Bite\", a pet's \"Rex's Bite\"): the attack the name ends with is the one whose key its roll stored, textKey on both sides, and a name that does not end with it is shown as written; and a names table's answer told from a miss, which hands the same name back"
+      ],
+      [
+        "key",
+        1,
+        "a condition a save ends or keeps off, by the key its roll stored among the ids of the conditions the engine enforces: an id from a closed list, never a name a person gave"
       ]
     ],
     "lib/image-variants.ts#number": [
@@ -1272,11 +1277,6 @@
         "identity",
         2,
         "picked spells by their row names (no duplicate)"
-      ],
-      [
-        "key",
-        1,
-        "Only show a supplementary localized label if it differs from the canonical editable item name."
       ]
     ],
     "app/campaigns/[campaignId]/LeadEditDialog.tsx#whole-single": [
@@ -1284,6 +1284,11 @@
         "key",
         1,
         "change detection, UI keys, ids, slugs, password confirmation, a saved selection (src/app: every site read)"
+      ],
+      [
+        "key",
+        1,
+        "Only show a supplementary localized label if it differs from the canonical editable item name; comparison is now in shownItem outside the list scan."
       ]
     ],
     "app/campaigns/[campaignId]/LeadEditParts.tsx#fallback": [
@@ -1606,7 +1611,7 @@
     "app/campaigns/[campaignId]/MessageParts.tsx#partial": [
       [
         "pattern",
-        34,
+        49,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
@@ -23484,13 +23489,18 @@
         "key",
         3,
         "a skill's or an ability's id, as a roll's parts store it or as the engine wrote it, among the ids a rule asks about"
+      ],
+      [
+        "identity",
+        1,
+        "a condition a save ends or keeps off, by the whole name it is held under through textKey among the ids of the conditions the engine enforces: one of them is stored with that id as its key, and any other name (a spell's own hold, a GM's word) with none, to be shown as written"
       ]
     ],
     "lib/roll-words.ts#whole-single": [
       [
         "identity",
-        2,
-        "what a roll used, by its whole name through textKey against the key its roll stored: a weapon or a spell is put into the reader's language only under its row's own name, and any other is shown as written; a creature's action carried under more than its own name (a beast form's \"Wolf Bite\") is told from one carried under its own by the same key"
+        3,
+        "what a roll used, by its whole name through textKey against the key its roll stored: a weapon or a spell is put into the reader's language only under its row's own name, and any other is shown as written; a creature's action carried under more than its own name (a beast form's \"Wolf Bite\") is told from one carried under its own by the same key; and a condition a save ends is said in the reader's language only where it is held under the engine's own word alone (\"poisoned\", never \"poisoned (1 hour)\")"
       ]
     ],
     "lib/rulebook/catalog-rows.ts#fallback": [
@@ -28904,6 +28914,16 @@
         "key",
         1,
         "the engine's own name for what a roll was made with where nobody named it (\"area effect\"), by the id its roll stored as its key: an id from a closed list, never a name, and one this build does not know reads as the roll stored it"
+      ],
+      [
+        "key",
+        2,
+        "An ability named whole in a structured check or save and the ability a creature's own roll names, by the stored engine id; skill labels now use findSkill and skillLabel instead of the local map."
+      ],
+      [
+        "key",
+        2,
+        "Feature check/save labels and effect names use the stored ids from closed engine lists, never player-supplied names; unknown ids fall back to their stored words."
       ]
     ],
     "lib/theme-arrival/effects-elements.ts#first": [
@@ -29002,6 +29022,67 @@
         "key",
         2,
         "Regression tests read translation catalog entries by their exact keys to check unchanged source messages."
+      ]
+    ],
+    "lib/enemy-identity-logic.ts#whole-single": [
+      [
+        "identity",
+        1,
+        "the name an enemy fights under against its own stat block's whole name through textKey (the slug's hyphens as spaces): the row is already found by its id, and a different name only withholds the slug from a seat that does not run the fight"
+      ],
+      [
+        "key",
+        1,
+        "two plate paths the resolver returned, compared as stored"
+      ]
+    ],
+    "lib/enemy-identity-logic.ts#keyed": [
+      [
+        "key",
+        1,
+        "the plate table read by the enemy row's own slug"
+      ]
+    ],
+    "lib/enemy-identity-logic.ts#partial": [
+      [
+        "key",
+        3,
+        "a plate's path read for its folder and file stem (monster/, enemy-npc/, character-race/): the code's own asset paths"
+      ]
+    ],
+    "lib/broker-signature.ts#partial": [
+      [
+        "key",
+        1,
+        "the shape of a build's broker signing key (<id>.<secret>): a protocol value, no record's name"
+      ]
+    ],
+    "lib/dm/true-form-logic.ts#partial": [
+      [
+        "authoring",
+        1,
+        "a monster's trait lines read for the SRD Change Shape and Illusory Appearance traits at the start of a line"
+      ]
+    ],
+    "lib/i18n/cs-catalog-data.ts#keyed": [
+      [
+        "key",
+        1,
+        "Merge reviewed Czech contexts with the generated catalog at the exact English message key; this reads translation metadata, not a game record."
+      ]
+    ],
+    "app/campaigns/[campaignId]/MessageParts.tsx#first": [
+      [
+        "key",
+        1,
+        "Read the singular/plural pair returned by the exact engine turn-change count label lookup; unknown labels are left as written. Display only."
+      ]
+    ],
+    "app/campaigns/[campaignId]/MessageParts.tsx#number": [
+      [
+        "key",
+        1,
+        "Convert the digits captured by the engine's turn-change summary pattern to a number for plural selection. Display only."
       ]
     ]
   }

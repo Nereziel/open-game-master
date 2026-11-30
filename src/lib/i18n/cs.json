@@ -14651,7 +14651,211 @@
     "The server draws every number: it rolls for you, or you roll on screen": "Výsledky určuje server: buď hodí za tebe, nebo hodíš na obrazovce.",
     "Physical dice allowed": "Skutečné kostky povoleny",
     "You may also roll real dice at your desk and enter the numbers": "Můžeš také házet skutečnými kostkami u stolu a zadat výsledky.",
-    "Players may also roll real dice and enter the numbers": "Hráči mohou také házet skutečnými kostkami a zadávat výsledky."
+    "Players may also roll real dice and enter the numbers": "Hráči mohou také házet skutečnými kostkami a zadávat výsledky.",
+    "the area": "oblast",
+    "{ability} save to end {source}": "Záchranný hod na {ability} k ukončení účinku: {source}",
+    "{ability} save to end {source}, hurt": "Záchranný hod na {ability} k ukončení účinku: {source} (po zranění)",
+    "{ability} save to keep concentration ({source})": "Záchranný hod na {ability} pro udržení soustředění ({source})",
+    "concentration on {source} ({ability} save)": "Soustředění na {source} (záchranný hod na {ability})",
+    "concentration on {source} ({ability} save, Mage Slayer: disadvantage)": "Soustředění na {source} (záchranný hod na {ability}, Bijec mágů: nevýhoda)",
+    "{ability} save against being {source}": "Záchranný hod na {ability} proti stavu: {source}",
+    "{ability} save to stay in the saddle": "Záchranný hod na {ability} k udržení se v sedle",
+    "{ability} save to stay on {source}": "Záchranný hod na {ability} k udržení se na {source}",
+    "Undead Fortitude ({ability} save)": "Nezdolnost nemrtvého (záchranný hod na {ability})",
+    "holding down what it swallowed ({ability} save)": "Udržení spolknuté kořisti (záchranný hod na {ability})",
+    "death save": "záchranný hod proti smrti",
+    "blinded": "oslepený",
+    "deafened": "ohluchlý",
+    "exhaustion": "vyčerpání",
+    "frightened": "vystrašený",
+    "grappled": "uchvácený",
+    "invisible": "neviditelný",
+    "poisoned": "otrávený",
+    "restrained": "zadržený",
+    "{name} to hide": "{name} při skrývání",
+    "{name} to grapple {source}": "{name} k uchvácení: {source}",
+    "{name} to shove {source}": "{name} ke strčení: {source}",
+    "contest against the grapple": "soupeření proti uchvácení",
+    "contest against the shove": "soupeření proti strčení",
+    "contest against the pin": "soupeření proti znehybnění",
+    "{id} to escape the grapple": "{id} k vyproštění z uchvácení",
+    "{id} to escape {source}'s grapple (DC {dc})": "{id} k vyproštění z uchvácení (držící: {source}, SO {dc})",
+    "escape the grapple": "vyproštění z uchvácení",
+    "{name} to hold the grapple": "{name} k udržení uchvácení",
+    "{name} to pin {source}": "{name} ke znehybnění: {source}",
+    "{name} to improvise": "{name} při improvizaci",
+    "{name} to improvise against {source}": "{name} při improvizaci proti {source}",
+    "{name} to land the jump (DC {dc})": "{name} k bezpečnému doskoku (SO {dc})",
+    "{ability} check with thieves' tools to pick the manacles on {source}": "Ověření {ability} se zlodějským náčiním k odemčení pout (spoutaný: {source})",
+    "{ability} check to slip the manacles": "Ověření {ability} k vyklouznutí z pout",
+    "{ability} check to break the manacles": "Ověření {ability} k přetržení pout",
+    "{ability} check to break free of the net": "Ověření {ability} k vyproštění ze sítě",
+    "{ability} check to break free of the {source}": "Ověření {ability} k vyproštění: {source}",
+    "{ability} check to break free of {source}": "Ověření {ability} k vyproštění: {source}",
+    "breaking free of {source}": "vyproštění: {source}",
+    "{ability} check to put out the alchemist's fire (DC {dc})": "Ověření {ability} k uhašení alchymistického ohně (SO {dc})",
+    "Search ({name})": "Hledání ({name})",
+    "{name} to close {source}'s wounds": "{name} k ošetření ran (zraněný: {source})",
+    "Counterspell against {source}": "Protikouzlo proti {source}",
+    "Counterspell against {source} ({ability} check, DC {dc})": "Protikouzlo proti {source} (ověření {ability}, SO {dc})",
+    "Check to dispel {source}": "Ověření k rozptýlení: {source}",
+    "{name} (contest)": "{name} (soupeření)",
+    "{ability} (contest)": "{ability} (soupeření)",
+    "{words}, rolled again": "{words}, opakovaný hod",
+    "{words}: {id}": "{words}: {id}",
+    "initiative": "iniciativa",
+    "group {id} check": "skupinové ověření: {id}",
+    "{id} on {source}": "{id} na {source}",
+    "{id} toward {source}": "{id} vůči {source}",
+    "{id}, to stabilize {source}": "{id} ke stabilizaci: {source}",
+    "{id}, lying in wait": "{id}, v záloze",
+    "{name} check": "ověření: {name}",
+    "{source} ({name}) check": "ověření: {source} ({name})",
+    "{name} to turn {source} (DC {dc})": "{name} k odvrácení: {source} (SO {dc})",
+    "{name}, keeping the pact hidden": "{name}, utajení paktu",
+    "{name}, playing along with the pact": "{name}, předstírání souhlasu s paktem",
+    "{name}, in secret": "{name}, tajně",
+    "{name}, in the night": "{name}, v noci",
+    "{name}, a false trail": "{name}, falešná stopa",
+    "{name}, keeping to the road": "{name}, držení se cesty",
+    "{name}, hiding their unease": "{name}, skrývání neklidu",
+    "{ability} save against {source}'s aura": "Záchranný hod na {ability} proti auře: {source}",
+    "save against the {source}": "záchranný hod proti {source}",
+    "{name} save against {source}": "Záchranný hod na {name} proti {source}",
+    "{ability} save, {source}": "Záchranný hod na {ability}, {source}",
+    "{ability} save, {source} reroll": "Záchranný hod na {ability}, opakovaný hod díky {source}",
+    "{name} against {source}": "{name} proti {source}",
+    "{source} reroll": "Opakovaný hod díky {source}",
+    "{source}: {name}, with advantage": "{source}: {name}, s výhodou",
+    "banished on a failure": "při neúspěchu vypuzen",
+    "the mote's burst": "výbuch částice",
+    "the tendrils": "chapadla",
+    "the spirit's burst": "výbuch ducha",
+    "the bolt of light": "světelný paprsek",
+    "If nobody answers, the attack is taken in": "Pokud nikdo neodpoví, útok se provede za",
+    "Strike {target} and smite (level {slot} slot)": "Zaútočit na {target} a použít Boží úder (pozice {slot}. úrovně)",
+    "Strike and smite (level {slot} slot)": "Zaútočit a použít Boží úder (pozice {slot}. úrovně)",
+    "{walker} is moving out of your reach. Take your opportunity attack with your {weapon}? It uses your reaction.": "{walker} opouští tvůj dosah. Chceš provést příležitostný útok zbraní {weapon}? Spotřebuješ svou reakci.",
+    "{walker} is moving into your reach. Take your opportunity attack with your {weapon}? It uses your reaction.": "{walker} vstupuje do tvého dosahu. Chceš provést příležitostný útok zbraní {weapon}? Spotřebuješ svou reakci.",
+    "{walker} is moving within your reach. Take your opportunity attack with your {weapon}? It uses your reaction.": "{walker} pohybuje se ve tvém dosahu. Chceš provést příležitostný útok zbraní {weapon}? Spotřebuješ svou reakci.",
+    "{walker} is moving away from your echo. Take your opportunity attack with your {weapon}? It uses your reaction.": "{walker} vzdaluje se od tvé ozvěny. Chceš provést příležitostný útok zbraní {weapon}? Spotřebuješ svou reakci.",
+    "{walker} is moving out of your reach with {rider} on its back. Take your opportunity attack with your {weapon}, and at which of them? It uses your reaction.": "{walker} opouští tvůj dosah a nese jezdce {rider}. Chceš provést příležitostný útok zbraní {weapon}, a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving into your reach with {rider} on its back. Take your opportunity attack with your {weapon}, and at which of them? It uses your reaction.": "{walker} vstupuje do tvého dosahu a nese jezdce {rider}. Chceš provést příležitostný útok zbraní {weapon}, a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving within your reach with {rider} on its back. Take your opportunity attack with your {weapon}, and at which of them? It uses your reaction.": "{walker} pohybuje se ve tvém dosahu a nese jezdce {rider}. Chceš provést příležitostný útok zbraní {weapon}, a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving away from your echo with {rider} on its back. Take your opportunity attack with your {weapon}, and at which of them? It uses your reaction.": "{walker} vzdaluje se od tvé ozvěny a nese jezdce {rider}. Chceš provést příležitostný útok zbraní {weapon}, a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving out of {name}'s reach. {name} is deciding whether to take an opportunity attack.": "{walker} opouští dosah postavy {name}. {name} se rozhoduje, zda provede příležitostný útok.",
+    "{walker} is moving into {name}'s reach. {name} is deciding whether to take an opportunity attack.": "{walker} vstupuje do dosahu postavy {name}. {name} se rozhoduje, zda provede příležitostný útok.",
+    "{walker} is moving within {name}'s reach. {name} is deciding whether to take an opportunity attack.": "{walker} pohybuje se v dosahu postavy {name}. {name} se rozhoduje, zda provede příležitostný útok.",
+    "{walker} is moving away from {name}'s echo. {name} is deciding whether to take an opportunity attack.": "{walker} vzdaluje se od ozvěny postavy {name}. {name} se rozhoduje, zda provede příležitostný útok.",
+    "then": "potom",
+    "{walker} is moving out of your reach with {rider} on its back. Cast {spell} as your opportunity attack (War Caster), and at which of them? It uses your reaction.": "{walker} opouští tvůj dosah a nese jezdce {rider}. Chceš seslat {spell} jako příležitostný útok (Válečný sesilatel), a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving into your reach with {rider} on its back. Cast {spell} as your opportunity attack (War Caster), and at which of them? It uses your reaction.": "{walker} vstupuje do tvého dosahu a nese jezdce {rider}. Chceš seslat {spell} jako příležitostný útok (Válečný sesilatel), a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving within your reach with {rider} on its back. Cast {spell} as your opportunity attack (War Caster), and at which of them? It uses your reaction.": "{walker} pohybuje se ve tvém dosahu a nese jezdce {rider}. Chceš seslat {spell} jako příležitostný útok (Válečný sesilatel), a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "{walker} is moving away from your echo with {rider} on its back. Cast {spell} as your opportunity attack (War Caster), and at which of them? It uses your reaction.": "{walker} vzdaluje se od tvé ozvěny a nese jezdce {rider}. Chceš seslat {spell} jako příležitostný útok (Válečný sesilatel), a pokud ano, proti komu z nich? Spotřebuješ svou reakci.",
+    "That is a lot of new voices at once. Try again in a few minutes.": "Příliš mnoho nových hlasů najednou. Zkus to znovu za několik minut.",
+    "Unknown voice.": "Neznámý hlas.",
+    "Narration is switched off on this server.": "Vyprávění hlasem je na tomto serveru vypnuté.",
+    "This voice could not be played.": "Tento hlas se nepodařilo přehrát.",
+    "Hear a sample of this voice": "Poslechnout ukázku hlasu",
+    "Preview this voice": "Ukázka hlasu",
+    "The order could not be saved.": "Pořadí postav se nepodařilo uložit.",
+    "Could not reach the server; the order was not saved.": "Nepodařilo se spojit se serverem. Pořadí se neuložilo.",
+    "Keep this order": "Ponechat toto pořadí",
+    "Put the cards in your own order: it is yours alone, and changes nothing for the fight or the march": "Seřaď si karty postav podle sebe. Změna platí jen pro tebe a nemění iniciativu ani pochodovou formaci.",
+    "Arrange": "Seřadit",
+    "Back to the table's own order": "Obnovit výchozí pořadí družiny",
+    "Reset order": "Obnovit pořadí",
+    "Drag a handle, or use the arrows.": "Přetáhni kartu za úchyt nebo použij šipky.",
+    "Drag to move {name}; the arrow keys move it up or down": "Přesuň kartu postavy {name} přetažením nebo šipkami na klávesnici",
+    "Drag to move; arrow keys move it up or down": "Přetáhni kartu nebo ji přesuň šipkami na klávesnici nahoru či dolů",
+    "Everyone the proposed travel formation moves has agreed: it is the formation now.": "Všichni, jejichž pozice se mění, souhlasili. Nová pochodová sestava je platná.",
+    "{who} set a new travel formation. {others}: see the Party panel to agree or ask for a change.": "{who} nastavuje novou pochodovou sestavu. {others}: v panelu Družina ji potvrďte nebo požádejte o změnu.",
+    "{who} set a new travel formation.": "{who} nastavuje novou pochodovou sestavu.",
+    "{who} proposes a new travel formation. {others}: see the Party panel to agree or ask for a change. It takes effect when they agree or when {who} makes it active; the current one holds until then.": "{who} navrhuje novou pochodovou sestavu. {others}: v panelu Družina ji potvrďte nebo požádejte o změnu. Platit začne po vašem souhlasu nebo až ji {who} aktivuje; do té doby platí stávající.",
+    "{who} proposes a new travel formation. It takes effect when they agree or when {who} makes it active; the current one holds until then.": "{who} navrhuje novou pochodovou sestavu. Platit začne po souhlasu nebo až ji {who} aktivuje; do té doby platí stávající.",
+    "{who} asks for a change to the travel formation for {name}: \"{note}\"": "{who} žádá změnu pochodové sestavy pro {name}: „{note}“",
+    "{who} asks for a change to the travel formation for {name}.": "{who} žádá změnu pochodové sestavy pro {name}.",
+    "{who} made the proposed travel formation the one in force.": "{who} aktivuje navrženou pochodovou sestavu.",
+    "{who} withdrew the proposed travel formation; the current one holds.": "{who} stahuje návrh pochodové sestavy; platí stávající.",
+    "Pinned memories": "Připnuté vzpomínky",
+    "Pin budget used": "Využitá kapacita připnutí",
+    "Nothing pinned. Select text in one of the GM's messages and press Pin to memory, the pin icon on the message or in its ⋯ menu on a phone, to keep it in front of the GM every turn, whether or not it looks relevant.": "Zatím nic připnuto. Vyber text ve zprávě PJ a použij Připnout do paměti, ikonu připnutí u zprávy nebo v nabídce ⋯ na telefonu. PJ pak tento text uvidí v každém tahu, i když se nezdá být důležitý.",
+    "Full message": "Celá zpráva",
+    "Excerpt": "Výňatek",
+    "Jump to message": "Přejít na zprávu",
+    "Show less": "Zobrazit méně",
+    "Show more": "Zobrazit více",
+    "The fight changes.": "Boj se mění.",
+    "The story changes: {parts}.": "Změny v příběhu: {parts}.",
+    "The fight changes: {parts}.": "Změny v boji: {parts}.",
+    "the scene": "scéna",
+    "the order of turns": "pořadí tahů",
+    "the board": "bojová mapa",
+    "{count} character sheet": "{count} deník postavy",
+    "{count} character sheets": "{count} deníků postav",
+    "{count} NPC": "{count} CP",
+    "{count} NPCs": "{count} CP",
+    "{count} bond": "{count} vazba",
+    "{count} bonds": "{count} vazeb",
+    "{count} quest": "{count} úkol",
+    "{count} quests": "{count} úkolů",
+    "{count} timeline entry": "{count} záznam časové osy",
+    "{count} timeline entries": "{count} záznamů časové osy",
+    "{count} place": "{count} místo",
+    "{count} places": "{count} míst",
+    "{count} shop": "{count} obchod",
+    "{count} shops": "{count} obchodů",
+    "{count} whisper": "{count} šeptnutí",
+    "{count} whispers": "{count} šeptnutí",
+    "{count} note": "{count} poznámka",
+    "{count} notes": "{count} poznámek",
+    "{count} fact of the world": "{count} fakt o světě",
+    "{count} facts of the world": "{count} faktů o světě",
+    "{count} faction": "{count} frakce",
+    "{count} factions": "{count} frakcí",
+    "{count} lore entry": "{count} záznam znalostí",
+    "{count} lore entries": "{count} záznamů znalostí",
+    "{count} roll asked for": "{count} vyžádaný hod",
+    "{count} rolls asked for": "{count} vyžádaných hodů",
+    "{count} companion": "{count} společník",
+    "{count} companions": "{count} společníků",
+    "{count} seat": "{count} místo u stolu",
+    "{count} seats": "{count} míst u stolu",
+    "{count} record": "{count} záznam",
+    "{count} records": "{count} záznamů",
+    "{count} creature": "{count} tvor",
+    "{count} creatures": "{count} tvorů",
+    "{count} token": "{count} žeton",
+    "{count} tokens": "{count} žetonů",
+    "{count} effect": "{count} účinek",
+    "{count} effects": "{count} účinků",
+    "{count} dropped item": "{count} odhozený předmět",
+    "{count} dropped items": "{count} odhozených předmětů",
+    "The tavern door creaks open. Roll for initiative, adventurer.": "Dveře krčmy se s vrznutím otevřou. Hoď na iniciativu, dobrodruhu.",
+    "Short rest: hit dice spent by {who}": "Krátký odpočinek: utracené kostky životů ({who})",
+    "chapter {n} milestone": "milník kapitoly {n}",
+    "healed while dying": "vyléčení při umírání",
+    "damage while dying": "zranění při umírání",
+    "dropped to 0 HP": "pokles na 0 životů",
+    "automatic death save": "automatický záchranný hod proti smrti",
+    "Corrected by {who}": "Oprava: {who}",
+    "opportunity attack from {who}": "příležitostný útok od {who}",
+    "{who}'s {weapon}": "{weapon} ({who})",
+    "This roll is thrown by the server: release it to roll, since typed dice count only for a roll on physical dice at a table that allows them.": "Tento hod provádí server. Spusť hod; ručně zadané výsledky platí pouze pro fyzické kostky, pokud je herní stůl povoluje.",
+    "Every player chooses who rolls their dice, in the Dice menu: the server (server dice) or themselves on screen (digital dice), where the server still draws every number. Allowing physical dice adds a third choice: a player rolls real dice and types the result, or a paired Pixels Bluetooth die reports it, and the game trusts what they enter.": "Každý hráč si v nabídce Kostky vybere, kdo hází: server (serverové kostky), nebo hráč na obrazovce (digitální kostky), přičemž čísla stále losuje server. Povolení fyzických kostek přidá třetí možnost: hráč hodí skutečnou kostkou a zadá výsledek nebo jej odešle spárovaná Bluetooth kostka Pixels. Hra zadanému výsledku důvěřuje.",
+    " to roll behind the screen: a GM's secret roll is seen by the GM seats alone, and a player's by that player and the GM; the rest of the table is not told a die was rolled. The same menu toggles the 3D dice animation.": " pro tajný hod: tajný hod PJ vidí pouze PJ, tajný hod hráče vidí on a PJ; ostatní se o hodu nedozvědí. Stejná nabídka zapíná či vypíná 3D animaci kostek.",
+    "You choose who rolls your character's dice, under ": "Kdo hází kostkami tvé postavy, si zvolíš v nabídce ",
+    " in the same menu. There are three kinds. ": " ve stejné nabídce. Existují tři možnosti. ",
+    ": the server rolls for you, the moment a roll is called. ": ": server hodí za tebe ihned, jakmile je hod vyžádán. ",
+    ": the roll waits for you on a card, and you roll it on screen by pressing Roll, picking up the die and throwing it, or shaking your phone; the server still draws the number. ": ": hod čeká na kartě a provedeš ho na obrazovce stisknutím Hodit, uchopením a hozením kostky nebo zatřesením telefonem; číslo stále losuje server. ",
+    ", where the table allows them: you roll real dice and type what they show, and the server will roll one for you if you would rather. ": ", pokud je herní stůl povoluje: hodíš skutečnými kostkami a zadáš výsledek, případně za tebe kostkou hodí server. ",
+    " lets you choose for each kind of roll: your own initiative, say, and the server's everything else.": " umožňuje vybrat zdroj pro každý druh hodu zvlášť: například vlastní hody na iniciativu a všechny ostatní serverem.",
+    "On physical dice, the same picker lets you decide per die which happens: type the roll yourself, let the server roll that die for you, or read it straight from a connected ": "U fyzických kostek můžeš v téže nabídce pro každou kostku zvolit ruční zadání výsledku, hod serverem nebo přímé načtení z připojené ",
+    "1 charge": "1 náboj",
+    "L{level}": "Ú{level}",
+    "{title} used/max": "{title} použito/max",
+    "{named} slots used": "{named}: použité pozice",
+    "{named} slots max": "{named}: maximum pozic"
   },
   "contexts": {
     "second": {
@@ -15472,7 +15676,8 @@
       "builder.quiz.method.magic": "Magie"
     },
     "Other": {
-      "sheet.spells.tabOther": "Ostatní"
+      "sheet.spells.tabOther": "Ostatní",
+      "world.type": "Ostatní"
     },
     "None": {
       "creator.import.none": "Žádné",
@@ -15605,7 +15810,8 @@
     },
     "Cover": {
       "table.hand.preview.cover": "Kryt",
-      "rulebook.quick.cover": "Kryt"
+      "rulebook.quick.cover": "Kryt",
+      "rulebook.quick": "Kryt"
     },
     "Species": {
       "workshop.plugin.reskin.speciesTitle": "Druh"
@@ -16426,6 +16632,54 @@
     },
     "violet": {
       "roll.note": "fialový"
+    },
+    "per round": {
+      "sheet.load.ammo": "na střelu"
+    },
+    "STR": {
+      "sheet.ability.short": "SÍL"
+    },
+    "DEX": {
+      "sheet.ability.short": "OBR"
+    },
+    "CON": {
+      "sheet.ability.short": "ODL"
+    },
+    "INT": {
+      "sheet.ability.short": "INT"
+    },
+    "WIS": {
+      "sheet.ability.short": "MDR"
+    },
+    "CHA": {
+      "sheet.ability.short": "CHA"
+    },
+    "Revert this turn": {
+      "table.log.revertTurn": "Vrátit tento tah"
+    },
+    "Revert this turn ({count})": {
+      "table.log.revertTurn": "Vrátit tento tah ({count})"
+    },
+    "Revert this turn anyway?": {
+      "table.log.revertTurn": "Přesto vrátit tento tah?"
+    },
+    "Character": {
+      "world.type": "Postava"
+    },
+    "Location": {
+      "world.type": "Místo"
+    },
+    "Faction": {
+      "world.type": "Frakce"
+    },
+    "Artifact": {
+      "world.type": "Artefakt"
+    },
+    "Deity": {
+      "world.type": "Božstvo"
+    },
+    "Culture": {
+      "world.type": "Kultura"
     }
   },
   "plurals": {
@@ -17833,6 +18087,81 @@
       "{birth} až {death} ({count} rok)",
       "{birth} až {death} ({count} roky)",
       "{birth} až {death} ({count} let)"
+    ],
+    "{count} character sheet\u0000{count} character sheets": [
+      "{count} deník postavy",
+      "{count} deníky postav",
+      "{count} deníků postav"
+    ],
+    "{count} NPC\u0000{count} NPCs": [
+      "{count} CP",
+      "{count} CP",
+      "{count} CP"
+    ],
+    "{count} bond\u0000{count} bonds": [
+      "{count} vazba",
+      "{count} vazby",
+      "{count} vazeb"
+    ],
+    "{count} quest\u0000{count} quests": [
+      "{count} úkol",
+      "{count} úkoly",
+      "{count} úkolů"
+    ],
+    "{count} timeline entry\u0000{count} timeline entries": [
+      "{count} záznam časové osy",
+      "{count} záznamy časové osy",
+      "{count} záznamů časové osy"
+    ],
+    "{count} whisper\u0000{count} whispers": [
+      "{count} šeptnutí",
+      "{count} šeptnutí",
+      "{count} šeptnutí"
+    ],
+    "{count} note\u0000{count} notes": [
+      "{count} poznámka",
+      "{count} poznámky",
+      "{count} poznámek"
+    ],
+    "{count} fact of the world\u0000{count} facts of the world": [
+      "{count} fakt o světě",
+      "{count} fakty o světě",
+      "{count} faktů o světě"
+    ],
+    "{count} roll asked for\u0000{count} rolls asked for": [
+      "{count} vyžádaný hod",
+      "{count} vyžádané hody",
+      "{count} vyžádaných hodů"
+    ],
+    "{count} companion\u0000{count} companions": [
+      "{count} společník",
+      "{count} společníci",
+      "{count} společníků"
+    ],
+    "{count} seat\u0000{count} seats": [
+      "{count} místo u stolu",
+      "{count} místa u stolu",
+      "{count} míst u stolu"
+    ],
+    "{count} record\u0000{count} records": [
+      "{count} záznam",
+      "{count} záznamy",
+      "{count} záznamů"
+    ],
+    "{count} token\u0000{count} tokens": [
+      "{count} žeton",
+      "{count} žetony",
+      "{count} žetonů"
+    ],
+    "{count} effect\u0000{count} effects": [
+      "{count} účinek",
+      "{count} účinky",
+      "{count} účinků"
+    ],
+    "{count} dropped item\u0000{count} dropped items": [
+      "{count} odhozený předmět",
+      "{count} odhozené předměty",
+      "{count} odhozených předmětů"
     ]
   }
 }

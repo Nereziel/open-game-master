@@ -76,7 +76,7 @@ export function OpportunityCard({
         setError(typeof data.error === "string" && data.error ? data.error : "Could not send your answer.");
       }
     } catch {
-      setError("Could not reach the server.");
+      setError(t("Could not reach the server."));
     } finally {
       setBusy(false);
     }

@@ -2,12 +2,12 @@
 
 import { Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { worldTypeLabel } from "@/lib/worldforge/display";
-import { useT } from "@/lib/locale";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/locale";
 import type { WorldDoc } from "@/lib/worldforge/model";
 import type { WorldEntity } from "@/lib/db/world-forge";
 import { EntityAvatar, typeOf } from "./world-ui";
+import { worldTypeLabel } from "@/lib/worldforge/display";
 
 // The wiki's list of entries (audit WF-24). A 4,000-entry world drew 4,000
 // rows: the list took a second or two to appear and to come back after a
@@ -123,7 +123,7 @@ export function EntryList({
       ref={box}
       className="flex max-h-[60vh] flex-col overflow-y-auto pr-1"
       role={hasRows ? "listbox" : undefined}
-      aria-label={hasRows ? "Entries" : undefined}
+      aria-label={hasRows ? t("Entries") : undefined}
       onScroll={(event) => setTop(event.currentTarget.scrollTop)}
       onKeyDown={onKeyDown}
     >
@@ -165,7 +165,7 @@ export function EntryList({
                 {excerpt ? <span className="text-stone-400"> · {excerpt}</span> : null}
               </span>
             </span>
-            {entity.entry.hiddenTruth ? <Lock className="size-3 shrink-0 text-red-400/80" aria-label="Has a hidden truth" /> : null}
+            {entity.entry.hiddenTruth ? <Lock className="size-3 shrink-0 text-red-400/80" aria-label={t("Has a hidden truth")} /> : null}
           </button>
         );
       })}

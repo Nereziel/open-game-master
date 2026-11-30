@@ -161,7 +161,7 @@ export function SlotSteppers({
   return (
     <div className="stagger-pop flex flex-wrap gap-2">
       {levels.map((level) => {
-        const title = level === "pact" ? t("Pact") : `L${level}`;
+        const title = level === "pact" ? t("Pact") : t("L{level}", { level });
         const named = level === "pact" ? t("Pact") : t("Level {level}", { level });
         return (
           <div key={level} className="space-y-1">
