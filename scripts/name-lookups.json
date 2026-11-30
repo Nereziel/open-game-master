@@ -29015,6 +29015,11 @@
         "parse",
         12,
         "Regression fixtures verify reviewed display wording, placeholder preservation and exact canonical catalog keys; no production name lookup."
+      ],
+      [
+        "parse",
+        1,
+        "The shared placeholder-extraction helper in the Czech floor-message regression checks ASCII interpolation tokens in fixture strings, not production name lookup."
       ]
     ],
     "lib/i18n/cs-catalog-data.test.ts#keyed": [
