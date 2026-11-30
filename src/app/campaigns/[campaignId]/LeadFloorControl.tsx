@@ -271,7 +271,7 @@ export function LeadFloorControl({
                       )}
                       {sheet.name}
                       <span className="text-[11px] text-stone-500">
-                        {answered ? t("answered") : t("waiting", { context: "lead.floor.waiting" })}
+                        {answered ? t("answered", { context: "table.floor.answer" }) : t("waiting", { context: "lead.floor.waiting" })}
                       </span>
                     </li>
                   );
@@ -284,7 +284,7 @@ export function LeadFloorControl({
                 title={t("Open the floor now; whatever has been answered goes to the GM")}
                 className={cn(chip, chipOff, "mt-1.5")}
               >
-                {t("Release")}
+                {t("Release", { context: encounter?.orderReady ? "table.floor.releaseCombat" : "table.floor.release" })}
               </button>
             </div>
           ) : null}
@@ -341,7 +341,7 @@ export function LeadFloorControl({
               className={kitButtonClass("primary", "shrink-0")}
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              {t("Spotlight")}
+              {t("Spotlight", { context: "table.floor.action" })}
             </button>
           </div>
         </>
@@ -431,7 +431,7 @@ export function LeadFloorControl({
         </p>
       ) : null}
 
-      {error ? <PanelError className="mt-1.5">{error}</PanelError> : null}
+      {error ? <PanelError className="mt-1.5">{t(error)}</PanelError> : null}
     </div>
   );
 }
