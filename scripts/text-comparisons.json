@@ -18501,7 +18501,7 @@
       ],
       [
         "key",
-        99,
+        100,
         "Fixed source keys and expected Czech translations in regression fixtures, including locale settings, UI labels and interpolation examples; no game-rule lookup."
       ]
     ],
