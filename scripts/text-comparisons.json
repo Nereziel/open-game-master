@@ -8269,7 +8269,7 @@
     "lib/db/core.ts#str-eq": [
       [
         "key",
-        5,
+        2,
         "SQL column names, types, DDL, provider ids and NODE_ENV values"
       ],
       [
@@ -8611,8 +8611,8 @@
     "lib/db/settings.ts#str-eq": [
       [
         "key",
-        1,
-        "provider ids"
+        6,
+        "provider ids, and a picture's aspect and mode values"
       ]
     ],
     "lib/db/sheets.ts#str-eq": [
@@ -18954,7 +18954,7 @@
     "lib/model-client.ts#re-word": [
       [
         "key",
-        7,
+        6,
         "provider ids and endpoint paths"
       ],
       [
@@ -25176,7 +25176,7 @@
     "lib/story-prompt.ts#RegExp i": [
       [
         "key",
-        4,
+        2,
         "model reasoning and channel markup"
       ],
       [
@@ -25188,7 +25188,7 @@
     "lib/story-prompt.ts#[a-z]": [
       [
         "key",
-        3,
+        2,
         "model reasoning and channel markup, and a Harmony tool recipient"
       ]
     ],
@@ -25202,7 +25202,7 @@
     "lib/story-prompt.ts#\\b": [
       [
         "key",
-        7,
+        6,
         "model reasoning and channel markup, and a Harmony tool recipient"
       ],
       [
@@ -25231,7 +25231,7 @@
     "lib/story-prompt.ts#re-word": [
       [
         "key",
-        14,
+        2,
         "model reasoning and channel markup tokens (protocol)"
       ]
     ],
@@ -25282,13 +25282,6 @@
         "key",
         3,
         "stored layout values"
-      ]
-    ],
-    "lib/text-models.ts#str-eq": [
-      [
-        "key",
-        4,
-        "provider ids"
       ]
     ],
     "lib/text-models.ts#toLowerCase": [
@@ -26431,6 +26424,20 @@
         "english-source",
         1,
         "reference: the SRD Change Shape and Illusory Appearance traits at the start of a block's line"
+      ]
+    ],
+    "lib/model-client.ts#str-list": [
+      [
+        "key",
+        1,
+        "the two fields of a streamed tool call's function, name and arguments (protocol)"
+      ]
+    ],
+    "lib/story-prompt.ts#str-alt": [
+      [
+        "key",
+        2,
+        "model reasoning and channel markup tokens (protocol)"
       ]
     ]
   },

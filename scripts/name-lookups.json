@@ -605,25 +605,6 @@
         "homebrew kinds"
       ]
     ],
-    "app/api/image-worker/route.ts#keyed": [
-      [
-        "key",
-        2,
-        "ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"
-      ]
-    ],
-    "app/api/image-worker/route.ts#partial": [
-      [
-        "key",
-        1,
-        "route keys, refs, slugs and data URLs"
-      ],
-      [
-        "pattern",
-        4,
-        "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ]
-    ],
     "app/api/pdf-imports/[importId]/pictures/route.ts#partial": [
       [
         "key",
@@ -662,7 +643,7 @@
     "app/api/upload/route.ts#partial": [
       [
         "key",
-        2,
+        1,
         "route keys, refs, slugs and data URLs"
       ]
     ],
@@ -6040,7 +6021,7 @@
     "lib/backend-fetch.ts#partial": [
       [
         "pattern",
-        4,
+        3,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
@@ -9189,7 +9170,7 @@
     "lib/db/core.ts#partial": [
       [
         "key",
-        34,
+        29,
         "schema SQL"
       ],
       [
@@ -23821,7 +23802,7 @@
     "lib/server-env.ts#partial": [
       [
         "pattern",
-        6,
+        4,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
@@ -27507,7 +27488,7 @@
     "lib/story-prompt.ts#partial": [
       [
         "pattern",
-        11,
+        12,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
@@ -29088,6 +29069,72 @@
         "key",
         1,
         "Convert the digits captured by the engine's turn-change summary pattern to a number for plural selection. Display only."
+      ]
+    ],
+    "lib/srd/companion-owed-picks.ts#whole": [
+      [
+        "identity",
+        1,
+        "an option already chosen in its slot, by whole name (textKey on both sides)"
+      ],
+      [
+        "identity",
+        1,
+        "a language the companion already speaks, by whole name (textKey on both sides)"
+      ],
+      [
+        "key",
+        1,
+        "the owed languages grant by its record name (LANGUAGES_TO_CHOOSE), textKey on both sides"
+      ]
+    ],
+    "lib/dm/owed-feature-lines.ts#whole": [
+      [
+        "identity",
+        1,
+        "a suit transformed by the feature, by the mark's whole feature name (textKey on both sides)"
+      ]
+    ],
+    "lib/dm/owed-feature-lines.ts#partial": [
+      [
+        "key",
+        1,
+        "an owed-pick line ODM wrote itself, told by its own \"Languages to choose:\" prefix"
+      ]
+    ],
+    "lib/dm/standing-summons-level.ts#whole-single": [
+      [
+        "key",
+        1,
+        "a summon record's spell against the homunculus's own spell name, both as the engine stored them"
+      ]
+    ],
+    "lib/dm/standing-summons-level.ts#switch": [
+      [
+        "key",
+        1,
+        "switches on the summon record's spell against the features' own spell names"
+      ]
+    ],
+    "lib/dm/standing-summons-level.ts#whole": [
+      [
+        "key",
+        1,
+        "a standing companion's stored form name against the blocks its maker's feature builds (the bonded beast or Twin Bond's scout)"
+      ]
+    ],
+    "lib/dm/standing-summons-level.ts#first": [
+      [
+        "key",
+        1,
+        "the block of a companion's own form, the first of those built under that name"
+      ]
+    ],
+    "lib/story-prompt.ts#helper": [
+      [
+        "parse",
+        2,
+        "a model's streamed reply: the reasoning and channel markers it is searched for, and the head of one still arriving (protocol)"
       ]
     ]
   }
