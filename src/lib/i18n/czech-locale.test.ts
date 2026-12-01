@@ -262,7 +262,8 @@ describe("Czech sign-in and sharing UI", () => {
   it("uses compact labels for joining and player management", () => {
     const labels = [
       ["Host for friends", "Založit hru pro přátele"],
-      ["Join with a code", "Připojit se kódem"],
+      ["Join with a code", "Připojit se pomocí kódu"],
+      ["Join by sigil", "Připojit se pomocí kódu"],
       ["Invite code", "Kód pozvánky"],
       ["Requests for you", "Příchozí žádosti"],
       ["Checking your session", "Ověřuji přihlášení…"],
