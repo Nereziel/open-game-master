@@ -19,6 +19,7 @@ const combinedCatalog = {
     ...CS_SESSION_MESSAGES,
     ...CS_FLOOR_MESSAGES,
     // Reviewed wording wins even after the generated catalog is refreshed.
+    "Join by sigil": "Připojit se pomocí kódu",
     "Prepared list full": "Více kouzel připravit nelze",
     "Choose which die counts": "Vyber, která kostka platí",
     "Choose which die counts.": "Vyber, která kostka platí.",
