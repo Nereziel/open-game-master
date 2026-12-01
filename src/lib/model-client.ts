@@ -765,15 +765,22 @@ function createRequestTimeout(ms: number) {
   // the queue's watchdog: src/lib/dm/job-control.ts). The request goes with
   // it, headers or stream, and says so rather than blaming the backend.
   const job = currentJobSignal();
+  const stop = () => controller.abort();
   if (job?.aborted) {
-    controller.abort();
+    stop();
   } else {
-    job?.addEventListener("abort", () => controller.abort(), { once: true });
+    job?.addEventListener("abort", stop, { once: true });
   }
 
   return {
     signal: controller.signal,
+    // Only streams hand the request deadline over to the reader's idle
+    // timer. A whole reply (including an HTTP error body) keeps it.
     clear: () => clearTimeout(timeoutId),
+    finish: () => {
+      clearTimeout(timeoutId);
+      job?.removeEventListener("abort", stop);
+    },
     timedOut: () => timedOut,
     stopped: () => job?.aborted === true && !timedOut,
     abortNow,
@@ -785,6 +792,22 @@ function createRequestTimeout(ms: number) {
 function stoppedResult(): UpstreamResult {
   return {
     error: Response.json({ error: jobStopReason() ?? "the turn was stopped.", code: "stopped" }, { status: 499 }),
+  };
+}
+
+// A whole reply must arrive before the same deadline as its headers. An
+// abort while reading it is a timeout or Stop, not malformed JSON.
+function unreadableBodyResult(
+  requestTimeout: ReturnType<typeof createRequestTimeout>,
+  timeoutResult: () => UpstreamResult,
+): UpstreamResult {
+  if (requestTimeout.stopped()) return stoppedResult();
+  if (requestTimeout.timedOut()) return timeoutResult();
+  return {
+    error: Response.json(
+      { error: "The backend returned an unreadable response." },
+      { status: 502 },
+    ),
   };
 }
 
@@ -1296,6 +1319,14 @@ async function requestCustomMessageNow(
   const transportStarted = Date.now();
   dmDebug("transport.start", trace);
   const requestTimeout = createRequestTimeout(timeoutMs);
+  const timeoutResult = (): UpstreamResult => ({
+    error: Response.json(
+      {
+        error: `${isOpenRouter ? "OpenRouter" : "Backend"} request timed out after ${formatTimeout(timeoutMs)}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.`,
+      },
+      { status: 504 },
+    ),
+  });
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;
@@ -1316,22 +1347,14 @@ async function requestCustomMessageNow(
       signal: requestTimeout.signal,
     });
   } catch (error) {
+    requestTimeout.finish();
     if (error instanceof BackendRefusal) {
       return { error: Response.json({ error: error.message }, { status: 502 }) };
     }
     if (requestTimeout.stopped()) {
       return stoppedResult();
     }
-    if (requestTimeout.timedOut()) {
-      return {
-        error: Response.json(
-          {
-            error: `${isOpenRouter ? "OpenRouter" : "Backend"} request timed out after ${formatTimeout(timeoutMs)}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.`,
-          },
-          { status: 504 },
-        ),
-      };
-    }
+    if (requestTimeout.timedOut()) return timeoutResult();
 
     // Connection refused, DNS, TLS and a connect timeout all land here and
     // used to read alike; the reason tells a server that is down from a
@@ -1348,13 +1371,19 @@ async function requestCustomMessageNow(
     };
   } finally {
     dmDebug("transport.headers_settled", { ...trace, elapsedMs: Date.now() - transportStarted, timedOut: requestTimeout.timedOut(), stopped: requestTimeout.stopped() });
-    requestTimeout.clear();
   }
 
   dmDebug("transport.headers", { ...trace, status: upstream.status, elapsedMs: Date.now() - transportStarted });
   if (!upstream.ok) {
     // Enough to recognise the error and quote its start; the rest unread.
-    const { text } = await readBody(upstream, MAX_BACKEND_ERROR_BYTES);
+    let text: string;
+    try {
+      ({ text } = await readBody(upstream, MAX_BACKEND_ERROR_BYTES));
+    } catch {
+      return unreadableBodyResult(requestTimeout, timeoutResult);
+    } finally {
+      requestTimeout.finish();
+    }
 
     // Some servers can't accept image inputs at all (llama.cpp without an
     // mmproj, plain text models); retry the turn with text-only messages.
@@ -1520,6 +1549,7 @@ async function requestCustomMessageNow(
       : {};
 
   if (viaResponses) {
+    if (onDelta && upstream.body) requestTimeout.clear();
     try {
       const reply = await readResponsesReply(upstream, {
         onDelta: guardedDelta,
@@ -1548,11 +1578,14 @@ async function requestCustomMessageNow(
     } catch (error) {
       if (error instanceof ReasoningBudgetError) return requestCustomMessageNow(baseUrl, model, apiKey, messages, withoutThinking(options));
       if (error instanceof StreamRepetitionError) return repeatedStreamResult(error, options);
-      return readFailure(error);
+      return requestTimeout.timedOut() && !onDelta ? timeoutResult() : readFailure(error);
+    } finally {
+      requestTimeout.finish();
     }
   }
 
   if (onDelta && upstream.body) {
+    requestTimeout.clear();
     dmDebug("transport.stream.start", trace);
     // OpenAI-compatible SSE: "data: {...}" lines carrying content and
     // tool-call fragments, terminated by "data: [DONE]".
@@ -1650,6 +1683,8 @@ async function requestCustomMessageNow(
       if (error instanceof ReasoningBudgetError) return requestCustomMessageNow(baseUrl, model, apiKey, messages, withoutThinking(options));
       if (error instanceof StreamRepetitionError) return repeatedStreamResult(error, options);
       return readFailure(error);
+    } finally {
+      requestTimeout.finish();
     }
 
     if (upstreamError) {
@@ -1695,12 +1730,9 @@ async function requestCustomMessageNow(
     dmDebug("transport.body.end", { ...trace, elapsedMs: Date.now() - transportStarted, chars: body.text.length });
   } catch {
     dmDebug("transport.body.error", { ...trace, elapsedMs: Date.now() - transportStarted, stopped: requestTimeout.stopped(), timedOut: requestTimeout.timedOut() });
-    return {
-      error: Response.json(
-        { error: "The backend returned an unreadable response." },
-        { status: 502 },
-      ),
-    };
+    return unreadableBodyResult(requestTimeout, timeoutResult);
+  } finally {
+    requestTimeout.finish();
   }
 
   const finishReason = data?.choices?.[0]?.finish_reason;
@@ -1809,6 +1841,14 @@ async function requestLocalMessageNow(
   const transportStarted = Date.now();
   dmDebug("transport.start", trace);
   const requestTimeout = createRequestTimeout(timeoutMs);
+  const timeoutResult = (): UpstreamResult => ({
+    error: Response.json(
+      {
+        error: `The local model took longer than ${formatTimeout(timeoutMs)} to answer. Ollama may still be working in the background; wait a moment, then retry, restart Ollama if your fans stay high, or lower LOCAL_TEXT_CONTEXT / LOCAL_TEXT_MAX_TOKENS.`,
+      },
+      { status: 504 },
+    ),
+  });
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;
@@ -1820,19 +1860,11 @@ async function requestLocalMessageNow(
       signal: requestTimeout.signal,
     });
   } catch (error) {
+    requestTimeout.finish();
     if (requestTimeout.stopped()) {
       return stoppedResult();
     }
-    if (requestTimeout.timedOut()) {
-      return {
-        error: Response.json(
-          {
-            error: `The local model took longer than ${formatTimeout(timeoutMs)} to answer. Ollama may still be working in the background; wait a moment, then retry, restart Ollama if your fans stay high, or lower LOCAL_TEXT_CONTEXT / LOCAL_TEXT_MAX_TOKENS.`,
-          },
-          { status: 504 },
-        ),
-      };
-    }
+    if (requestTimeout.timedOut()) return timeoutResult();
 
     const failure = describeTransportFailure(error);
     return {
@@ -1846,12 +1878,18 @@ async function requestLocalMessageNow(
     };
   } finally {
     dmDebug("transport.headers_settled", { ...trace, elapsedMs: Date.now() - transportStarted, timedOut: requestTimeout.timedOut(), stopped: requestTimeout.stopped() });
-    requestTimeout.clear();
   }
 
   dmDebug("transport.headers", { ...trace, status: upstream.status, elapsedMs: Date.now() - transportStarted });
   if (!upstream.ok) {
-    const text = await upstream.text();
+    let text: string;
+    try {
+      text = await upstream.text();
+    } catch {
+      return unreadableBodyResult(requestTimeout, timeoutResult);
+    } finally {
+      requestTimeout.finish();
+    }
 
     // Some local models lack a tool-call template; retry the turn without tools.
     if (tools?.length && /does not support tools/i.test(text)) {
@@ -1878,6 +1916,7 @@ async function requestLocalMessageNow(
   }
 
   if (onDelta && upstream.body) {
+    requestTimeout.clear();
     dmDebug("transport.stream.start", trace);
     // Ollama streams NDJSON: one JSON object per line with message.content
     // fragments; tool calls arrive whole on whichever line carries them.
@@ -1935,6 +1974,8 @@ async function requestLocalMessageNow(
           { status: requestTimeout.timedOut() ? 504 : 502 },
         ),
       };
+    } finally {
+      requestTimeout.finish();
     }
 
     if (upstreamError) {
@@ -1966,12 +2007,9 @@ async function requestLocalMessageNow(
     dmDebug("transport.body.end", { ...trace, elapsedMs: Date.now() - transportStarted });
   } catch {
     dmDebug("transport.body.error", { ...trace, elapsedMs: Date.now() - transportStarted, stopped: requestTimeout.stopped(), timedOut: requestTimeout.timedOut() });
-    return {
-      error: Response.json(
-        { error: "The backend returned an unreadable response." },
-        { status: 502 },
-      ),
-    };
+    return unreadableBodyResult(requestTimeout, timeoutResult);
+  } finally {
+    requestTimeout.finish();
   }
   const usage = ollamaUsage(data);
   const doneReason = typeof data?.done_reason === "string" ? data.done_reason : "";
