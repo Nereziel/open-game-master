@@ -2,6 +2,7 @@ import { withLanguage } from "@/lib/dm/table-language-logic";
 import { getCampaignById } from "@/lib/db/campaigns";
 import { listChapters } from "@/lib/db/chapters";
 import { arcTextTimeoutMs } from "@/lib/model-client";
+import type { ArcPlanningCallOptions } from "@/lib/dm/arc-planning-budget";
 import { requestUtilityMessage } from "@/lib/dm/model";
 import { trackUtilityCall } from "@/lib/dm/call-tracker";
 import { renderArcForPrompt, type StoryArc } from "@/lib/dm/arc-logic";
@@ -24,6 +25,7 @@ Rules: grow the arcs out of the campaign's own antagonist, factions, and unfinis
 export async function generateWorldArcs(
   campaignId: string,
   arc: StoryArc,
+  options?: ArcPlanningCallOptions,
 ): Promise<WorldArc[]> {
   const campaign = getCampaignById(campaignId);
   if (!campaign) {
@@ -49,7 +51,7 @@ export async function generateWorldArcs(
             .join("\n\n"),
         },
       ],
-      { timeoutMs: arcTextTimeoutMs() },
+      { timeoutMs: arcTextTimeoutMs(), ...options },
     ),
   );
   if (error) {
@@ -70,7 +72,7 @@ export async function generateWorldArcs(
 
 // Tops up a story arc that has no live off-screen clocks. Failure returns
 // the arc unchanged; generation simply retries at the next chapter close.
-export async function ensureWorldArcs(campaignId: string, arc: StoryArc): Promise<StoryArc> {
+export async function ensureWorldArcs(campaignId: string, arc: StoryArc, options?: ArcPlanningCallOptions): Promise<StoryArc> {
   const campaign = getCampaignById(campaignId);
   if (!campaign?.gameSettings.worldSimulation) {
     return arc;
@@ -79,7 +81,7 @@ export async function ensureWorldArcs(campaignId: string, arc: StoryArc): Promis
     return arc;
   }
   try {
-    const generated = await generateWorldArcs(campaignId, arc);
+    const generated = await generateWorldArcs(campaignId, arc, options);
     if (!generated.length) {
       return arc;
     }
