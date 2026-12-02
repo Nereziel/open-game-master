@@ -710,7 +710,8 @@ try {
     script.plans = [errand, errand];
     await generateStoryArc(stubborn.id);
     assert.equal(sent("plan").length, 2, "one retry, never a loop");
-    assert.equal(stubborn.arc().saga.sketches[0].boss.name, "Vicar Osseth", "a model that cannot fix it still leaves the table with its plan");
+    assert.equal(sent("opening").length, 0, "an invalid saga cannot reach opening-act generation");
+    assert.equal(stubborn.arc(), null, "a model that cannot correct its plan must not leave the table with a known-invalid saga");
 
     // Act 1 written as the whole saga in miniature is written once more.
     const miniature = {
