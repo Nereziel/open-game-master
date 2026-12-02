@@ -13122,14 +13122,14 @@
     "lib/dm/item-claims-logic.ts#str-case": [
       [
         "key",
-        1,
+        2,
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],
     "lib/dm/item-claims-logic.ts#str-eq": [
       [
         "key",
-        3,
+        4,
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],

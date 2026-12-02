@@ -15662,6 +15662,11 @@
         "key",
         1,
         "a tool's name, the engine's own"
+      ],
+      [
+        "key",
+        2,
+        "the tools that decide a hand-off and those that make one, by the engine's own tool names (issue 1165)"
       ]
     ],
     "lib/dm/item-claims-logic.ts#whole": [
@@ -17039,6 +17044,11 @@
         "identity",
         2,
         "two lines the same thing by whole name and facts"
+      ],
+      [
+        "identity",
+        1,
+        "two lines read through one entry: each srdName, else its own whole name (sameEntry)"
       ]
     ],
     "lib/dm/mutations.ts#fallback": [
