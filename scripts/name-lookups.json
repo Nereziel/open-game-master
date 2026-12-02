@@ -15783,11 +15783,6 @@
         "identity",
         1,
         "a carried manual's or tome's reading, off the carried line's own table row (gearDefOfRow)"
-      ],
-      [
-        "identity",
-        1,
-        "the used item's name, only the words of the save a use past its last asks (overuseStrain)"
       ]
     ],
     "lib/dm/item-use.ts#first": [
@@ -21626,6 +21621,11 @@
         "key",
         1,
         "the kind of what a roll was made with, among the kinds whose key is one of a closed list of the engine's own ids (an ability, a skill, what nobody named): the engine's vocabulary, never a name"
+      ],
+      [
+        "key",
+        1,
+        "whether what a roll used has a kind whose key is one of the engine's own ids (never a name), before a key made from a name is tested for a hidden creature's: the kind is an id from a closed list"
       ]
     ],
     "lib/hidden-names-logic.ts#partial": [
@@ -21638,6 +21638,16 @@
         "parse",
         2,
         "the engine's own words for a creature kept from the table, where the replacement just wrote them at the start of what forces a save, or where a GM's own words already opened with them: found by the words this module wrote, to put them in lower case in the middle of the save's sentence, and no record is chosen by it"
+      ],
+      [
+        "pattern",
+        1,
+        "a hidden creature's name looked for inside a key made from a name (a spell's, a weapon's, an item's), textKey on both sides and whole words only, to leave that key out of what a seat is sent: nothing is chosen by the match, a key is withheld"
+      ],
+      [
+        "pattern",
+        3,
+        "a hidden name and a key made from a name, each already through textKey, cut at their spaces into words, to tell whether the key holds a word of a hidden name where the name beside it was replaced: nothing is chosen by a word, a key is withheld"
       ]
     ],
     "lib/homebrew/class-data.ts#keyed": [
@@ -28905,6 +28915,11 @@
         "key",
         2,
         "Feature check/save labels and effect names use the stored ids from closed engine lists, never player-supplied names; unknown ids fall back to their stored words."
+      ],
+      [
+        "key",
+        1,
+        "whether what a save or a check is against is one of the engine's names added with the saves the world asks for (a disease of the SRD's, a madness, the weather, the road), by the id its roll stored as its key: an id from a closed list, never a name"
       ]
     ],
     "lib/theme-arrival/effects-elements.ts#first": [
