@@ -21648,6 +21648,11 @@
         "pattern",
         3,
         "a hidden name and a key made from a name, each already through textKey, cut at their spaces into words, to tell whether the key holds a word of a hidden name where the name beside it was replaced: nothing is chosen by a word, a key is withheld"
+      ],
+      [
+        "pattern",
+        1,
+        "whether a die's dice are written as dice are (digits, d, plus, minus and spaces: \"4d6\", \"2d10+3\"), which is no text a creature's name can be in and is left as it is; anything else in that field is read for a hidden creature's name as any text is. A shape is tested, no name is looked up and no record is chosen by it"
       ]
     ],
     "lib/homebrew/class-data.ts#keyed": [

@@ -18207,6 +18207,11 @@
         "key",
         1,
         "the kind of what a roll used, told as a carried action from every other: the one kind whose key is still read once the name beside it is replaced, an id of a roll's parts and never words a person wrote"
+      ],
+      [
+        "key",
+        5,
+        "the field that holds the words of a die that is no save and no check (src/lib/roll-parts.ts RollDie), told from a save's and a check's by its name, and the two fields of it that hold the engine's own values (its dice, and a kind of harm that is one of the thirteen): field names of a roll's parts, never words a person wrote"
       ]
     ],
     "lib/hidden-names-logic.ts#toLowerCase": [
@@ -26292,6 +26297,11 @@
         "key",
         1,
         "the ids of the check sentences that open with what they name, among the ids of the engine's own sentences: never words a person wrote"
+      ],
+      [
+        "key",
+        1,
+        "the thirteen damage types (src/lib/dm/damage-logic.ts DAMAGE_TYPES), which a die's kind of harm is left as it is where it is one of: the engine's vocabulary"
       ]
     ],
     "lib/roll-words.ts#toLocaleUpperCase": [
