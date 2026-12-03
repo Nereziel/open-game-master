@@ -8,6 +8,7 @@
 // class.
 
 import { listArchetypes } from "@/lib/content";
+import type { NamedRow } from "@/lib/content/names";
 import { listHomebrew } from "@/lib/db/homebrew";
 import { workshopClassId } from "@/lib/homebrew/class-data";
 import { nearestFirst } from "@/lib/language/text-logic";
@@ -24,7 +25,7 @@ const DEFAULT_ROWS = 50;
 // `first` is the class the picker has chosen: its subclasses lead where
 // they are as near. `bundled`: with no content pack, the bundled tables'
 // subclasses answer, as they do for one class.
-export function archetypesOfAnyClass(options: Options, first: string, bundled: boolean): Row[] {
+export function archetypesOfAnyClass(options: Options, first: string, bundled: boolean, matchLocalized?: (row: NamedRow, classSlug: string) => boolean): Row[] {
   const workshop = new Map(
     [...new Set(options.userIds.filter(Boolean))].flatMap((author) => listHomebrew(author, "class")).map((entry) => [workshopClassId(entry.id), entry.name]),
   );
@@ -35,8 +36,9 @@ export function archetypesOfAnyClass(options: Options, first: string, bundled: b
   const rows: Row[] = [];
   for (const classSlug of classIds) {
     const className = workshop.get(classSlug) ?? findClass(classSlug)?.name ?? classSlug;
-    const found = listArchetypes(classSlug, { ...options, limit: PER_CLASS, offset: 0 }) as unknown as Row[];
-    const ofClass = [...found, ...(bundled && !workshop.has(classSlug) ? (bundledArchetypeRows(classSlug, options.q, found) as Row[]) : [])];
+    const found = listArchetypes(classSlug, { ...options, ...(matchLocalized ? { matchName: (_table: string, row: NamedRow) => matchLocalized(row, classSlug) } : {}), limit: PER_CLASS, offset: 0 }) as unknown as Row[];
+    const bundledRows = bundled && !workshop.has(classSlug) ? (bundledArchetypeRows(classSlug, matchLocalized ? "" : options.q, found) as Row[]) : [];
+    const ofClass = [...found, ...bundledRows.filter((row) => !matchLocalized || matchLocalized(row, classSlug))];
     for (const row of ofClass) {
       // An entry that names no class of its own is listed under every class;
       // here it is one row, under the first.
