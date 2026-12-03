@@ -583,11 +583,6 @@
         "key",
         1,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
-      ],
-      [
-        "key",
-        1,
-        "Check core race list metadata."
       ]
     ],
     "app/api/content/[kind]/route.ts#str-list": [

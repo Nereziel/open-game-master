@@ -555,12 +555,7 @@
       [
         "key",
         1,
-        "route keys, refs, slugs and data URLs"
-      ],
-      [
-        "search",
-        2,
-        "Split the search query and filter the canonical catalog name by its words."
+        "Deduplicate bundled rows by canonical SRD name before display ranking."
       ]
     ],
     "app/api/content/[kind]/route.ts#switch": [
@@ -2364,6 +2359,11 @@
         "key",
         3,
         "Canonical names read for selection and removal of a picker choice."
+      ],
+      [
+        "search",
+        1,
+        "Match a displayed catalog row by its canonical name alongside the localized name, without deciding its stored identity."
       ]
     ],
     "app/characters/builder/CatalogBrowser.tsx#keyed": [
@@ -8588,11 +8588,6 @@
       ]
     ],
     "lib/content/names.ts#partial": [
-      [
-        "search",
-        2,
-        "Canonical and localized names both participate in the catalog filter."
-      ],
       [
         "parse",
         3,

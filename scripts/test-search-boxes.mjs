@@ -87,7 +87,7 @@ const BOXES = [
   ["src/app/workshop/tables/TableRows.tsx", /tables\.filter\(\(table\) => found\(table\.name\) !== null\)/, "the tables list"],
   ["src/app/workshop/cast/CastList.tsx", /return nameSearch\(query\)\(npc\.name, \.\.\.npc\.aliases\) !== null;/, "the cast list, by a name or an alias"],
   ["src/app/workshop/world/world-ui.tsx", /found\(entity\.name, \.\.\.entity\.aliases\) !== null/, "WorldForge's pickers"],
-  ["src/app/reference/page.tsx", /terms\.filter\(\(term\) => found\(term\.term, term\.fr \?\? "", term\.short\) !== null\)/, "the reference's glossary"],
+  ["src/app/reference/page.tsx", /const found = nameSearch\(query\);\s+return terms\.filter\(\(term\) => \{\s+const display = localizedGlossaryTerm\(term, locale\);\s+return found\(term\.term, term\.fr \?\? "", term\.short, display\.term, display\.short\) !== null;\s+\}\);/, "the reference's glossary, including localized labels and descriptions"],
   ["src/app/workshop/lore/LoreRows.tsx", /return nameSearch\(query\)\(entry\.title, entry\.body, \.\.\.entry\.tags\) !== null;/, "the lore list"],
   ["src/app/workshop/homebrew/HomebrewPanel.tsx", /ofKind\.filter\(\(entry\) => found\(entry\.name, String\(entry\.data\.desc \?\? ""\), describeHomebrew\(entry\.kind, entry\.data\)\) !== null\)/, "the homebrew shelf"],
 ];
