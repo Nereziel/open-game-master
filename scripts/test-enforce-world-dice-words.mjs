@@ -19,7 +19,7 @@
 //     words, which no earlier reader has;
 //   - who it is recorded for is who it was before: a character's on their
 //     sheet, a creature's on none, the GM's own for the GM's eyes;
-//   - a French table's card reads in French, and a Spanish one in Spanish:
+//   - a French table's card reads in French, and a Czech one in Czech:
 //     the engine's own names in the reader's language, a poison and a
 //     disease of the table's own as written, and an item by the name its row
 //     has in French where it is carried under that row's name.
@@ -46,15 +46,14 @@ const { setTokenHidden } = await import("../src/lib/db/battle-maps.ts");
 const { capsFor } = await import("../src/lib/db/campaigns.ts");
 const { listRecentRolls, listRollsVisibleTo } = await import("../src/lib/db/rolls.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
-await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/es-catalog.ts");
+await import("../src/lib/i18n/server-catalogs.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { DICE_WORDS_VERSION, makesWords, rollSentence } = await import("../src/lib/roll-words.ts");
 const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const fr = Object.assign((key, vars) => translate("fr", key, vars), { locale: "fr" });
-const es = Object.assign((key, vars) => translate("es", key, vars), { locale: "es" });
+const cs = Object.assign((key, vars) => translate("cs", key, vars), { locale: "cs" });
 
 assert.equal(DICE_WORDS_VERSION, 9);
 
@@ -209,8 +208,8 @@ const cardIn = (locale, sheet, words) => `${sheet ? `${sheet.name} · ` : ""}${t
 // card. `before`: the sentence the site wrote by hand. `die`: its own words,
 // whole. `sheet`: the character it is recorded for; with none it is on no
 // sheet. `seen`: who may see it; the table where none is given. `turn`: the
-// turn of the call that made it. `french`, `spanish`: its words on a card.
-function holdsDie(roll, { before, die, sheet = null, seen = "public", turn, french, spanish }) {
+// turn of the call that made it. `french`, `czech`: its words on a card.
+function holdsDie(roll, { before, die, sheet = null, seen = "public", turn, french, czech }) {
   assert.ok(roll, `no die "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, "custom", `${what}: its kind`);
@@ -232,7 +231,7 @@ function holdsDie(roll, { before, die, sheet = null, seen = "public", turn, fren
     assert.deepEqual(rollHomes(roll.id).turns, [turn], `${what}: the turn it is on`);
   }
   assert.equal(rollCardLabel(fr, roll, sheet?.name), cardIn("fr", sheet, french), `${what}: a French table's card`);
-  assert.equal(rollCardLabel(es, roll, sheet?.name), cardIn("es", sheet, spanish), `${what}: a Spanish table's card`);
+  assert.equal(rollCardLabel(cs, roll, sheet?.name), cardIn("cs", sheet, czech), `${what}: a Czech table's card`);
 }
 
 // ---- a poison ----
@@ -248,7 +247,7 @@ await test("what a poison deals and the hours it lasts (afflict Serpent Venom, a
     sheet: aria,
     turn: venom.out.turnId,
     french: "Aria : Serpent Venom",
-    spanish: "Aria: Serpent Venom",
+    czech: "Aria: Serpent Venom",
   });
   // The d20 (a 2 fails DC 15), then the 4d6 hours it lasts.
   const torpor = await rolled(world, [2, 3, 3, 3, 3], () => afflict(world, aria, { kind: "poison", name: "Torpor" }));
@@ -259,7 +258,7 @@ await test("what a poison deals and the hours it lasts (afflict Serpent Venom, a
     sheet: aria,
     turn: torpor.out.turnId,
     french: "Aria : heures de Torpor",
-    spanish: "Aria: horas de Torpor",
+    czech: "Aria: doba účinku v hodinách: Torpor",
   });
 });
 
@@ -276,7 +275,7 @@ await test("the hours or the days before a disease shows (afflict Cackle Fever a
     sheet: aria,
     turn: fever.out.turnId,
     french: "Fièvre gloussante : heures avant les symptômes",
-    spanish: "Fiebre de la risa: horas hasta los síntomas",
+    czech: "Chechtavá horečka: hodiny do prvních příznaků",
   });
   const plague = await rolled(world, [2], () => afflict(world, borin, { kind: "disease", name: "Sewer Plague", save: false }));
   assert.deepEqual(kinds(plague.made), ["custom"]);
@@ -286,7 +285,7 @@ await test("the hours or the days before a disease shows (afflict Cackle Fever a
     sheet: borin,
     turn: plague.out.turnId,
     french: "Peste des égouts : jours avant les symptômes",
-    spanish: "Peste de las cloacas: días hasta los síntomas",
+    czech: "Kanalizační mor: dny do prvních příznaků",
   });
   // A disease of the table's own whose onset is rolled.
   await brew(world, "Marsh Fever", marshFever("con", { dice: "1d4", unit: "days" }));
@@ -298,7 +297,7 @@ await test("the hours or the days before a disease shows (afflict Cackle Fever a
     sheet: cato,
     turn: marsh.out.turnId,
     french: "Marsh Fever : jours avant les symptômes",
-    spanish: "Marsh Fever: días hasta los síntomas",
+    czech: "Marsh Fever: dny do prvních příznaků",
   });
 });
 
@@ -314,7 +313,7 @@ await test("cackle fever's number falling and its mad laughter (afflict Cackle F
     sheet: aria,
     turn: rest.out.turnId,
     french: "Aria : baisse du DD de la fièvre gloussante",
-    spanish: "Aria: baja la CD de la fiebre de la risa",
+    czech: "Aria: snížení SO chechtavé horečky",
   });
   // Under a blow: the d20 (a 2 fails DC 10), then the laughter's d10.
   const blow = await rolled(world, [2, 6], () => world.invoke("apply_damage", { characterId: aria.id, amount: 5, type: "slashing", reason: "a blade" }));
@@ -325,7 +324,7 @@ await test("cackle fever's number falling and its mad laughter (afflict Cackle F
     sheet: aria,
     turn: blow.out.turnId,
     french: "Aria : le fou rire de la fièvre gloussante",
-    spanish: "Aria: la risa enloquecida de la fiebre de la risa",
+    czech: "Aria: záchvat šíleného smíchu při chechtavé horečce",
   });
 });
 
@@ -348,7 +347,7 @@ await test("a disease a creature's hit left eating the hit point maximum (enemy_
     sheet: aria,
     turn: out.turnId,
     french: "Aria : la maladie ronge le maximum de points de vie",
-    spanish: "Aria: la enfermedad consume el máximo de puntos de golpe",
+    czech: "Aria: nemoc snižuje maximum životů",
   });
 });
 
@@ -360,23 +359,23 @@ await test("a madness and how long it lasts (afflict madness, short, long and in
   // The d100, then the d10 of minutes.
   const short = await rolled(world, [50, 4], () => afflict(world, aria, { kind: "madness", duration: "short" }));
   assert.deepEqual(kinds(short.made), ["custom", "custom"]);
-  holdsDie(short.made[0], { before: "Aria: short-term madness", die: die("madness_short", aria), sheet: aria, turn: short.out.turnId, french: "Aria : folie passagère", spanish: "Aria: locura a corto plazo" });
-  holdsDie(short.made[1], { before: "Aria: minutes of short-term madness", die: die("madness_minutes", aria), sheet: aria, turn: short.out.turnId, french: "Aria : minutes de folie passagère", spanish: "Aria: minutos de locura a corto plazo" });
+  holdsDie(short.made[0], { before: "Aria: short-term madness", die: die("madness_short", aria), sheet: aria, turn: short.out.turnId, french: "Aria : folie passagère", czech: "Aria: krátkodobé šílenství" });
+  holdsDie(short.made[1], { before: "Aria: minutes of short-term madness", die: die("madness_minutes", aria), sheet: aria, turn: short.out.turnId, french: "Aria : minutes de folie passagère", czech: "Aria: minuty krátkodobého šílenství" });
   // The d100 (86 to 90), then the d10 of tens of hours.
   const long = await rolled(world, [88, 2], () => afflict(world, borin, { kind: "madness", duration: "long" }));
   assert.deepEqual(kinds(long.made), ["custom", "custom"]);
-  holdsDie(long.made[0], { before: "Borin: long-term madness", die: die("madness_long", borin), sheet: borin, turn: long.out.turnId, french: "Borin : folie persistante", spanish: "Borin: locura a largo plazo" });
-  holdsDie(long.made[1], { before: "Borin: tens of hours of long-term madness", die: die("madness_hours", borin), sheet: borin, turn: long.out.turnId, french: "Borin : dizaines d’heures de folie persistante", spanish: "Borin: decenas de horas de locura a largo plazo" });
+  holdsDie(long.made[0], { before: "Borin: long-term madness", die: die("madness_long", borin), sheet: borin, turn: long.out.turnId, french: "Borin : folie persistante", czech: "Borin: dlouhodobé šílenství" });
+  holdsDie(long.made[1], { before: "Borin: tens of hours of long-term madness", die: die("madness_hours", borin), sheet: borin, turn: long.out.turnId, french: "Borin : dizaines d’heures de folie persistante", czech: "Borin: desítky hodin dlouhodobého šílenství" });
   // The d100 (56 to 65: blinded or deafened), the d4 that says which, then
   // the d10 of tens of hours.
   const blind = await rolled(world, [60, 1, 2], () => afflict(world, cato, { kind: "madness", duration: "long" }));
   assert.deepEqual(kinds(blind.made), ["custom", "custom", "custom"]);
-  holdsDie(blind.made[1], { before: "Cato: blinded on a 1, deafened otherwise", die: die("blinded_or_deafened", cato), sheet: cato, turn: blind.out.turnId, french: "Cato : aveuglé sur un 1, assourdi sinon", spanish: "Cato: cegado con un 1, ensordecido en otro caso" });
+  holdsDie(blind.made[1], { before: "Cato: blinded on a 1, deafened otherwise", die: die("blinded_or_deafened", cato), sheet: cato, turn: blind.out.turnId, french: "Cato : aveuglé sur un 1, assourdi sinon", czech: "Cato: při hodu 1 oslepení, jinak ohluchnutí" });
   assert.ok(world.sheet(cato.id).conditions.some((name) => name.includes("blinded")), world.sheet(cato.id).conditions.join(", "));
   // An indefinite one: the d100 alone.
   const flaw = await rolled(world, [50], () => afflict(world, dara, { kind: "madness", duration: "indefinite" }));
   assert.deepEqual(kinds(flaw.made), ["custom"]);
-  holdsDie(flaw.made[0], { before: "Dara: indefinite-term madness", die: die("madness_indefinite", dara), sheet: dara, turn: flaw.out.turnId, french: "Dara : folie permanente", spanish: "Dara: locura indefinida" });
+  holdsDie(flaw.made[0], { before: "Dara: indefinite-term madness", die: die("madness_indefinite", dara), sheet: dara, turn: flaw.out.turnId, french: "Dara : folie permanente", czech: "Dara: šílenství na neurčito" });
 });
 
 // ---- what burns and what bleeds, turn by turn ----
@@ -396,7 +395,7 @@ await test("the wounds of a Sword of Wounding as its creature's turn starts (pc_
     before: "Goblin: Sword of Wounding",
     die: { say: "plain", from: item("Sword of Wounding"), who: asEnemy(goblin) },
     french: "Goblin : Épée mordante",
-    spanish: "Goblin: Sword of Wounding",
+    czech: "Goblin: Zraňující meč",
   });
 });
 
@@ -434,7 +433,7 @@ await test("a character and a creature burning with alchemist's fire as their tu
     die: { say: "plain", from: engine("alchemists_fire", "alchemist's fire"), who: asSheet(borin) },
     sheet: borin,
     french: "Borin : le feu grégeois",
-    spanish: "Borin: el fuego de alquimista",
+    czech: "Borin: alchymistický oheň",
   });
   // Then the goblin's: its d4, on no sheet.
   const second = await rolled(world, [3], () => world.invoke("end_turn", { characterId: borin.id }));
@@ -443,7 +442,7 @@ await test("a character and a creature burning with alchemist's fire as their tu
     before: "Goblin: alchemist's fire",
     die: { say: "plain", from: engine("alchemists_fire", "alchemist's fire"), who: asEnemy(goblin) },
     french: "Goblin : le feu grégeois",
-    spanish: "Goblin: el fuego de alquimista",
+    czech: "Goblin: alchymistický oheň",
   });
 });
 
@@ -460,7 +459,7 @@ await test("a creature knocked out (pc_attack, nonlethal, that drops it): the d4
     seen: "dm",
     turn: out.turnId,
     french: "Goblin : heures avant le réveil",
-    spanish: "Goblin: horas hasta que vuelva en sí",
+    czech: "Goblin: hodiny do nabytí vědomí",
   });
 });
 
@@ -481,7 +480,7 @@ await test("the hours a potion lasts (use_item Potion of Growth): \"Potion of Gr
     sheet: aria,
     turn: out.turnId,
     french: "Potion d’agrandissement : heures d’effet",
-    spanish: "Potion of Growth: horas que dura",
+    czech: "Lektvar zvětšování: doba účinku v hodinách",
   });
   // Carried under another name than its row's: stored as carried, with the
   // row as its key, and read as written.
@@ -492,7 +491,7 @@ await test("the hours a potion lasts (use_item Potion of Growth): \"Potion of Gr
     sheet: borin,
     turn: other.out.turnId,
     french: "Tall Tonic : heures d’effet",
-    spanish: "Tall Tonic: horas que dura",
+    czech: "Tall Tonic: doba účinku v hodinách",
   });
 });
 
@@ -508,7 +507,7 @@ await test("an item's charges (use_item on a Wand of Magic Missiles down to its 
     die: { say: "last_charge", from: item("Wand of Magic Missiles") },
     sheet: aria,
     french: "Baguette de projectiles magiques : la dernière charge",
-    spanish: "Wand of Magic Missiles: la última carga",
+    czech: "Hůlka magických střel: poslední náboj",
   });
   await rolled(world, [], () => world.invoke("use_item", { characterId: cato.id, item: "Wind Fan" }));
   const again = await rolled(world, [50], () => world.invoke("use_item", { characterId: cato.id, item: "Wind Fan" }));
@@ -517,7 +516,7 @@ await test("an item's charges (use_item on a Wand of Magic Missiles down to its 
     die: { say: "used_before_dawn", from: item("Wind Fan") },
     sheet: cato,
     french: "Éventail enchanté : nouvel usage avant l’aube",
-    spanish: "Wind Fan: nuevo uso antes del amanecer",
+    czech: "Větrný vějíř: další použití před úsvitem",
   });
   // Past the next dawn: Dara's wand rolls 1d6+1 (Aria's is gone or full).
   const dawn = await rolled(world, DAWN, () => pass(world, 24, "hours"));
@@ -527,7 +526,7 @@ await test("an item's charges (use_item on a Wand of Magic Missiles down to its 
     die: { say: "regains_dawn", from: item("Wand of Magic Missiles") },
     sheet: dara,
     french: "Baguette de projectiles magiques récupère des charges à l’aube",
-    spanish: "Wand of Magic Missiles recupera cargas al amanecer",
+    czech: "Hůlka magických střel: obnovení nábojů za úsvitu",
   });
 });
 
@@ -541,7 +540,7 @@ await test("a Ring of Regeneration's minutes (a hurt wearer, then pass_time half
     die: { say: "for_minutes", from: item("Ring of Regeneration"), at: 30 },
     sheet: aria,
     french: "Anneau de régénération : 30 minutes",
-    spanish: "Ring of Regeneration: 30 minutos",
+    czech: "Prsten regenerace: 30 minut",
   });
 });
 
@@ -556,7 +555,7 @@ await test("a hoard's gold (roll_treasure for a hoard and for one foe's pocket):
     die: { say: "treasure_times", at: 10, dice: "4d6" },
     turn: hoard.out.turnId,
     french: "Trésor : or (4d6 × 10)",
-    spanish: "Tesoro: oro (4d6 × 10)",
+    czech: "Poklad: zlato (4d6 × 10)",
   });
   const pocket = await rolled(world, [3, 3, 3, 3], () => world.invoke("roll_treasure", { cr: 2, characterIds: [aria.id], individual: true, reason: "a goblin's purse" }));
   holdsDie(pocket.made[0], {
@@ -564,7 +563,7 @@ await test("a hoard's gold (roll_treasure for a hoard and for one foe's pocket):
     die: { say: "treasure", dice: "4d6" },
     turn: pocket.out.turnId,
     french: "Trésor : or (4d6)",
-    spanish: "Tesoro: oro (4d6)",
+    czech: "Poklad: zlato (4d6)",
   });
 });
 
