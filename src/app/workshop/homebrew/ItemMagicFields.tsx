@@ -13,6 +13,7 @@ import { FieldLabel, addChip, rowIcon } from "@/app/workshop/kit";
 import { textKey } from "@/lib/language/text-logic";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { useT } from "@/lib/locale";
+import { contentName } from "@/lib/content/names";
 
 // The rest of a magic item's magic, in the words the engines read the SRD's
 // by (src/lib/homebrew/item-magic-schema.ts): what a magic weapon adds to a
@@ -78,9 +79,9 @@ function OnHitRows({ rows, onChange }: { rows: Mech[]; onChange: (next: Mech[]) 
       <FieldLabel>{t("Save on a hit, or a condition")}</FieldLabel>
       {rows.map((row, index) => (
         <div key={index} className="live-in flex flex-wrap items-end gap-2">
-          <SelectField label={t("Save", { context: "workshop.bestiary.attack.save" })} value={String(row.save ?? "str")} options={SAVE_OPTIONS} onChange={(save) => edit(index, { save })} className="w-24" />
+          <SelectField label={t("Save", { context: "workshop.bestiary.attack.save" })} value={String(row.save ?? "str")} options={SAVE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))} onChange={(save) => edit(index, { save })} className="w-24" />
           <NumberField label={t("DC")} value={num(row.dc, 15)} min={1} max={30} onChange={(dc) => edit(index, { dc: dc === "" ? 15 : dc })} className="w-32" />
-          <SelectField label={t("On a failure")} value={String(row.condition ?? "prone")} options={ON_HIT_CONDITIONS.map((value) => ({ value, label: value }))} onChange={(condition) => edit(index, { condition })} className="w-40" />
+          <SelectField label={t("On a failure")} value={String(row.condition ?? "prone")} options={ON_HIT_CONDITIONS.map((value) => ({ value, label: contentName("conditions", value, t.locale) }))} onChange={(condition) => edit(index, { condition })} className="w-40" />
           <button type="button" aria-label={t("Remove this save")} onClick={() => onChange(rows.filter((_, at) => at !== index))} className={cn(ui.iconAction, rowIcon, "hover:text-red-300")}>
             <Trash2 className="size-3.5" />
           </button>
