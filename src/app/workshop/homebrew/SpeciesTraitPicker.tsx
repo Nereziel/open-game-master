@@ -7,8 +7,8 @@ import { ui } from "@/lib/ui";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { FieldLabel } from "@/app/workshop/kit";
 import { heldTraitNames, withTrait } from "@/lib/workshop/species-traits";
-import { publishedTraitChoices, publishedTraitMatches, type PublishedSpeciesRow } from "@/lib/workshop/species-trait-display";
-import { textKey } from "@/lib/language/text-logic";
+import { publishedTraitChoices, type PublishedSpeciesRow } from "@/lib/workshop/species-trait-display";
+import { searchNamed, textKey } from "@/lib/language/text-logic";
 import { useT } from "@/lib/locale";
 
 // "Add a published trait": a search over every trait the catalog's species
@@ -63,7 +63,7 @@ export function SpeciesTraitPicker({ traits, onChange }: { traits: string; onCha
   const held = new Set(heldTraitNames(traits).map(textKey));
   const t = useT();
   const choices = useMemo(() => publishedTraitChoices(catalog ?? [], t.locale), [catalog, t.locale]);
-  const shown = choices.filter((choice) => publishedTraitMatches(choice, query));
+  const shown = searchNamed(choices, query, (choice) => choice.searchNames);
 
   return (
     <div ref={container} className="space-y-1" data-species-trait-picker>

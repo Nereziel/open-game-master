@@ -555,12 +555,7 @@
       [
         "key",
         1,
-        "route keys, refs, slugs and data URLs"
-      ],
-      [
-        "search",
-        2,
-        "Split the search query and filter the canonical catalog name by its words."
+        "Deduplicate bundled rows by canonical SRD name before display ranking."
       ]
     ],
     "app/api/content/[kind]/route.ts#switch": [
@@ -1374,11 +1369,6 @@
         "identity",
         12,
         "options, feats, subclasses, styles and spells by whole name; a held arcanum kept out of the trade list"
-      ],
-      [
-        "search",
-        1,
-        "the level-up class list's filter box"
       ]
     ],
     "app/campaigns/[campaignId]/LevelUpDialog.tsx#whole": [
@@ -1663,13 +1653,6 @@
         "identity",
         2,
         "traits and terms by whole name"
-      ]
-    ],
-    "app/campaigns/[campaignId]/MonsterRosterPicker.tsx#partial": [
-      [
-        "search",
-        1,
-        "the roster picker's filter box"
       ]
     ],
     "app/campaigns/[campaignId]/NpcFields.tsx#whole": [
@@ -2095,13 +2078,6 @@
         "map catalogue lookup by id"
       ]
     ],
-    "app/campaigns/[campaignId]/mapCatalogue.ts#partial": [
-      [
-        "search",
-        5,
-        "the map catalogue's filter box"
-      ]
-    ],
     "app/campaigns/[campaignId]/name-menu-logic.ts#helper": [
       [
         "search",
@@ -2383,6 +2359,11 @@
         "key",
         3,
         "Canonical names read for selection and removal of a picker choice."
+      ],
+      [
+        "search",
+        1,
+        "Match a displayed catalog row by its canonical name alongside the localized name, without deciding its stored identity."
       ]
     ],
     "app/characters/builder/CatalogBrowser.tsx#keyed": [
@@ -2869,11 +2850,6 @@
         "parse",
         1,
         "a race note's lines"
-      ],
-      [
-        "search",
-        2,
-        "the lineage filter box"
       ]
     ],
     "app/characters/builder/multiclassBuild.ts#fallback": [
@@ -3587,11 +3563,6 @@
     ],
     "app/reference/page.tsx#partial": [
       [
-        "search",
-        1,
-        "the glossary's filter box"
-      ],
-      [
         "key",
         4,
         "calculator ids and compare slugs"
@@ -3819,13 +3790,6 @@
         "workshop authoring; every site read"
       ]
     ],
-    "app/workshop/cast/CastList.tsx#partial": [
-      [
-        "authoring",
-        1,
-        "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
-      ]
-    ],
     "app/workshop/cast/NpcEditorFields.tsx#partial": [
       [
         "authoring",
@@ -3873,13 +3837,6 @@
         "workshop authoring"
       ]
     ],
-    "app/workshop/homebrew/ArchetypeFields.tsx#partial": [
-      [
-        "authoring",
-        3,
-        "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
-      ]
-    ],
     "app/workshop/homebrew/ArchetypeFields.tsx#whole": [
       [
         "authoring",
@@ -3911,8 +3868,8 @@
     "app/workshop/homebrew/ClassFields.tsx#partial": [
       [
         "authoring",
-        4,
-        "the class editor: its feature search box and training chips"
+        1,
+        "the class editor's training chips"
       ]
     ],
     "app/workshop/homebrew/ClassFields.tsx#whole": [
@@ -3967,7 +3924,7 @@
     "app/workshop/homebrew/HomebrewPanel.tsx#partial": [
       [
         "authoring",
-        3,
+        2,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
@@ -4002,7 +3959,7 @@
     "app/workshop/homebrew/ItemFields.tsx#whole": [
       [
         "authoring",
-        4,
+        3,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
@@ -4067,6 +4024,11 @@
         "authoring",
         1,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
+      ],
+      [
+        "authoring",
+        5,
+        "a species trait's uses and standing effects by the trait's whole name through textKey, as the editor writes them"
       ]
     ],
     "app/workshop/homebrew/SpeciesSpellFields.tsx#bypass": [
@@ -4133,7 +4095,7 @@
     "app/workshop/homebrew/SpellListFields.tsx#partial": [
       [
         "authoring",
-        4,
+        3,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
@@ -4189,6 +4151,11 @@
         "authoring",
         2,
         "workshop authoring; every site read"
+      ],
+      [
+        "authoring",
+        2,
+        "a hazard's block and its seed, by the hazard kind the form picks"
       ]
     ],
     "app/workshop/homebrew/draft.ts#partial": [
@@ -4208,6 +4175,11 @@
         "authoring",
         1,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
+      ],
+      [
+        "authoring",
+        1,
+        "workshop authoring: a condition picked from the form's own list, already on the trap"
       ]
     ],
     "app/workshop/homebrew/draft.ts#whole-single": [
@@ -4233,11 +4205,6 @@
     ],
     "app/workshop/lore/LoreEditorForm.tsx#partial": [
       [
-        "authoring",
-        1,
-        "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
-      ],
-      [
         "pattern",
         2,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
@@ -4253,7 +4220,7 @@
     "app/workshop/lore/LoreRows.tsx#partial": [
       [
         "authoring",
-        2,
+        1,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
@@ -4290,13 +4257,6 @@
         "authoring",
         1,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
-      ]
-    ],
-    "app/workshop/pdf-import/PdfMatches.tsx#partial": [
-      [
-        "search",
-        1,
-        "the review's search of every SRD 5.1 creature, typed as you go"
       ]
     ],
     "app/workshop/pdf-import/PdfReview.tsx#keyed": [
@@ -4413,13 +4373,6 @@
       [
         "authoring",
         2,
-        "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
-      ]
-    ],
-    "app/workshop/tables/TableRows.tsx#partial": [
-      [
-        "authoring",
-        1,
         "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
@@ -4765,13 +4718,6 @@
         "authoring",
         1,
         "workshop authoring"
-      ]
-    ],
-    "app/workshop/world/world-ui.tsx#partial": [
-      [
-        "authoring",
-        1,
-        "workshop authoring (pickers, drafts, copied rows); every site read, none reads a carried item's row"
       ]
     ],
     "app/workshop/world/world-ui.tsx#whole": [
@@ -5123,16 +5069,6 @@
         "key",
         5,
         "spell levels and positions"
-      ],
-      [
-        "search",
-        1,
-        "the spell book's filter box"
-      ],
-      [
-        "search",
-        1,
-        "Include the localized spell name in the filter."
       ]
     ],
     "components/sheet/SpellBook.tsx#whole": [
@@ -5291,13 +5227,6 @@
         "pattern",
         2,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ]
-    ],
-    "components/ui/ListControls.tsx#partial": [
-      [
-        "search",
-        1,
-        "a list's filter box"
       ]
     ],
     "components/ui/LobbyIcon.tsx#fallback": [
@@ -6384,8 +6313,8 @@
     "lib/battlemap/hand-gear.ts#first": [
       [
         "key",
-        1,
-        "a card's first gear line by kind (tags)"
+        2,
+        "a card's first gear line by kind (tags) or by what it heals (its icon)"
       ]
     ],
     "lib/battlemap/hand-gear.ts#partial": [
@@ -6454,6 +6383,11 @@
         "key",
         1,
         "ability ids, to the word a check names"
+      ],
+      [
+        "identity",
+        1,
+        "the spell facts the Hand fetched, by textKey of a scroll's spell, as hand-spells.ts factFor reads them"
       ]
     ],
     "lib/battlemap/hand-items.ts#partial": [
@@ -6598,8 +6532,8 @@
     "lib/battlemap/hand-react.ts#whole": [
       [
         "identity",
-        3,
-        "spells and reactions by whole name; card ids"
+        4,
+        "spells and reactions by whole name (a copy's card by its own); card ids"
       ],
       [
         "key",
@@ -6655,7 +6589,7 @@
     "lib/battlemap/hand-spells.ts#partial": [
       [
         "pattern",
-        7,
+        4,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
@@ -7548,11 +7482,6 @@
     ],
     "lib/bestiary/index.ts#partial": [
       [
-        "search",
-        1,
-        "a search for monsters to add (q) over the bundled SRD creature table, as the content search reads the pack"
-      ],
-      [
         "pattern",
         1,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
@@ -7566,6 +7495,11 @@
         "parse",
         6,
         "the bundled creature table's own trait lines (\"Name: text\", \"Reaction: Name. text\"), cut into a row's entries"
+      ],
+      [
+        "search",
+        1,
+        "resolveMonster's last resort, the nearest published monster whose name holds the whole of what was written (its refusal is the caller's)"
       ]
     ],
     "lib/bestiary/index.ts#whole": [
@@ -8260,11 +8194,6 @@
     ],
     "lib/content/authored-feats.ts#partial": [
       [
-        "search",
-        1,
-        "authoredFeatEntries: the feat search's query"
-      ],
-      [
         "identity",
         1,
         "a feat by whole name or slug"
@@ -8454,7 +8383,7 @@
     "lib/content/index.ts#partial": [
       [
         "search",
-        8,
+        3,
         "the content search's query (q)"
       ],
       [
@@ -8476,13 +8405,11 @@
         "identity",
         1,
         "a search's workshop class among its authors' own classes, by entry id"
-      ]
-    ],
-    "lib/content/index.ts#sql": [
+      ],
       [
         "key",
-        2,
-        "slug and id lookups, sqlite_master probes, rules prose (\"CR 4 or lower\"); the schema's name COLLATE NOCASE uniques (locations, battle maps) are weaker than textKey, never stricter, and the app checks by textKey first"
+        1,
+        "a page's rows put back in the order the search found their slugs"
       ]
     ],
     "lib/content/index.ts#whole": [
@@ -8662,11 +8589,6 @@
     ],
     "lib/content/names.ts#partial": [
       [
-        "search",
-        2,
-        "Canonical and localized names both participate in the catalog filter."
-      ],
-      [
         "parse",
         3,
         "Trim printed parenthetical or measurement suffixes from feature labels."
@@ -8768,6 +8690,11 @@
         "key",
         5,
         "the pack's English ability and proficiency labels; baked spells by textKey"
+      ],
+      [
+        "identity",
+        1,
+        "a workshop trait among the bundled lineages' trait names by its whole name through textKey"
       ]
     ],
     "lib/content/race-options.ts#partial": [
@@ -8790,6 +8717,11 @@
         "pattern",
         1,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
+      ],
+      [
+        "key",
+        1,
+        "a bundled lineage's trait with its bracketed note (\"Fey Ancestry (adv. vs charm)\"), cut into the name and the note the engine runs it by"
       ]
     ],
     "lib/content/race-options.ts#whole": [
@@ -8805,7 +8737,7 @@
       ],
       [
         "identity",
-        1,
+        2,
         "a prose line or training entry kept once, by whole name (textKey on both sides)"
       ],
       [
@@ -8837,9 +8769,9 @@
     ],
     "lib/content/scope.ts#partial": [
       [
-        "search",
-        2,
-        "unadmitted names under a filter"
+        "identity",
+        1,
+        "an asker's entry among the names the table already admits, by whole name"
       ]
     ],
     "lib/content/scope.ts#whole-single": [
@@ -8880,6 +8812,11 @@
         "key",
         5,
         "SRD skill, damage type, condition and ability words read in a pack species' English prose, each as a whole word"
+      ],
+      [
+        "pattern",
+        3,
+        "a workshop species' sentence read as the holder's own rule or not (species-prose-logic.ts addressed): its subject, the others it may tell of, and a negation or a hedge"
       ]
     ],
     "lib/content/species-prose-logic.ts#whole": [
@@ -9290,6 +9227,16 @@
         "identity",
         1,
         "a co-author's own spell of the old name, by textKey of the whole name"
+      ],
+      [
+        "identity",
+        1,
+        "a trap set on a board under the old name, by textKey of the whole name"
+      ],
+      [
+        "key",
+        1,
+        "a board zone that is a set trap, by its zone key"
       ]
     ],
     "lib/db/homebrew-rename.ts#whole-single": [
@@ -9522,8 +9469,8 @@
     "lib/db/npcs.ts#whole-single": [
       [
         "identity",
-        1,
-        "normalizeName is textKey's tokens"
+        2,
+        "normalizeName is textKey's tokens; the second, whether the editor renamed the NPC"
       ]
     ],
     "lib/db/overworld.ts#first": [
@@ -15662,6 +15609,11 @@
         "key",
         1,
         "a tool's name, the engine's own"
+      ],
+      [
+        "key",
+        2,
+        "the tools that decide a hand-off and those that make one, by the engine's own tool names (issue 1165)"
       ]
     ],
     "lib/dm/item-claims-logic.ts#whole": [
@@ -15986,6 +15938,11 @@
         "key",
         1,
         "a legendary purchase's turn-end key against the current one (ODM's own key)"
+      ],
+      [
+        "key",
+        1,
+        "a legendary line against a marked ability by abilityKey, the whole name with its cost tag stripped"
       ]
     ],
     "lib/dm/legendary-play.ts#keyed": [
@@ -17039,6 +16996,11 @@
         "identity",
         2,
         "two lines the same thing by whole name and facts"
+      ],
+      [
+        "identity",
+        1,
+        "two lines read through one entry: each srdName, else its own whole name (sameEntry)"
       ]
     ],
     "lib/dm/mutations.ts#fallback": [
@@ -17354,11 +17316,6 @@
     "lib/dm/object-actions.ts#bypass": [
       [
         "identity",
-        3,
-        "a carried flask, torch or tinderbox's catalog row by its whole own name (gear-weapons.ts gearWeaponFor, adventuring-gear.ts matchGear match the catalog's spellings)"
-      ],
-      [
-        "identity",
         1,
         "the oil just poured, by its whole own name, for the pool it lays (gear-zones.ts spreadGear)"
       ]
@@ -17453,6 +17410,11 @@
         "key",
         1,
         "ODM's own \"Channel Divinity: \" and psionic feature names"
+      ],
+      [
+        "pattern",
+        1,
+        "a workshop option's own words read for the turn they state first (bonus action, reaction or action), the turn words the SRD's options print"
       ]
     ],
     "lib/dm/option-costs.ts#whole": [
@@ -17460,6 +17422,11 @@
         "key",
         1,
         "ODM's own \"Channel Divinity: \" and psionic feature names"
+      ],
+      [
+        "identity",
+        2,
+        "a workshop class's or subclass's feature row by its whole name through textKey, for its words"
       ]
     ],
     "lib/dm/orcish-fury-logic.ts#partial": [
@@ -18252,8 +18219,8 @@
     "lib/dm/player-word.ts#partial": [
       [
         "key",
-        1,
-        "the (ooc) marker ODM writes"
+        3,
+        "the (ooc) marker ODM writes, and the quote mark a line said in character opens with (sentMeanwhile, issue 1103, as readParting reads it): a miss only keeps a turn open for its player"
       ]
     ],
     "lib/dm/pregen-draft-logic.ts#partial": [
@@ -21648,6 +21615,11 @@
         "pattern",
         3,
         "a hidden name and a key made from a name, each already through textKey, cut at their spaces into words, to tell whether the key holds a word of a hidden name where the name beside it was replaced: nothing is chosen by a word, a key is withheld"
+      ],
+      [
+        "pattern",
+        1,
+        "whether a die's dice are written as dice are (digits, d, plus, minus and spaces: \"4d6\", \"2d10+3\"), which is no text a creature's name can be in and is left as it is; anything else in that field is read for a hidden creature's name as any text is. A shape is tested, no name is looked up and no record is chosen by it"
       ]
     ],
     "lib/homebrew/class-data.ts#keyed": [
@@ -21709,19 +21681,7 @@
         "hazard kinds"
       ]
     ],
-    "lib/homebrew/item-data.ts#number": [
-      [
-        "key",
-        3,
-        "digits a regex already captured, ids, headers, stored and form numbers (number inputs), dice parts, the pack's English text (\"1,000 feet\", a purse); src/: every site read"
-      ]
-    ],
     "lib/homebrew/item-data.ts#partial": [
-      [
-        "pattern",
-        2,
-        "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ],
       [
         "parse",
         1,
@@ -21775,6 +21735,11 @@
         "key",
         1,
         "a published race slug's shape (parentRace), never prose"
+      ],
+      [
+        "identity",
+        1,
+        "a trait given uses once, by its whole name through textKey"
       ]
     ],
     "lib/homebrew/race-data.ts#whole": [
@@ -22125,6 +22090,11 @@
         "search",
         1,
         "the phrase finder itself"
+      ],
+      [
+        "search",
+        2,
+        "nameSearch: a word typed with an ending the name's word lacks (typedLonger)"
       ]
     ],
     "lib/language/text-logic.ts#normalizer": [
@@ -22171,6 +22141,11 @@
         "parse",
         1,
         "splitWords"
+      ],
+      [
+        "search",
+        7,
+        "nameSearch: a search box's words looked for in a name's words, and the finds put in order"
       ],
       [
         "parse",
@@ -23522,11 +23497,6 @@
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
       ],
       [
-        "search",
-        2,
-        "the rulebook catalog's query"
-      ],
-      [
         "parse",
         4,
         "page markdown"
@@ -24503,6 +24473,11 @@
         "a resource by id then display name, features by whole name (an uses note stripped); a counter's granting class against the sheet's classes, both class ids"
       ],
       [
+        "key",
+        1,
+        "a workshop counter id (wu_), tested by its prefix"
+      ],
+      [
         "parse",
         2,
         "ODM's own counter guidance read for the turn cost it names (statedAction, bundled data)"
@@ -24516,8 +24491,13 @@
     "lib/srd/class-resources.ts#whole": [
       [
         "identity",
-        5,
+        8,
         "a resource by id then display name, features by whole name (an uses note stripped)"
+      ],
+      [
+        "identity",
+        1,
+        "a workshop counter by the plain spelling of its feature's name its id makes, through textKey"
       ]
     ],
     "lib/srd/class-roles.ts#partial": [
@@ -26016,7 +25996,7 @@
     "lib/srd/magic-items.ts#bypass": [
       [
         "key",
-        4,
+        3,
         "a homebrew def labelled, a rider's source shown, the +N its own name carries, by the item's own name"
       ]
     ],
@@ -26059,7 +26039,7 @@
     "lib/srd/magic-items.ts#whole": [
       [
         "key",
-        2,
+        1,
         "class names"
       ]
     ],
@@ -26753,7 +26733,7 @@
     "lib/srd/spell-dice.ts#partial": [
       [
         "parse",
-        2,
+        4,
         "dice expressions"
       ]
     ],
@@ -26826,11 +26806,6 @@
         "identity",
         5,
         "spells and class lists by whole name or slug"
-      ],
-      [
-        "search",
-        1,
-        "a picker's typed query over the checklist's names"
       ]
     ],
     "lib/srd/spell-lists.ts#whole": [
@@ -27305,6 +27280,11 @@
         "identity",
         2,
         "an SRD tool by its whole name with apostrophes and a plural or possessive s folded (looseKey, textKey-based), and a pack's alias for one; a miss keeps the entry as written"
+      ],
+      [
+        "identity",
+        1,
+        "an open tool pick a French or Spanish editor once stored, by its whole wording (textKey on both sides)"
       ]
     ],
     "lib/srd/tool-choices.ts#number": [
@@ -27905,13 +27885,6 @@
         "workshop"
       ]
     ],
-    "lib/workshop/bundled-gear-rows.ts#partial": [
-      [
-        "authoring",
-        1,
-        "workshop authoring (boards, bundles, imports, catalogs, pickers, species traits); every site read"
-      ]
-    ],
     "lib/workshop/bundled-gear-rows.ts#whole": [
       [
         "authoring",
@@ -27936,7 +27909,7 @@
     "lib/workshop/catalog-mechanics.ts#partial": [
       [
         "authoring",
-        10,
+        6,
         "workshop authoring (boards, bundles, imports, catalogs, pickers, species traits); every site read"
       ]
     ],
@@ -27948,11 +27921,6 @@
       ]
     ],
     "lib/workshop/class-catalog.ts#partial": [
-      [
-        "search",
-        1,
-        "the class editor's Start from search box"
-      ],
       [
         "key",
         1,
@@ -28018,13 +27986,6 @@
         "key",
         2,
         "an initiative entry by the combatant's id"
-      ]
-    ],
-    "lib/workshop/hazard-catalog.ts#partial": [
-      [
-        "authoring",
-        1,
-        "workshop authoring (boards, bundles, imports, catalogs, pickers, species traits); every site read"
       ]
     ],
     "lib/workshop/import-board.ts#partial": [
@@ -29150,6 +29111,238 @@
         "parse",
         2,
         "a model's streamed reply: the reasoning and channel markers it is searched for, and the head of one still arriving (protocol)"
+      ]
+    ],
+    "app/workshop/homebrew/FeatureUsesFields.tsx#partial": [
+      [
+        "authoring",
+        1,
+        "a stored dice expression (\"2d6+1\") cut into the pickers' parts; no record named"
+      ]
+    ],
+    "app/workshop/homebrew/FeatureUsesFields.tsx#number": [
+      [
+        "authoring",
+        2,
+        "the digits a dice pattern already captured, for the pickers"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#partial": [
+      [
+        "key",
+        7,
+        "ODM's own workshop counter id (wu_<letters>__<tag>), tested by its prefix and cut at its separators into the uses it was made from"
+      ],
+      [
+        "key",
+        1,
+        "a stored uses block's value against its closed list (recharge, action, effect, damage type, condition, save)"
+      ],
+      [
+        "parse",
+        1,
+        "a background's feature held as \"Feature (Background)\", its bracket cut off to find the feature by its whole name"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#whole": [
+      [
+        "identity",
+        1,
+        "the feature or feat a workshop counter counts, its whole name (or a background feature's without its bracket) made into the tag the id was made from"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#number": [
+      [
+        "parse",
+        3,
+        "the digits a dice pattern already captured, a stored use count, and a base-36 index in ODM's own workshop counter id"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#keyed": [
+      [
+        "identity",
+        1,
+        "a workshop class or subclass feature's words at a table by its whole name through textKey"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#first": [
+      [
+        "key",
+        4,
+        "the first character of ODM's own workshop counter id's rest letter and of its effect's fields, each at a fixed place"
+      ]
+    ],
+    "lib/srd/workshop-effects.ts#whole": [
+      [
+        "identity",
+        2,
+        "a subclass a feature belongs to against the sheet's subclass, both by textKey"
+      ]
+    ],
+    "lib/srd/workshop-effects.ts#whole-single": [
+      [
+        "key",
+        1,
+        "a workshop class's id and a species' or background's homebrew ref against the sheet's own, both ids"
+      ],
+      [
+        "key",
+        1,
+        "an effect owner's kind against a background's, ODM's own union"
+      ]
+    ],
+    "lib/srd/workshop-effects.ts#keyed": [
+      [
+        "identity",
+        1,
+        "a held feature's entries at a table by its whole name through textKey, and a background's feature by its name without its bracket"
+      ]
+    ],
+    "lib/homebrew/feature-effect-data.ts#partial": [
+      [
+        "key",
+        1,
+        "an effect's kind against the closed list a feature may carry"
+      ]
+    ],
+    "lib/homebrew/gear.ts#partial": [
+      [
+        "identity",
+        1,
+        "a species trait's standing effects kept once per trait by its whole name through textKey"
+      ]
+    ],
+    "lib/db/table-uses.ts#switch": [
+      [
+        "key",
+        3,
+        "a workshop entry's kind, the homebrew schema's own enum"
+      ]
+    ],
+    "lib/db/table-uses.ts#partial": [
+      [
+        "key",
+        3,
+        "a workshop entry's kind, the homebrew schema's own enum"
+      ]
+    ],
+    "lib/story-so-far-logic.ts#whole-single": [
+      [
+        "key",
+        1,
+        "a chapter's title against the stand-in \"Chapter N\" the server closes it under when no summary was written (chapter-close.ts), ODM's own English, so the heading does not say the number twice"
+      ]
+    ],
+    "app/api/campaigns/[campaignId]/dm/bestiary/route.ts#partial": [
+      [
+        "identity",
+        1,
+        "the roster's search lists a whole name once, by textKey"
+      ]
+    ],
+    "app/workshop/bestiary/AbilityMore.tsx#number": [
+      [
+        "authoring",
+        1,
+        "workshop authoring: the immunity picker's rounds, a stored form number"
+      ]
+    ],
+    "app/workshop/homebrew/BorrowFeature.tsx#partial": [
+      [
+        "authoring",
+        1,
+        "the borrow box: a feature the draft already holds, by textKey of its whole name"
+      ]
+    ],
+    "app/workshop/homebrew/WeaponBaseField.tsx#whole": [
+      [
+        "authoring",
+        1,
+        "workshop authoring: the SRD weapon a weapon's form picked as its base; reads no carried item's row"
+      ]
+    ],
+    "lib/battlemap/hand-react.ts#keyed": [
+      [
+        "identity",
+        2,
+        "the Hand's fetched facts of a spell on the sheet by textKey of its own name, for the published spell a workshop copy runs as"
+      ]
+    ],
+    "lib/db/npcs.ts#whole": [
+      [
+        "identity",
+        1,
+        "whether a renamed NPC's aliases already hold its old name, by normalizeName on both sides"
+      ]
+    ],
+    "lib/db/prep-refs.ts#partial": [
+      [
+        "key",
+        2,
+        "where in a roster line its creature and its mount stand, once fightLine has read them and textKey matched each whole: the rename is written back there"
+      ]
+    ],
+    "lib/homebrew/item-uses.ts#number": [
+      [
+        "key",
+        3,
+        "digits a regex already captured, ids, headers, stored and form numbers (number inputs), dice parts, the pack's English text (\"1,000 feet\", a purse); src/: every site read"
+      ]
+    ],
+    "lib/homebrew/item-uses.ts#partial": [
+      [
+        "pattern",
+        2,
+        "a fixed pattern over dice that reads no record's name (the best roll of an item's heal or a weapon's damage)"
+      ]
+    ],
+    "lib/language/text-logic.ts#whole-single": [
+      [
+        "search",
+        1,
+        "nameSearch: the name is what was typed, by searchKey"
+      ]
+    ],
+    "lib/workshop/archetype-start.ts#partial": [
+      [
+        "key",
+        3,
+        "class ids and row slugs a search across classes is keyed by; none is a name"
+      ]
+    ],
+    "lib/workshop/feature-rows.ts#keyed": [
+      [
+        "authoring",
+        1,
+        "the borrow box's rows: a workshop class's name by its id"
+      ]
+    ],
+    "lib/workshop/feature-rows.ts#number": [
+      [
+        "authoring",
+        1,
+        "a level key of a stored levels map"
+      ]
+    ],
+    "lib/bestiary/shared-uses-logic.ts#partial": [
+      [
+        "key",
+        2,
+        "a monster's group labels by ability key (abilityKey, the key the engine keeps a shared limit under), so each is offered once"
+      ]
+    ],
+    "lib/bestiary/shared-uses-logic.ts#whole": [
+      [
+        "key",
+        3,
+        "abilities compared by the key the engine keeps a shared limit under (abilityKey, limitKey)"
+      ]
+    ],
+    "lib/bestiary/shared-uses-logic.ts#whole-single": [
+      [
+        "key",
+        1,
+        "an ability's own name against its group's key, the engine's limitKey"
       ]
     ]
   }

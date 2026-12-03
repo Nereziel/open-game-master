@@ -1,5 +1,5 @@
 {
-  "note": "Every site in src/ where text could be compared, cased, ordered or cut into words by something other than Unicode: toLowerCase/toUpperCase/toLocale*Case, localeCompare, Intl.Collator, normalize, SQL COLLATE NOCASE, LOWER(, UPPER(, GLOB (any case) and LIKE (capitals), and in regular expressions \\b, \\B, \\w, \\W, ASCII letter classes and the i flag on a RegExp built from data. And every English word the code matches text against: a regex holding a word (re-word) or a letter beside an anchor (re-affix), a word compared (str-eq, str-case), searched or cut on (str-includes, str-startsWith, str-split and the like), listed (str-list, str-alt, str-split-list) or used as a key read by a computed key (str-key); a site the type checker types as a string-literal union is a fixed choice and needs no entry. scripts/test-text-comparisons.mjs holds each file's sites, per pattern, to these counts. What a thing is (an item's kind, a check's circumstance, a save's cause) comes from a field, never from English words in text written in the table's language; the table-language entries are the readers that still do, listed to be replaced, and the english-extra entries the English words kept beside a reading that serves every language, each with why a miss costs nothing more. Text a person writes (story, player, author, homebrew and workshop text, and searches) goes through the helpers in src/lib/language/text-logic.ts (textKey, words, containsPhrase, namesPattern, findNamed, compareNames, slugOf, asciiSlugOf), and stemmerWords in ./language.ts; a site classed human may stand only in the files under \"humanTextIn\". A new site is either one of those helpers or classified here with the reason it stays. A stored roll's sentence (its detail) is read by src/lib/roll-parts.ts alone, for a roll stored before its parts: \"rollSentences\" lists every file that reads one, with how many reads and what it does with the words (stores, shows, quotes), so a new read is classified before it ships.",
+  "note": "Every site in src/ where text could be compared, cased, ordered or cut into words by something other than Unicode: toLowerCase/toUpperCase/toLocale*Case, localeCompare, Intl.Collator, normalize, SQL COLLATE NOCASE, LOWER(, UPPER(, GLOB (any case) and LIKE (capitals), and in regular expressions \\b, \\B, \\w, \\W, ASCII letter classes and the i flag on a RegExp built from data. And every English word the code matches text against: a regex holding a word (re-word) or a letter beside an anchor (re-affix), a word compared (str-eq, str-case), searched or cut on (str-includes, str-startsWith, str-split and the like), listed (str-list, str-alt, str-split-list) or used as a key read by a computed key (str-key); a site the type checker types as a string-literal union is a fixed choice and needs no entry. scripts/test-text-comparisons.mjs holds each file's sites, per pattern, to these counts. What a thing is (an item's kind, a check's circumstance, a save's cause) comes from a field, never from English words in text written in the table's language; the table-language entries are the readers that still do, listed to be replaced, and the english-extra entries the English words kept beside a reading that serves every language, each with why a miss costs nothing more. Text a person writes (story, player, author, homebrew and workshop text, and searches) goes through the helpers in src/lib/language/text-logic.ts (textKey, words, containsPhrase, namesPattern, findNamed, compareNames, slugOf, asciiSlugOf, and for a search box nameSearch, searchNamed, nearestFirst), and stemmerWords in ./language.ts; a site classed human may stand only in the files under \"humanTextIn\". A new site is either one of those helpers or classified here with the reason it stays. A stored roll's sentence (its detail) is read by src/lib/roll-parts.ts alone, for a roll stored before its parts: \"rollSentences\" lists every file that reads one, with how many reads and what it does with the words (stores, shows, quotes), so a new read is classified before it ships.",
   "classes": {
     "human": "text a person writes, compared only where \"humanTextIn\" allows",
     "key": "ids, fixed choices, codes, paths, headers, protocol tokens and the engine's own vocabulary",
@@ -574,7 +574,7 @@
     "app/api/content/[kind]/route.ts#str-case": [
       [
         "key",
-        10,
+        11,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
       ]
     ],
@@ -583,11 +583,6 @@
         "key",
         1,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
-      ],
-      [
-        "key",
-        1,
-        "Check core race list metadata."
       ]
     ],
     "app/api/content/[kind]/route.ts#str-list": [
@@ -1934,7 +1929,7 @@
     "app/characters/[characterId]/UseInCampaignDialog.tsx#str-eq": [
       [
         "key",
-        3,
+        4,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
       ]
     ],
@@ -3160,13 +3155,6 @@
         "tool and weapon names as the sheet keeps them"
       ]
     ],
-    "app/workshop/homebrew/ClassFields.tsx#toUpperCase": [
-      [
-        "display",
-        1,
-        "a class id or list name capitalized for its label"
-      ]
-    ],
     "app/workshop/homebrew/CopySource.tsx#str-key": [
       [
         "key",
@@ -3177,7 +3165,7 @@
     "app/workshop/homebrew/HazardFields.tsx#str-eq": [
       [
         "key",
-        4,
+        5,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
       ]
     ],
@@ -3275,7 +3263,7 @@
     "app/workshop/homebrew/ItemFields.tsx#str-list": [
       [
         "key",
-        2,
+        1,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
       ]
     ],
@@ -3284,13 +3272,6 @@
         "key",
         2,
         "damage type"
-      ]
-    ],
-    "app/workshop/homebrew/ItemFields.tsx#toUpperCase": [
-      [
-        "display",
-        1,
-        "ability abbreviation shown"
       ]
     ],
     "app/workshop/homebrew/ItemMagicFields.tsx#str-eq": [
@@ -3454,7 +3435,7 @@
     "app/workshop/homebrew/SpellMechMore.tsx#str-eq": [
       [
         "key",
-        1,
+        2,
         "UI: ids, fixed choices, DOM and keyboard names, stored values"
       ]
     ],
@@ -5465,11 +5446,6 @@
     ],
     "lib/battlemap/hand-react.ts#str-eq": [
       [
-        "english-source",
-        1,
-        "the engine's own \"Maneuver:\" feature prefix and reaction amounts"
-      ],
-      [
         "display",
         1,
         "the prompt's own word for the character in their own hand"
@@ -5506,20 +5482,6 @@
         "ability abbreviation shown in a reaction card's prompt"
       ]
     ],
-    "lib/battlemap/hand-spells.ts#\\b": [
-      [
-        "table-language",
-        1,
-        "meaning reader: a spell's casting time (SRD rows, and homebrew spells' free-text casting time) read for bonus action, reaction or action"
-      ]
-    ],
-    "lib/battlemap/hand-spells.ts#re-word": [
-      [
-        "table-language",
-        1,
-        "meaning reader: a spell's description (SRD rows, and homebrew spells' free text) read for \"spellcasting ability modifier\""
-      ]
-    ],
     "lib/battlemap/hand-spells.ts#str-eq": [
       [
         "key",
@@ -5539,11 +5501,6 @@
     ],
     "lib/battlemap/hand-spells.ts#str-includes": [
       [
-        "table-language",
-        2,
-        "meaning reader: a spell's casting time (SRD rows, and homebrew spells' free-text casting time) read for bonus action, reaction or action"
-      ],
-      [
         "english-source",
         1,
         "ODM's own tool error line"
@@ -5561,11 +5518,6 @@
         "key",
         1,
         "school icon key"
-      ],
-      [
-        "table-language",
-        1,
-        "meaning reader: a spell's casting time (SRD rows, and homebrew spells' free-text casting time) read for bonus action, reaction or action"
       ]
     ],
     "lib/battlemap/hand-spells.ts#toUpperCase": [
@@ -7799,7 +7751,7 @@
     "lib/content/race-options.ts#str-eq": [
       [
         "key",
-        2,
+        3,
         "document slugs"
       ],
       [
@@ -7874,6 +7826,11 @@
         "english-source",
         99,
         "content-pack species prose (Tome of Heroes, Open5e rows) read into the bundled lineages' lines and fields; bundled lineages and workshop species skip the parse (race-options.ts readsProse)"
+      ],
+      [
+        "english-source",
+        4,
+        "a workshop species' sentence read as the holder's own rule or not (species-prose-logic.ts addressed): its subject, the others it may tell of, and a negation or a hedge"
       ]
     ],
     "lib/content/species-prose-logic.ts#\\w": [
@@ -7895,6 +7852,11 @@
         "english-source",
         43,
         "content-pack species prose (Tome of Heroes, Open5e rows) read into the bundled lineages' lines and fields; bundled lineages and workshop species skip the parse (race-options.ts readsProse)"
+      ],
+      [
+        "english-source",
+        3,
+        "a workshop species' sentence read as the holder's own rule or not (species-prose-logic.ts addressed): its subject, the others it may tell of, and a negation or a hedge"
       ]
     ],
     "lib/content/species-prose-logic.ts#str-eq": [
@@ -8569,8 +8531,8 @@
     "lib/db/prep-refs.ts#str-eq": [
       [
         "key",
-        3,
-        "a roll-table row's ref kind and a map pin's"
+        4,
+        "a roll-table row's ref kind, a map pin's and a fight event action's"
       ]
     ],
     "lib/db/prepared-maps.ts#toLowerCase": [
@@ -13122,14 +13084,14 @@
     "lib/dm/item-claims-logic.ts#str-case": [
       [
         "key",
-        1,
+        2,
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],
     "lib/dm/item-claims-logic.ts#str-eq": [
       [
         "key",
-        3,
+        4,
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],
@@ -13803,6 +13765,11 @@
         "english-source",
         1,
         "the trait names a block prints that the engine runs (stat-block text)"
+      ],
+      [
+        "english-source",
+        1,
+        "the Action section label the workshop's trait form writes (block-sections.ts SECTION_LABELS)"
       ]
     ],
     "lib/dm/monster-abilities.ts#str-key": [
@@ -14556,6 +14523,11 @@
         "display",
         1,
         "an SRD option name title-cased"
+      ],
+      [
+        "english-source",
+        4,
+        "a workshop option's own words read for the turn they state first (bonus action, reaction or action), the turn words the SRD's options print"
       ]
     ],
     "lib/dm/option-costs.ts#\\w": [
@@ -14570,6 +14542,11 @@
         "english-source",
         1,
         "reference: SRD channel divinity, psionic and maneuver option names, and the feature names the builder writes"
+      ],
+      [
+        "english-source",
+        2,
+        "a workshop option's own words read for the turn they state first (bonus action, reaction or action), the turn words the SRD's options print"
       ]
     ],
     "lib/dm/option-costs.ts#str-eq": [
@@ -18207,6 +18184,11 @@
         "key",
         1,
         "the kind of what a roll used, told as a carried action from every other: the one kind whose key is still read once the name beside it is replaced, an id of a roll's parts and never words a person wrote"
+      ],
+      [
+        "key",
+        5,
+        "the field that holds the words of a die that is no save and no check (src/lib/roll-parts.ts RollDie), told from a save's and a check's by its name, and the two fields of it that hold the engine's own values (its dice, and a kind of harm that is one of the thirteen): field names of a roll's parts, never words a person wrote"
       ]
     ],
     "lib/hidden-names-logic.ts#toLowerCase": [
@@ -18373,8 +18355,8 @@
     "lib/homebrew/item-magic-schema.ts#str-list": [
       [
         "key",
-        4,
-        "skill ids, class ids, weapon properties and field names"
+        5,
+        "skill ids, class ids, weapon properties, the conditions a weapon's hit can leave and field names"
       ]
     ],
     "lib/homebrew/item-magic-schema.ts#toLowerCase": [
@@ -18394,7 +18376,7 @@
     "lib/homebrew/published-names.ts#str-eq": [
       [
         "key",
-        3,
+        4,
         "homebrew kinds"
       ]
     ],
@@ -22360,7 +22342,7 @@
       ],
       [
         "key",
-        1,
+        2,
         "class ids"
       ],
       [
@@ -24066,6 +24048,11 @@
         "key",
         1,
         "race ids"
+      ],
+      [
+        "english-source",
+        1,
+        "the trait names that hand a feat (the printed variant human's \"Feat\", \"Bonus Feat\", and ODM's own variant human row's line), each matched whole as speciesHoldsTrait matches Dwarven Toughness"
       ]
     ],
     "lib/srd/race-id.ts#toLowerCase": [
@@ -24961,6 +24948,11 @@
         "english-source",
         1,
         "the order the tool picker groups its kinds in (labels it shows)"
+      ],
+      [
+        "english-source",
+        1,
+        "the workshop background editor's open tool picks, stored in English"
       ]
     ],
     "lib/srd/tool-choices.ts#str-split": [
@@ -25800,7 +25792,7 @@
     "lib/workshop/species-traits.ts#toUpperCase": [
       [
         "display",
-        1,
+        2,
         "a capital letter"
       ]
     ],
@@ -26292,6 +26284,11 @@
         "key",
         1,
         "the ids of the check sentences that open with what they name, among the ids of the engine's own sentences: never words a person wrote"
+      ],
+      [
+        "key",
+        1,
+        "the thirteen damage types (src/lib/dm/damage-logic.ts DAMAGE_TYPES), which a die's kind of harm is left as it is where it is one of: the engine's vocabulary"
       ]
     ],
     "lib/roll-words.ts#toLocaleUpperCase": [
@@ -26446,6 +26443,149 @@
         "key",
         2,
         "model reasoning and channel markup tokens (protocol)"
+      ]
+    ],
+    "lib/db/table-uses.ts#str-eq": [
+      [
+        "key",
+        2,
+        "a workshop entry's kind, the homebrew schema's own enum"
+      ]
+    ],
+    "lib/workshop/species-traits.ts#str-list": [
+      [
+        "key",
+        1,
+        "the speeds besides walking a species can have (engine vocabulary)"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#toLowerCase": [
+      [
+        "key",
+        1,
+        "a dice expression as stored (\"1d8+2\"), the engine's own format"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#toUpperCase": [
+      [
+        "display",
+        2,
+        "a workshop counter's shown name from its id's words, and a condition's initial in its card sentence"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#str-list": [
+      [
+        "key",
+        6,
+        "the uses a workshop feature may name: recharges, actions, effect kinds, damage types, conditions and saves (engine vocabulary)"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#str-eq": [
+      [
+        "key",
+        2,
+        "the rest letter of ODM's own workshop counter id (engine vocabulary)"
+      ]
+    ],
+    "lib/srd/workshop-uses.ts#str-key": [
+      [
+        "key",
+        1,
+        "the letter each effect kind takes in ODM's own workshop counter id (engine vocabulary)"
+      ]
+    ],
+    "lib/db/table-uses.ts#str-case": [
+      [
+        "key",
+        5,
+        "a workshop entry's kind, the homebrew schema's own enum"
+      ],
+      [
+        "key",
+        5,
+        "a workshop entry's kind for its features' standing effects, the homebrew schema's own enum"
+      ],
+      [
+        "key",
+        5,
+        "a workshop entry's kind for whose its features are, the homebrew schema's own enum"
+      ]
+    ],
+    "components/ui/BookLine.tsx#str-eq": [
+      [
+        "key",
+        1,
+        "a catalog row's source: a table's homebrew"
+      ]
+    ],
+    "app/characters/builder/pickerRows.ts#str-eq": [
+      [
+        "key",
+        3,
+        "a catalog row's source (the pack, the bundled book, the builder's own tables, a table's homebrew)"
+      ]
+    ],
+    "lib/bestiary/lasts-logic.ts#str-list": [
+      [
+        "key",
+        1,
+        "the Lasts picker's own choice ids, a fixed list the types name"
+      ]
+    ],
+    "app/workshop/homebrew/BorrowFeature.tsx#toUpperCase": [
+      [
+        "display",
+        1,
+        "a class id capitalized for its label"
+      ]
+    ],
+    "app/workshop/homebrew/EffectListFields.tsx#toUpperCase": [
+      [
+        "display",
+        1,
+        "ability abbreviation shown"
+      ]
+    ],
+    "app/workshop/homebrew/EffectListFields.tsx#str-list": [
+      [
+        "key",
+        1,
+        "UI: the six ability ids a set score picks from"
+      ]
+    ],
+    "lib/srd/workshop-effects.ts#str-list": [
+      [
+        "key",
+        1,
+        "the effect kinds a feature may carry, the MagicItemEffect vocabulary's own ids"
+      ]
+    ],
+    "app/workshop/homebrew/draft.ts#str-key": [
+      [
+        "key",
+        1,
+        "the hazard kinds a seed is kept under (trap, poison, disease)"
+      ]
+    ],
+    "components/ui/ContentPick.tsx#str-eq": [
+      [
+        "key",
+        6,
+        "UI: ids, fixed choices, DOM and keyboard names, stored values"
+      ]
+    ],
+    "lib/workshop/archetype-start.ts#toLowerCase": [
+      [
+        "key",
+        1,
+        "a class id from the request"
+      ]
+    ],
+    "lib/homebrew/when-used.ts#str-list": [
+      [
+        "key",
+        3,
+        "the effect kinds, timed conditions and damage types an item's \"When used\" picks from"
       ]
     ]
   },

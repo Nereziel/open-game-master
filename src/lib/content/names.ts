@@ -10,7 +10,7 @@
 // stays English: only the words on screen change, the way skillLabel
 // (src/lib/srd/index.ts) already works for skills.
 
-import { textKey, searchKey } from "@/lib/language/text-logic";
+import { textKey, nameSearch } from "@/lib/language/text-logic";
 import type { Locale } from "@/lib/i18n/translate";
 import { srdRaceId } from "@/lib/srd/race-id";
 import { localizedTables } from "@/lib/i18n/localized-tables";
@@ -186,16 +186,15 @@ export function contentName(
 
 // Display search only: never use accent-folded matches as a stored identity.
 export function contentNameMatches(table: string, row: NamedRow, query: string, locale: Locale, classId = ""): boolean {
-  const needle = textKey(query);
-  if (!needle || textKey(row.name).includes(needle)) return true;
+  const found = nameSearch(query);
+  if (found(row.name) !== null) return true;
   if (locale === "en") return false;
   const kind = table === "races" ? "species" : table === "archetypes" ? "subclasses" : table;
   const exact = localizedExpansionName(kind, row, locale);
   const label = exact ?? (kind === "subclasses" && classId && canUseCommonNames(row)
     ? subclassName(classId, row.name, locale)
     : contentName(kind as LocalizedNamesTable | "items", row, locale));
-  const folded = searchKey(query);
-  return label !== row.name && Boolean(folded) && searchKey(label).includes(folded);
+  return label !== row.name && found(label) !== null;
 }
 
 // A class feature's name ("Channel Divinity: Turn Undead", "Bonus
