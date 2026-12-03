@@ -1,0 +1,78 @@
+name: Audit upstream 0.43.0 (isolated staging)
+on:
+  push:
+    branches:
+      - sync/audit-upstream-0.43.0
+permissions:
+  contents: write
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FORK_BASE: 5f7299718b28b13730e7ec58cca54bd120546703
+      UPSTREAM_BASE: 3bf077e541deff1a625231b79fee9b34da86001e
+      UPSTREAM_HEAD: 541efdde5e83dff2f13abf0e343eedaad0e3343c
+      TARGET: sync/upstream-0.43.0-cs
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Three-way content reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/Lebbitheplow/open-game-master.git "$UPSTREAM_BASE" "$UPSTREAM_HEAD"
+          git merge-base --is-ancestor "$UPSTREAM_BASE" "$UPSTREAM_HEAD"
+          # The fork already imported the old release selectively. Use its tree
+          # with the previous upstream release as the explicit merge ancestor.
+          synthetic=$(git commit-tree "$(git rev-parse "$FORK_BASE^{tree}")" -p "$UPSTREAM_BASE" -m 'Temporary three-way audit input')
+          git checkout --detach "$synthetic"
+          if ! git merge --no-ff --no-commit "$UPSTREAM_HEAD"; then
+            git diff --name-only --diff-filter=U | tee /tmp/conflicts.txt
+            test -s /tmp/conflicts.txt
+          else
+            : > /tmp/conflicts.txt
+          fi
+          echo '=== CONFLICT PATHS (require manual reconciliation) ==='
+          cat /tmp/conflicts.txt
+          echo "Conflict count: $(wc -l </tmp/conflicts.txt)"
+          # Keep the fork version of unresolved paths, not conflict markers.
+          # This is deliberately incomplete staging, never a release.
+          while IFS= read -r path; do
+            test -n "$path" || continue
+            if git cat-file -e "$FORK_BASE:$path" 2>/dev/null; then
+              git restore --source="$FORK_BASE" --staged --worktree -- "$path"
+            else
+              git rm -f -- "$path"
+            fi
+          done </tmp/conflicts.txt
+          # The fork supports Czech, not Spanish. Never replace its Czech catalog.
+          git restore --source="$FORK_BASE" --staged --worktree -- src/lib/i18n/es.json src/lib/i18n/cs.json 2>/dev/null || true
+          if git cat-file -e "$FORK_BASE:src/lib/i18n/es.json" 2>/dev/null; then
+            git restore --source="$FORK_BASE" --staged --worktree -- src/lib/i18n/es.json
+          else
+            git rm --ignore-unmatch -- src/lib/i18n/es.json
+          fi
+          git restore --source="$FORK_BASE" --staged --worktree -- src/lib/i18n/cs.json
+          test -z "$(git ls-files -u)"
+          # Preserve the old version while unresolved conflicts remain.
+          if test -s /tmp/conflicts.txt; then
+            git restore --source="$FORK_BASE" --staged --worktree -- package.json package-lock.json
+          fi
+          tree=$(git write-tree)
+          echo '=== STAGED DELTA ==='
+          git diff --stat "$FORK_BASE" "$tree"
+          echo '=== WHITESPACE CHECK ==='
+          git diff --check "$FORK_BASE" "$tree"
+          test -z "$(git diff --name-only "$FORK_BASE" "$tree" -- src/lib/i18n/cs.json src/lib/i18n/es.json)"
+          count=$(wc -l </tmp/conflicts.txt)
+          candidate=$(git commit-tree "$tree" -p "$FORK_BASE" -m "Stage upstream 0.43.0 content delta ($count unresolved paths; not release-ready)")
+          echo "Candidate: $candidate"
+          # No force push; reject a moved target rather than overwrite work.
+          test "$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)" = "$FORK_BASE"
+          git push origin "$candidate:refs/heads/$TARGET"
+          echo '=== MANUAL FOLLOW-UP ==='
+          cat /tmp/conflicts.txt
