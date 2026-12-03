@@ -2251,8 +2251,6 @@
     "Where they come in": "D’où ils arrivent",
     "{name}: where they come in": "{name} : d’où ils arrivent",
     "Starts from a saved set-up": "Part d’une préparation enregistrée",
-    "Borrow a feature from any subclass: improved critical, vow of enmity...": "Emprunter une capacité à n’importe quelle sous-classe : critique amélioré, vœu d’inimitié…",
-    "Find a published subclass feature to borrow": "Trouver une capacité de sous-classe publiée à emprunter",
     "full": "complet",
     "Always-prepared spells": "Sorts toujours préparés",
     "Level {level} ({count} of {total})": "Niveau {level} ({count} sur {total})",
@@ -6086,7 +6084,6 @@
     "Level up": "Montée de niveau",
     "Use {name} in a campaign": "Utiliser {name} dans une campagne",
     "Bring {name} to a campaign as an ally": "Amener {name} dans une campagne comme allié",
-    "The table gets its own copy of the sheet, adapted to its starting level. Your library keeps this one as it is.": "La table reçoit sa propre copie de la fiche, adaptée à son niveau de départ. Ta bibliothèque garde celle-ci telle quelle.",
     "The table gets its own copy of the sheet as a party companion the GM plays, at the party's level. Only whoever runs the story can bring one in, and only where the table allows companions. Your library keeps this one as it is.": "La table reçoit sa propre copie de la fiche, en compagnon du groupe joué par le MJ, au niveau du groupe. Seul celui qui mène l’histoire peut en amener un, et seulement là où la table accepte les compagnons. Ta bibliothèque garde celui-ci tel quel.",
     "Your campaigns": "Tes campagnes",
     "Loading your campaigns": "Chargement de tes campagnes",
@@ -12100,7 +12097,6 @@
     "On mount": "Sur la monture",
     "On your mount, so it weighs nothing for you. Press to pack it, and carry its weight.": "Sur ta monture, donc cela ne pèse rien pour toi. Appuie pour le ranger dans ton sac et porter son poids.",
     "In your pack, where it does nothing and you carry its weight. Press to put it on your mount.": "Dans ton sac, où cela n’a aucun effet et où tu portes son poids. Appuie pour le mettre sur ta monture.",
-    "Drag an item from the list above onto its place to put it on, or press a place to see what goes there.": "Glisse un objet de la liste ci-dessus sur son emplacement pour l’équiper, ou appuie sur un emplacement pour voir ce qui s’y place.",
     "on the mount": "sur la monture",
     "Roll one hit die with your own dice and enter it here. Your Constitution is added, and you heal that much.": "Lance un dé de vie avec tes propres dés et saisis le résultat ici. Ta Constitution est ajoutée, et tu récupères autant de PV.",
     "The {form}'s armor class, {beastAc} before the spells on it; {name}'s own is {ac}.": "La classe d’armure de {form}, {beastAc} avant les sorts actifs ; celle de {name} est de {ac}.",
@@ -12868,7 +12864,39 @@
     "the cold": "le froid",
     "the heat": "la chaleur",
     "the frigid water": "l’eau glaciale",
-    "forced march": "la marche forcée"
+    "forced march": "la marche forcée",
+    "The story so far": "L’histoire jusqu’ici",
+    "Chapter {n} is being played now.": "Le chapitre {n} se joue en ce moment.",
+    "Every chapter stays in the Story tab.": "Tous les chapitres restent dans l’onglet Histoire.",
+    "The table gets its own copy of the sheet, adapted to the level it plays at. Your library keeps this one as it is.": "La table reçoit sa propre copie de la fiche, adaptée au niveau auquel elle joue. Ta bibliothèque garde celle-ci telle quelle.",
+    "{name} has fallen. Your new hero joins at level {level}, the level the party has reached.": "{name} est tombé(e) au combat. Ton nouveau héros rejoint la table au niveau {level}, celui que le groupe a atteint.",
+    "The party has reached level {level}, so your hero joins at level {level}.": "Le groupe a atteint le niveau {level} : ton héros rejoint donc la table au niveau {level}.",
+    "Drag an item from the list above onto its place to put it on, or back onto the list to take it off. Press a place to see what goes there.": "Glisse un objet de la liste ci-dessus sur son emplacement pour l’équiper, ou de nouveau sur la liste pour le retirer. Appuie sur un emplacement pour voir ce qui va ici.",
+    "hours of {source}": "heures de {source}",
+    "{source}: hours until symptoms": "{source} : heures avant les symptômes",
+    "{source}: days until symptoms": "{source} : jours avant les symptômes",
+    "short-term madness": "folie passagère",
+    "long-term madness": "folie persistante",
+    "indefinite-term madness": "folie permanente",
+    "blinded on a 1, deafened otherwise": "aveuglé sur un 1, assourdi sinon",
+    "minutes of short-term madness": "minutes de folie passagère",
+    "tens of hours of long-term madness": "dizaines d’heures de folie persistante",
+    "cackle fever's DC drops": "baisse du DD de la fièvre gloussante",
+    "cackle fever's mad laughter": "le fou rire de la fièvre gloussante",
+    "the disease eats the hit point maximum": "la maladie ronge le maximum de points de vie",
+    "{type} inside {source}": "{type} à l’intérieur de {source}",
+    "{source}: hours it lasts": "{source} : heures d’effet",
+    "{source} regains charges at dawn": "{source} récupère des charges à l’aube",
+    "{source} regains charges at dusk": "{source} récupère des charges au crépuscule",
+    "{source}: charges it holds": "{source} : charges contenues",
+    "{source}: the last charge": "{source} : la dernière charge",
+    "{source}: charges regained on a 20": "{source} : charges récupérées sur un 20",
+    "{source}: used again before dawn": "{source} : nouvel usage avant l’aube",
+    "{source}: {at} minutes": "{source} : {at} minutes",
+    "hours until they come to": "heures avant le réveil",
+    "Treasure: gold ({dice})": "Trésor : or ({dice})",
+    "Treasure: gold ({dice} × {at})": "Trésor : or ({dice} × {at})",
+    "alchemist's fire": "le feu grégeois"
   },
   "contexts": {
     "rider": {
@@ -15671,6 +15699,10 @@
     "{birth} to {death} ({count} year)\u0000{birth} to {death} ({count} years)": [
       "{birth} à {death} ({count} an)",
       "{birth} à {death} ({count} ans)"
+    ],
+    "{count} earlier chapter is left out here. Every chapter stays in the Story tab.\u0000{count} earlier chapters are left out here. Every chapter stays in the Story tab.": [
+      "{count} chapitre plus ancien n’est pas repris ici. Tous les chapitres restent dans l’onglet Histoire.",
+      "{count} chapitres plus anciens ne sont pas repris ici. Tous les chapitres restent dans l’onglet Histoire."
     ]
   }
 }
