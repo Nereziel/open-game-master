@@ -1,6 +1,6 @@
 import authoredFeatsJson from "@/lib/srd/authored-feats.json";
 import type { ContentEntry } from "@/lib/content";
-import { byName, textKey } from "@/lib/language/text-logic";
+import { byName, nameSearch, textKey } from "@/lib/language/text-logic";
 
 // ODM's own feats (src/lib/srd/authored-feats.json) as picker rows, for the
 // feats the content pack does not serve. The importer copies the list into
@@ -36,10 +36,10 @@ function entryOf(feat: AuthoredFeat): ContentEntry {
   };
 }
 
-// The authored feats whose names contain `q`, sorted by name.
+// Authored feats matching the search or the reader’s localized name, sorted by name.
 export function authoredFeatEntries(q?: string, matchName?: (row: ContentEntry) => boolean): ContentEntry[] {
-  const wanted = textKey(q ?? "");
-  return FEATS.map(entryOf).filter((row) => textKey(row.name).includes(wanted) || matchName?.(row))
+  const found = nameSearch(q ?? "");
+  return FEATS.map(entryOf).filter((row) => found(row.name) !== null || matchName?.(row))
     .sort(byName);
 }
 
