@@ -5,6 +5,7 @@ import type { Mech } from "@/app/workshop/homebrew/MechGroup";
 import { RESIST_TYPES, WHEN_USED_CONDITIONS, WHEN_USED_KINDS, normalizeWhenUsed, type WhenUsedKind } from "@/lib/homebrew/when-used";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { useT } from "@/lib/locale";
+import { damageTypeWord } from "@/lib/dm/damage-logic";
 
 // What a workshop item does when it is drunk, eaten or used ("When used"):
 // one picker of the effects the engine runs for the SRD's potions, then the
@@ -48,7 +49,7 @@ export function WhenUsedField({ data, set }: Props) {
         <SelectField
           label={t("Condition")}
           value={own.condition}
-          options={WHEN_USED_CONDITIONS.map((value) => ({ value, label: value }))}
+          options={WHEN_USED_CONDITIONS.map((value) => ({ value, label: t(value) }))}
           onChange={(condition) => put({ condition })}
         />
       ) : null}
@@ -56,7 +57,7 @@ export function WhenUsedField({ data, set }: Props) {
         <SelectField
           label={t("Damage type")}
           value={own.type}
-          options={RESIST_TYPES.map((value) => ({ value, label: value }))}
+          options={RESIST_TYPES.map((value) => ({ value, label: damageTypeWord(value, t.locale) }))}
           onChange={(type) => put({ type })}
         />
       ) : null}
