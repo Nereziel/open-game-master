@@ -9,7 +9,7 @@ import { contentSlug, describeContentEntry, spellSummary } from "@/lib/help";
 import { PrerequisiteLine } from "./ContentPicker";
 import { uniqueByName } from "./pickerRows";
 import type { PickerEntry } from "./useContentSearch";
-import { textKey } from "@/lib/language/text-logic";
+import { nameSearch, textKey } from "@/lib/language/text-logic";
 import { useLocale, useT } from "@/lib/locale";
 import { contentName, contentNameMatches } from "@/lib/content/names";
 
@@ -215,6 +215,7 @@ export default function CatalogBrowser({
   }
 
   const needle = textKey(filter);
+  const found = nameSearch(filter);
 
   return (
     <div className="mt-2">
@@ -249,7 +250,7 @@ export default function CatalogBrowser({
               ) : null}
               <ul>
                 {recommended.entries
-                  .filter((entry) => !needle || contentNameMatches(kind, entry, filter, locale))
+                  .filter((entry) => !needle || (found(entry.name, contentName(kind, entry, locale)) !== null || contentNameMatches(kind, entry, filter, locale)))
                   .map((entry) => {
                     const on = selected.has(textKey(entry.name));
                     return (
@@ -299,7 +300,7 @@ export default function CatalogBrowser({
             const isLoading = loading.includes(cacheKey);
             const rows = loaded[cacheKey]?.rows ?? [];
             const visible = needle
-              ? rows.filter((entry) => contentNameMatches(kind, entry, filter, locale))
+              ? rows.filter((entry) => (found(entry.name, contentName(kind, entry, locale)) !== null || contentNameMatches(kind, entry, filter, locale)))
               : rows;
             return (
               <div key={section.key} className="border-t border-stone-800/80 first:border-t-0">
