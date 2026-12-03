@@ -26,7 +26,7 @@ import { CategoryRail } from "@/app/reference/CategoryRail";
 import { ResultBadges, type BadgeRow } from "@/app/reference/ResultBadges";
 import { needsNote } from "@/lib/content/levelup-logic";
 import { MAX_COMPARE, type CompareKind } from "@/lib/reference/compare";
-import { textKey } from "@/lib/language/text-logic";
+import { nameSearch } from "@/lib/language/text-logic";
 import { useLocale, useT } from "@/lib/locale";
 import { contentName } from "@/lib/content/names";
 import type { MessageKey } from "@/lib/messages-logic";
@@ -182,13 +182,10 @@ export default function ReferencePage() {
 
   const terms = glossaryTerms();
   const filteredTerms = useMemo(() => {
-    const needle = textKey(query);
-    if (!needle) {
-      return terms;
-    }
+    const found = nameSearch(query);
     return terms.filter((term) => {
       const display = localizedGlossaryTerm(term, locale);
-      return [term.term, term.fr, term.short, display.term, display.short].some((value) => textKey(value ?? "").includes(needle));
+      return found(term.term, term.fr ?? "", term.short, display.term, display.short) !== null;
     });
   }, [terms, query, locale]);
 
