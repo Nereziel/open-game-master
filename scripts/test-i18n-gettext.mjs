@@ -189,6 +189,11 @@ for (const locale of Object.keys(LOCALE_METADATA).filter((id) => id !== "en")) {
   }
 }
 
+// Quick links use the rules sense of Cover, not the cover of a book.
+assert.equal(translate("cs", "Cover", { context: "rulebook.quick" }), "Kryt");
+const rulebookContentsSource = fs.readFileSync(new URL("../src/components/rulebook/RulebookContents.tsx", import.meta.url), "utf8");
+assert.ok(rulebookContentsSource.includes('t(QUICK_KEY[link.label], { context: "rulebook.quick" })'), "rulebook quick links use the disambiguated translation context");
+
 // The lead's floor is about who may act, not a physical floor or coordinates.
 assert.equal(translate("cs", "The floor", { context: "lead.floor.title" }), "Řízení tahů");
 assert.equal(translate("cs", "Coordinate", { context: "lead.floor.coordinate" }), "Společná akce");
