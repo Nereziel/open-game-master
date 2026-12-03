@@ -15039,7 +15039,23 @@
     "No immunity": "Bez imunity",
     "For 1 minute": "Na 1 minutu",
     "For 1 hour": "Na 1 hodinu",
-    "For 24 hours": "Na 24 hodin"
+    "For 24 hours": "Na 24 hodin",
+    "A condition for a while (invisible, hasted, enlarged...)": "Dočasný stav (neviditelnost, zrychlení, zvětšení…)",
+    "Resistance to a damage type": "Odolání vůči typu zranění",
+    "A flying speed equal to walking speed": "Rychlost létání rovná rychlosti chůze",
+    "Strength becomes a giant's": "Síla se změní na hodnotu Síly obra",
+    "10 temporary hit points and blessed for an hour": "10 dočasných životů a požehnání na hodinu",
+    "Ends exhaustion, poison and disease": "Odstraňuje vyčerpání, otravu a nemoci",
+    "Cures blindness, deafness, paralysis, poison and disease": "Léčí slepotu, hluchotu, ochrnutí, otravu a nemoci",
+    "Advantage on saves against poison for an hour": "Výhoda k záchranným hodům proti jedu po dobu jedné hodiny",
+    "It is poison (3d6 poison damage and poisoned)": "Jed (3k6 jedového zranění a stav otrávený)",
+    "hasted": "zrychlený",
+    "enlarged": "zvětšený",
+    "reduced": "zmenšený",
+    "climbing speed": "rychlost šplhání",
+    "water breathing": "dýchání pod vodou",
+    "gaseous form": "plynná podoba",
+    "freedom of movement": "volnost pohybu"
   },
   "contexts": {
     "second": {
