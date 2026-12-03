@@ -202,7 +202,7 @@ import { returnDirectorNotes } from "@/lib/dm/companion-revenge";
 import { noteUnrecordedDeeds } from "@/lib/dm/deed-claims";
 import { settleStoryMoves } from "@/lib/dm/story-moves-settle";
 import { itemsReadable, openItems, readItemMoves, settleItemClaims } from "@/lib/dm/item-claims";
-import { unrecordedItemsPrompt, type EngineItemCall } from "@/lib/dm/item-claims-logic";
+import { handOffsBesideRolls, rollingBeat, unrecordedItemsPrompt, type EngineItemCall } from "@/lib/dm/item-claims-logic";
 import type { ItemClaim } from "@/lib/dm/item-read-logic";
 import { exchangeWords } from "@/lib/dm/story-moves";
 import {
@@ -315,7 +315,7 @@ import { checkTools, CHECK_TOOL_NAMES } from "@/lib/dm/check-tools";
 import { hazardTools, HAZARD_TOOL_NAMES, partyCanSlowAFall } from "@/lib/dm/hazard-tools";
 import { SPLIT_DAMAGE_TOOL_NAMES } from "@/lib/dm/split-damage";
 import { routeToolCall } from "@/lib/dm/tool-merge";
-import { acceptsCall, offeredAs } from "@/lib/dm/tool-merge-logic";
+import { acceptsCall, mergedCallText, offeredAs } from "@/lib/dm/tool-merge-logic";
 import { petTools, PET_TOOL_NAMES } from "@/lib/dm/pet-tools";
 import { socialTools, SOCIAL_TOOL_NAMES, handleSetNpc, npcRosterForPrompt } from "@/lib/dm/social-tools";
 import { handleNpcState, npcStateTools, NPC_STATE_TOOL_NAMES } from "@/lib/dm/npc-state-tools";
@@ -480,8 +480,15 @@ const OUTCOME_TOOLS = new Set([
   "stabilize",
 ]);
 
-function resolvesOutcome(toolCall: { name: string }): boolean {
-  return OUTCOME_TOOLS.has(toolCall.name);
+// A relationship beat that rolls (a gift, a flirt) is a roll as much as
+// request_roll is: the prose beside it told how the NPC took it before the
+// dice did (issue 1165, where a gift's Persuasion roll failed).
+function resolvesOutcome(toolCall: { name: string; rawArguments?: string }): boolean {
+  return OUTCOME_TOOLS.has(toolCall.name) || rollingBeatCall(toolCall);
+}
+
+function rollingBeatCall(toolCall: { name: string; rawArguments?: string }): boolean {
+  return toolCall.name === "relationship_beat" && rollingBeat(argsObject(toolCall.rawArguments ?? "{}").beat);
 }
 
 // The checks whose same-call prose is withheld since issue #531. Beside one
@@ -781,6 +788,9 @@ export async function startDmTurn(campaignId: string, carried: CarriedTurn = {})
   // And the players' own words are read for whether they part the party
   // this turn: a small narrator moves "the party" when one slips off alone.
   await readParting(campaign, history);
+  // Read again: the parting read is a call to the model, and a line posted
+  // while it was out is this turn's to answer (issue 1103, openTurn).
+  history = sceneHistory(campaign, listRecentMessages(campaignId, 400));
   // Coalesced follow-up turn with nothing new to answer (the previous turn
   // already covered every message): skip instead of narrating into silence.
   // Pending player whispers count as new input: they never appear in the
@@ -867,6 +877,35 @@ async function openTurn(
     console.warn(`[dm-turn] campaign ${campaignId}: the narrator's server did not answer; the turn waits for it instead of guessing its window.`);
     throw new DmJobStopped(NARRATOR_NOT_ANSWERING);
   }
+  // Optional stages (src/lib/dm/stages.ts): all default on, so this changes
+  // nothing until an operator opts out.
+  const stages = campaign.gameSettings.stages;
+  // The tool definitions ride on every call of this turn and were never
+  // budgeted (issue #120), so they come off the window before any block is
+  // packed, here and in the retrieval budget. The window was asked for at
+  // the top of the turn.
+  const toolTokens = dmTurnToolTokens(campaign);
+  // Variant rules always ride; house rules and world lore are retrieved
+  // against the current moment (one local embed, keyword fallback).
+  //
+  // Searched before anything else of the turn is read or spent, as the last
+  // thing the opening waits on (issue 1103). The transcript used to be read
+  // once, ahead of this search and the parting read before it, and the place
+  // of the narration was held only once the turn had its row. A line posted
+  // in between was in neither: not in the prompt, and stored above the
+  // narration, so the follow-up turn it had asked for found the GM's message
+  // last and answered nothing. The player read a reply that ignored their
+  // move, and no error. Now the transcript is read after the last wait, and
+  // everything from here to the row runs without one, so a line is either in
+  // this prompt or below this narration.
+  opening.stage = "searching_lore";
+  setJobStage("searching_lore");
+  const retrieval = isStageEnabled(stages, "retrieval")
+    ? await buildTurnRetrieval(campaign, history, toolTokens)
+    : { variantRulesBlock: renderVariantRules(campaign.gameSettings.variantRules), houseRulesBlock: "", loreBlock: "" };
+  opening.stage = "setting_scene";
+  setJobStage("setting_scene");
+  history = sceneHistory(campaign, listRecentMessages(campaignId, 400));
   // Table talk put to the DM and nothing else since it last spoke: the turn
   // is an out-of-character answer, which spends nothing a real turn would
   // (src/lib/dm/ooc-question.ts).
@@ -906,8 +945,6 @@ async function openTurn(
   const knownTree = placeTree(knownPlaces);
   const currentParentId = currentLocation ? knownTree.parentOf.get(currentLocation.id) : null;
   const currentPartOf = currentParentId ? (knownPlaces.find((place) => place.id === currentParentId)?.name ?? "") : "";
-  // Variant rules always ride; house rules and world lore are retrieved
-  // against the current moment (one local embed, keyword fallback).
   // Naming an archived NPC brings them back before the prompt is built, so
   // the DM sees them on the very turn the party asks after them rather than
   // one turn late.
@@ -925,21 +962,6 @@ async function openTurn(
         names: new Map(context.sheets.map((sheet) => [sheet.id, sheet.name])),
       });
 
-  // Optional stages (src/lib/dm/stages.ts): all default on, so this changes
-  // nothing until an operator opts out.
-  const stages = campaign.gameSettings.stages;
-  // The tool definitions ride on every call of this turn and were never
-  // budgeted (issue #120), so they come off the window before any block is
-  // packed, here and in the retrieval budget. The window was asked for at
-  // the top of the turn.
-  const toolTokens = dmTurnToolTokens(campaign);
-  opening.stage = "searching_lore";
-  setJobStage("searching_lore");
-  const retrieval = isStageEnabled(stages, "retrieval")
-    ? await buildTurnRetrieval(campaign, history, toolTokens)
-    : { variantRulesBlock: renderVariantRules(campaign.gameSettings.variantRules), houseRulesBlock: "", loreBlock: "" };
-  opening.stage = "setting_scene";
-  setJobStage("setting_scene");
   // Taken (read and deleted in one statement) rather than read-then-clear, so
   // two turns racing cannot both fire the same directive. It is consumed here,
   // before the conversation is persisted below, which is what makes a retry
@@ -3253,6 +3275,15 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     const credited = new Map<(typeof toolCalls)[number], (typeof toolCalls)[number]>();
     // A card whose use_item did not pay for its cast runs no spell's tool after it.
     const castStopped = new Map<string, ToolResult>();
+    // A thing or coin sent beside the roll that decides it waits for the
+    // result (issue 1165, item-claims-logic.ts): read under the names the
+    // engine reads, so a retired name is held too.
+    const handOffsHeld = handOffsBesideRolls(
+      toolCalls.map((toolCall) => {
+        const merged = mergedCallText(toolCall.name, toolCall.rawArguments);
+        return { name: merged.name, args: argsObject(merged.rawArguments) };
+      }),
+    );
     let ranCalls = toolCalls.length;
     for (const [at, toolCall] of toolCalls.entries()) {
       // Someone watching for Portent may answer this roll before it is made:
@@ -3276,6 +3307,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       const cardKey = directCardKey(toolCall.id);
       const outcome: ToolResult =
         (cardKey ? castStopped.get(cardKey) : null) ??
+        handOffsHeld.get(at) ??
         ranAbove(toolCall, inputInFight, false) ??
         (offersTool(catalogue, toolCall.name)
           ? await answerModelCall(context, turn, toolCall)
@@ -3332,7 +3364,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       } else {
         refused.add(toolCall);
       }
-      const told = narration && UNSEEN_CHECKS.has(toolCall.name) && !("error" in outcome) ? { ...outcome, table: UNSEEN_CHECK_NOTE } : outcome;
+      const told = narration && (UNSEEN_CHECKS.has(toolCall.name) || rollingBeatCall(toolCall)) && !("error" in outcome) ? { ...outcome, table: UNSEEN_CHECK_NOTE } : outcome;
       turn.conversation.push({
         role: "tool",
         ...(toolCall.id ? { tool_call_id: toolCall.id } : {}),
