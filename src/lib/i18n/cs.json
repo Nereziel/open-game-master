@@ -14909,7 +14909,13 @@
     "hours until they come to": "hodiny do nabytí vědomí",
     "Treasure: gold ({dice})": "Poklad: zlato ({dice})",
     "Treasure: gold ({dice} × {at})": "Poklad: zlato ({dice} × {at})",
-    "alchemist's fire": "alchymistický oheň"
+    "alchemist's fire": "alchymistický oheň",
+    "Chapter {n} is being played now.": "Právě se hraje {n}. kapitola.",
+    "Every chapter stays in the Story tab.": "Všechny kapitoly zůstávají na záložce Příběh.",
+    "The table gets its own copy of the sheet, adapted to the level it plays at. Your library keeps this one as it is.": "Ve hře se použije vlastní kopie deníku postavy upravená na úroveň družiny. Původní postava v knihovně zůstane beze změny.",
+    "{name} has fallen. Your new hero joins at level {level}, the level the party has reached.": "Postava {name} padla. Tvá nová postava se k družině připojí na {level}. úrovni, které družina dosáhla.",
+    "The party has reached level {level}, so your hero joins at level {level}.": "Družina dosáhla {level}. úrovně, proto se tvá postava připojí na {level}. úrovni.",
+    "Drag an item from the list above onto its place to put it on, or back onto the list to take it off. Press a place to see what goes there.": "Přetažením předmětu ze seznamu na příslušné místo jej nasadíš, přetažením zpět do seznamu jej sundáš. Kliknutím na místo zjistíš, co do něj patří."
   },
   "contexts": {
     "second": {
@@ -18216,6 +18222,11 @@
       "{count} odhozený předmět",
       "{count} odhozené předměty",
       "{count} odhozených předmětů"
+    ],
+    "{count} earlier chapter is left out here. Every chapter stays in the Story tab.\u0000{count} earlier chapters are left out here. Every chapter stays in the Story tab.": [
+      "V tomto přehledu chybí {count} dřívější kapitola. Všechny kapitoly zůstávají na záložce Příběh.",
+      "V tomto přehledu chybí {count} dřívější kapitoly. Všechny kapitoly zůstávají na záložce Příběh.",
+      "V tomto přehledu chybí {count} dřívějších kapitol. Všechny kapitoly zůstávají na záložce Příběh."
     ]
   }
 }
