@@ -134,7 +134,7 @@ export function FeatureUsesFields({ value, onChange }: Props) {
             />
           ) : null}
           {effect.kind === "damage" || effect.kind === "condition" ? (
-            <SelectField label={t("Save")} value={effect.save} options={saves} onChange={(save) => putEffect({ ...effect, save })} />
+            <SelectField label={t("Save", { context: "workshop.bestiary.attack.save" })} value={effect.save} options={saves} onChange={(save) => putEffect({ ...effect, save })} />
           ) : null}
         </>
       ) : null}
