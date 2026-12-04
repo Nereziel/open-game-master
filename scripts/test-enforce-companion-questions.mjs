@@ -141,6 +141,8 @@ try {
   for (const [question, ritual] of [
     ["„Rowan, kannst du Magie entdecken wirken?“", false],
     ["«Can you cast Detect Magic as a ritual?»", true],
+    ["„Rowan, umíš seslat Detekci magie?“", false],
+    ["„Rowan, umíš seslat Detekci magie jako rituál?“", true],
   ]) {
     await test(`A capability question does not cast (${question})`, async () => {
       const before = world.sheet(id);
