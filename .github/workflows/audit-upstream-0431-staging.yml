@@ -1,0 +1,100 @@
+name: Audit upstream 0.43.1 (isolated staging)
+on:
+  push:
+    branches:
+      - sync/audit-upstream-0.43.1
+permissions:
+  contents: write
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TARGET_HEAD: 0608a2c87494cc8be70b47fa8381f27f3bfc5a83
+      UPSTREAM_BASE: 541efdde5e83dff2f13abf0e343eedaad0e3343c
+      UPSTREAM_HEAD: 54daa3b723cb870b6f356205060b5322ed865396
+      TARGET: sync/upstream-0.43.1-cs
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Three-way content reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/Lebbitheplow/open-game-master.git "$UPSTREAM_BASE" "$UPSTREAM_HEAD"
+          git merge-base --is-ancestor "$UPSTREAM_BASE" "$UPSTREAM_HEAD"
+          test "$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)" = "$TARGET_HEAD"
+          synthetic=$(git commit-tree "$(git rev-parse "$TARGET_HEAD^{tree}")" -p "$UPSTREAM_BASE" -m 'Temporary three-way audit input')
+          git checkout --detach "$synthetic"
+          if ! git merge --no-ff --no-commit "$UPSTREAM_HEAD"; then
+            git diff --name-only --diff-filter=U | tee /tmp/conflicts.txt
+            test -s /tmp/conflicts.txt
+          else
+            : > /tmp/conflicts.txt
+          fi
+          restore_path() {
+            if git cat-file -e "$TARGET_HEAD:$1" 2>/dev/null; then
+              git restore --source="$TARGET_HEAD" --staged --worktree -- "$1"
+            else
+              git rm -f --ignore-unmatch -- "$1"
+            fi
+          }
+          echo '=== CONFLICT PATHS (require manual reconciliation) ==='
+          cat /tmp/conflicts.txt
+          while IFS= read -r path; do
+            test -n "$path" || continue
+            restore_path "$path"
+          done </tmp/conflicts.txt
+          # Never import additional unsupported language catalogs or German book assets.
+          for path in src/lib/i18n/es.json src/lib/i18n/de.json src/lib/i18n/de-catalog.ts src/lib/rulebook/srd-5.1-de.json scripts/data/rulebook-de/entries.json scripts/import-srd-rulebook-de.mjs scripts/import-srd-rulebook-es.mjs src/lib/i18n/cs.json; do
+            restore_path "$path"
+          done
+          # Hold language entry points, locale-specific tests, and version until the Czech adaptation is reviewed.
+          cat >/tmp/held.txt <<'EOF'
+          package.json
+          package-lock.json
+          docs/LICENSES.md
+          scripts/browser/scenarios/141-rulebook-language.mjs
+          scripts/browser/scenarios/142-interface-language.mjs
+          scripts/bundle-budget.json
+          scripts/test-locale-cookie.mjs
+          scripts/test-enforce-sourced-roll-words.mjs
+          scripts/test-i18n-gettext.mjs
+          scripts/test-rulebook.mjs
+          src/app/campaigns/[campaignId]/GameSettingsGroups.tsx
+          src/app/layout.tsx
+          src/app/licenses/page.tsx
+          src/app/settings/LanguageSection.tsx
+          src/app/settings/page.tsx
+          src/instrumentation.ts
+          src/lib/i18n/catalog-loader.ts
+          src/lib/i18n/fr.json
+          src/lib/i18n/locale.ts
+          src/lib/i18n/translate.ts
+          src/lib/locale.tsx
+          src/lib/messages-logic.ts
+          src/lib/request-locale.ts
+          src/lib/rulebook/book.ts
+          src/lib/rulebook/crosswalk.ts
+          EOF
+          while IFS= read -r path; do
+            test -n "$path" || continue
+            restore_path "$path"
+          done </tmp/held.txt
+          test -z "$(git ls-files -u)"
+          tree=$(git write-tree)
+          echo '=== STAGED DELTA ==='
+          git diff --stat "$TARGET_HEAD" "$tree"
+          git diff --check "$TARGET_HEAD" "$tree"
+          test -z "$(git diff --name-only "$TARGET_HEAD" "$tree" -- src/lib/i18n/cs.json src/lib/i18n/es.json src/lib/i18n/de.json src/lib/i18n/de-catalog.ts)"
+          candidate=$(git commit-tree "$tree" -p "$TARGET_HEAD" -m 'Stage clean three-way upstream 0.43.1 changes (manual follow-up required)')
+          echo "Candidate: $candidate"
+          test "$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)" = "$TARGET_HEAD"
+          git push origin "$candidate:refs/heads/$TARGET"
+          echo '=== CONFLICTS ==='
+          cat /tmp/conflicts.txt
+          echo '=== HELD FOR REVIEW ==='
+          cat /tmp/held.txt
