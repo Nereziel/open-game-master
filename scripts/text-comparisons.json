@@ -26595,7 +26595,7 @@
       [
         "english-extra",
         6,
-        "English, German, French and Spanish forms of short spell capability questions, explicit polite requests, an aimed cast and now. A miss leaves the shared companion instruction in force; it does not infer a cast."
+        "English, German, French, Spanish and Czech forms of short spell capability questions, explicit polite requests, an aimed cast and now. A miss leaves the shared companion instruction in force; it does not infer a cast."
       ]
     ],
     "lib/dm/model.ts#str-eq": [
