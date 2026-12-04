@@ -100,6 +100,23 @@ try {
     assert.equal(asks("¿Conoces algún hechizo de luz?"), true);
     assert.equal(asks("¿Puedes lanzar Detectar magia, por favor?"), false);
     assert.equal(asks("¿Puedes abrir la puerta?"), false);
+    // Czech tables use the same narrow capability-versus-request distinction.
+    const asksCs = (content) => companionCastIsOnlyAQuestion([{ content }], "Rowan", false);
+    for (const question of [
+      "Rowan, umíš seslat Detekci magie?", "Znáš nějaké kouzlo na otevření dveří?",
+      "Dokážeš seslat kouzlo jako rituál?", "Můžeš seslat kouzlo na dálku?",
+      "„Rowan, umíš kouzlit?“",
+    ]) {
+      assert.equal(asksCs(question), true, question);
+    }
+    for (const request of [
+      "Můžeš prosím seslat Detekci magie?", "Mohl bys seslat Detekci magie, prosím?",
+      "Můžeš seslat kouzlo na truhlu?", "Dokážeš seslat kouzlo proti goblinovi?",
+      "Můžeš seslat Detekci magie hned?", "Umíš otevřít dveře?",
+      "Pip, umíš seslat Detekci magie?", "Umíš seslat Detekci magie? Tak ji sešli.",
+    ]) {
+      assert.equal(asksCs(request), false, request);
+    }
     // A question that aims the spell or wants it now is a request at a table.
     for (const request of [
       "Rowan, can you cast Cure Wounds on him?", "Can you cast Detect Magic on the chest?",
