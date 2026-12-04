@@ -4296,7 +4296,7 @@ test("a roll nobody made is the tenth version of the words, which no earlier rea
   assert.equal(makesWords({ ...fall[2], worded: THROWN_WORDS_VERSION + 1 }), false);
   assert.equal(fall[1], "20 ft, 2d6 bludgeoning on Aria");
   assert.equal(rollCardLabel(fr, { kind: "damage", detail: fall[1], attacker: fall[3], parts: { ...fall[2], worded: THROWN_WORDS_VERSION + 1 } }, "Aria"), `${translate("fr", "The fall")} · ${translate("fr", "Damage")} (20 ft, 2d6 bludgeoning sur Aria)`);
-  assert.equal(rollCardLabel(cs, { kind: "damage", detail: fall[1], attacker: fall[3], parts: { ...fall[2], worded: THROWN_WORDS_VERSION + 1 } }, "Aria"), `${translate("cs", "The fall")} · ${translate("cs", "Damage")} (${fall[1]})`);
+  assert.equal(rollCardLabel(cs, { kind: "damage", detail: fall[1], attacker: fall[3], parts: { ...fall[2], worded: THROWN_WORDS_VERSION + 1 } }, "Aria"), `${translate("cs", "The fall")} · ${translate("cs", "Damage")} (20 stop, 2k6 drtivé na Aria)`);
   // A sentence's id this build does not know (a row a newer server stored)
   // is said as what was thrown and on whom.
   assert.equal(rollWords(en, { thrown: { say: "a_later_one", dice: "3d6", type: "fire", at: 4 }, targets: [ARIA_STRUCK], aim: "on", worded: THROWN_WORDS_VERSION }), "3d6 fire on Aria");
