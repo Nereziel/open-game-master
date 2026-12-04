@@ -1,5 +1,7 @@
 {
   "messages": {
+    "The line arrived, but the browser would not play sound yet. Click anywhere on the page, then test again.": "Hlasová ukázka dorazila, ale prohlížeč zatím nepovolil přehrávání zvuku. Klikni kamkoli na stránku a zkus to znovu.",
+    "The line arrived, but it could not be played here: this device cannot play the audio the speech server sent.": "Hlasová ukázka dorazila, ale nepodařilo se ji přehrát: zařízení nepodporuje zvuk odeslaný hlasovým serverem.",
     "step {step}, ": "krok {step}, ",
     "A fight began before the party's coordinated plan was resolved.": "Boj začal dříve, než byl vyhodnocen společný plán družiny.",
     "A fight began before the party's coordinated plan was resolved; none of it was carried out ({details}).": "Boj začal dříve, než byl vyhodnocen společný plán družiny. Žádná z plánovaných akcí neproběhla ({details}).",
