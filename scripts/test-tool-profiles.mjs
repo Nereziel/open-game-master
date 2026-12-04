@@ -372,6 +372,10 @@ await test("the suite plays a turn in the campaign's DM queue, as the server doe
 await test("a small model, sized by its server, plays on the short rules: no rulebook, enemy health in words, no dice markers in its transcript", async () => {
   const campaign = table("Goblins leap from the ditch! I raise my shield.", "small-dm");
   const hero = listSheets(campaign.id)[0];
+  // This checks the compact prompt during an active fight, not death saves.
+  // A goblin can win initiative and kill a level-1 fighter with a critical hit.
+  // Keep the test hero standing, as in the combat-minimum test below.
+  patchSheet(hero.id, { maxHp: 300, currentHp: 300 });
   // The size comes from the fake server, which answers in this process: a
   // loop held past the probe's 2-second timeout (a loaded Windows runner)
   // read as a miss, kept two minutes, and the turn played on the full rules
