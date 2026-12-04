@@ -15055,7 +15055,18 @@
     "climbing speed": "rychlost šplhání",
     "water breathing": "dýchání pod vodou",
     "gaseous form": "plynná podoba",
-    "freedom of movement": "volnost pohybu"
+    "freedom of movement": "volnost pohybu",
+    "Could not reach the server. Check your connection and try again.": "Server není dostupný. Zkontroluj připojení a zkus to znovu.",
+    "Your session has ended. Sign in, then try again.": "Platnost přihlášení vypršela. Přihlas se a zkus to znovu.",
+    "Character not found or you do not have access to it.": "Postava nebyla nalezena nebo k ní nemáš přístup.",
+    "The server could not load this character. Try again.": "Server nedokázal načíst tuto postavu. Zkus to znovu.",
+    "{at} ft, {thrown}": "{at} stop, {thrown}",
+    "{at} ft into {source}, {thrown}": "{at} stop do {source}, {thrown}",
+    "{at} ft into a fissure, {thrown}": "{at} stop do trhliny, {thrown}",
+    "turn {at}, {thrown}": "tah {at}, {thrown}",
+    "second burn, {thrown}": "druhé popálení, {thrown}",
+    "Attack vs {target}, AC {at}": "Útok proti {target}, OČ {at}",
+    "the target": "cíl"
   },
   "contexts": {
     "second": {

@@ -12896,7 +12896,18 @@
     "hours until they come to": "heures avant le réveil",
     "Treasure: gold ({dice})": "Trésor : or ({dice})",
     "Treasure: gold ({dice} × {at})": "Trésor : or ({dice} × {at})",
-    "alchemist's fire": "le feu grégeois"
+    "alchemist's fire": "le feu grégeois",
+    "Could not reach the server. Check your connection and try again.": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.",
+    "Your session has ended. Sign in, then try again.": "Ta session est terminée. Reconnecte-toi, puis réessaie.",
+    "Character not found or you do not have access to it.": "Personnage introuvable, ou tu n’y as pas accès.",
+    "The server could not load this character. Try again.": "Le serveur n’a pas pu charger ce personnage. Réessaie.",
+    "{at} ft, {thrown}": "{at} pieds, {thrown}",
+    "{at} ft into {source}, {thrown}": "{at} pieds dans {source}, {thrown}",
+    "{at} ft into a fissure, {thrown}": "{at} pieds dans une fissure, {thrown}",
+    "turn {at}, {thrown}": "tour {at}, {thrown}",
+    "second burn, {thrown}": "seconde brûlure, {thrown}",
+    "Attack vs {target}, AC {at}": "Attaque c/ {target}, CA {at}",
+    "the target": "la cible"
   },
   "contexts": {
     "rider": {
