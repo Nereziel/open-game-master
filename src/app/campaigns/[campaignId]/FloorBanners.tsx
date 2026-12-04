@@ -9,6 +9,7 @@ import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { extraTurnTagT, litOrderRows, orderRowKey } from "@/lib/battlemap/initiative-rows";
 import { floorNoticeKey, liveNotice, type HandNotice } from "@/lib/battlemap/hand-table";
 import { useT } from "@/lib/locale";
+import { spotlightAnsweredBy, spotlightHasAnswers } from "@/lib/dm/spotlight-logic";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { TurnHoldNote, useTurnHeld } from "@/app/campaigns/[campaignId]/TurnHoldNote";
 
@@ -143,7 +144,7 @@ export function FloorBanners({
       {floor.mode === "spotlight" ? (
         <SessionBanner
           glyph="sense-truesight"
-          title={floor.respondedUserIds.length ? t("Spotlight, waiting on") : t("Spotlight", { context: "table.floor.banner" })}
+          title={spotlightHasAnswers(floor) ? t("Spotlight, waiting on") : t("Spotlight", { context: "table.floor.banner" })}
           lead={
             spotlighted.some((sheet) => sheet.portrait) ? (
               <span className="flex shrink-0 -space-x-2">
@@ -173,7 +174,7 @@ export function FloorBanners({
             <span>
               {spotlighted.length
                 ? spotlighted.map((sheet, index) => {
-                    const responded = floor.respondedUserIds.includes(sheet.userId);
+                    const responded = spotlightAnsweredBy(floor, sheet);
                     return (
                       <span
                         key={sheet.id}

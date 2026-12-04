@@ -148,7 +148,7 @@ export function WorldGroup({
           onChange={(tableLanguage) => patch({ tableLanguage })}
           className={selectClass}
         />
-        <span className="text-stone-500">{t("The Game Master writes the story in this language, and the server reads the story and your messages in it. The app, the rules reference and the rulebook read French. Any language but English needs a multilingual embedding model on the server (EMBEDDING_MODEL in the README).")}</span>
+        <span className="text-stone-500">{t("The Game Master writes the story in this language, and the server reads the story and your messages in it. The interface and rulebook follow your separate interface language setting, with English as the fallback for untranslated text.")}</span>
       </div>
       <EmbeddingLanguageLine languages={[settings.tableLanguage]} />
       {aiNarrates ? (
