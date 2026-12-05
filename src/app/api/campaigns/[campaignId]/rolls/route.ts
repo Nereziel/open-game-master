@@ -2,7 +2,8 @@ import { z } from "zod";
 import { requestT } from "@/lib/request-locale";
 import { capsFor, isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { listSheets } from "@/lib/db/sheets";
-import { actingSheetFor } from "@/lib/character-seat";
+import { actingSheetFor, lentRefusal } from "@/lib/character-seat";
+import { borrows } from "@/lib/lent-character-logic";
 import { listRollsVisibleTo } from "@/lib/db/rolls";
 import { hiddenFromSeat } from "@/lib/table-delivery";
 import { rollExpression, type Advantage } from "@/lib/dice";
@@ -58,7 +59,9 @@ export async function GET(
   }
   const caps = capsFor(context);
   const ownedCharacterIds = listSheets(campaignId)
-    .filter((sheet) => sheet.userId === context.user.id)
+    // A character this player holds for another rolls in front of them,
+    // behind the screen included (issue 997).
+    .filter((sheet) => sheet.userId === context.user.id || borrows(sheet, context.user.id))
     .map((sheet) => sheet.id);
   return Response.json({
     rolls: hiddenFromSeat(campaignId, caps.fullMap, listRollsVisibleTo(campaignId, caps, ownedCharacterIds, 20)),
@@ -86,6 +89,11 @@ export async function POST(
   const sheet = actingSheetFor(campaignId, context.user.id, input.characterId);
   if (input.characterId && !sheet) {
     return Response.json({ error: t("That is not one of your characters.") }, { status: 404 });
+  }
+  // A character somebody plays for its own player rolls from their hands.
+  const lent = lentRefusal(sheet, context.user.id);
+  if (lent) {
+    return Response.json({ error: lent }, { status: 409 });
   }
 
   let expression: string;
