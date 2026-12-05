@@ -22,7 +22,7 @@ import { call, fakeModel, reply } from "./lib/enforce-narrator.mjs";
 const { test, finish } = suite("test-enforce-asked-check");
 const world = await openWorld({ gameSettings: { ttsEnabled: false } });
 const { listRecentRolls } = await import("../src/lib/db/rolls.ts");
-const { asksForDice, askedCheckPrompt, checksAskedUnrolled } = await import("../src/lib/dm/asked-check-logic.ts");
+const { asksForDice, asksForCheck, askedCheckPrompt, checksAskedUnrolled } = await import("../src/lib/dm/asked-check-logic.ts");
 
 const wren = world.addHero({ name: "Wren", class: "ranger", level: 3, abilities: { wis: 14, dex: 14 } });
 
@@ -119,6 +119,12 @@ await test("What asks for dice, in each language the server plays in, and what d
     "Darf ich eine Athletikprobe machen?",
     "Kann ich würfeln?",
     "Wahrnehmungswurf, bitte.",
+    "Můžu si hodit na nenápadnost?",
+    "Můžu hodit na vnímání?",
+    "Chci ověření Vnímání.",
+    "Hod na pátrání, prosím.",
+    "Záchranný hod na obratnost.",
+    "Můžu hodit kostkou?",
   ]) {
     assert.equal(asksForDice(line), true, line);
   }
@@ -131,9 +137,23 @@ await test("What asks for dice, in each language the server plays in, and what d
     "I check the door.",
     "¿Puedo tirar de la cuerda?",
     "Is there any medicine in the cart?",
+    "Hodím kamenem do řeky.",
+    "Prohlédnu si dveře.",
   ]) {
     assert.equal(asksForDice(line), false, line);
   }
+});
+
+await test("Czech named checks pass only the requested skill through the question gate.", () => {
+  assert.equal(asksForCheck("Můžu si hodit na nenápadnost?", "stealth"), true);
+  assert.equal(asksForCheck("Můžu si hodit na nenápadnost?", "athletics"), false);
+  assert.equal(asksForCheck("Mohu využít atletiku?", "athletics"), true);
+  assert.equal(asksForCheck("Můžu si hodit na vnímání?", "perception"), true);
+  assert.equal(asksForCheck("Můžu si hodit na vnímání?", "stealth"), false);
+  assert.equal(asksForCheck("Můžu hodit kostkou?", "perception"), true);
+  assert.equal(asksForCheck("Jak se dostaneme nahoru?", "athletics"), false);
+  const asked = [{ characterId: "c1", name: "Wren", lines: ["Můžu si hodit na vnímání?"] }];
+  assert.equal(checksAskedUnrolled(asked, [], 0).length, 1);
 });
 
 model.close();
