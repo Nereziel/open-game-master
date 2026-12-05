@@ -139,6 +139,8 @@ await test("What asks for dice, in each language the server plays in, and what d
     "Is there any medicine in the cart?",
     "Hodím kamenem do řeky.",
     "Prohlédnu si dveře.",
+    "Můžu hodit na stůl minci?",
+    "Potřebuji ověření totožnosti.",
   ]) {
     assert.equal(asksForDice(line), false, line);
   }
