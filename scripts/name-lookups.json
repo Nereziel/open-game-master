@@ -29355,7 +29355,7 @@
       ]
     ],
     "lib/battlemap/hand-weapon-spell.ts#whole": [["identity",1,"the weapon's own attack card by the id it is dealt under"]],
-    "lib/dm/asked-check-logic.ts#partial": [["pattern",3,"reads whether a player's own line asks for dice or names a skill, in English, French, Spanish and German (ROLL_ASK and the skills a line names, issue 1219); no record is chosen by it: a skill it finds only lets the question gate pass the check the call already names, or sends the model back once to roll the check asked for, and a miss only means the gate and the turn act as they did before"]],
+    "lib/dm/asked-check-logic.ts#partial": [["pattern",3,"reads whether a player's own line asks for dice or names a skill, in English, French, Spanish, German and Czech (ROLL_ASK and the skills a line names, issue 1219); no record is chosen by it: a skill it finds only lets the question gate pass the check the call already names, or sends the model back once to roll the check asked for, and a miss only means the gate and the turn act as they did before"]],
     "lib/dm/pet-check-roll.ts#fallback": [["key",1,"skill ids: a companion's kept skill bonus read under its id with spaces or underscores, and a check's ability from its skill's row before the call's own"]],
     "lib/dm/pet-check-roll.ts#keyed": [["key",2,"a pet's block skills and a companion's kept skills, by skill id (engine vocabulary)"]],
     "lib/dm/claims-logic.ts#keyed": [["key",1,"the actor a reader wrote for a settled claim against the second person (SECOND_PERSON) through textKey, in a party of one, whose only hero it then is (issue 1226): a closed list of pronouns, never a record's name"]],
