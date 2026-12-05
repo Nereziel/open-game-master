@@ -1,5 +1,7 @@
 {
   "messages": {
+    "The line arrived, but the browser would not play sound yet. Click anywhere on the page, then test again.": "Hlasová ukázka dorazila, ale prohlížeč zatím nepovolil přehrávání zvuku. Klikni kamkoli na stránku a zkus to znovu.",
+    "The line arrived, but it could not be played here: this device cannot play the audio the speech server sent.": "Hlasová ukázka dorazila, ale nepodařilo se ji přehrát: zařízení nepodporuje zvuk odeslaný hlasovým serverem.",
     "step {step}, ": "krok {step}, ",
     "A fight began before the party's coordinated plan was resolved.": "Boj začal dříve, než byl vyhodnocen společný plán družiny.",
     "A fight began before the party's coordinated plan was resolved; none of it was carried out ({details}).": "Boj začal dříve, než byl vyhodnocen společný plán družiny. Žádná z plánovaných akcí neproběhla ({details}).",
@@ -15055,7 +15057,18 @@
     "climbing speed": "rychlost šplhání",
     "water breathing": "dýchání pod vodou",
     "gaseous form": "plynná podoba",
-    "freedom of movement": "volnost pohybu"
+    "freedom of movement": "volnost pohybu",
+    "Could not reach the server. Check your connection and try again.": "Server není dostupný. Zkontroluj připojení a zkus to znovu.",
+    "Your session has ended. Sign in, then try again.": "Platnost přihlášení vypršela. Přihlas se a zkus to znovu.",
+    "Character not found or you do not have access to it.": "Postava nebyla nalezena nebo k ní nemáš přístup.",
+    "The server could not load this character. Try again.": "Server nedokázal načíst tuto postavu. Zkus to znovu.",
+    "{at} ft, {thrown}": "{at} stop, {thrown}",
+    "{at} ft into {source}, {thrown}": "{at} stop do {source}, {thrown}",
+    "{at} ft into a fissure, {thrown}": "{at} stop do trhliny, {thrown}",
+    "turn {at}, {thrown}": "tah {at}, {thrown}",
+    "second burn, {thrown}": "druhé popálení, {thrown}",
+    "Attack vs {target}, AC {at}": "Útok proti {target}, OČ {at}",
+    "the target": "cíl"
   },
   "contexts": {
     "second": {
