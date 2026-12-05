@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requestT } from "@/lib/request-locale";
+import { playerIdOf } from "@/lib/lent-character-logic";
 import { forSeat, isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { getPendingRoll, publicPendingRoll, setPendingAdvantage, setPendingCarry, setPendingCombatNote } from "@/lib/db/dm-turns";
 import { getActiveEncounter } from "@/lib/db/encounters";
@@ -58,7 +59,9 @@ export async function POST(
     return Response.json({ error: t("The dice have already landed, and {feature} is used before the roll.", { feature }) }, { status: 409 });
   }
   const sheet = pending.characterId ? getSheetById(pending.characterId) : null;
-  if (!sheet || sheet.userId !== context.user.id) {
+  // Whoever plays the character now: a stand-in for its own player (issue
+  // 997) is asked for its rolls, and plays its features on them.
+  if (!sheet || playerIdOf(sheet) !== context.user.id) {
     return Response.json({ error: t("Only the character's own player uses their {feature}.", { feature }) }, { status: 403 });
   }
   // Asked again as the button is pressed: the use, the reaction, the omen
