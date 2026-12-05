@@ -33,7 +33,8 @@ const CHECK_NAMES = [...skillsJson.skills.map((skill) => skill.name), "Strength"
 // throw". French "jet de", "test de"; Spanish "tirada", "tirar" (not "tirar
 // de", to pull), "prueba de"; German "würfeln", "Wurf", "eine Probe", and a
 // compound that ends in either ("Heimlichkeitswurf", "Athletikprobe"); an
-// English "probe" alone asks for nothing.
+// English "probe" alone asks for nothing. Czech asks with a named roll, a
+// saving throw or an explicit request to roll dice.
 const ROLL_ASK = new RegExp(
   [
     String.raw`(?<!\p{L})roll(?:s|ing)?\s+(?:for(?!\s+cover(?!\p{L}))|to\s+(?!(?:the|a|an|my|his|her|their|its|one|safety|cover)(?!\p{L}))\p{L}|dice|the\s+dice|initiative|a?\s*d\d+|(?:a|an|my|his|her|their|its)\s+(?:${CHECK_NAMES}|check|save|die)(?!\p{L})|(?:${CHECK_NAMES})(?!\p{L}))`,
@@ -42,33 +43,34 @@ const ROLL_ASK = new RegExp(
     String.raw`(?<!\p{L})(?:jets?|tests?)\s+d(?:e|['’])`,
     String.raw`(?<!\p{L})(?:tiradas?|tirar(?!\s+(?:de|del)(?!\p{L}))|pruebas?\s+de)(?!\p{L})`,
     String.raw`(?<!\p{L})(?:würfel\p{L}*|wurf|(?:eine|die|der)\s+probe)(?!\p{L})|\p{L}{3,}(?:wurf|probe)(?!\p{L})`,
+    String.raw`(?<!\p{L})(?:záchrann(?:ý|ého|ému|ém)\s+hod|hod(?:it|ím|íš|í|íme|íte|il|ila)?\s+si(?:\s+na)?|hod(?:u|em)?\s+(?:na|kostkou|kostkami|k\d+)|hodit\s+(?:kostkou|kostkami|k\d+)|ověření\s+(?:vlastnosti|dovednosti|[\p{L}]+))(?!\p{L})`,
   ].join("|"),
   "iu",
 );
 
 // Each skill by the names a table writes it, beside the SRD's English and the
-// official French SRD's (skills.json): the Spanish and German books' own. A
+// official French SRD's (skills.json): the Spanish and German books' own and Czech forms, including inflected skill names. A
 // name may open a longer word, as German writes the check
 // ("Heimlichkeitswurf", "Wahrnehmungsprobe").
 const SKILL_NAMES: Record<string, readonly string[]> = {
-  acrobatics: ["acrobacias", "akrobatik"],
-  animal_handling: ["trato con animales", "mit tieren umgehen", "umgang mit tieren"],
-  arcana: ["arcanos", "arkane kunde"],
-  athletics: ["atletismo", "athletik"],
-  deception: ["engaño", "täuschen", "täuschung"],
-  history: ["historia", "geschichte"],
-  insight: ["perspicacia", "motiv erkennen"],
-  intimidation: ["intimidación", "einschüchtern", "einschüchterung"],
-  investigation: ["investigación", "nachforschungen"],
-  medicine: ["medicina", "medizin", "heilkunde"],
-  nature: ["naturaleza", "naturkunde", "natur"],
-  perception: ["percepción", "wahrnehmung"],
-  performance: ["interpretación", "auftreten"],
-  persuasion: ["persuasión", "überzeugen"],
-  religion: ["religión", "religion"],
-  sleight_of_hand: ["juego de manos", "fingerfertigkeit"],
-  stealth: ["sigilo", "heimlichkeit"],
-  survival: ["supervivencia", "überlebenskunst", "überleben"],
+  acrobatics: ["acrobacias", "akrobatik", "akrobaci"],
+  animal_handling: ["trato con animales", "mit tieren umgehen", "umgang mit tieren", "ovládání zvířat", "zacházení se zvířaty"],
+  arcana: ["arcanos", "arkane kunde", "mystik", "magie", "arkán"],
+  athletics: ["atletismo", "athletik", "atletic", "atletik"],
+  deception: ["engaño", "täuschen", "täuschung", "klamání", "klamu"],
+  history: ["historia", "geschichte", "histori", "dějin"],
+  insight: ["perspicacia", "motiv erkennen", "vhled"],
+  intimidation: ["intimidación", "einschüchtern", "einschüchterung", "zastrašování", "zastrašov"],
+  investigation: ["investigación", "nachforschungen", "pátrání", "vyšetřování"],
+  medicine: ["medicina", "medizin", "heilkunde", "lékařství", "lékařstv", "medicín"],
+  nature: ["naturaleza", "naturkunde", "natur", "přírod"],
+  perception: ["percepción", "wahrnehmung", "vnímání", "vnímán"],
+  performance: ["interpretación", "auftreten", "vystupování", "vystupov"],
+  persuasion: ["persuasión", "überzeugen", "přesvědčování", "přesvědčov"],
+  religion: ["religión", "religion", "náboženství", "náboženstv"],
+  sleight_of_hand: ["juego de manos", "fingerfertigkeit", "čachr", "obratnost rukou"],
+  stealth: ["sigilo", "heimlichkeit", "nenápadnost", "plížení"],
+  survival: ["supervivencia", "überlebenskunst", "überleben", "přežití", "přežit"],
 };
 
 const SKILL_PATTERNS = skillsJson.skills.map((skill) => ({
