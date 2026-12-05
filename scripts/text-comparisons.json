@@ -5402,20 +5402,8 @@
         "reference: SRD weapon properties (fixed vocabulary of the SRD rows and the workshop's property picker)"
       ]
     ],
-    "lib/battlemap/hand-play.ts#str-key": [
-      [
-        "key",
-        1,
-        "bonus attack ids"
-      ]
-    ],
-    "lib/battlemap/hand-play.ts#toLowerCase": [
-      [
-        "key",
-        1,
-        "bestiary stat save abbreviation message key lookup"
-      ]
-    ],
+    "lib/battlemap/hand-play.ts#str-key": [["key",1,"bonus attack ids"],["key",1,"a save ability's engine code to the abbreviation the catalogs key"]],
+    "lib/battlemap/hand-play.ts#toLowerCase": [["key",1,"a save ability's code, lowered to look up its abbreviation"]],
     "lib/battlemap/hand-react-triggers.ts#str-eq": [
       [
         "key",
@@ -8214,23 +8202,7 @@
         "SQL column names, types, DDL, provider ids and NODE_ENV values"
       ]
     ],
-    "lib/db/core.ts#str-eq": [
-      [
-        "key",
-        2,
-        "SQL column names, types, DDL, provider ids and NODE_ENV values"
-      ],
-      [
-        "key",
-        3,
-        "the stored dmMode values and seat user ids (companion command backfill)"
-      ],
-      [
-        "key",
-        1,
-        "the columns a migration looks for (pdf_import_pages.runs)"
-      ]
-    ],
+    "lib/db/core.ts#str-eq": [["key",3,"SQL column names, types, DDL, provider ids and NODE_ENV values"],["key",3,"the stored dmMode values and seat user ids (companion command backfill)"],["key",1,"the columns a migration looks for (pdf_import_pages.runs)"]],
     "lib/db/core.ts#str-includes": [
       [
         "key",
@@ -8238,23 +8210,7 @@
         "SQL column names, types, DDL, provider ids and NODE_ENV values"
       ]
     ],
-    "lib/db/core.ts#str-list": [
-      [
-        "key",
-        29,
-        "SQL column names, types, DDL, provider ids and NODE_ENV values"
-      ],
-      [
-        "key",
-        3,
-        "SQL column names for the NPC and enemy race and gender columns"
-      ],
-      [
-        "key",
-        1,
-        "the SQL column for Cosmic Omen's omen"
-      ]
-    ],
+    "lib/db/core.ts#str-list": [["key",30,"SQL column names, types, DDL, provider ids and NODE_ENV values"],["key",3,"SQL column names for the NPC and enemy race and gender columns"],["key",1,"the SQL column for Cosmic Omen's omen"]],
     "lib/db/core.ts#toLowerCase": [
       [
         "key",
@@ -8276,13 +8232,7 @@
         "class id, roll scope"
       ]
     ],
-    "lib/db/dm-turns.ts#str-eq": [
-      [
-        "key",
-        4,
-        "stored parking reasons"
-      ]
-    ],
+    "lib/db/dm-turns.ts#str-eq": [["key",5,"stored parking reasons and a stored chat role"]],
     "lib/db/driver.ts#\\b": [
       [
         "key",
@@ -10900,13 +10850,7 @@
         "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
       ]
     ],
-    "lib/dm/claims-logic.ts#str-list": [
-      [
-        "key",
-        3,
-        "tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"
-      ]
-    ],
+    "lib/dm/claims-logic.ts#str-list": [["key",3,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"],["key",1,"the skill ids a settled deed is read for (ATTEMPT_SKILLS, issue 1226): ids from the SRD skills' own list (engine vocabulary)"],["english-extra",1,"the second person in the table languages (SECOND_PERSON: you, du, tu, vous, tú, usted), matched against the actor a reader wrote for a settled claim in a party of one, where its rules tell it \"you\" is that hero (issue 1226); a word not listed only drops the claim, as an actor that is no ref always did"]],
     "lib/dm/combat-actions.ts#toLowerCase": [
       [
         "key",
@@ -20551,23 +20495,7 @@
         "the kind of what a save is against, among the kinds a roll stores: the engine's own id, never words a person wrote"
       ]
     ],
-    "lib/roll-words.ts#str-key": [
-      [
-        "key",
-        9,
-        "the engine's own roll notes (the thirteen damage types among them, each under its own id, and the ones added since the second version of the words) and dice steps by their ids, the engine's own names for what nobody named by theirs, a saving throw's and a check's sentence by theirs, an ability's name by its id, a card line's sentence by the roll's kind, and the names tables by the kind of thing a roll used: a roll's parts store the id and the kind, never the words"
-      ],
-      [
-        "key",
-        3,
-        "the sentences and the note added with a feature's saves and checks, each by its id among a closed list of the engine's own: whether a save or a check is said in a way the sixth version of the words did not have"
-      ],
-      [
-        "key",
-        2,
-        "the sentences added with the saves and checks the world asks for (an item's, a shop's, a disease's, a poison's, the weather's and the road's), each by its id among a closed list of the engine's own: whether a save or a check is said in a way the seventh version of the words did not have"
-      ]
-    ],
+    "lib/roll-words.ts#str-key": [["key",9,"the engine's own roll notes (the thirteen damage types among them, each under its own id, and the ones added since the second version of the words) and dice steps by their ids, the engine's own names for what nobody named by theirs, a saving throw's and a check's sentence by theirs, an ability's name by its id, a card line's sentence by the roll's kind, and the names tables by the kind of thing a roll used: a roll's parts store the id and the kind, never the words"],["key",3,"the sentences and the note added with a feature's saves and checks, each by its id among a closed list of the engine's own: whether a save or a check is said in a way the sixth version of the words did not have"],["key",2,"the sentences added with the saves and checks the world asks for (an item's, a shop's, a disease's, a poison's, the weather's and the road's), each by its id among a closed list of the engine's own: whether a save or a check is said in a way the seventh version of the words did not have"],["key",1,"the sentences added with a feature's damage, each by its id among a closed list of the engine's own: whether a die is said in a way the tenth version of the words did not have"],["key",1,"the sentences added with the attacks a feature turns or rolls again, each by its id among a closed list of the engine's own: whether a die is said in a way the eleventh version of the words did not have"],["key",1,"the sentences added with a feature's healing and temporary hit points, each by its id among a closed list of the engine's own: whether a die is said in a way the twelfth version of the words did not have"]],
     "lib/roll-words.ts#str-list": [
       [
         "key",
@@ -24350,13 +24278,7 @@
         "a content-pack row's flag value (\"yes\")"
       ]
     ],
-    "lib/srd/spell-facts.ts#str-eq": [
-      [
-        "table-language",
-        2,
-        "meaning reader: a spell's casting time, components, material, range and duration (content-pack rows, and homebrew spells' free text) parsed into facts"
-      ]
-    ],
+    "lib/srd/spell-facts.ts#str-eq": [["table-language",2,"meaning reader: a spell's casting time, components, material, range and duration (content-pack rows, and homebrew spells' free text) parsed into facts"],["key",2,"a mechanics block's weapon reach (engine vocabulary)"]],
     "lib/srd/spell-facts.ts#str-key": [
       [
         "table-language",
@@ -25392,13 +25314,6 @@
         "voice ids"
       ]
     ],
-    "lib/tts.ts#re-word": [
-      [
-        "key",
-        1,
-        "ODM's roll marker markup"
-      ]
-    ],
     "lib/types.ts#str-list": [
       [
         "key",
@@ -26315,13 +26230,7 @@
         "a stored or posted choice of dice read strictly: each hand is one of the three the game knows, or the whole choice is refused"
       ]
     ],
-    "lib/dice/held-rolls.ts#str-list": [
-      [
-        "key",
-        2,
-        "the kinds of dice (server, digital, physical) and the kinds of roll a player chooses one for: fixed choices, and the lists their types are made from"
-      ]
-    ],
+    "lib/dice/held-rolls.ts#str-list": [["key",3,"the kinds of dice (server, digital, physical) and the kinds of roll a player chooses one for: fixed choices, and the lists their types are made from"]],
     "lib/theme-arrival/arrivals.ts#str-key": [
       [
         "key",
@@ -26591,13 +26500,7 @@
         "the address's view, mode and start (?view=character): fixed choices"
       ]
     ],
-    "lib/dm/companion-question-logic.ts#re-word": [
-      [
-        "english-extra",
-        6,
-        "English, German, French, Spanish and Czech forms of short spell capability questions, explicit polite requests, an aimed cast and now. A miss leaves the shared companion instruction in force; it does not infer a cast."
-      ]
-    ],
+    "lib/dm/companion-question-logic.ts#re-word": [["english-extra",7,"English, German, French, Spanish and Czech forms of short spell capability questions, the greetings a question may open with, explicit polite requests, an aimed cast and now. A miss leaves the shared companion instruction in force; it does not infer a cast."]],
     "lib/dm/model.ts#str-eq": [
       [
         "key",
@@ -26625,7 +26528,21 @@
         1,
         "a data URL's base64 marker, which RFC 2397 reads in any case"
       ]
-    ]
+    ],
+    "lib/tts-segments.ts#re-word": [["key",1,"the [roll:...] marker a narration carries for its dice: markup the server writes, never words a person types"]],
+    "app/home/types.ts#str-key": [["key",1,"a campaign's status (lobby, active, ended) to the word its badge says"]],
+    "lib/dm/asked-check-logic.ts#RegExp i": [["english-extra",1,"ROLL_ASK: the words that ask for dice in English, French, Spanish and German (\"roll for it\", \"a Perception check\", \"jet de\", \"tirada\", \"Wahrnehmungswurf\"), read in every language the server plays in (issue 1219); a miss only means the question gate holds the line as a question and the turn sends the model back to roll nothing, as before"]],
+    "lib/dm/asked-check-logic.ts#str-list": [["english-extra",19,"the names a player writes a check by: each skill's Spanish and German book names (the SRD's English and the official French come from skills.json) and the six abilities, read by asksForCheck and ROLL_ASK in every language the server plays in (issue 1219); a miss only means the question gate and the turn act as they did before"]],
+    "lib/dm/asked-check-logic.ts#str-key": [["key",1,"SKILL_NAMES read by a skill's id from skills.json (engine vocabulary)"]],
+    "lib/battlemap/hand-weapon-spell.ts#str-includes": [["key",1,"a weapon's property list (engine vocabulary)"]],
+    "lib/dm/check-tools.ts#str-eq": [["key",1,"a roll the turn made, by the SRD skill id its call was resolved to (rolls.ts rollsMade): whether it was a Stealth check, so check_notice stops pointing at one (issue 1226)"]],
+    "lib/lent-character-logic.ts#str-case": [["key",1,"the tool names whose calls carry a lent hero's gear away (issue 997): engine vocabulary"]],
+    "lib/lent-character-logic.ts#str-eq": [["key",5,"tool schema enums (purchase's action, handle_item's action, party_stash's do): which calls carry a lent hero's gear away"]],
+    "lib/srd/weapon-spell.ts#\\b": [["table-language",6,"meaning reader: a spell's description (content-pack rows, and homebrew spells' free text) read for an attack the caster makes with their own weapon"]],
+    "lib/srd/weapon-spell.ts#toLowerCase": [["table-language",1,"meaning reader: a spell's description (content-pack rows, and homebrew spells' free text) read for an attack the caster makes with their own weapon"]],
+    "lib/srd/weapon-spell.ts#re-word": [["table-language",3,"meaning reader: a spell's description (content-pack rows, and homebrew spells' free text) read for an attack the caster makes with their own weapon"]],
+    "lib/srd/weapon-spell.ts#str-eq": [["key",2,"a weapon's kind and the spell's reach (engine vocabulary)"]],
+    "lib/srd/weapon-spell.ts#str-includes": [["key",1,"a weapon's property list (engine vocabulary)"]]
   },
   "rollSentences": {
     "lib/db/rolls.ts": [
