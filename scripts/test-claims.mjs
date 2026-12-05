@@ -623,8 +623,10 @@ await test("A settled deed is kept for a party character only, \"you\" being the
   assert.deepEqual(checkClaims([{ kind: "settled", actor: mira.id, skill: "stealth", quote }], context(text, kinds)), [kept]);
   assert.deepEqual(checkClaims([{ kind: "settled", actor: "you", skill: "stealth", quote }], context(text, kinds)), [kept], "\"you\" is the only hero");
   assert.deepEqual(checkClaims([{ kind: "settled", actor: "du", skill: "stealth", quote }], context(text, kinds)), [kept]);
+  assert.deepEqual(checkClaims([{ kind: "settled", actor: "ty", skill: "stealth", quote }], context(text, kinds)), [kept]);
   const two = { ...context(text, kinds), party: new Map([[mira.id, "Mira"], ["b2", "Brom"]]) };
   assert.deepEqual(checkClaims([{ kind: "settled", actor: "you", skill: "stealth", quote }], two), [], "with two heroes \"you\" is no one in particular");
+  assert.deepEqual(checkClaims([{ kind: "settled", actor: "vy", skill: "stealth", quote }], two), [], "Czech second person cannot identify a hero in a larger party");
   assert.deepEqual(checkClaims([{ kind: "settled", actor: "the guard", skill: "stealth", quote }], context(text, kinds)), []);
   assert.deepEqual(checkClaims([{ kind: "settled", actor: mira.id, skill: "stealth", quote: "Do you slip past the last guard?" }], context(text, kinds)), [], "a question settles nothing");
   assert.deepEqual(checkClaims([{ kind: "settled", actor: mira.id, skill: "persuasion", quote }], context(text, kinds)), [], "only the body's own checks");
