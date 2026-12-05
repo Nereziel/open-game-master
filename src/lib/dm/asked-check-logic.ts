@@ -43,19 +43,20 @@ const ROLL_ASK = new RegExp(
     String.raw`(?<!\p{L})(?:jets?|tests?)\s+d(?:e|['’])`,
     String.raw`(?<!\p{L})(?:tiradas?|tirar(?!\s+(?:de|del)(?!\p{L}))|pruebas?\s+de)(?!\p{L})`,
     String.raw`(?<!\p{L})(?:würfel\p{L}*|wurf|(?:eine|die|der)\s+probe)(?!\p{L})|\p{L}{3,}(?:wurf|probe)(?!\p{L})`,
-    String.raw`(?<!\p{L})(?:záchrann(?:ý|ého|ému|ém)\s+hod|hod(?:it|ím|íš|í|íme|íte|il|ila)?\s+si(?:\s+na)?|hod(?:u|em)?\s+(?:na|kostkou|kostkami|k\d+)|hodit\s+(?:kostkou|kostkami|k\d+)|ověření\s+(?:vlastnosti|dovednosti|[\p{L}]+))(?!\p{L})`,
+    String.raw`(?<!\p{L})(?:záchrann(?:ý|ého|ému|ém)\s+hod(?:u|em)?|hod(?:it|ím|íš|í|íme|íte|il|ila)?\s+si|si\s+hod(?:it|ím|íš|í|íme|íte|il|ila)|hod(?:u|em|it|ím|íš|í|íme|íte|il|ila)?\s+(?:kostkou|kostkami|[kd]\d+|na\s+(?:akrobaci|ovládání\s+zvířat|zacházení\s+se\s+zvířaty|mystik|arkán|atleti[ck]|klam|histori|dějin|vhled|zastrašov|pátrán|vyšetřov|lékařstv|medicín|přírod|vnímán|vystupov|přesvědčov|náboženstv|čachr|nenápadnost|plížen|přežit|sílu|síly|obratnost|odolnost|inteligenc|moudrost|charism|iniciativ|útok|záchran|vlastnost|dovednost)\p{L}*)|ověření\s+(?:akrobaci|ovládání\s+zvířat|zacházení\s+se\s+zvířaty|mystik|arkán|atleti[ck]|klam|histori|dějin|vhled|zastrašov|pátrán|vyšetřov|lékařstv|medicín|přírod|vnímán|vystupov|přesvědčov|náboženstv|čachr|nenápadnost|plížen|přežit|sílu|síly|obratnost|odolnost|inteligenc|moudrost|charism|iniciativ|útok|záchran|vlastnost|dovednost)\p{L}*)(?!\p{L})`,
   ].join("|"),
   "iu",
 );
 
 // Each skill by the names a table writes it, beside the SRD's English and the
-// official French SRD's (skills.json): the Spanish and German books' own and Czech forms, including inflected skill names. A
+// official French SRD's (skills.json): the Spanish and German books' own, and
+// Czech forms including inflected skill names. A
 // name may open a longer word, as German writes the check
 // ("Heimlichkeitswurf", "Wahrnehmungsprobe").
 const SKILL_NAMES: Record<string, readonly string[]> = {
   acrobatics: ["acrobacias", "akrobatik", "akrobaci"],
   animal_handling: ["trato con animales", "mit tieren umgehen", "umgang mit tieren", "ovládání zvířat", "zacházení se zvířaty"],
-  arcana: ["arcanos", "arkane kunde", "mystik", "magie", "arkán"],
+  arcana: ["arcanos", "arkane kunde", "mystik", "arkán"],
   athletics: ["atletismo", "athletik", "atletic", "atletik"],
   deception: ["engaño", "täuschen", "täuschung", "klamání", "klamu"],
   history: ["historia", "geschichte", "histori", "dějin"],
