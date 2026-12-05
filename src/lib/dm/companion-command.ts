@@ -1,3 +1,4 @@
+import { formatMessage, type MessageVars } from "@/lib/messages-logic";
 // Who takes an AI companion's turns in a fight. The DM plays every companion
 // out of fights, their voice and their choices; in a fight a companion may
 // follow a player's orders instead, the way a tactics game hands the whole
@@ -30,7 +31,7 @@ import { getActiveEncounter } from "@/lib/db/encounters";
 import { sideOf } from "@/lib/dm/combatant";
 import { dominatorOf } from "@/lib/dm/combat-sides-logic";
 import { isPlaytest } from "@/lib/workshop/kind";
-import { formatMessage, type MessageVars } from "@/lib/messages-logic";
+import { borrowerOf } from "@/lib/lent-character-logic";
 
 type CommandFields = Pick<CharacterSheet, "isCompanion" | "commandedBy" | "summon">;
 type HeldFields = Pick<CharacterSheet, "isCompanion" | "conditions" | "conditionMeta"> & { id: string };
@@ -104,12 +105,28 @@ function againstTheParty(campaignId: string, sheetId: string): boolean {
   return Boolean(encounter && sideOf(encounter, "sheet", sheetId) === "foe");
 }
 
+// The player standing in for a player's character now (issue 997,
+// src/lib/lent-character-logic.ts), or null for its own player. The server's
+// word, as commanderOf is for a companion: a stand-in who left the table, or
+// took a GM seat, stands in for nobody, whatever the sheet still says.
+export function borrowerNow(campaign: Campaign, sheet: Pick<CharacterSheet, "userId" | "isCompanion" | "playedBy">): string | null {
+  const userId = borrowerOf(sheet);
+  if (!userId || !mayCommand(campaign, userId) || !isCampaignMember(campaign.id, userId)) {
+    return null;
+  }
+  return userId;
+}
+
 // The person whose move it is while the initiative pointer rests on this
-// entry: a companion's commander, else the entry's own owner.
+// entry: a companion's commander, whoever a character is lent to, else the entry's
+// own owner.
 export function turnUserId(campaign: Campaign, entry: { characterId: string; userId: string }): string {
   const sheet = getSheetById(entry.characterId);
   if (!isCompanionUserId(entry.userId)) {
-    return sheet && dominatedByFoe(campaign.id, sheet) ? DOMINATED_TURN : entry.userId;
+    if (sheet && dominatedByFoe(campaign.id, sheet)) {
+      return DOMINATED_TURN;
+    }
+    return (sheet && borrowerNow(campaign, sheet)) ?? entry.userId;
   }
   return (sheet && commanderOf(campaign, sheet)) ?? entry.userId;
 }
