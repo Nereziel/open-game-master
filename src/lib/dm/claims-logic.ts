@@ -497,7 +497,7 @@ function speakerLine(text: string, quote: string): string | null {
 // "you" is the only hero when the party has one, and gpt-oss-20b then wrote
 // the settled claim's actor as "you" rather than that hero's ref (the
 // narration of issue 1226, every read). Only a party of one is answered so.
-const SECOND_PERSON = new Set(["you", "du", "dich", "tu", "toi", "vous", "tú", "usted"]);
+const SECOND_PERSON = new Set(["you", "du", "dich", "tu", "toi", "vous", "tú", "usted", "ty", "tebe", "tě", "ti", "tobě", "vy", "vás", "vám"]);
 
 function soleHeroAddressed(actor: string, party: ReadonlyMap<string, string>): string | null {
   return party.size === 1 && SECOND_PERSON.has(textKey(actor)) ? [...party.keys()][0] : null;
