@@ -16,16 +16,14 @@ import { getSheetById, listSheets, returnBorrowed, setSheetBorrower } from "@/li
 import { setInitiativeFloor } from "@/lib/dm/initiative-floor";
 import { spotlightRehanded } from "@/lib/dm/spotlight-logic";
 import { publishPersisted, publishWithSeq } from "@/lib/events";
-import { localeOfTableLanguage } from "@/lib/i18n/locale";
 import { playerIdOf } from "@/lib/lent-character-logic";
-import { translate } from "@/lib/messages-logic";
+import { tableTranslator } from "@/lib/messages-logic";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 
 // The table's line is a stored message, so it is written in the campaign's
 // own language, as the session lines are (src/lib/dm/session-hold.ts).
 function tableT(campaign: Campaign): (key: string, vars?: Record<string, string | number>) => string {
-  const locale = localeOfTableLanguage(campaign.gameSettings.tableLanguage ?? "english");
-  return (key, vars) => translate(locale, key, vars);
+  return tableTranslator(campaign.gameSettings.tableLanguage);
 }
 
 function tableLine(campaign: Campaign, content: string) {
