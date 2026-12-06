@@ -173,13 +173,7 @@
         "Reader-only refusal formatters; no mechanical name lookup."
       ]
     ],
-    "app/api/campaigns/[campaignId]/actions/route.ts#partial": [
-      [
-        "parse",
-        1,
-        "Fixed engine refusal suffix, extracted only to format the reader's message."
-      ]
-    ],
+    "app/api/campaigns/[campaignId]/actions/route.ts#partial": [["parse",2,"Fixed engine refusal suffixes, extracted only to format the reader's message."]],
     "app/api/campaigns/[campaignId]/battle-map/move/route.ts#helper": [
       [
         "pattern",
@@ -1814,13 +1808,7 @@
         "UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"
       ]
     ],
-    "app/campaigns/[campaignId]/SessionView.tsx#fallback": [
-      [
-        "key",
-        1,
-        "UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"
-      ]
-    ],
+    "app/campaigns/[campaignId]/SessionView.tsx#fallback": [["key",2,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"]],
     "app/campaigns/[campaignId]/SessionView.tsx#first": [
       [
         "key",
@@ -3503,13 +3491,6 @@
         "pattern",
         1,
         "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ]
-    ],
-    "app/home/types.ts#whole-single": [
-      [
-        "key",
-        1,
-        "home types comparison"
       ]
     ],
     "app/reference/CalculatorsPanel.tsx#fallback": [
@@ -6487,13 +6468,6 @@
         "identity",
         1,
         "a target by whole name"
-      ]
-    ],
-    "lib/battlemap/hand-play.ts#whole-single": [
-      [
-        "key",
-        1,
-        "hand-play kind comparison"
       ]
     ],
     "lib/battlemap/hand-react-triggers.ts#partial": [
@@ -18765,18 +18739,7 @@
         "a take's prefix"
       ]
     ],
-    "lib/dm/resource-tools.ts#bypass": [
-      [
-        "key",
-        1,
-        "the item's own name as a roll's label"
-      ],
-      [
-        "identity",
-        1,
-        "removing the used line by its own name"
-      ]
-    ],
+    "lib/dm/resource-tools.ts#bypass": [["identity",1,"removing the used line by its own name"]],
     "lib/dm/resource-tools.ts#fallback": [
       [
         "key",
@@ -19616,18 +19579,7 @@
         "whether the story writes a word in lower case: the set of common words, not a record found by name"
       ]
     ],
-    "lib/dm/speech.ts#partial": [
-      [
-        "pattern",
-        18,
-        "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ],
-      [
-        "search",
-        11,
-        "speakers and quotes in prose, and a name the reader proposes for a newcomer, written in the prose (issue 1027)"
-      ]
-    ],
+    "lib/dm/speech.ts#partial": [["pattern",19,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["search",11,"speakers and quotes in prose, and a name the reader proposes for a newcomer, written in the prose (issue 1027)"]],
     "lib/dm/speech.ts#whole": [
       [
         "identity",
@@ -27644,18 +27596,7 @@
         "a voice by textKey of the speaker's name or its base creature"
       ]
     ],
-    "lib/tts-segments.ts#partial": [
-      [
-        "pattern",
-        1,
-        "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"
-      ],
-      [
-        "parse",
-        2,
-        "segments located in the text they were cut from"
-      ]
-    ],
+    "lib/tts-segments.ts#partial": [["pattern",2,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["parse",2,"segments located in the text they were cut from"]],
     "lib/tts-voices.ts#partial": [
       [
         "pattern",
@@ -29384,18 +29325,7 @@
         "the data: URL scheme and its base64 parameter (RFC 2397), fixed tokens"
       ]
     ],
-    "lib/dm/companion-question-logic.ts#partial": [
-      [
-        "search",
-        1,
-        "the addressed companion's whole name at the start of speech; the caster is already fixed by the tool, never chosen here"
-      ],
-      [
-        "pattern",
-        7,
-        "speech punctuation, capability, polite request, aimed-cast and now syntax; no record named"
-      ]
-    ],
+    "lib/dm/companion-question-logic.ts#partial": [["search",3,"the addressed companion's whole name, or a capitalized part of it, at the start of speech, and the spell names on that companion's own sheet named in the question; the caster is already fixed by the tool, never chosen here"],["pattern",9,"speech punctuation, capitals, capability, polite request, aimed-cast and now syntax; no record named"]],
     "lib/dm/companion-question.ts#partial": [
       [
         "key",
@@ -29423,6 +29353,13 @@
         1,
         "an answer's seat read by its player's or character's id (seatKey), never by a name (issue 1185)"
       ]
-    ]
+    ],
+    "lib/battlemap/hand-weapon-spell.ts#whole": [["identity",1,"the weapon's own attack card by the id it is dealt under"]],
+    "lib/dm/asked-check-logic.ts#partial": [["pattern",3,"reads whether a player's own line asks for dice or names a skill, in English, French, Spanish, German and Czech (ROLL_ASK and the skills a line names, issue 1219); no record is chosen by it: a skill it finds only lets the question gate pass the check the call already names, or sends the model back once to roll the check asked for, and a miss only means the gate and the turn act as they did before"]],
+    "lib/dm/pet-check-roll.ts#fallback": [["key",1,"skill ids: a companion's kept skill bonus read under its id with spaces or underscores, and a check's ability from its skill's row before the call's own"]],
+    "lib/dm/pet-check-roll.ts#keyed": [["key",2,"a pet's block skills and a companion's kept skills, by skill id (engine vocabulary)"]],
+    "lib/dm/claims-logic.ts#keyed": [["key",1,"the actor a reader wrote for a settled claim against the second person (SECOND_PERSON) through textKey, in a party of one, whose only hero it then is (issue 1226): a closed list of pronouns, never a record's name"]],
+    "lib/lent-character-logic.ts#switch": [["key",1,"switches on tool names, event kinds, key names and kinds"]],
+    "lib/srd/weapon-spell.ts#partial": [["pattern",4,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"]]
   }
 }

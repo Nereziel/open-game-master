@@ -24,6 +24,7 @@ import { allyReactions } from "@/lib/battlemap/hand-react";
 import { aiTurnRefusal } from "@/lib/workshop/test-seats-logic";
 import type { ActKind } from "@/lib/dm/can-act";
 import { engineRefusalKey } from "@/lib/dm/player-refusals";
+import { borrows } from "@/lib/lent-character-logic";
 import { castRefusalDisplay } from "@/lib/dm/cast-refusal-display";
 import { heroFell } from "@/lib/characters/fallen-logic";
 import { answerSpotlight } from "@/lib/dm/spotlight-answer";
@@ -142,6 +143,10 @@ function actorErrorKey(error: string, t: T): string {
   if (error.endsWith(ordersTail)) {
     return t("{name} follows your orders on their own turn in a fight; the GM plays them otherwise.", { name: error.slice(0, error.length - ordersTail.length) });
   }
+  const lentTail = " is in another player's hands for now. Take them back in the Party tab to play them yourself.";
+  if (error.endsWith(lentTail)) {
+    return t("{name} is in another player's hands for now. Take them back in the Party tab to play them yourself.", { name: error.slice(0, error.length - lentTail.length) });
+  }
   if (error === "Select that character before acting as them.") {
     return t("Select that character before acting as them.");
   }
@@ -238,7 +243,7 @@ export async function POST(
   // whoever's turn it is. Table talk is free, and so is the GM seat playing
   // its turn (gmCompanionTurn), which this used to refuse as the player's.
   const named = parsed.data.characterId ? getSheetById(parsed.data.characterId) : null;
-  const acting = playsCompanion ?? (named && named.campaignId === campaignId && named.userId === user.id ? named : selected);
+  const acting = playsCompanion ?? (named && named.campaignId === campaignId && (named.userId === user.id || borrows(named, user.id)) ? named : selected);
   const held = kind === "ooc" || playsCompanion ? null : dominatedRefusal(campaignId, acting, t);
   if (held) {
     return Response.json({ error: held, dominated: true }, { status: 409 });
@@ -344,12 +349,20 @@ export async function POST(
     characterId: parsed.data.characterId,
     initiativeId: kind !== "ooc" && combatOwnsFloor(floor) ? currentPcId(getActiveEncounter(campaignId)) : undefined,
     reaction: intent?.card === "reaction",
+    talk: kind === "ooc",
     multiCharacter: campaign.gameSettings.multiCharacter,
   });
   if ("error" in actor) {
     return Response.json({ error: actorErrorKey(actor.error, t), floor }, { status: actor.status });
   }
   const { sheet } = actor;
+  // A character this player stands in for is played with what it carries,
+  // but its gear stays its own player's (issue 997): a card that hands an
+  // item over or lets it fall is not theirs to play, as the GM's tools
+  // refuse the same thing asked in words (player-word.ts lentGearHeld).
+  if (intent?.card === "gear" && (intent.action === "hand" || intent.action === "drop") && borrows(sheet, user.id)) {
+    return Response.json({ error: t("{name}'s own player keeps their gear while you play them: use it, but do not give it away or drop it.", { name: sheet.name }), floor }, { status: 409 });
+  }
   // Under "All active" a spotlight names heroes, not players (issue 1185):
   // the player of one it names may not answer it as a sibling it does not.
   if (
