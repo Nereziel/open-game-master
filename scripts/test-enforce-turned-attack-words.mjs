@@ -27,7 +27,7 @@
 //     character, where a character fighting the party swung); an attack roll
 //     or damage; for the table, against no number, and on the turn of the
 //     call that made it;
-//   - a French table's card reads in French, a Spanish and a German one in
+//   - a French table's card reads in French, a Czech one in
 //     theirs. A creature's attack reads by the creature attack names where
 //     the reader's language has it ("Gourdin"), a character's weapon and a
 //     feature's name as written.
@@ -89,8 +89,7 @@ const { moveToSide } = await import("../src/lib/dm/combat-sides.ts");
 const { summonsOf } = await import("../src/lib/dm/summon-store.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/es-catalog.ts");
-await import("../src/lib/i18n/de-catalog.ts");
+await import("../src/lib/i18n/cs-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { ACTION_WORDS_VERSION, makesWords, rollSentence, TURNED_DICE_VERSION } = await import("../src/lib/roll-words.ts");
@@ -98,8 +97,7 @@ const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const reader = (locale) => Object.assign((key, vars) => translate(locale, key, vars), { locale });
 const fr = reader("fr");
-const es = reader("es");
-const de = reader("de");
+const cs = reader("cs");
 
 // The two versions these rolls are made in, by their numbers: rows are never
 // rewritten, so a number that moved would strand the ones already stored.
@@ -259,8 +257,8 @@ const cardIn = (locale, kind, by, words) => `${by.name} · ${translate(locale, L
 // card. `before`: the sentence the site wrote by hand. `parts`: its fields,
 // whole. `kind`: damage where none is given. `by`: whose roll it is, the
 // creature's or the character's whose attack it is. `turn`: the turn of the
-// call that made it. `french`, `spanish`, `german`: its words on a card.
-function holds(roll, { before, parts, kind = "damage", by, turn, french, spanish, german }) {
+// call that made it. `french`, `czech`: its words on a card.
+function holds(roll, { before, parts, kind = "damage", by, turn, french, czech }) {
   assert.ok(roll, `no roll "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, kind, `${what}: its kind`);
@@ -285,8 +283,7 @@ function holds(roll, { before, parts, kind = "damage", by, turn, french, spanish
     assert.deepEqual(rollHomes(roll.id).turns, turn ? [turn] : [], `${what}: the turn it is on`);
   }
   assert.equal(rollCardLabel(fr, roll, undefined), cardIn("fr", kind, by, french), `${what}: a French table's card`);
-  assert.equal(rollCardLabel(es, roll, undefined), cardIn("es", kind, by, spanish), `${what}: a Spanish table's card`);
-  assert.equal(rollCardLabel(de, roll, undefined), cardIn("de", kind, by, german), `${what}: a German table's card`);
+  assert.equal(rollCardLabel(cs, roll, undefined), cardIn("cs", kind, by, czech), `${what}: a Czech table\'s card`);
 }
 
 // ---- a miss turned onto another creature ----
@@ -313,8 +310,7 @@ await test("Stand Against the Tide (enemy_attack misses a Hunter, use_reaction n
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin à nouveau (Stand Against the Tide) c/ Wolf",
-    spanish: "Club otra vez (Stand Against the Tide) contra Wolf",
-    german: "Club erneut (Stand Against the Tide) gegen Wolf",
+    czech: "Kyj znovu (Stand Against the Tide) proti Wolf",
   });
   assert.equal(made[0].expression, "1d20+4");
   holds(made[1], {
@@ -323,8 +319,7 @@ await test("Stand Against the Tide (enemy_attack misses a Hunter, use_reaction n
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin (Stand Against the Tide) c/ Wolf",
-    spanish: "Club (Stand Against the Tide) contra Wolf",
-    german: "Club (Stand Against the Tide) gegen Wolf",
+    czech: "Kyj (Stand Against the Tide) proti Wolf",
   });
   assert.equal(kit.enemy(wolf.id).currentHp, 400 - 7, "the club's 5 and 2 land on the other creature");
 });
@@ -345,8 +340,7 @@ await test("Tipsy Sway (enemy_attack misses a Drunken Master, use_reaction names
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin (Tipsy Sway) c/ Wolf",
-    spanish: "Club (Tipsy Sway) contra Wolf",
-    german: "Club (Tipsy Sway) gegen Wolf",
+    czech: "Kyj (Tipsy Sway) proti Wolf",
   });
   assert.equal(kit.enemy(wolf.id).currentHp, 400 - 7);
 });
@@ -372,8 +366,7 @@ await test("Instinctive Charm on an attack that missed (enemy_attack misses an e
       by: asEnemy(goblin),
       turn: out.turnId,
       french: "Gourdin (Instinctive Charm) c/ Wolf",
-      spanish: "Club (Instinctive Charm) contra Wolf",
-      german: "Club (Instinctive Charm) gegen Wolf",
+      czech: "Kyj (Instinctive Charm) proti Wolf",
     });
     assert.equal(kit.enemy(wolf.id).currentHp, 400 - 7);
   }
@@ -392,8 +385,7 @@ await test("Instinctive Charm on an attack that missed (enemy_attack misses an e
       by: asEnemy(goblin),
       turn: out.turnId,
       french: "Gourdin (Instinctive Charm) c/ Borin",
-      spanish: "Club (Instinctive Charm) contra Borin",
-      german: "Club (Instinctive Charm) gegen Borin",
+      czech: "Kyj (Instinctive Charm) proti Borin",
     });
     assert.equal(world.sheet(borin.id).currentHp, 300 - 7);
   }
@@ -404,7 +396,7 @@ await test("Instinctive Charm on an attack that missed (enemy_attack misses an e
 // A fighter with a shield on their arm and the style that covers an ally.
 const shielded = (name) => fighter(name, { level: 3, equipment: [...GEAR, { name: "Shield", qty: 1, equipped: true }] });
 
-await test("Protection (enemy_attack hits an ally beside a fighter with the style and a shield, use_reaction names the ally): the d20 rolled to keep the lower is \"Club again, at disadvantage (Protection) vs Rook\", a die said \"again_disadvantage\", the creature's roll on no sheet, which a French table reads \"Gourdin à nouveau, avec désavantage\", a Spanish one \"otra vez, con desventaja\" and a German one \"erneut, mit Nachteil\"", async () => {
+await test("Protection (enemy_attack hits an ally beside a fighter with the style and a shield, use_reaction names the ally): the d20 rolled to keep the lower is \"Club again, at disadvantage (Protection) vs Rook\", a die said \"again_disadvantage\", the creature's roll on no sheet, which a French table reads \"Gourdin à nouveau, avec désavantage\", a Czech one \"znovu, s nevýhodou\"", async () => {
   const { world, kit, heroes: [garr, rook], foes: { Goblin: goblin } } = await table([shielded("Garr"), hero("Rook", "rogue", "", 5, { abilities: { dex: 16 } })], [{ name: "Goblin" }]);
   pick(world, garr, "Fighting Style: Protection");
   kit.place(garr.id, 5, 4);
@@ -421,8 +413,7 @@ await test("Protection (enemy_attack hits an ally beside a fighter with the styl
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin à nouveau, avec désavantage (Protection) c/ Rook",
-    spanish: "Club otra vez, con desventaja (Protection) contra Rook",
-    german: "Club erneut, mit Nachteil (Protection) gegen Rook",
+    czech: "Kyj znovu, s nevýhodou (Protection) proti Rook",
   });
   assert.equal(made[0].expression, "1d20");
   assert.equal(world.sheet(rook.id).currentHp, 300, "the hit points the club took come back");
@@ -443,8 +434,7 @@ await test("Shadowy Dodge (enemy_attack hits a Gloom Stalker, use_reaction): the
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin à nouveau, avec désavantage (Shadowy Dodge) c/ Sable",
-    spanish: "Club otra vez, con desventaja (Shadowy Dodge) contra Sable",
-    german: "Club erneut, mit Nachteil (Shadowy Dodge) gegen Sable",
+    czech: "Kyj znovu, s nevýhodou (Shadowy Dodge) proti Sable",
   });
 });
 
@@ -469,8 +459,7 @@ await test("a steel defender's Deflect Attack (use_resource Steel Defender, enem
     by: asEnemy(goblin),
     turn: out.turnId,
     french: `Gourdin à nouveau, avec désavantage (Deflect Attack) c/ ${defender.name}`,
-    spanish: `Club otra vez, con desventaja (Deflect Attack) contra ${defender.name}`,
-    german: `Club erneut, mit Nachteil (Deflect Attack) gegen ${defender.name}`,
+    czech: `Kyj znovu, s nevýhodou (Deflect Attack) proti ${defender.name}`,
   });
 });
 
@@ -493,8 +482,7 @@ await test("Runic Shield (enemy_attack hits an ally, use_reaction names the ally
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Gourdin à nouveau (Runic Shield) c/ Borin",
-    spanish: "Club otra vez (Runic Shield) contra Borin",
-    german: "Club erneut (Runic Shield) gegen Borin",
+    czech: "Kyj znovu (Runic Shield) proti Borin",
   });
   assert.equal(made[0].expression, "1d20");
   assert.equal(world.sheet(borin.id).currentHp, 300);
@@ -520,8 +508,7 @@ await test("Runic Shield on the attack of a character fighting the party (a comp
     by: asSheet(aldric),
     turn: out.turnId,
     french: "Longsword à nouveau (Runic Shield) c/ Borin",
-    spanish: "Longsword otra vez (Runic Shield) contra Borin",
-    german: "Longsword erneut (Runic Shield) gegen Borin",
+    czech: "Dlouhý meč znovu (Runic Shield) proti Borin",
   });
 });
 
@@ -545,8 +532,7 @@ await test("a creature's attack at a knight's echo (use_resource Manifest Echo, 
     by: asEnemy(goblin),
     turn: out.turnId,
     french: "Goblin : Gourdin sur Aria's echo (CA 17)",
-    spanish: "Goblin: Club contra Aria's echo (CA 17)",
-    german: "Goblin: Club auf Aria's echo (RK 17)",
+    czech: "Goblin: Kyj proti Aria's echo (OČ 17)",
   });
   assert.equal(made[0].expression, "1d20+4");
 });
@@ -575,8 +561,7 @@ await test("a creature's attack at the body a projected spirit left (use_resourc
     by: asEnemy(goblin),
     turn: far.out.turnId,
     french: "Goblin : Gourdin sur Aria's body (CA 14, inconscient : avantage)",
-    spanish: "Goblin: Club contra Aria's body (CA 14, inconsciente: ventaja)",
-    german: "Goblin: Club auf Aria's body (RK 14, bewusstlos: Vorteil)",
+    czech: "Goblin: Kyj proti Aria's body (OČ 14, bezvědomí: výhoda)",
   });
   assert.equal(far.made[0].expression, "2d20kh1+4");
   holds(far.made[1], {
@@ -585,8 +570,7 @@ await test("a creature's attack at the body a projected spirit left (use_resourc
     by: asEnemy(goblin),
     turn: far.out.turnId,
     french: "Goblin : Gourdin sur Aria's body",
-    spanish: "Goblin: Club contra Aria's body",
-    german: "Goblin: Club auf Aria's body",
+    czech: "Goblin: Kyj proti Aria's body",
   });
   assert.equal(far.made[1].expression, "1d6+2");
   assert.equal(world.sheet(aria.id).currentHp, 300 - 3, "the blow lands on the warlock's own hit points, halved: a projected spirit resists a club");
@@ -603,8 +587,7 @@ await test("a creature's attack at the body a projected spirit left (use_resourc
     by: asEnemy(goblin),
     turn: near.out.turnId,
     french: "Goblin : Gourdin sur Aria's body (critique)",
-    spanish: "Goblin: Club contra Aria's body (crítico)",
-    german: "Goblin: Club auf Aria's body (kritisch)",
+    czech: "Goblin: Kyj proti Aria's body (kritický zásah)",
   });
   assert.equal(near.made[1].expression, "1d6+1d6+2");
 });
@@ -654,7 +637,7 @@ await test("a creature the GM keeps off the board that a turned attack lands on,
   assert.equal(sent(landed).detail, "Club (Stand Against the Tide) vs someone unseen");
   assert.deepEqual(sent(landed).parts, turned("Stand Against the Tide", { kind: "unseen" }));
   assert.equal(rollCardLabel(fr, sent(landed), undefined), "Goblin · Dégâts (Gourdin (Stand Against the Tide) c/ quelqu’un hors de vue)");
-  assert.equal(rollCardLabel(es, sent(landed), undefined), `Goblin · Daño (Club (Stand Against the Tide) contra ${translate("es", "someone unseen")})`);
+  assert.equal(rollCardLabel(cs, sent(landed), undefined), `Goblin · ${translate("cs", "Damage")} (Kyj (Stand Against the Tide) proti ${translate("cs", "someone unseen")})`);
 
   // The hidden creature's own attack rolled again: its sentence and its
   // parts name the club and the stalker, and nothing of the creature. Whose
