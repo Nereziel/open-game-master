@@ -20,7 +20,7 @@
 //     that sentence already ("Rolf: Rally");
 //   - who it is recorded for and whose roll it is are who they were before:
 //     the character whose feature, spell or potion it is, whoever is healed;
-//   - a French table's card reads in French, a Spanish and a German one in
+//   - a French table's card reads in French, a Czech one in
 //     theirs. A spell and an item read by their names in the reader's
 //     language where it has them ("Soins", "Potion de guérison"), a
 //     feature's name as written;
@@ -93,16 +93,14 @@ const { listRecentRolls } = await import("../src/lib/db/rolls.ts");
 const { endTurns } = await import("../src/lib/dm/turn-end.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/es-catalog.ts");
-await import("../src/lib/i18n/de-catalog.ts");
+await import("../src/lib/i18n/cs-catalog.ts");
 const { rollCardLabel, rollKindLabel } = await import("../src/lib/roll-labels.ts");
 const { DICE_WORDS_VERSION, HEALING_DICE_VERSION, makesWords, rollSentence } = await import("../src/lib/roll-words.ts");
 const submitRoute = await world.route("campaigns/[campaignId]/pending-rolls/[pendingRollId]");
 
 const reader = (locale) => Object.assign((key, vars) => translate(locale, key, vars), { locale });
 const fr = reader("fr");
-const es = reader("es");
-const de = reader("de");
+const cs = reader("cs");
 
 // The two versions these rolls are made in, by their numbers: rows are never
 // rewritten, so a number that moved would strand the ones already stored.
@@ -216,9 +214,8 @@ assert.equal(says("fr", "{thing}: {owner}'s hit point maximum", { thing: "X", ow
 
 // One roll held to its sentence, its parts, who it is recorded for and its
 // card. `before`: the sentence the site wrote by hand. `parts`: its fields,
-// whole. `sheet`: the character whose roll it is. `french`, `spanish`,
-// `german`: its words on a card.
-function holds(roll, { before, parts, sheet, french, spanish, german }) {
+// whole. `sheet`: the character whose roll it is. `french`, `czech`: its words on a card.
+function holds(roll, { before, parts, sheet, french, czech }) {
   assert.ok(roll, `no roll "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, "custom", `${what}: its kind`);
@@ -230,7 +227,7 @@ function holds(roll, { before, parts, sheet, french, spanish, german }) {
   assert.equal(roll.characterId, sheet.id, `${what}: the character it is recorded for`);
   assert.equal(roll.visibility, "public", `${what}: who may see it`);
   assert.equal(roll.dc, null, `${what}: it is rolled against no number`);
-  for (const [t, words, table] of [[fr, french, "French"], [es, spanish, "Spanish"], [de, german, "German"]]) {
+  for (const [t, words, table] of [[fr, french, "French"], [cs, czech, "Czech"]]) {
     if (words !== undefined) {
       assert.equal(rollCardLabel(t, roll, sheet.name), `${sheet.name} · ${rollKindLabel(t, "custom")} (${words})`, `${what}: a ${table} table's card`);
     }
@@ -259,8 +256,7 @@ await test("Second Wind (use_resource): the d10 and the fighter's level is \"Sec
     parts: die({ say: "dice_after", from: feature("Second Wind"), dice: "1d10+3" }),
     sheet: brakk,
     french: "Second Wind (1d10+3)",
-    spanish: "Second Wind (1d10+3)",
-    german: "Second Wind (1d10+3)",
+    czech: "Second Wind (1d10+3)",
   });
   assert.equal(world.sheet(brakk.id).currentHp, 12);
 });
@@ -274,8 +270,7 @@ await test("a pool's temporary hit points (use_resource Fighting Spirit): \"Figh
     parts: die({ say: "temporary_dice", from: feature("Fighting Spirit"), dice: "5" }),
     sheet: sami,
     french: "Fighting Spirit (PV temporaires) (5)",
-    spanish: "Fighting Spirit (PG temporales) (5)",
-    german: "Fighting Spirit (temporäre TP) (5)",
+    czech: "Fighting Spirit (dočasné životy) (5)",
   });
   assert.equal(world.sheet(sami.id).tempHp, 5);
 });
@@ -289,8 +284,7 @@ await test("the long rests a use stays gone (use_resource Limited Wish): the d4 
     parts: die({ say: "rests_until_returns", from: feature("Limited Wish"), dice: "1d4" }),
     sheet: nyx,
     french: "Limited Wish : repos longs avant son retour (1d4)",
-    spanish: "Limited Wish: descansos largos hasta que vuelva (1d4)",
-    german: "Limited Wish: lange Rasten bis zur Rückkehr (1d4)",
+    czech: "Limited Wish: počet důkladných odpočinků do obnovení (1d4)",
   });
 });
 
@@ -303,8 +297,7 @@ await test("a potion drunk (use_item Potion of Healing): its 2d4+2 is \"Potion o
     parts: die({ say: "dice_after", from: { kind: "item", key: "potion of healing", name: "Potion of Healing" }, dice: "2d4+2" }),
     sheet: mira,
     french: "Potion de guérison (2d4+2)",
-    spanish: "Potion of Healing (2d4+2)",
-    german: "Potion of Healing (2d4+2)",
+    czech: "Léčivý lektvar (2d4+2)",
   });
   assert.equal(world.sheet(mira.id).currentHp, 10);
 });
@@ -337,8 +330,7 @@ await test("a healing spell (heal with casterId and spell): \"Cure Wounds on Tam
     parts: die({ say: "dice_after_on", from: spell("cure wounds", "Cure Wounds"), dice: "1d8+3" }, tam),
     sheet: mira,
     french: "Soins sur Tam (1d8+3)",
-    spanish: "Cure Wounds sobre Tam (1d8+3)",
-    german: "Cure Wounds auf Tam (1d8+3)",
+    czech: "Zhoj zranění na Tam (1d8+3)",
   });
   const own = await rolled([5], () => world.invoke("heal", { characterId: mira.id, casterId: mira.id, spell: "Cure Wounds", reason: "a hand on her own wound" }));
   assert.equal(own.made.length, 1);
@@ -360,8 +352,7 @@ await test("Empowered Healing (heal, then use_resource Empowered Healing): the d
     parts: { ...die({ say: "dice_after_on", from: spell("cure wounds", "Cure Wounds"), dice: "1d8" }, tam), notes: [{ typed: "Empowered Healing" }] },
     sheet: ivo,
     french: "Soins sur Tam (1d8) (Empowered Healing)",
-    spanish: "Cure Wounds sobre Tam (1d8) (Empowered Healing)",
-    german: "Cure Wounds auf Tam (1d8) (Empowered Healing)",
+    czech: "Zhoj zranění na Tam (1d8) (Empowered Healing)",
   });
   assert.equal(world.sheet(tam.id).currentHp, 16, "the 1 rolled again as an 8");
 });
@@ -375,8 +366,7 @@ await test("the Healer feat's kit (use_item Healer's kit on another): \"Healer: 
     parts: die({ say: "healers_kit", at: 3 }, tam),
     sheet: mira,
     french: "Soigneur : une utilisation de trousse de soins sur Tam (1d6 + 4 + 3 dés de vie)",
-    spanish: "Sanador: un uso de kit de sanador sobre Tam (1d6 + 4 + 3 Dados de Golpe)",
-    german: "Heiler: eine Anwendung eines Heilersets auf Tam (1d6 + 4 + 3 Trefferwürfel)",
+    czech: "Léčitel: použití léčitelské sady – Tam (1k6 + 4 + 3 kostek životů)",
   });
   assert.equal(world.sheet(tam.id).currentHp, 14);
 });
@@ -392,8 +382,7 @@ await test("one roll shared out (use_resource Channel Divinity, turn the tide): 
     parts: die({ say: "healing", from: feature("Turn the Tide") }),
     sheet: oren,
     french: "Turn the Tide : soins",
-    spanish: "Turn the Tide: curación",
-    german: "Turn the Tide: Heilung",
+    czech: "Turn the Tide: léčení",
   });
 });
 
@@ -409,8 +398,7 @@ await test("a roll for each creature (use_resource Channel Divinity, balm of pea
       parts: die({ say: "healing_on", from: feature("Balm of Peace") }, healed),
       sheet: pia,
       french: `Balm of Peace : soins sur ${healed.name}`,
-      spanish: `Balm of Peace: curación sobre ${healed.name}`,
-      german: `Balm of Peace: Heilung auf ${healed.name}`,
+      czech: `Balm of Peace: léčení – ${healed.name}`,
     });
   }
   assert.notEqual(made[0].detail, made[1].detail);
@@ -434,8 +422,7 @@ await test("Hand of Ultimate Mercy (use_resource on a dead character): \"Moe: Ha
     parts: { die: { say: "on_target", from: feature("Hand of Ultimate Mercy"), who: asSheet(moe) }, targets: [asSheet(tam)], worded: HEALING_DICE_VERSION },
     sheet: moe,
     french: "Moe : Hand of Ultimate Mercy sur Tam",
-    spanish: "Moe: Hand of Ultimate Mercy sobre Tam",
-    german: "Moe: Hand of Ultimate Mercy auf Tam",
+    czech: "Moe: Hand of Ultimate Mercy na Tam",
   });
   assert.equal(world.sheet(tam.id).currentHp, 23);
 });
@@ -474,8 +461,7 @@ await test("a drinker's temporary hit points (use_resource Experimental Elixir o
     parts: die({ say: "temporary_hp_on", from: feature("Restorative Reagents") }, tam),
     sheet: ada,
     french: "Restorative Reagents : points de vie temporaires sur Tam",
-    spanish: "Restorative Reagents: puntos de golpe temporales sobre Tam",
-    german: "Restorative Reagents: temporäre Trefferpunkte auf Tam",
+    czech: "Restorative Reagents: dočasné životy – Tam",
   });
   assert.equal(world.sheet(tam.id).tempHp, 12);
 });
@@ -489,8 +475,7 @@ await test("a spell's temporary hit points (cast_buff False Life): \"False Life:
     parts: die({ say: "temporary_hp", from: spell("false life", "False Life") }),
     sheet: wim,
     french: "Simulacre de vie : points de vie temporaires",
-    spanish: "False Life: puntos de golpe temporales",
-    german: "False Life: temporäre Trefferpunkte",
+    czech: "Falešný život: dočasné životy",
   });
   assert.equal(world.sheet(wim.id).tempHp, 7);
 });
@@ -504,8 +489,7 @@ await test("a feast's hit point maximum (cast_buff Heroes' Feast over one diner)
     parts: die({ say: "hp_maximum", from: spell("heroes feast", "Heroes' Feast"), of: asSheet(brakk) }),
     sheet: fenn,
     french: "Festin des héros : maximum de points de vie de Brakk",
-    spanish: "Heroes' Feast: máximo de puntos de golpe de Brakk",
-    german: "Heroes' Feast: Trefferpunktemaximum von Brakk",
+    czech: "Ubrousku, prostři se!: maximum životů – Brakk",
   });
 });
 
@@ -518,8 +502,7 @@ await test("a maneuver's temporary hit points (use_resource Superiority Dice, ra
     parts: { die: { say: "plain", from: feature("Rally"), who: asSheet(rolf) }, worded: DICE_WORDS_VERSION },
     sheet: rolf,
     french: "Rolf : Rally",
-    spanish: "Rolf: Rally",
-    german: "Rolf: Rally",
+    czech: "Rolf: Rally",
   });
   assert.equal(world.sheet(tam.id).tempHp, 7);
 });
@@ -562,8 +545,7 @@ await test("temporary hit points as a turn ends (use_resource Channel Divinity, 
     parts: die({ say: "temporary_hp", from: feature("Channel Divinity: Twilight Sanctuary") }),
     sheet: una,
     french: "Channel Divinity: Twilight Sanctuary : points de vie temporaires",
-    spanish: "Channel Divinity: Twilight Sanctuary: puntos de golpe temporales",
-    german: "Channel Divinity: Twilight Sanctuary: temporäre Trefferpunkte",
+    czech: "Channel Divinity: Twilight Sanctuary: dočasné životy",
   });
   assert.equal(world.sheet(tam.id).tempHp, 3 + 9);
   await kit.endFight();
