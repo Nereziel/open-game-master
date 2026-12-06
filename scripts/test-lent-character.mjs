@@ -148,8 +148,8 @@ await test("a spotlight follows a character that changes hands", () => {
 
 // Three players at a table the AI runs: Ilse is the lead's, Bren is Tom's,
 // Kara is Sam's.
-async function table() {
-  const world = await openWorld({ campaign: { maxPlayers: 8 } });
+async function table(gameSettings = {}) {
+  const world = await openWorld({ campaign: { maxPlayers: 8 }, gameSettings });
   const ilse = world.addHero({ name: "Ilse", abilities: { dex: 10 } });
   const bren = world.addHero({ name: "Bren", abilities: { dex: 10 } });
   const kara = world.addHero({ name: "Kara", abilities: { dex: 10 } });
@@ -202,6 +202,19 @@ await test("the route: the lead hands a character over, and only the lead", asyn
   const lines = listRecentMessages(world.campaignId, 50).length;
   assert.equal((await patch(world, lead, kara.id, null)).status, 200);
   assert.equal(listRecentMessages(world.campaignId, 50).length, lines);
+});
+
+await test("Czech lending and returning notices follow the table language, not the viewer", async () => {
+  await import("../src/lib/i18n/server-catalogs.ts");
+  const { world, kara, tom } = await table({ tableLanguage: "czech" });
+  assert.equal(world.campaign().gameSettings.tableLanguage, "czech");
+  lendCharacter(world.campaign(), kara.id, tom.id);
+  assert.match(listRecentMessages(world.campaignId, 5).at(-1).content, /dočasně hraje za postavu Kara místo hráče/);
+  lendCharacter(world.campaign(), kara.id, null);
+  assert.match(listRecentMessages(world.campaignId, 5).at(-1).content, /^Postavu Kara opět hraje /);
+  lendCharacter(world.campaign(), kara.id, tom.id);
+  assert.equal(returnLentCharacters(world.campaign()), 1);
+  assert.equal(listRecentMessages(world.campaignId, 5).at(-1).content, "Sezení skončilo. Postavy Kara se vracejí ke svým hráčům.");
 });
 
 await test("the route: the GM decides at a table a person runs, and at one a person steers", async () => {
