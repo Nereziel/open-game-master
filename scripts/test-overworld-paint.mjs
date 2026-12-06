@@ -19,7 +19,7 @@ const {
 const { generateOverworldTerrain, tileAt } = await import("../src/lib/overworld/logic.ts");
 const { translate } = await import("../src/lib/messages-logic.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/de-catalog.ts");
+await import("../src/lib/i18n/cs-catalog.ts");
 
 // English-bound: the painter's refusals are asserted in the source words.
 const t = (key, vars) => translate("en", key, vars);
@@ -49,7 +49,7 @@ test("every brush has a label a person can read, in every language", () => {
   }
   assert.equal(brushLabel(t, "water"), "Water");
   assert.equal(brushLabel((key, vars) => translate("fr", key, vars), "water"), "Eau");
-  assert.equal(brushLabel((key, vars) => translate("de", key, vars), "mountains"), "Berge");
+  assert.equal(brushLabel((key, vars) => translate("cs", key, vars), "mountains"), "Hory");
 });
 
 test("water and mountains are the two nothing can settle on", () => {
