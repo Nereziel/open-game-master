@@ -29,8 +29,7 @@
 //     creature's roll; damage, or the attack of a missile thrown back; for
 //     the table, against no number, and on the turn of the call that made
 //     it;
-//   - a French table's card reads in French, and here and there a Spanish
-//     and a German one in theirs. A feature's name is shown as written in
+//   - a French table's card reads in French, and selected cards in Czech. A feature's name is shown as written in
 //     every language: the features' names have no table a bare name is
 //     looked up in.
 //
@@ -109,8 +108,7 @@ const { listRecentRolls, listRollsVisibleTo } = await import("../src/lib/db/roll
 const { summonsOf } = await import("../src/lib/dm/summon-store.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/es-catalog.ts");
-await import("../src/lib/i18n/de-catalog.ts");
+await import("../src/lib/i18n/cs-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { DICE_WORDS_VERSION, FEATURE_DICE_VERSION, makesWords, rollSentence, WORDS_VERSION } = await import("../src/lib/roll-words.ts");
@@ -118,8 +116,7 @@ const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const reader = (locale) => Object.assign((key, vars) => translate(locale, key, vars), { locale });
 const fr = reader("fr");
-const es = reader("es");
-const de = reader("de");
+const cs = reader("cs");
 
 // The three versions a feature's damage is made in, by their numbers: rows
 // are never rewritten, so a number that moved would strand the ones already
@@ -318,9 +315,9 @@ function inFrench(parts, before) {
 // whole. `kind`: damage where none is given. `sheet`: the character it is
 // recorded for, whose roll it also is where `by` names no other. `turn`: the
 // turn of the call that made it, or null for a roll that joins none; left
-// out where the roll is on a turn of its own. `french`, `spanish`, `german`:
+// out where the roll is on a turn of its own. `french`, `czech`:
 // its words on a card.
-function holds(roll, { before, parts, kind = "damage", sheet, by = asSheet(sheet), turn, french = inFrench(parts, before), spanish, german }) {
+function holds(roll, { before, parts, kind = "damage", sheet, by = asSheet(sheet), turn, french = inFrench(parts, before), czech }) {
   assert.ok(roll, `no roll "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, kind, `${what}: its kind`);
@@ -343,17 +340,14 @@ function holds(roll, { before, parts, kind = "damage", sheet, by = asSheet(sheet
     assert.deepEqual(rollHomes(roll.id).turns, turn ? [turn] : [], `${what}: the turn it is on`);
   }
   assert.equal(rollCardLabel(fr, roll, sheet.name), cardIn("fr", kind, by, french), `${what}: a French table's card`);
-  if (spanish !== undefined) {
-    assert.equal(rollCardLabel(es, roll, sheet.name), cardIn("es", kind, by, spanish), `${what}: a Spanish table's card`);
-  }
-  if (german !== undefined) {
-    assert.equal(rollCardLabel(de, roll, sheet.name), cardIn("de", kind, by, german), `${what}: a German table's card`);
+  if (czech !== undefined) {
+    assert.equal(rollCardLabel(cs, roll, sheet.name), cardIn("cs", kind, by, czech), `${what}: a Czech table\'s card`);
   }
 }
 
 // ---- a feature and whom it strikes ----
 
-await test("Quivering Palm (pc_attack unarmed, use_resource sets the vibrations, use_resource again ends them, and the creature makes its save): the 10d10 is \"Quivering Palm vs Goblin\", the feature and the creature by its id, in the first version of the words, which a French table reads \"c/\", a Spanish one \"contra\" and a German one \"gegen\"", async () => {
+await test("Quivering Palm (pc_attack unarmed, use_resource sets the vibrations, use_resource again ends them, and the creature makes its save): the 10d10 is \"Quivering Palm vs Goblin\", the feature and the creature by its id, in the first version of the words, which a French table reads \"c/\", a Czech one \"proti\"", async () => {
   const { world, kit, heroes: [aria], foes: { Goblin: goblin } } = await table([hero("Aria", "monk", "Way of the Open Hand", 17, { abilities: { dex: 16, wis: 16 }, equipment: [] })], [{ name: "Goblin" }]);
   kit.place(aria.id, 5, 5);
   kit.place(goblin.id, 5, 6);
@@ -370,8 +364,7 @@ await test("Quivering Palm (pc_attack unarmed, use_resource sets the vibrations,
     sheet: aria,
     turn: out.turnId,
     french: "Quivering Palm c/ Goblin",
-    spanish: "Quivering Palm contra Goblin",
-    german: "Quivering Palm gegen Goblin",
+    czech: "Quivering Palm proti Goblin",
   });
   assert.equal(kit.enemy(goblin.id).currentHp, 400 - 7 - 50, "the made save takes the 10d10");
 });
@@ -403,7 +396,7 @@ await test("a blade's coat of poison (use_item Poison, basic (vial), then pc_att
   // the poison's d4.
   const { out, made } = await rolled(world, [15, 4, 1, 3], () => strikes(world, aria, goblin));
   assert.deepEqual(kinds(made), ["attack", "damage", "damage"]);
-  holds(made[2], { before: "Basic poison vs Goblin", parts: versus("Basic poison", asEnemy(goblin), { kind: "item", name: "Basic poison" }), sheet: aria, turn: out.turnId, french: "Basic poison c/ Goblin", spanish: "Basic poison contra Goblin" });
+  holds(made[2], { before: "Basic poison vs Goblin", parts: versus("Basic poison", asEnemy(goblin), { kind: "item", name: "Basic poison" }), sheet: aria, turn: out.turnId, french: "Basic poison c/ Goblin", czech: "Basic poison proti Goblin" });
 });
 
 await test("a missile caught and thrown back (enemy_attack with a shortbow hits a monk, use_reaction Deflect Missiles names the archer): the attack and its damage are both \"Caught missile vs Goblin\", the monk's rolls, and a French card says an attack roll and damage", async () => {
@@ -418,7 +411,7 @@ await test("a missile caught and thrown back (enemy_attack with a shortbow hits 
   const { out, made } = await rolled(world, [10, 15, 4], () => react(world, mae, "Deflect Missiles", { targetEnemyId: goblin.id }), { keep: true });
   assert.deepEqual(kinds(made), ["custom", "attack", "damage"]);
   const parts = versus("Caught missile", asEnemy(goblin));
-  holds(made[1], { kind: "attack", before: "Caught missile vs Goblin", parts, sheet: mae, turn: out.turnId, french: "Caught missile c/ Goblin", german: "Caught missile gegen Goblin" });
+  holds(made[1], { kind: "attack", before: "Caught missile vs Goblin", parts, sheet: mae, turn: out.turnId, french: "Caught missile c/ Goblin", czech: "Caught missile proti Goblin" });
   holds(made[2], { before: "Caught missile vs Goblin", parts, sheet: mae, turn: out.turnId });
   assert.equal(rollCardLabel(fr, made[1], mae.name), "Mae · Jet d’attaque (Caught missile c/ Goblin)");
   assert.equal(rollCardLabel(fr, made[2], mae.name), "Mae · Dégâts (Caught missile c/ Goblin)");
@@ -544,7 +537,7 @@ await test("Explosive Fury (use_resource Aspect of the Wyrm at 17th level, varia
   // The fury's 3d10, then the goblin's d20.
   const { out, made } = await rolled(world, [2, 3, 4, 1], () => spend(world, mira, "Aspect of the Wyrm", { variant: "ward fire" }));
   assert.deepEqual(kinds(made), ["damage", "saving_throw"]);
-  holds(made[0], { before: "Explosive Fury", parts: alone("Explosive Fury"), sheet: mira, turn: out.turnId, french: "Explosive Fury", spanish: "Explosive Fury", german: "Explosive Fury" });
+  holds(made[0], { before: "Explosive Fury", parts: alone("Explosive Fury"), sheet: mira, turn: out.turnId, french: "Explosive Fury", czech: "Explosive Fury" });
 });
 
 await test("Overchannel's price (aoe_damage Fireball with overchannel, twice before a long rest): the 2d12 for each level of the spell is \"Overchannel\", the wizard's roll on their own sheet", async () => {
@@ -632,7 +625,7 @@ await test("a whirl with the weapon in hand (a street samurai's use_resource Whi
     sheet: kai,
     turn: out.turnId,
     french: "Whirl of Edges (Longsword)",
-    spanish: "Whirl of Edges (Longsword)",
+    czech: "Whirl of Edges (Longsword)",
   });
 });
 
@@ -651,8 +644,7 @@ await test("what a character improvised (take_action improvise at a creature, wi
     sheet: aria,
     turn: out.turnId,
     french: "drops the chandelier",
-    spanish: "drops the chandelier",
-    german: "drops the chandelier",
+    czech: "drops the chandelier",
   });
   kit.freshTurn();
   const long = `cuts the rope and ${"swings the chandelier round ".repeat(6)}onto it`;
@@ -663,7 +655,7 @@ await test("what a character improvised (take_action improvise at a creature, wi
 
 // ---- what a feature adds to a spell that landed ----
 
-await test("a rider on a spell that asks a save (cast_at_enemy Acid Splash by a netrunner who holds Lethal Payload): the d8 is \"Lethal Payload on Goblin\", \"on\" where an attack says \"vs\", which a French table reads \"sur\", a Spanish one \"sobre\" and a German one \"auf\"", async () => {
+await test("a rider on a spell that asks a save (cast_at_enemy Acid Splash by a netrunner who holds Lethal Payload): the d8 is \"Lethal Payload on Goblin\", \"on\" where an attack says \"vs\", which a French table reads \"sur\", a Czech one \"na\"", async () => {
   const { world, kit, heroes: [nyx], foes: { Goblin: goblin } } = await table([genre("Nyx", "netrunner", 2, cantrips("int", "Acid Splash"))], [{ name: "Goblin" }]);
   kit.place(nyx.id, 5, 5);
   kit.place(goblin.id, 5, 6);
@@ -675,8 +667,7 @@ await test("a rider on a spell that asks a save (cast_at_enemy Acid Splash by a 
     sheet: nyx,
     turn: out.turnId,
     french: "Lethal Payload sur Goblin",
-    spanish: "Lethal Payload sobre Goblin",
-    german: "Lethal Payload auf Goblin",
+    czech: "Lethal Payload na Goblin",
   });
 });
 
@@ -709,8 +700,7 @@ await test("Counter-Intrusion (cast_at_player by a creature at a netrunner who m
     sheet: nyx,
     turn: out.turnId,
     french: "Counter-Intrusion : Goblin",
-    spanish: "Counter-Intrusion: Goblin",
-    german: "Counter-Intrusion: Goblin",
+    czech: "Counter-Intrusion: Goblin",
   });
   assert.equal(kit.enemy(goblin.id).currentHp, 400 - 8);
 });
@@ -752,8 +742,7 @@ await test("Violent Attraction on a character's hit and on a creature's (pc_atta
       sheet: gwen,
       turn: out.turnId,
       french: "Violent Attraction : le coup de Borin sur Goblin",
-      spanish: "Violent Attraction: el golpe de Borin sobre Goblin",
-      german: "Violent Attraction: Treffer von Borin auf Goblin",
+      czech: "Violent Attraction: zásah (Borin → Goblin)",
     });
   }
   // A table of its own for the creature's hit: the character's hit above
@@ -773,8 +762,7 @@ await test("Violent Attraction on a character's hit and on a creature's (pc_atta
       sheet: gwen,
       turn: out.turnId,
       french: "Violent Attraction : le coup de Goblin",
-      spanish: "Violent Attraction: el golpe de Goblin",
-      german: "Violent Attraction: Treffer von Goblin",
+      czech: "Violent Attraction: zásah (Goblin)",
     });
   }
 });
@@ -811,12 +799,11 @@ await test("Overcharge's backlash (an aether channeler's use_resource Overcharge
     sheet: ada,
     turn: out.turnId,
     french: "contrecoup de Overcharge",
-    spanish: "contragolpe de Overcharge",
-    german: "Rückschlag von Overcharge",
+    czech: "Overcharge: zpětný účinek",
   });
 });
 
-await test("Full Throttle ending (a steam knight's use_resource, then pass_time two minutes): the 3d10 is \"Full Throttle ends\", which a French table reads \"fin de Full Throttle\" and a German one \"Full Throttle endet\"", async () => {
+await test("Full Throttle ending (a steam knight's use_resource, then pass_time two minutes): the 3d10 is \"Full Throttle ends\", which a French table reads \"fin de Full Throttle\" and a Czech one \"Full Throttle končí\"", async () => {
   const { world, heroes: [rook] } = await table([genre("Rook", "steam_knight", 18)]);
   await rolled(world, [], () => spend(world, rook, "Full Throttle"));
   // The boiler's 3d10 as the minute runs out. The clock rolls it on a turn
@@ -827,8 +814,7 @@ await test("Full Throttle ending (a steam knight's use_resource, then pass_time 
     parts: die({ say: "ends", from: feature("Full Throttle") }),
     sheet: rook,
     french: "fin de Full Throttle",
-    spanish: "fin de Full Throttle",
-    german: "Full Throttle endet",
+    czech: "Full Throttle končí",
   });
 });
 
@@ -846,8 +832,7 @@ await test("a spirit whose turn ends inside a creature (use_resource Spirit Proj
     parts: die({ say: "ends_inside", of: { kind: "enemy", id: goblin.id, name: "Goblin" } }),
     sheet: aria,
     french: "le tour s’achève à l’intérieur de Goblin",
-    spanish: "el turno termina dentro de Goblin",
-    german: "der Zug endet in Goblin",
+    czech: "konec tahu uvnitř oblasti Goblin",
   });
 });
 
@@ -872,8 +857,7 @@ await test("the Grasping Arrow's brambles (pc_attack with a longbow, use_resourc
     sheet: aria,
     turn: out.turnId,
     french: "Goblin : les ronces de Grasping Arrow pendant son déplacement",
-    spanish: "Goblin: las zarzas de Grasping Arrow mientras se mueve",
-    german: "Goblin: die Ranken von Grasping Arrow, während es sich bewegt",
+    czech: "Goblin: trní Spoutávajícího šípu při pohybu",
   });
 });
 
@@ -896,8 +880,7 @@ await test("Necrotic Husk (enemy_attack drops a warlock of The Undead, use_react
     sheet: aria,
     turn: out.turnId,
     french: "Aria : Necrotic Husk",
-    spanish: "Aria: Necrotic Husk",
-    german: "Aria: Necrotic Husk",
+    czech: "Aria: Necrotic Husk",
   });
   assert.equal(made[1].expression, "2d10+20");
 });
@@ -946,7 +929,7 @@ await test("a creature the GM keeps off the board that a feature's damage lands 
   assert.equal(sent(harder).detail, "Violent Attraction: Borin's hit on someone unseen");
   assert.deepEqual(sent(harder).parts, { die: { say: "hit_harder_on", from: feature("Violent Attraction"), of: asSheet(borin) }, targets: [{ kind: "unseen" }], worded: FEATURE_DICE_VERSION });
   assert.equal(rollCardLabel(fr, sent(harder), gwen.name), "Gwen · Dégâts (Violent Attraction : le coup de Borin sur quelqu’un hors de vue)");
-  assert.equal(rollCardLabel(es, sent(harder), gwen.name), `Gwen · Daño (Violent Attraction: el golpe de Borin sobre ${translate("es", "someone unseen")})`);
+  assert.equal(rollCardLabel(cs, sent(harder), gwen.name), `Gwen · ${translate("cs", "Damage")} (Violent Attraction: zásah (Borin → ${translate("cs", "someone unseen")}))`);
 });
 
 await finish();
