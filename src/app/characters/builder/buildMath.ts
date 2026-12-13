@@ -1,4 +1,4 @@
-import type { Locale } from "../../../lib/i18n/translate.ts";
+import { builderSpeaks, type Locale } from "../../../lib/i18n/translate.ts";
 // The build math table (backlog F10): every number the sheet will carry,
 // beside the picks, with the parts each is made of. Pure, so
 // scripts/test-builder-build-math.mjs can check it without React.
@@ -308,9 +308,7 @@ export function buildMathSections({ t, derived, scores, klass, atTable }: BuildM
       ? [
           {
             id: `weapon-${row.name}`,
-            // Chinese names the weapon; the other languages keep the
-            // receipt's own name, as they did before.
-            label: locale === "zh" ? contentName("items", row.name, locale) : row.name,
+            label: builderSpeaks(locale) ? contentName("items", row.name, locale) : row.name,
             value: t("{toHit} to hit, {damage} {type}", {
               toHit: formatModifier(row.weapon.toHit),
               damage: row.weapon.damage,
