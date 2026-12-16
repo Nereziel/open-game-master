@@ -15852,7 +15852,8 @@
       "content.featPrerequisite": "Gnóm"
     },
     "Halfling": {
-      "content.featPrerequisite": "Půlčík"
+      "content.featPrerequisite": "Půlčík",
+      "sheet.training.language": "Půlčíkština"
     },
     "Half-orc": {
       "content.featPrerequisite": "Půlork"
@@ -16257,22 +16258,29 @@
       "appearance.theme.brassworks": "Mosazné dílny"
     },
     "Giant": {
-      "character.language": "Gigantština"
+      "character.language": "Gigantština",
+      "workshop.adjust.creature": "Obr",
+      "sheet.training.language": "Gigantština"
     },
     "Orc": {
-      "character.language": "Orkština"
+      "character.language": "Orkština",
+      "sheet.training.language": "Orkština"
     },
     "Auran": {
-      "character.language": "Auranština"
+      "character.language": "Auranština",
+      "sheet.training.language": "Auranština"
     },
     "Aquan": {
-      "character.language": "Akvanština"
+      "character.language": "Akvanština",
+      "sheet.training.language": "Akvanština"
     },
     "Ignan": {
-      "character.language": "Ignanština"
+      "character.language": "Ignanština",
+      "sheet.training.language": "Ignanština"
     },
     "Terran": {
-      "character.language": "Terranština"
+      "character.language": "Terranština",
+      "sheet.training.language": "Terranština"
     },
     "Druidic": {
       "character.language": "Druidština"
@@ -16438,7 +16446,8 @@
     },
     "Arcane": {
       "appearance.theme": "Arkánní",
-      "appearance.theme.arcane": "Arkánní"
+      "appearance.theme.arcane": "Arkánní",
+      "workshop.adjust.element": "Arkánní"
     },
     "Add it anyway": {
       "admin.harness.addReduced": "Přidat i tak"
@@ -16794,14 +16803,16 @@
       "lorecheck.title": "Kontrola informací o světě"
     },
     "Arrange the table": {
-      "help.panel.layout.span2": "Uspořádat herní stůl"
+      "help.panel.layout.span2": "Uspořádat herní stůl",
+      "tour": "Uspořádat herní stůl"
     },
     "Lead": {
       "admin.usage.th.lead": "Vůdce"
     },
     "Waiting on you": {
       "friends.requests.ribbon": "Čeká se na tebe",
-      "dm.console.queueTitle": "Čeká se na tebe"
+      "dm.console.queueTitle": "Čeká se na tebe",
+      "tour": "Čeká se na tebe"
     },
     "Roll dice": {
       "table.tray.title": "Hodit kostkami"
@@ -17013,7 +17024,8 @@
       "workshop.bestiary.attack.typePlaceholder": "sečné"
     },
     " and ": {
-      "auth.legal.and": " a "
+      "auth.legal.and": " a ",
+      "builder.languageList": " a "
     },
     "Type": {
       "table.hand.tutorial.typeTag": "Typ",
@@ -17062,7 +17074,8 @@
     },
     "ready": {
       "board.hud.budget.actionReady": "připraveno",
-      "board.hud.budget.reactionReady": "připraveno"
+      "board.hud.budget.reactionReady": "připraveno",
+      "table.lobby.readyBadge": "připraveno"
     },
     "Next session": {
       "session.hold.next": "Příští sezení"
@@ -17581,6 +17594,1042 @@
     },
     "Culture": {
       "world.type": "Kultura"
+    },
+    "Surface": {
+      "workshop.themes.slot": "Podklad"
+    },
+    "Frame": {
+      "workshop.themes.slot": "Rámeček"
+    },
+    "All themes": {
+      "workshop.themes.back": "Všechny motivy"
+    },
+    "Galvanic": {
+      "appearance.theme.galvanic": "Galvanický"
+    },
+    "Noir": {
+      "appearance.theme.noir": "Noir"
+    },
+    "Haunted Manor": {
+      "appearance.theme.manor": "Strašidelné sídlo"
+    },
+    "Ossuary": {
+      "appearance.theme.ossuary": "Kostnice"
+    },
+    "Mecha": {
+      "appearance.theme.mecha": "Mecha"
+    },
+    "Meltdown": {
+      "appearance.theme.meltdown": "Havárie reaktoru"
+    },
+    "autumn": {
+      "calendar.season": "podzim"
+    },
+    "summer": {
+      "calendar.season": "léto"
+    },
+    "spring": {
+      "calendar.season": "jaro"
+    },
+    "winter": {
+      "calendar.season": "zima"
+    },
+    "night": {
+      "calendar.dayPart": "noc"
+    },
+    "evening": {
+      "calendar.dayPart": "večer"
+    },
+    "afternoon": {
+      "calendar.dayPart": "odpoledne"
+    },
+    "midday": {
+      "calendar.dayPart": "poledne"
+    },
+    "morning": {
+      "calendar.dayPart": "ráno"
+    },
+    "before dawn": {
+      "calendar.dayPart": "před úsvitem"
+    },
+    "deep night": {
+      "calendar.dayPart": "hluboká noc"
+    },
+    "Month": {
+      "calendar.add": "Měsíc"
+    },
+    "Moons": {
+      "calendar.add": "Měsíce (družice)"
+    },
+    "Festival": {
+      "calendar.add": "Svátek"
+    },
+    "Remove {title}": {
+      "calendar.event": "Odstranit {title}"
+    },
+    "You run the table": {
+      "tour": "Ty vedeš herní stůl"
+    },
+    "You narrate in your own words; the app keeps the sheets, the dice, the maps and the record straight underneath you. This tour shows your console. Replay it any time from Help.": {
+      "tour": "Vyprávíš vlastními slovy; aplikace se stará o deníky postav, hody kostkami, mapy a přesné záznamy. Tento průvodce představí tvé ovládací nástroje. Kdykoli ho můžeš znovu otevřít z Nápovědy."
+    },
+    "Narrate and OOC": {
+      "tour": "Vyprávění a OOC"
+    },
+    "Narrate writes into the story as the Game Master. OOC is table talk. Player actions arrive as intents for you to answer. Type @ to pick a name: your whole cast is offered, and anyone the table has not met yet is marked.": {
+      "tour": "Vyprávění (Narrate) zapisuje tvůj text do příběhu jako slova Pána jeskyně. OOC je domluva mimo hru. Akce hráčů přicházejí jako záměry, na které odpovídáš. Znakem @ vybíráš jména z celého svého obsazení; dosud nepotkané postavy jsou označené."
+    },
+    "Your console": {
+      "tour": "Tvoje ovládací konzole"
+    },
+    "Only the GM seats have this tab. It holds the floor, the story beats, the hand-over switches when an assistant is on, the queue of intents waiting on you, and every tool underneath.": {
+      "tour": "Tuto kartu mají jen ti, kdo vedou hru. Najdeš na ní řízení tahů, příběhové události, předávání vedení pomocníkovi, frontu záměrů čekajících na odpověď a všechny další nástroje."
+    },
+    "Who may act": {
+      "tour": "Kdo smí jednat"
+    },
+    "Open the floor to everyone or hold it while you set a scene. During a fight the initiative order holds it for you.": {
+      "tour": "Povol akce všem hráčům, nebo je při přípravě scény pozastav. V boji určuje pořadí tahů iniciativa."
+    },
+    "Write down what happened": {
+      "tour": "Zaznamenej, co se stalo"
+    },
+    "Because you narrate out loud, jot a line or two here every so often. Beats are what chapter summaries, recaps and the exported story are built from. Draft it for me writes one from the recent play.": {
+      "tour": "Protože příběh vyprávíš nahlas, občas si sem zapiš jednu nebo dvě věty. Z těchto záznamů vznikají shrnutí kapitol, připomenutí děje a exportovaný příběh. Tlačítko „Navrhnout za mě“ vytvoří záznam z nedávného hraní."
+    },
+    "Hand it over": {
+      "tour": "Předej řízení"
+    },
+    "Let the assistant take the monsters' turn, or cover the table for a counted stretch of answers while you step away.": {
+      "tour": "Nech asistenta odehrát tah příšer nebo na předem určený počet odpovědí převzít vedení stolu, když potřebuješ na chvíli odejít."
+    },
+    "Player actions that need a ruling gather here. What should I press? suggests the tool and fills it in.": {
+      "tour": "Tady se shromažďují akce hráčů, o kterých musí rozhodnout Pán jeskyně. Tlačítko „Co mám stisknout?“ navrhne vhodný nástroj a předvyplní ho."
+    },
+    "Your tools": {
+      "tour": "Tvoje nástroje"
+    },
+    "Assist for stat blocks, DCs and odds. Combat, Party, World, Social, Story and Table for every ruling the engine can apply. Maps, Cast, Bestiary, Storyboard and Tables for prep.": {
+      "tour": "Asistent pomáhá s bloky statistik, SO a pravděpodobnostmi. Boj, Družina, Svět, Společenské situace, Příběh a Stůl slouží k herním rozhodnutím, která systém dokáže provést. Mapy, Postavy světa, Bestiář, Dějová osnova a Tabulky slouží k přípravě."
+    },
+    "The world, at the table": {
+      "tour": "Svět ve hře"
+    },
+    "Whoever runs the story has this tab: the campaign's own copy of its WorldForge world, so a change here stays at this table. Reveal to the party turns a secret into lore the players read, and the GM can put it on every screen as a handout. An Atlas map reaches the players' Map tab only once you show it to the party.": {
+      "tour": "Kdo vede příběh, má k dispozici tuto záložku s vlastní kopií světa WorldForge pro danou kampaň. Změny zůstávají u tohoto herního stolu. Volba „Odhalit družině“ promění tajemství v příběhové informace, které si hráči mohou přečíst; PJ je může také všem zobrazit jako podklad. Mapa atlasu se hráčům na záložce Mapa ukáže teprve tehdy, když ji družině zpřístupníš."
+    },
+    "The party at a glance": {
+      "tour": "Družina na první pohled"
+    },
+    "Every hero's face, hit points and class, down the left of the table, the one whose turn it is glowing. Select a card to open the party.": {
+      "tour": "Portréty hrdinů, jejich životy a povolání jsou vlevo od herního stolu; právě hrající postava svítí. Výběrem karty otevřeš družinu."
+    },
+    "Whose turn it is": {
+      "tour": "Kdo je právě na tahu"
+    },
+    "During a fight the turn order runs along the top bar, with whoever is acting lit in gold. Select a face to open the party.": {
+      "tour": "V boji se pořadí tahů zobrazuje na horní liště a právě jednající postava je zvýrazněná zlatě. Výběrem portrétu otevřeš družinu."
+    },
+    "The party": {
+      "tour": "Družina"
+    },
+    "Sheets, hit points and conditions for everyone, and during combat the initiative order you can reorder.": {
+      "tour": "Deníky postav, životy a stavy všech členů družiny. V boji tu najdeš také pořadí iniciativy, které můžeš měnit."
+    },
+    "Maps and the board": {
+      "tour": "Mapy a herní plán"
+    },
+    "The scene map and the overworld. While a fight with a map is running, the battle board takes the middle of a wide screen with the chronicle beside it, or its own tab on a phone. Enlarge spreads the board across the whole screen with the chronicle and a box to keep narrating on its left, and the turn order down its right.": {
+      "tour": "Mapa scény a mapa světa. Při boji na mapě se na široké obrazovce bojová plocha přesune doprostřed a kronika vedle ní; na telefonu dostane vlastní záložku. Volba „Zvětšit“ roztáhne mapu přes celou obrazovku, vlevo ponechá kroniku a pole pro další vyprávění a vpravo pořadí tahů."
+    },
+    "Board or story": {
+      "tour": "Mapa, nebo příběh"
+    },
+    "While a fight with a map is on, this switch picks what fills the middle of the table: the board with the chronicle beside it, or the story as usual with the board in its tab. This browser remembers your choice.": {
+      "tour": "Během boje s mapou tento přepínač určuje, co uvidíš uprostřed stolu: bojovou mapu s kronikou vedle ní, nebo příběh jako obvykle a mapu na samostatné kartě. Prohlížeč si tvou volbu pamatuje."
+    },
+    "On a wide screen this menu lets you move and resize the panels: drag the lines between them, give a tab such as Party, Story or Notes a pane of its own so several show at once, float one over the table or maximize it. Lock keeps it as it is, Reset brings back this arrangement. Only this browser keeps it; nothing changes for anyone else.": {
+      "tour": "Na široké obrazovce můžeš přesouvat panely a měnit jejich velikost. Přetahuj oddělovací čáry, otevři například Družinu, Příběh nebo Poznámky ve vlastním panelu, zobraz panel plovoucí nad stolem nebo ho maximalizuj. Uzamknutí zachová rozložení, Obnovit vrátí původní stav. Nastavení platí jen v tomto prohlížeči, ostatním se rozložení nemění."
+    },
+    "Whispers": {
+      "tour": "Šepoty"
+    },
+    "Private lines to and from each player: a secret only one of them learns, or a question they did not want to ask aloud.": {
+      "tour": "Soukromé zprávy jednotlivým hráčům a od nich: tajemství, které se dozví jen jeden z nich, nebo otázka, kterou nechtěli položit nahlas."
+    },
+    "The table's settings": {
+      "tour": "Nastavení herního stolu"
+    },
+    "Settings holds everything this table can switch, in the campaign creator's named groups, beside the campaign's details and the Story AI. A change applies to everyone the moment you make it; the search finds a setting by its name.": {
+      "tour": "V Nastavení najdeš všechny přepínače herního stolu, uspořádané do stejných skupin jako při tvorbě kampaně, spolu s údaji o kampani a nastavením příběhové AI. Změna se okamžitě projeví všem hráčům; hledání najde nastavení podle názvu."
+    },
+    "Every other tab": {
+      "tour": "Všechny ostatní karty"
+    },
+    "On a phone the bar keeps your console and the tabs you use most. More lists the rest, the map, notes and settings among them, and lights up when one of them is waiting on you.": {
+      "tour": "Na telefonu lišta zobrazuje tvůj ovládací panel a nejpoužívanější záložky. Pod „Další“ najdeš ostatní, včetně mapy, poznámek a nastavení; tlačítko se zvýrazní, když tě tam něco čeká."
+    },
+    "Help and the way home": {
+      "tour": "Nápověda a návrat domů"
+    },
+    "Help explains every button and replays this tour. On a phone it shares the table menu with narration, sound and the rulebook. The account menu beside it holds settings, log out and, inside the app, the way back to its home screen.": {
+      "tour": "Nápověda vysvětluje jednotlivá tlačítka a umožňuje znovu spustit tohoto průvodce. Na telefonu je ve stejném menu jako vyprávění, zvuk a pravidla. Ve vedlejším účtovém menu najdeš nastavení, odhlášení a v aplikaci také návrat na úvodní obrazovku."
+    },
+    "Archery": {
+      "builder.fightingStyle.name": "Střelba"
+    },
+    "+2 to attack rolls with ranged weapons.": {
+      "builder.fightingStyle.description": "+2 k hodům na útok zbraněmi na dálku."
+    },
+    "Defense": {
+      "builder.fightingStyle.name": "Obrana"
+    },
+    "+1 AC while wearing armor.": {
+      "builder.fightingStyle.description": "+1 k OČ, když máš na sobě zbroj."
+    },
+    "Dueling": {
+      "builder.fightingStyle.name": "Souboj"
+    },
+    "+2 damage with a one-handed melee weapon and no other weapon in hand.": {
+      "builder.fightingStyle.description": "+2 ke zranění jednoruční zbraní na blízko, když nedržíš žádnou další zbraň."
+    },
+    "Reroll 1s and 2s on damage with a two-handed or versatile melee weapon.": {
+      "builder.fightingStyle.description": "Při útoku oběma rukama obouruční nebo jeden a půlruční zbraní na blízko přehoď výsledky 1 a 2 na kostkách zranění; nový výsledek platí."
+    },
+    "Protection": {
+      "builder.fightingStyle.name": "Ochrana"
+    },
+    "Reaction: impose disadvantage on an attack against an ally within 5 ft, using your shield.": {
+      "builder.fightingStyle.description": "Reakcí se štítem způsobíš nevýhodu k hodu na útok proti spojenci do 5 stop."
+    },
+    "Two-Weapon Fighting": {
+      "builder.fightingStyle.name": "Boj dvěma zbraněmi"
+    },
+    "Add your ability modifier to the damage of your off-hand attack.": {
+      "builder.fightingStyle.description": "Přičti svou opravu vlastnosti ke zranění útoku druhou zbraní."
+    },
+    "I find a lesson from scripture in almost everything that happens.": {
+      "builder.persona.suggestion": "Skoro v každé události dokážu najít poučení z posvátných textů."
+    },
+    "I keep my voice low and my hands folded, the way the temple taught me.": {
+      "builder.persona.suggestion": "Mluvím tiše a držím ruce sepjaté, jak mě to naučili v chrámu."
+    },
+    "I offer a blessing to strangers whether they want one or not.": {
+      "builder.persona.suggestion": "Žehnám cizincům, ať o to stojí, nebo ne."
+    },
+    "Quiet unsettles me, so I fill it with prayer.": {
+      "builder.persona.suggestion": "Ticho mě znervózňuje, proto ho vyplňuji modlitbou."
+    },
+    "Devotion. The rites matter, and I will keep them even on the road. (Lawful)": {
+      "builder.persona.suggestion": "Oddanost. Na obřadech záleží a budu je dodržovat i na cestách. (zákonné)"
+    },
+    "Compassion. My faith means nothing if I walk past someone in need. (Good)": {
+      "builder.persona.suggestion": "Soucit. Má víra nic neznamená, pokud minu někoho, kdo potřebuje pomoc. (dobré)"
+    },
+    "Renewal. The old order of the temple must change, and I will help change it. (Chaotic)": {
+      "builder.persona.suggestion": "Obnova. Staré chrámové pořádky se musí změnit a já tomu pomohu. (chaotické)"
+    },
+    "Purpose. I trust that my god has a task for me, and I mean to find it. (Any)": {
+      "builder.persona.suggestion": "Poslání. Věřím, že pro mě mé božstvo má úkol, a hodlám ho najít. (libovolné)"
+    },
+    "I carry a relic from my temple and would die before letting it be defiled.": {
+      "builder.persona.suggestion": "Nosím relikvii ze svého chrámu a raději zemřu, než abych dopustil její znesvěcení."
+    },
+    "The priest who raised me vanished, and I am searching for them.": {
+      "builder.persona.suggestion": "Kněz, který mě vychoval, zmizel a já ho hledám."
+    },
+    "I owe my life to a stranger who shared my faith, and I mean to repay it.": {
+      "builder.persona.suggestion": "Za svůj život vděčím cizinci stejné víry a chci mu dluh splatit."
+    },
+    "A rival temple slandered mine, and I will clear its name.": {
+      "builder.persona.suggestion": "Soupeřící chrám očernil ten můj a já očistím jeho jméno."
+    },
+    "I judge those who do not share my faith more harshly than I should.": {
+      "builder.persona.suggestion": "Lidi jiného vyznání soudím přísněji, než bych měl."
+    },
+    "I trust anyone who wears the holy symbol of my god.": {
+      "builder.persona.suggestion": "Věřím každému, kdo nosí posvátný symbol mého božstva."
+    },
+    "I hide a doubt about my god that I have never spoken aloud.": {
+      "builder.persona.suggestion": "Tajím pochybnost o svém božstvu, kterou jsem nikdy nevyslovil."
+    },
+    "Once I decide something is sacred, I will not bend on it.": {
+      "builder.persona.suggestion": "Když něco prohlásím za posvátné, neustoupím ani o krok."
+    },
+    "I have a new name and a new story for every town.": {
+      "builder.persona.suggestion": "V každém městě používám jiné jméno a vyprávím jiný životní příběh."
+    },
+    "I flatter people out of habit, even when I want nothing from them.": {
+      "builder.persona.suggestion": "Lichotím ze zvyku, i když od nikoho nic nechci."
+    },
+    "I always know where the nearest exit is.": {
+      "builder.persona.suggestion": "Vždycky vím, kudy vede nejbližší úniková cesta."
+    },
+    "I laugh at my own jokes before anyone else can.": {
+      "builder.persona.suggestion": "Vlastním vtipům se směju dřív než kdokoli jiný."
+    },
+    "Freedom. Nobody gets to tell me who I am. (Chaotic)": {
+      "builder.persona.suggestion": "Svoboda. Nikdo mi nebude určovat, kým jsem. (chaotické)"
+    },
+    "Fairness. I only fleece people who can afford it, or who deserve it. (Good)": {
+      "builder.persona.suggestion": "Spravedlnost. Oškubu jen ty, kdo si to mohou dovolit nebo si to zaslouží. (dobré)"
+    },
+    "Comfort. A soft bed and a full purse are worth a few lies. (Neutral)": {
+      "builder.persona.suggestion": "Pohodlí. Měkká postel a plný měšec stojí za pár lží. (neutrální)"
+    },
+    "Craft. A con done well is a work of art. (Any)": {
+      "builder.persona.suggestion": "Řemeslo. Dobře provedený podvod je umění. (libovolné)"
+    },
+    "I once swindled the wrong person, and they are still looking for me.": {
+      "builder.persona.suggestion": "Jednou jsem napálil nesprávného člověka a ten mě stále hledá."
+    },
+    "My old partner went to prison in my place. I owe them everything.": {
+      "builder.persona.suggestion": "Můj bývalý společník šel místo mě do vězení. Dlužím mu všechno."
+    },
+    "I send part of every take to a family who thinks I am a merchant.": {
+      "builder.persona.suggestion": "Část každého výdělku posílám rodině, která si myslí, že jsem obchodník."
+    },
+    "There is one mark I could never fool, and I will try again.": {
+      "builder.persona.suggestion": "Je jeden člověk, kterého jsem nikdy nedokázal obelstít. Zkusím to znovu."
+    },
+    "I cannot pass up a gullible target, even when it puts us all at risk.": {
+      "builder.persona.suggestion": "Nedokážu nechat snadnou oběť být, i když tím ohrozím celou družinu."
+    },
+    "I lie when the truth would serve me better.": {
+      "builder.persona.suggestion": "Lžu, i když by mi pravda posloužila lépe."
+    },
+    "Coin in front of me is coin I already think of as mine.": {
+      "builder.persona.suggestion": "Mince, které vidím před sebou, už v duchu považuji za své."
+    },
+    "I panic when someone sees through one of my stories.": {
+      "builder.persona.suggestion": "Propadám panice, když někdo prohlédne moje historky."
+    },
+    "I size up every room for what is worth taking.": {
+      "builder.persona.suggestion": "V každé místnosti hned zjišťuji, co by stálo za krádež."
+    },
+    "I keep my back to the wall and my voice down.": {
+      "builder.persona.suggestion": "Držím se zády ke zdi a mluvím potichu."
+    },
+    "I talk my way around a problem before I reach for a knife.": {
+      "builder.persona.suggestion": "Než sáhnu po noži, snažím se problém ukecat."
+    },
+    "I never forget a face, or a debt.": {
+      "builder.persona.suggestion": "Nikdy nezapomínám tvář ani dluh."
+    },
+    "Loyalty. I do not sell out my crew, ever. (Lawful)": {
+      "builder.persona.suggestion": "Věrnost. Své kumpány nikdy nezradím. (zákonné)"
+    },
+    "Freedom. Laws are chains made by rich people. (Chaotic)": {
+      "builder.persona.suggestion": "Svoboda. Zákony jsou okovy, které vymysleli bohatí. (chaotické)"
+    },
+    "Redemption. I want to be more than what I have done. (Good)": {
+      "builder.persona.suggestion": "Vykoupení. Chci být někým lepším, než kým mě udělaly mé činy. (dobré)"
+    },
+    "Greed. I will do whatever it takes to get rich. (Evil)": {
+      "builder.persona.suggestion": "Chamtivost. Pro bohatství udělám cokoli. (zlé)"
+    },
+    "My old gang is in trouble, and I am the only one who got out.": {
+      "builder.persona.suggestion": "Můj starý gang má potíže a jen mně se podařilo uniknout."
+    },
+    "I am saving every coin to buy a better life for someone I love.": {
+      "builder.persona.suggestion": "Šetřím každou minci, abych někomu milovanému zajistil lepší život."
+    },
+    "A guard captain ruined my life, and one day I will return the favor.": {
+      "builder.persona.suggestion": "Velitel stráží mi zničil život. Jednou mu to oplatím."
+    },
+    "I stole something I should not have, and its owner wants it back.": {
+      "builder.persona.suggestion": "Ukradl jsem něco, co jsem měl nechat být, a majitel to chce zpátky."
+    },
+    "When I see something valuable, I start planning how to take it.": {
+      "builder.persona.suggestion": "Když zahlédnu něco cenného, hned vymýšlím, jak to získat."
+    },
+    "I would rather run than fight fair.": {
+      "builder.persona.suggestion": "Raději uteču, než abych bojoval čestně."
+    },
+    "I assume everyone is working an angle, because I always am.": {
+      "builder.persona.suggestion": "Každému přisuzuji postranní úmysly, protože je sám mám."
+    },
+    "An innocent died because of a job I did, and I hide it.": {
+      "builder.persona.suggestion": "Při jedné mé práci zemřel nevinný člověk a já to tajím."
+    },
+    "I turn every meal into an audience.": {
+      "builder.persona.suggestion": "Každé jídlo proměním v představení pro přihlížející."
+    },
+    "I know a song for every occasion, and some for no occasion at all.": {
+      "builder.persona.suggestion": "Znám píseň pro každou příležitost a několik i pro úplně nevhodné chvíle."
+    },
+    "I change my voice to fit whoever I am talking to.": {
+      "builder.persona.suggestion": "Měním hlas podle toho, s kým právě mluvím."
+    },
+    "Applause is the best thing in the world, and silence the worst.": {
+      "builder.persona.suggestion": "Potlesk je nejkrásnější zvuk na světě a ticho ten nejhorší."
+    },
+    "Joy. The world is grim enough; people need something to smile about. (Good)": {
+      "builder.persona.suggestion": "Radost. Svět je dost ponurý, lidé potřebují důvod k úsměvu. (dobré)"
+    },
+    "Expression. Art should say what others are afraid to. (Chaotic)": {
+      "builder.persona.suggestion": "Vyjádření. Umění má říkat to, co se ostatní bojí vyslovit. (chaotické)"
+    },
+    "Fame. I will be remembered long after I am gone. (Any)": {
+      "builder.persona.suggestion": "Sláva. Lidé si mě budou pamatovat ještě dlouho po mé smrti. (libovolné)"
+    },
+    "Tradition. The old songs keep the old truths alive. (Lawful)": {
+      "builder.persona.suggestion": "Tradice. Staré písně uchovávají dávné pravdy. (zákonné)"
+    },
+    "My first instrument belonged to my teacher, and I would never part with it.": {
+      "builder.persona.suggestion": "Můj první nástroj patřil učiteli a nikdy bych se ho nevzdal."
+    },
+    "A rival performer stole my best work, and I want it back.": {
+      "builder.persona.suggestion": "Soupeřící umělec mi ukradl nejlepší dílo a já ho chci zpět."
+    },
+    "I perform to honor a troupe that was lost on the road.": {
+      "builder.persona.suggestion": "Vystupuji na počest skupiny, která se ztratila na cestách."
+    },
+    "Someone in my audience once saved my life. I still look for their face.": {
+      "builder.persona.suggestion": "Někdo z publika mi kdysi zachránil život. Dodnes ho hledám mezi tvářemi."
+    },
+    "I cannot resist a dramatic gesture, however badly timed.": {
+      "builder.persona.suggestion": "Nedokážu odolat velkolepému gestu, i když přijde v nejhorší chvíli."
+    },
+    "I need to be the center of attention, and I sulk when I am not.": {
+      "builder.persona.suggestion": "Musím být středem pozornosti a urážím se, když nejsem."
+    },
+    "I spend money as fast as I earn it.": {
+      "builder.persona.suggestion": "Utrácím peníze stejně rychle, jako je vydělávám."
+    },
+    "I fall in love with someone new in every town.": {
+      "builder.persona.suggestion": "V každém městě se zamiluji do někoho nového."
+    },
+    "I judge people by what they do, not who their parents were.": {
+      "builder.persona.suggestion": "Posuzuji lidi podle jejich činů, ne podle jejich rodičů."
+    },
+    "When someone is in trouble, I step in before I think.": {
+      "builder.persona.suggestion": "Když má někdo potíže, zasáhnu dřív, než začnu přemýšlet."
+    },
+    "I speak plainly and expect others to do the same.": {
+      "builder.persona.suggestion": "Mluvím na rovinu a od ostatních očekávám totéž."
+    },
+    "I still work with my hands to keep them honest.": {
+      "builder.persona.suggestion": "Pořád pracuji rukama, abych nezapomněl na poctivou práci."
+    },
+    "Justice. The powerful should answer for what they do. (Good)": {
+      "builder.persona.suggestion": "Spravedlnost. Mocní musí nést následky svých činů. (dobré)"
+    },
+    "Independence. Common folk can rule themselves. (Chaotic)": {
+      "builder.persona.suggestion": "Nezávislost. Obyčejní lidé si dokážou vládnout sami. (chaotické)"
+    },
+    "Duty. My village trusted me, and I will not let them down. (Lawful)": {
+      "builder.persona.suggestion": "Povinnost. Má vesnice mi věřila a já ji nezklamu. (zákonné)"
+    },
+    "Destiny. I was meant for something more than the fields. (Any)": {
+      "builder.persona.suggestion": "Osud. Jsem předurčen k něčemu většímu než k práci na poli. (libovolné)"
+    },
+    "My home village still tells the story of what I did, and I mean to deserve it.": {
+      "builder.persona.suggestion": "V rodné vesnici si stále vyprávějí o mém činu a já chci být té pověsti hoden."
+    },
+    "A lord took everything from my family, and I will see it returned.": {
+      "builder.persona.suggestion": "Jeden šlechtic připravil mou rodinu o všechno a já to napravím."
+    },
+    "I protect the people who cannot protect themselves.": {
+      "builder.persona.suggestion": "Chráním ty, kteří se sami bránit nedokážou."
+    },
+    "I carry a token from the first person I saved.": {
+      "builder.persona.suggestion": "Nosím památku na prvního člověka, kterého jsem zachránil."
+    },
+    "I am convinced I can win any fight, however bad the odds.": {
+      "builder.persona.suggestion": "Věřím, že vyhraji každý souboj, i když jsou šance mizivé."
+    },
+    "I do not trust anyone with fine clothes and soft hands.": {
+      "builder.persona.suggestion": "Nedůvěřuji lidem v drahých šatech s jemnýma rukama."
+    },
+    "My stubborn pride keeps me from asking for help.": {
+      "builder.persona.suggestion": "Moje tvrdohlavá hrdost mi brání požádat o pomoc."
+    },
+    "I believe my own legend a little too much.": {
+      "builder.persona.suggestion": "Příliš jsem uvěřil vlastní legendě."
+    },
+    "I judge everything by how well it was made.": {
+      "builder.persona.suggestion": "Všechno posuzuji podle kvality zpracování."
+    },
+    "I always have a price in mind, even for a kindness.": {
+      "builder.persona.suggestion": "I za laskavost mám v hlavě připravenou cenu."
+    },
+    "I talk shop with anyone who stands still long enough.": {
+      "builder.persona.suggestion": "S každým, kdo se na chvíli zastaví, se pouštím do řečí o řemesle."
+    },
+    "I keep careful records of every deal I make.": {
+      "builder.persona.suggestion": "Pečlivě si zaznamenávám každou uzavřenou dohodu."
+    },
+    "Community. A guild protects its own, and so do I. (Lawful)": {
+      "builder.persona.suggestion": "Pospolitost. Cech chrání své členy a já také. (zákonné)"
+    },
+    "Excellence. Good enough never is. (Any)": {
+      "builder.persona.suggestion": "Dokonalost. Dost dobré nikdy nestačí. (libovolné)"
+    },
+    "Generosity. My skill is a gift I should share. (Good)": {
+      "builder.persona.suggestion": "Štědrost. Mé schopnosti jsou dar, o který se mám dělit. (dobré)"
+    },
+    "Ambition. One day I will run the guild. (Evil)": {
+      "builder.persona.suggestion": "Ctižádost. Jednou budu stát v čele cechu. (zlé)"
+    },
+    "The workshop where I learned my craft means everything to me.": {
+      "builder.persona.suggestion": "Dílna, kde jsem se vyučil řemeslu, pro mě znamená všechno."
+    },
+    "I made something for a patron who never paid, and I will collect.": {
+      "builder.persona.suggestion": "Vyrobil jsem zakázku pro zákazníka, který nikdy nezaplatil. Dluh vyberu."
+    },
+    "My guild sponsored my travels, and I owe them a return.": {
+      "builder.persona.suggestion": "Cech zaplatil mé cesty a já mu to musím vrátit."
+    },
+    "I am searching for a lost technique my master spoke of.": {
+      "builder.persona.suggestion": "Hledám zapomenutou techniku, o které mi vyprávěl mistr."
+    },
+    "I will do almost anything to get my hands on something rare.": {
+      "builder.persona.suggestion": "Pro vzácný předmět jsem ochoten udělat téměř cokoli."
+    },
+    "I look down on anyone who works carelessly.": {
+      "builder.persona.suggestion": "Pohrdám lidmi, kteří pracují nedbale."
+    },
+    "I cannot let an insult to my work pass.": {
+      "builder.persona.suggestion": "Nesnesu, když někdo urazí mou práci."
+    },
+    "I am sure there is a better deal around the next corner.": {
+      "builder.persona.suggestion": "Jsem přesvědčen, že za dalším rohem čeká lepší obchod."
+    },
+    "I am comfortable with long silences, and other people are not.": {
+      "builder.persona.suggestion": "Dlouhé ticho mi vyhovuje, ale ostatní z něj bývají nesví."
+    },
+    "I talk to animals as if they were old friends.": {
+      "builder.persona.suggestion": "Mluvím se zvířaty jako se starými přáteli."
+    },
+    "I take my time before I answer anything.": {
+      "builder.persona.suggestion": "Než na něco odpovím, dávám si načas."
+    },
+    "Crowds and noise wear on me quickly.": {
+      "builder.persona.suggestion": "Davy a hluk mě rychle vyčerpávají."
+    },
+    "Knowledge. The truth I found in solitude must be understood. (Neutral)": {
+      "builder.persona.suggestion": "Poznání. Pravda, kterou jsem objevil v samotě, musí být pochopena. (neutrální)"
+    },
+    "Peace. Most quarrels are not worth having. (Good)": {
+      "builder.persona.suggestion": "Mír. Většina sporů nestojí za hádku. (dobré)"
+    },
+    "Self-reliance. I answer to no one but my own conscience. (Chaotic)": {
+      "builder.persona.suggestion": "Soběstačnost. Zodpovídám se jen vlastnímu svědomí. (chaotické)"
+    },
+    "Discipline. Mind and body must be kept in order. (Lawful)": {
+      "builder.persona.suggestion": "Kázeň. Tělo i mysl je třeba udržovat v řádu. (zákonné)"
+    },
+    "The discovery I made in isolation must reach the right ears.": {
+      "builder.persona.suggestion": "Můj objev učiněný v osamění se musí dostat ke správným lidem."
+    },
+    "I left my retreat to find the one person I still care about.": {
+      "builder.persona.suggestion": "Opustil jsem ústraní, abych našel jediného člověka, na kterém mi ještě záleží."
+    },
+    "I keep a journal of everything I have seen since I came back to the world.": {
+      "builder.persona.suggestion": "Od návratu mezi lidi si vedu deník všeho, co jsem zažil."
+    },
+    "Something terrible drove me into hiding, and I mean to face it.": {
+      "builder.persona.suggestion": "Před něčím strašlivým jsem se skryl. Teď tomu hodlám čelit."
+    },
+    "I forget the manners other people expect.": {
+      "builder.persona.suggestion": "Zapomínám na společenské způsoby, které ostatní očekávají."
+    },
+    "I hold secrets so tightly that I hurt those around me.": {
+      "builder.persona.suggestion": "Střežím tajemství tak úporně, až ubližuji svým blízkým."
+    },
+    "I am sure my insight puts me above ordinary concerns.": {
+      "builder.persona.suggestion": "Jsem přesvědčen, že díky svému poznání stojím nad všedními starostmi."
+    },
+    "I let my curiosity lead me into danger.": {
+      "builder.persona.suggestion": "Zvědavost mě často přivádí do nebezpečí."
+    },
+    "My manners are flawless, even in a muddy tavern.": {
+      "builder.persona.suggestion": "Mé vychování je bezchybné i v zablácené hospodě."
+    },
+    "I expect to be listened to, and I usually am.": {
+      "builder.persona.suggestion": "Očekávám, že mi ostatní budou naslouchat, a většinou tomu tak je."
+    },
+    "I am quick to praise good service and slow to forgive bad.": {
+      "builder.persona.suggestion": "Dobrou službu rychle pochválím, ale špatnou odpouštím pomalu."
+    },
+    "I hide my worries behind a polite smile.": {
+      "builder.persona.suggestion": "Své obavy skrývám za zdvořilým úsměvem."
+    },
+    "Responsibility. Privilege means duty to those below me. (Lawful)": {
+      "builder.persona.suggestion": "Odpovědnost. Výsady s sebou nesou povinnost starat se o poddané. (zákonné)"
+    },
+    "Nobility. True worth is shown by deeds, not by birth. (Good)": {
+      "builder.persona.suggestion": "Ušlechtilost. Skutečnou hodnotu člověka určují činy, ne původ. (dobré)"
+    },
+    "Power. Influence is the only thing that lasts. (Evil)": {
+      "builder.persona.suggestion": "Moc. Jen vliv přetrvá navěky. (zlé)"
+    },
+    "Family. The honor of my house comes first. (Any)": {
+      "builder.persona.suggestion": "Rodina. Čest našeho rodu je na prvním místě. (libovolné)"
+    },
+    "My house has fallen on hard times, and I will restore it.": {
+      "builder.persona.suggestion": "Můj rod upadl do bídy a já mu vrátím někdejší slávu."
+    },
+    "I am promised in marriage to someone I have never met.": {
+      "builder.persona.suggestion": "Byl mi domluven sňatek s někým, koho jsem nikdy neviděl."
+    },
+    "A servant raised me more than my parents did, and I would do anything for them.": {
+      "builder.persona.suggestion": "Vychoval mě spíše služebník než rodiče a udělal bych pro něj cokoli."
+    },
+    "A rival house wronged mine, and I will see it humbled.": {
+      "builder.persona.suggestion": "Soupeřící rod ublížil tomu mému a já ho pokořím."
+    },
+    "I secretly think I am better than everyone else.": {
+      "builder.persona.suggestion": "Potají se považuji za lepšího člověka než ostatní."
+    },
+    "I cannot stand to be seen doing menial work.": {
+      "builder.persona.suggestion": "Nesnesu, aby mě někdo viděl vykonávat podřadnou práci."
+    },
+    "I hide a scandal that could ruin my family.": {
+      "builder.persona.suggestion": "Tajím skandál, který by mohl zničit mou rodinu."
+    },
+    "I spend coin as if it will never run out.": {
+      "builder.persona.suggestion": "Utrácím, jako by mi zlato nikdy nemělo dojít."
+    },
+    "I am more at home under the stars than under a roof.": {
+      "builder.persona.suggestion": "Pod hvězdami se cítím víc doma než pod střechou."
+    },
+    "I measure people by how they treat the land.": {
+      "builder.persona.suggestion": "Lidi posuzuji podle toho, jak se chovají k přírodě."
+    },
+    "I would rather track a beast than make small talk.": {
+      "builder.persona.suggestion": "Raději stopuji zvíře, než abych vedl zdvořilostní rozhovor."
+    },
+    "I eat whatever is put in front of me and ask what else there is.": {
+      "builder.persona.suggestion": "Sním vše, co přede mě postaví, a ptám se, zda je ještě něco."
+    },
+    "Change. Life is a river, and I go where it carries me. (Chaotic)": {
+      "builder.persona.suggestion": "Změna. Život je řeka a já pluji tam, kam mě zanese. (chaotické)"
+    },
+    "Harmony. Take only what the wild can spare. (Good)": {
+      "builder.persona.suggestion": "Soulad. Ber si jen tolik, kolik příroda může postrádat. (dobré)"
+    },
+    "Strength. The weak are protected by the strong, or they perish. (Evil)": {
+      "builder.persona.suggestion": "Síla. Silní chrání slabé, jinak slabí zahynou. (zlé)"
+    },
+    "Kin. My people's ways must survive. (Lawful)": {
+      "builder.persona.suggestion": "Rod. Zvyky mého lidu musí přetrvat. (zákonné)"
+    },
+    "My tribe was scattered, and I will bring them back together.": {
+      "builder.persona.suggestion": "Můj kmen byl rozehnán a já ho znovu sjednotím."
+    },
+    "I carry the bones of an ancestor to their proper resting place.": {
+      "builder.persona.suggestion": "Nosím kosti předka na místo, kde mají spočinout."
+    },
+    "A beast I raised was taken from me, and I will find it.": {
+      "builder.persona.suggestion": "Odvedli mi zvíře, které jsem vychoval, a já ho najdu."
+    },
+    "I swore to guard a sacred place in the wild.": {
+      "builder.persona.suggestion": "Přísahal jsem chránit posvátné místo v divočině."
+    },
+    "I do not trust towns, or the people who live in them.": {
+      "builder.persona.suggestion": "Nevěřím městům ani lidem, kteří v nich žijí."
+    },
+    "I solve problems with force when patience would do.": {
+      "builder.persona.suggestion": "Řeším problémy silou, i když by stačila trpělivost."
+    },
+    "I drink too deeply when the hunt is over.": {
+      "builder.persona.suggestion": "Po úspěšném lovu piji víc, než je zdrávo."
+    },
+    "I will not back down from a challenge, however foolish.": {
+      "builder.persona.suggestion": "Nikdy neustoupím před výzvou, ať je sebehloupější."
+    },
+    "I quote books that nobody else has read.": {
+      "builder.persona.suggestion": "Cituji knihy, které nikdo jiný nečetl."
+    },
+    "I lose track of time whenever I find something new to study.": {
+      "builder.persona.suggestion": "Kdykoli narazím na něco nového ke studiu, zapomenu na čas."
+    },
+    "I correct other people's facts, kindly but always.": {
+      "builder.persona.suggestion": "Neustále opravuji cizí omyly, i když se snažím být zdvořilý."
+    },
+    "I take notes on everything, including conversations.": {
+      "builder.persona.suggestion": "Pořizuji si poznámky o všem, včetně rozhovorů."
+    },
+    "Knowledge. Understanding is the path to everything worth having. (Neutral)": {
+      "builder.persona.suggestion": "Poznání. Porozumění je cestou ke všemu, na čem záleží. (neutrální)"
+    },
+    "Sharing. Knowledge locked away does no good. (Good)": {
+      "builder.persona.suggestion": "Sdílení. Vědomosti zamčené pod zámkem nikomu nepomohou. (dobré)"
+    },
+    "Order. The world makes sense once it is properly catalogued. (Lawful)": {
+      "builder.persona.suggestion": "Řád. Svět dává smysl, jakmile ho správně roztřídíme. (zákonné)"
+    },
+    "Mastery. Knowing more than others is power over them. (Evil)": {
+      "builder.persona.suggestion": "Převaha. Vědět víc než ostatní znamená mít nad nimi moc. (zlé)"
+    },
+    "I am searching for a book that may not exist.": {
+      "builder.persona.suggestion": "Hledám knihu, která možná ani neexistuje."
+    },
+    "My old library burned, and I will learn what started the fire.": {
+      "builder.persona.suggestion": "Moje stará knihovna vyhořela a já zjistím, kdo požár založil."
+    },
+    "My mentor left a question unanswered, and I will answer it.": {
+      "builder.persona.suggestion": "Můj učitel zanechal nezodpovězenou otázku. Já na ni odpovím."
+    },
+    "I guard a secret that scholars would kill for.": {
+      "builder.persona.suggestion": "Střežím tajemství, pro které by byli učenci ochotni zabíjet."
+    },
+    "I overlook obvious answers while I chase clever ones.": {
+      "builder.persona.suggestion": "Přehlížím zjevné odpovědi, když hledám ty rafinované."
+    },
+    "I am easily distracted by the promise of new knowledge.": {
+      "builder.persona.suggestion": "Příslib nového poznání mě snadno rozptýlí."
+    },
+    "I talk down to people who know less than I do.": {
+      "builder.persona.suggestion": "S lidmi, kteří vědí méně než já, mluvím povýšeně."
+    },
+    "I would risk a great deal to read a forbidden text.": {
+      "builder.persona.suggestion": "Kvůli zakázané knize bych riskoval téměř cokoli."
+    },
+    "I have a sea story for every situation, and most are true.": {
+      "builder.persona.suggestion": "Pro každou situaci mám námořnickou historku a většina je pravdivá."
+    },
+    "I work hard and play harder.": {
+      "builder.persona.suggestion": "Tvrdě pracuji a ještě usilovněji se bavím."
+    },
+    "Storms do not frighten me; still water does.": {
+      "builder.persona.suggestion": "Bouře mě neděsí, zato stojatá voda ano."
+    },
+    "I curse like a deckhand when I am angry, and often when I am not.": {
+      "builder.persona.suggestion": "Když se rozzlobím, nadávám jako námořník. Vlastně nadávám skoro pořád."
+    },
+    "Crew. We live or drown together. (Lawful)": {
+      "builder.persona.suggestion": "Posádka. Buď přežijeme společně, nebo společně utoneme. (zákonné)"
+    },
+    "Freedom. The open sea answers to no king. (Chaotic)": {
+      "builder.persona.suggestion": "Svoboda. Otevřené moře nepatří žádnému králi. (chaotické)"
+    },
+    "Mastery. I will captain my own ship one day. (Any)": {
+      "builder.persona.suggestion": "Mistrovství. Jednou budu velet vlastní lodi. (libovolné)"
+    },
+    "Fairness. Every hand gets an honest share. (Good)": {
+      "builder.persona.suggestion": "Poctivost. Každý člen posádky si zaslouží spravedlivý podíl. (dobré)"
+    },
+    "My first ship sank, and I want to know why.": {
+      "builder.persona.suggestion": "Moje první loď se potopila a já chci zjistit proč."
+    },
+    "I left someone waiting in a port, and I mean to go back.": {
+      "builder.persona.suggestion": "V jednom přístavu na mě někdo čeká. Hodlám se vrátit."
+    },
+    "A captain once spared me when they should not have, and I owe them.": {
+      "builder.persona.suggestion": "Jeden kapitán mě kdysi ušetřil, ačkoli nemusel. Dlužím mu laskavost."
+    },
+    "I am hunting the pirates who took my shipmates.": {
+      "builder.persona.suggestion": "Pronásleduji piráty, kteří zajali mé druhy."
+    },
+    "I follow orders only when I like who gives them.": {
+      "builder.persona.suggestion": "Rozkazy plním, jen když si vážím toho, kdo je vydává."
+    },
+    "I gamble away my wages faster than I earn them.": {
+      "builder.persona.suggestion": "Výplatu prohraji v kostkách rychleji, než si ji vydělám."
+    },
+    "I cannot resist a bet, or a dare.": {
+      "builder.persona.suggestion": "Nedokážu odmítnout sázku ani výzvu."
+    },
+    "I believe every sailor's superstition and act on them.": {
+      "builder.persona.suggestion": "Věřím všem námořnickým pověrám a řídím se jimi."
+    },
+    "I keep my gear clean and ready, even when we are resting.": {
+      "builder.persona.suggestion": "Výstroj udržuji čistou a připravenou, i když odpočíváme."
+    },
+    "I am polite to officers and blunt with everyone else.": {
+      "builder.persona.suggestion": "K důstojníkům se chovám zdvořile, k ostatním mluvím bez obalu."
+    },
+    "I can sleep anywhere and wake at the smallest sound.": {
+      "builder.persona.suggestion": "Usnu kdekoli a probudí mě i ten nejtišší zvuk."
+    },
+    "I tell war stories that make the battles sound smaller than they were.": {
+      "builder.persona.suggestion": "Vyprávím válečné historky tak, aby bitvy zněly menší, než skutečně byly."
+    },
+    "Duty. Orders exist for a reason. (Lawful)": {
+      "builder.persona.suggestion": "Povinnost. Rozkazy mají svůj důvod. (zákonné)"
+    },
+    "Protection. I fight so others do not have to. (Good)": {
+      "builder.persona.suggestion": "Ochrana. Bojuji, aby ostatní nemuseli. (dobré)"
+    },
+    "Glory. A soldier's name should be remembered. (Any)": {
+      "builder.persona.suggestion": "Sláva. Na jméno vojáka by se nemělo zapomenout. (libovolné)"
+    },
+    "Might. The strong decide, and I intend to be strong. (Evil)": {
+      "builder.persona.suggestion": "Moc. Silní rozhodují a já hodlám patřit mezi ně. (zlé)"
+    },
+    "I will never forget the comrade who died beside me.": {
+      "builder.persona.suggestion": "Nikdy nezapomenu na druha, který padl po mém boku."
+    },
+    "My old unit still counts on me, wherever I am.": {
+      "builder.persona.suggestion": "Má bývalá jednotka se na mě stále spoléhá, ať jsem kdekoli."
+    },
+    "I carry the banner of a company that no longer exists.": {
+      "builder.persona.suggestion": "Nosím prapor oddílu, který už neexistuje."
+    },
+    "An officer sent us into a slaughter, and I will see them answer for it.": {
+      "builder.persona.suggestion": "Jeden důstojník nás poslal na jistou smrt a já ho poženu k odpovědnosti."
+    },
+    "Nightmares of a battle long past still keep me up.": {
+      "builder.persona.suggestion": "Noční můry o dávné bitvě mi stále nedají spát."
+    },
+    "I obey anyone who sounds like they are in command.": {
+      "builder.persona.suggestion": "Poslechnu každého, kdo mluví jako velitel."
+    },
+    "I cannot admit when I am beaten.": {
+      "builder.persona.suggestion": "Nedokážu přiznat porážku."
+    },
+    "I have little patience for those who have never seen a fight.": {
+      "builder.persona.suggestion": "Nemám trpělivost s lidmi, kteří nikdy nezažili boj."
+    },
+    "I keep a little food hidden, just in case.": {
+      "builder.persona.suggestion": "Pro všechny případy si vždy schovávám trochu jídla."
+    },
+    "I fidget when I have to sit still.": {
+      "builder.persona.suggestion": "Když musím dlouho sedět, pořád sebou šiju."
+    },
+    "I know the shortcuts through every alley in town.": {
+      "builder.persona.suggestion": "Znám zkratky každou uličkou ve městě."
+    },
+    "I trust kids and animals more than grown folk.": {
+      "builder.persona.suggestion": "Dětem a zvířatům důvěřuji víc než dospělým."
+    },
+    "Respect. Everyone deserves dignity, especially the poor. (Good)": {
+      "builder.persona.suggestion": "Úcta. Každý si zaslouží důstojné zacházení, zvlášť chudí. (dobré)"
+    },
+    "Community. The street looks after its own. (Lawful)": {
+      "builder.persona.suggestion": "Pospolitost. Lidé z ulice drží při sobě. (zákonné)"
+    },
+    "Change. The city's rich should know what hunger feels like. (Chaotic)": {
+      "builder.persona.suggestion": "Změna. Bohatí ve městě by měli poznat, jaké to je hladovět. (chaotické)"
+    },
+    "Survival. I do what I must to see tomorrow. (Neutral)": {
+      "builder.persona.suggestion": "Přežití. Udělám, co je třeba, abych se dožil zítřka. (neutrální)"
+    },
+    "I look after the street kids who are still where I was.": {
+      "builder.persona.suggestion": "Starám se o děti z ulice, které stále žijí tak, jako kdysi já."
+    },
+    "A kind stranger fed me once, and I want to find them.": {
+      "builder.persona.suggestion": "Jeden laskavý cizinec mi kdysi dal najíst a já ho chci najít."
+    },
+    "I am saving to buy a home of my own.": {
+      "builder.persona.suggestion": "Šetřím si na vlastní domov."
+    },
+    "A gang boss still thinks I owe them, and maybe I do.": {
+      "builder.persona.suggestion": "Vůdce gangu si stále myslí, že mu něco dlužím. Možná má pravdu."
+    },
+    "I take things that are not mine without thinking.": {
+      "builder.persona.suggestion": "Bez přemýšlení beru věci, které mi nepatří."
+    },
+    "I run from a fight I cannot win, and leave others behind.": {
+      "builder.persona.suggestion": "Z boje, který nemohu vyhrát, uteču a nechám ostatní napospas osudu."
+    },
+    "I do not trust anyone who offers help for free.": {
+      "builder.persona.suggestion": "Nevěřím nikomu, kdo nabízí pomoc zadarmo."
+    },
+    "I would sell out a stranger to keep my friends fed.": {
+      "builder.persona.suggestion": "Kvůli obživě přátel bych prodal cizího člověka."
+    },
+    "I am curious about everything, and I ask too many questions.": {
+      "builder.persona.suggestion": "Zajímá mě všechno a pokládám příliš mnoho otázek."
+    },
+    "I keep calm when everyone else is shouting.": {
+      "builder.persona.suggestion": "Zůstávám klidný, i když kolem mě všichni křičí."
+    },
+    "I make friends quickly and remember every one of them.": {
+      "builder.persona.suggestion": "Snadno se spřátelím a na nikoho nezapomínám."
+    },
+    "I speak little, but I mean every word.": {
+      "builder.persona.suggestion": "Mluvím málo, ale každé slovo myslím vážně."
+    },
+    "I always have a joke ready, especially when things look grim.": {
+      "builder.persona.suggestion": "Vždy mám po ruce vtip, zvlášť když je nejhůř."
+    },
+    "I am fiercely organized, down to how I pack my bag.": {
+      "builder.persona.suggestion": "Ve všem mám dokonalý pořádek, dokonce i v batohu."
+    },
+    "I tell the truth even when it costs me.": {
+      "builder.persona.suggestion": "Říkám pravdu, i když mě to něco stojí."
+    },
+    "I hum or whistle when I think nobody is listening.": {
+      "builder.persona.suggestion": "Když si myslím, že mě nikdo neslyší, broukám si nebo pískám."
+    },
+    "Kindness. A little help changes more than people think. (Good)": {
+      "builder.persona.suggestion": "Laskavost. I malá pomoc změní víc, než si lidé myslí. (dobré)"
+    },
+    "Honor. My word is the one thing nobody can take from me. (Lawful)": {
+      "builder.persona.suggestion": "Čest. Mé slovo je to jediné, co mi nikdo nevezme. (zákonné)"
+    },
+    "Freedom. Everyone should choose their own road. (Chaotic)": {
+      "builder.persona.suggestion": "Svoboda. Každý by si měl vybrat vlastní cestu. (chaotické)"
+    },
+    "Balance. Extremes break things; the middle path holds. (Neutral)": {
+      "builder.persona.suggestion": "Rovnováha. Krajnosti vše ničí; střední cesta vydrží. (neutrální)"
+    },
+    "Ambition. I will make something of myself, whatever it takes. (Any)": {
+      "builder.persona.suggestion": "Ctižádost. Něco ze sebe udělám, ať to stojí cokoli. (libovolné)"
+    },
+    "Knowledge. Understanding the world is worth any risk. (Neutral)": {
+      "builder.persona.suggestion": "Poznání. Porozumění světu stojí za každé riziko. (neutrální)"
+    },
+    "My family is everything to me, even the ones I fight with.": {
+      "builder.persona.suggestion": "Rodina je pro mě vším, i ti příbuzní, se kterými se hádám."
+    },
+    "I owe a debt to someone who saved my life.": {
+      "builder.persona.suggestion": "Dlužím člověku, který mi zachránil život."
+    },
+    "I am searching for someone I lost long ago.": {
+      "builder.persona.suggestion": "Hledám někoho, koho jsem dávno ztratil."
+    },
+    "My hometown is in danger, and I left to find a way to save it.": {
+      "builder.persona.suggestion": "Mé rodné město je v ohrožení a já odešel hledat způsob, jak ho zachránit."
+    },
+    "I made a promise to a dying friend, and I will keep it.": {
+      "builder.persona.suggestion": "Umírajícímu příteli jsem něco slíbil a svůj slib dodržím."
+    },
+    "An enemy from my past is hunting me.": {
+      "builder.persona.suggestion": "Pronásleduje mě nepřítel z minulosti."
+    },
+    "I am quick to anger and slow to forgive.": {
+      "builder.persona.suggestion": "Snadno se rozčílím a těžko odpouštím."
+    },
+    "I cannot keep a secret to save my life.": {
+      "builder.persona.suggestion": "Nedokážu udržet tajemství, ani kdyby mi šlo o život."
+    },
+    "I trust too easily, and I have paid for it before.": {
+      "builder.persona.suggestion": "Důvěřuji příliš snadno a už jsem na to doplatil."
+    },
+    "I am too proud to admit when I am wrong.": {
+      "builder.persona.suggestion": "Jsem příliš hrdý, než abych přiznal omyl."
+    },
+    "I take foolish risks to prove that I am brave.": {
+      "builder.persona.suggestion": "Podstupuji pošetilá rizika, abych dokázal svou odvahu."
+    },
+    "Greed gets the better of me when there is treasure in sight.": {
+      "builder.persona.suggestion": "Když zahlédnu poklad, chamtivost mě přemůže."
+    },
+    "Full": {
+      "display.motion.full": "Plné"
+    },
+    "Lighter": {
+      "display.motion.lighter": "Omezené"
+    },
+    "Still": {
+      "display.motion.still": "Bez animací"
+    },
+    "Book": {
+      "display.lettering.book": "Knižní"
+    },
+    "Plain": {
+      "display.lettering.plain": "Jednoduché"
+    },
+    "Theme": {
+      "workshop.bestiary.adjust.theme": "Motiv"
+    },
+    "Corrosive": {
+      "workshop.adjust.element": "Žíravý"
+    },
+    "Frost": {
+      "workshop.adjust.element": "Mrazivý"
+    },
+    "Flaming": {
+      "workshop.adjust.element": "Ohnivý"
+    },
+    "Storm": {
+      "workshop.adjust.element": "Bouřný"
+    },
+    "Withering": {
+      "workshop.adjust.element": "Vysušující"
+    },
+    "Venomous": {
+      "workshop.adjust.element": "Jedovatý"
+    },
+    "Maddening": {
+      "workshop.adjust.element": "Šílenství vyvolávající"
+    },
+    "Radiant": {
+      "workshop.adjust.element": "Zářivý"
+    },
+    "Thundering": {
+      "workshop.adjust.element": "Hřmotný"
+    },
+    "Aberration": {
+      "workshop.adjust.creature": "Aberace"
+    },
+    "Beast": {
+      "workshop.adjust.creature": "Zvíře"
+    },
+    "Celestial": {
+      "workshop.adjust.creature": "Nebesťan",
+      "sheet.training.language": "Nebeská řeč"
+    },
+    "Construct": {
+      "workshop.adjust.creature": "Konstrukt"
+    },
+    "Dragon": {
+      "workshop.adjust.creature": "Drak"
+    },
+    "Elemental": {
+      "workshop.adjust.creature": "Elementál"
+    },
+    "Fey": {
+      "workshop.adjust.creature": "Vílí tvor"
+    },
+    "Fiend": {
+      "workshop.adjust.creature": "Běs"
+    },
+    "Humanoid": {
+      "workshop.adjust.creature": "Humanoid"
+    },
+    "Monstrosity": {
+      "workshop.adjust.creature": "Nestvůra"
+    },
+    "Ooze": {
+      "workshop.adjust.creature": "Sliz"
+    },
+    "Plant": {
+      "workshop.adjust.creature": "Rostlina"
+    },
+    "Undead": {
+      "workshop.adjust.creature": "Nemrtvý"
+    },
+    "Common": {
+      "sheet.training.language": "Obecná řeč"
+    },
+    "Dwarvish": {
+      "sheet.training.language": "Trpasličtina"
+    },
+    "Elvish": {
+      "sheet.training.language": "Elfština"
+    },
+    "Gnomish": {
+      "sheet.training.language": "Gnómština"
+    },
+    "Goblin": {
+      "sheet.training.language": "Goblinština"
+    },
+    "Abyssal": {
+      "sheet.training.language": "Abyssalština"
+    },
+    "Draconic": {
+      "sheet.training.language": "Dračtina"
+    },
+    "Deep Speech": {
+      "sheet.training.language": "Hlubinná řeč"
+    },
+    "Infernal": {
+      "sheet.training.language": "Pekelná řeč"
+    },
+    "Primordial": {
+      "sheet.training.language": "Prvotní řeč"
+    },
+    "Sylvan": {
+      "sheet.training.language": "Sylvánština"
+    },
+    "Undercommon": {
+      "sheet.training.language": "Podtemná obecná řeč"
     }
   },
   "plurals": {
@@ -19068,6 +20117,26 @@
       "V tomto přehledu chybí {count} dřívější kapitola. Všechny kapitoly zůstávají na záložce Příběh.",
       "V tomto přehledu chybí {count} dřívější kapitoly. Všechny kapitoly zůstávají na záložce Příběh.",
       "V tomto přehledu chybí {count} dřívějších kapitol. Všechny kapitoly zůstávají na záložce Příběh."
+    ],
+    "{count} theme\u0000{count} themes": [
+      "{count} motiv",
+      "{count} motivy",
+      "{count} motivů"
+    ],
+    "You leave this table for good. {heroes} stays yours, as it is now, in your own characters, and the party plays on without it.\u0000You leave this table for good. {heroes} stay yours, as they are now, in your own characters, and the party plays on without them.": [
+      "Trvale opouštíš kampaň. Postava {heroes} ti zůstává mezi vlastními postavami v současném stavu a družina pokračuje bez ní.",
+      "Trvale opouštíš kampaň. Postavy {heroes} ti zůstávají mezi vlastními postavami v současném stavu a družina pokračuje bez nich.",
+      "Trvale opouštíš kampaň. Postavy {heroes} ti zůstávají mezi vlastními postavami v současném stavu a družina pokračuje bez nich."
+    ],
+    "{name} leaves this table for good. {heroes} goes with them, kept as it is now, and the party plays on without it.\u0000{name} leaves this table for good. {heroes} go with them, kept as they are now, and the party plays on without them.": [
+      "{name} trvale opouští kampaň. Postava {heroes} odchází s hráčem v současném stavu a družina pokračuje bez ní.",
+      "{name} trvale opouští kampaň. Postavy {heroes} odcházejí s hráčem v současném stavu a družina pokračuje bez nich.",
+      "{name} trvale opouští kampaň. Postavy {heroes} odcházejí s hráčem v současném stavu a družina pokračuje bez nich."
+    ],
+    "{count} minute elapsed\u0000{count} minutes elapsed": [
+      "Uplynula {count} minuta",
+      "Uplynuly {count} minuty",
+      "Uplynulo {count} minut"
     ]
   }
 }
