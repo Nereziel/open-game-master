@@ -43,6 +43,7 @@ import { packClassTables } from "@/lib/classes/pack-class-registry";
 import { tableFeatsFrom } from "@/lib/db/table-feats";
 import { tableFeatureEffectsFrom } from "@/lib/db/table-uses";
 import { getDatabase } from "@/lib/db/core";
+import { campaignThemeLook } from "@/lib/db/custom-themes";
 import { requestDmTurn } from "@/lib/dm/loop";
 import { openPreStoryTies } from "@/lib/dm/known-before";
 import { hasHumanDm, isPrimaryDm, lobbyBlocker, narratorIsAi } from "@/lib/dm/viewer";
@@ -55,6 +56,8 @@ import { listUtilityCalls } from "@/lib/dm/call-tracker";
 import { listBlockedUserIds } from "@/lib/db/moderation";
 import { xCardRaised } from "@/lib/dm/safety";
 import { tableBreakOn } from "@/lib/dm/table-break";
+import { tableTimerOn } from "@/lib/dm/table-timer";
+import { curtainOn } from "@/lib/dm/table-curtain";
 import { sessionHoldOn } from "@/lib/dm/session-hold";
 import { latestEventOfType, publishPersisted, publishWithSeq } from "@/lib/events";
 import type { HandoutShown, TitleCard } from "@/lib/scene/state";
@@ -148,7 +151,7 @@ export async function GET(
     encounter: activePublicEncounter(campaignId, { enemyNumbers: caps.enemyNumbers }),
   });
   return Response.json({
-    campaign: publicCampaign(campaign),
+    campaign: { ...publicCampaign(campaign), customTheme: campaignThemeLook(campaign) },
     // A test fight's workshop (issue 553), for its way back there; null at
     // every other table.
     testFight: isPlaytest(campaign) ? testFightSource(campaign.id) : null,
@@ -244,6 +247,10 @@ export async function GET(
     safetyPause: safetyPauseOnTable(campaignId),
     // A table break: who paused and since when (src/lib/dm/table-break.ts).
     tableBreak: tableBreakOn(campaignId),
+    // The GM's table timer and standby screen (src/lib/dm/table-timer.ts,
+    // table-curtain.ts): published before this snapshot, so it is their way in.
+    tableTimer: tableTimerOn(campaignId),
+    curtain: curtainOn(campaignId),
     // Between sessions: which one ended, when and by whom
     // (src/lib/dm/session-hold.ts); null while the table plays.
     sessionHold: sessionHoldOn(campaignId),

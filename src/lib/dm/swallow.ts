@@ -35,8 +35,9 @@ import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { getBattleMapForEncounter, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import { footprintLookup, occupiedTiles, pcMoveBudget } from "@/lib/battlemap/view";
 import { enemyFootprint } from "@/lib/battlemap/footprint";
-import { chebyshev, inBounds, tileIndex, type BattleToken } from "@/lib/battlemap/types";
+import { blocksMove, chebyshev, inBounds, tileAt, tileIndex, type BattleToken } from "@/lib/battlemap/types";
 import { addConditionInstance, instancesOf, removeConditionInstances, type ConditionMeta, type ConditionMetaMap } from "@/lib/dm/condition-logic";
+import { withoutGrapples } from "@/lib/dm/grapple-logic";
 import { swallowRuleOf, type SwallowRule } from "@/lib/dm/swallow-logic";
 import { swallowMarkOf, type RiderMark } from "@/lib/dm/retort-logic";
 import { handleSetCondition } from "@/lib/dm/set-condition";
@@ -240,14 +241,18 @@ export function swallowCreature(campaign: Campaign, turnId: string, enemy: Encou
   // was a contest with a creature nothing inside can reach. With none there
   // is nothing to write, and no "no longer grappled" line for one never
   // grappled.
-  const ungrappled = removeConditionInstances(now.conditions, now.meta, "grappled", () => true);
-  if (ungrappled.removed) {
+  // Another creature's grip goes with the restraint it brought (a crocodile's
+  // on a hero a giant toad swallows); the swallower's own restraint is the
+  // one swallowing lays, and ends as the creature comes out.
+  const others = withoutGrapples(now.conditions, now.meta, (grip) => grip.source !== enemy.id);
+  const ungrappled = removeConditionInstances(others.conditions, others.meta, "grappled", () => true);
+  if (ungrappled.removed || others.ended.length) {
     write(campaign, target, ungrappled, { kind: "clear_condition", delta: { condition: "grappled" }, reason: `the grapple ends as ${enemy.displayName} swallows ${now.name}` });
   }
   for (const other of partiesOf(campaign.id)) {
     const held = other.id === target.id ? null : read(other);
-    const freed = held ? removeConditionInstances(held.conditions, held.meta, "grappled", (entry) => entry.source === target.id) : null;
-    if (held && freed?.removed) {
+    const freed = held ? withoutGrapples(held.conditions, held.meta, (grip) => grip.source === target.id) : null;
+    if (held && freed?.ended.length) {
       write(campaign, held, freed, { kind: "clear_condition", delta: { condition: "grappled" }, reason: `${now.name} lets go, swallowed by ${enemy.displayName}` });
     }
   }
@@ -420,7 +425,9 @@ function besideSquare(encounterId: string, map: BattleMap, mover: BattleToken, b
   for (let x = beside.x - 1; x <= beside.x + size; x += 1) {
     for (let y = beside.y - 1; y <= beside.y + size; y += 1) {
       const under = x >= beside.x && x < beside.x + size && y >= beside.y && y < beside.y + size;
-      if (under || !inBounds(map.width, map.height, x, y) || occupied.has(tileIndex(map.width, x, y))) {
+      // Not inside a wall, and not over the drop: whoever comes out stands
+      // on ground (types.ts blocksMove).
+      if (under || !inBounds(map.width, map.height, x, y) || occupied.has(tileIndex(map.width, x, y)) || blocksMove(tileAt(map.terrain, map.width, x, y))) {
         continue;
       }
       if (!best || chebyshev(mover.x, mover.y, x, y) < chebyshev(mover.x, mover.y, best.x, best.y)) {

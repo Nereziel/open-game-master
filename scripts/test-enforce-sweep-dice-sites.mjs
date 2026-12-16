@@ -1050,12 +1050,22 @@ const SITES = {
   "lib/db/dice-scripts.ts#takeArmedBefore": "D Cosmic Omen's d6 on a roll set at the watch stop (test-enforce-before-roll.mjs)",
   "lib/db/sheets.ts#capAttunement": "F an item's starting charges, rolled as it is granted (item-charge-rules.ts withStartingCharges): the item's dice, not a throw of the wearer's",
   "lib/dice/tray-rules.ts#trayExpressionProblem": "F reads an expression",
+  // The workshop's fight simulator: every die of a fight played out on its
+  // own seeded rng, at no table and on nobody's sheet.
+  "lib/workshop/fight-sim-logic.ts#roll": "F the fight simulator's seeded dice, at no table (src/lib/workshop/fight-sim-logic.ts)",
   "lib/dm/action-common.ts#rollEnemyContest": "F the creature's side of a contest",
   "lib/dm/advance-tick.ts#tickAdvances": "F d100",
   "lib/dm/regeneration-ring.ts#ringHeals": "F a Ring of Regeneration's d6 for every ten minutes the clock moves (test-audit1115-rests.mjs R06): the item's healing dice, not a throw of the wearer",
   "lib/dm/mummy-rot.ts#mummyRotClock": "F the curse's daily 3d6 off the hit point maximum (test-enforce-mummy-rot.mjs): the disease's dice, not a throw of the cursed",
   "lib/dm/after-roll.ts#rerollD20s": "H an extra d20 on the after-the-roll card (Lucky, Chronal Shift)",
   "lib/dm/after-roll.ts#spendAfterRoll": "H the die or d20 a choice on the after-the-roll card adds",
+  // Travel magic between realms (issue 1352): the spell's own tables, not a
+  // throw of the caster's. Teleport's d100 on the familiarity table, the
+  // d10 x d10 percent and d8 bearing of an off-target landing, and which
+  // other place of the realm a similar area or a miss lands at; a mishap's
+  // 3d10 force goes through apply_damage, classified with it.
+  "lib/dm/magic-arrival.ts#die": "F which other place of the realm an off-target or similar-area Teleport lands at",
+  "lib/dm/magic-arrival.ts#passageMove": "F Teleport's d100 familiarity roll and an off-target landing's d10 x d10 percent and d8 bearing (test-enforce-magic-travel.mjs)",
   "lib/dm/mt-fb-runes.ts#spendPropheticState": "H the d20 the Storm Rune's prophetic state adds on the after-the-roll card",
   "lib/dm/aoe-damage.ts#handleAoeDamage": "D area damage",
   "lib/dm/pending-roll-land.ts#settleSkippedStages": "D a hit's owed damage, thrown as the Roll digitally fallback when the lead skips the turn (test-enforce-after-roll-attacks.mjs)",

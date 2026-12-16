@@ -63,6 +63,13 @@ export type Capabilities = {
 // only ever says this server's code has the thing.
 export const SERVER_FEATURES = {
   appearanceThemes: true,
+  // Themes players make in a workshop (src/lib/db/custom-themes.ts).
+  customThemes: true,
+  // Several realms in one campaign (issue 1352): /api/campaigns/[id]/realms,
+  // `?realm=` and `realmId` on /overworld, and the realm fields of its
+  // answer. An older host has one region map, so the realm switcher and the
+  // "New realm" control hide there.
+  realms: true,
   // Pop scares: story-settings' `popScares`, the Illustrate form's scare
   // fields and the `scare` event (src/lib/dm/scare-logic.ts). An older host
   // drops the field unread, so its switch would never stay on.
@@ -267,10 +274,22 @@ export const SERVER_FEATURES = {
   // which an older host drops unread and starts the test without them, so
   // the Test fight sheet offers no allies there.
   testFightAllies: true,
+  // The workshop's fight simulator: POST /api/workshops/[id]/fight-sim, a
+  // fight played out a few hundred times for the Test fight sheet, and the
+  // test-fight route's `creature` (a bestiary creature tested alone) and
+  // `condition` (how the party starts). An older host answers the
+  // simulator with a 404 and starts every test fresh, from a prepared fight
+  // only, so the sheet shows none of the three there.
+  fightSimulator: true,
   // "Resolve as played" on a waiting row of the GM console (issue 685):
   // GET and POST /api/campaigns/[id]/dm/resolve-card and the message's
   // `cardResolvedAt`. An older host has neither, so the button stays hidden.
   resolveAsPlayed: true,
+  // The GM's table timer and standby screen: /dm/timer, /dm/curtain, the
+  // snapshot's tableTimer and curtain, and their events
+  // (src/lib/dm/table-timer.ts, table-curtain.ts). An older host has neither
+  // route, so its GM is not offered the buttons.
+  gmTableTools: true,
   // A prepared fight's Events (issue 685): the extras' `events`, which an
   // older host drops while saving the rest of the plan and never runs, so
   // the Events section of the fight's plan stays hidden there.
@@ -363,6 +382,11 @@ export const SERVER_FEATURES = {
   // (issue #833): the species editor's spell rows, which an older host
   // drops unread on save.
   speciesSpells: true,
+  // A workshop species' own faces (issue 1375): its `pictures` and
+  // `appearance`, /api/homebrew/[id]/pictures and the face route a hero of
+  // the species is drawn by. An older host drops the fields unread on save,
+  // so the species editor offers its Pictures section only here.
+  speciesPictures: true,
   // A workshop class's list of its own and a workshop subclass's additions
   // to its class's list (issue #833): the class's `spellList`/`spellStyle`,
   // the subclass's `expanded` and a homebrew spell tagged with a workshop
@@ -410,6 +434,7 @@ export const SERVER_FEATURES = {
   // with a 404, so the screens ask nothing there.
   embeddingLanguage: true,
   embeddingEnglishAvailability: true,
+  turkishTableLanguage: true,
   // Take back and rewrite the newest move: POST
   // /api/campaigns/[id]/messages/[messageId]/take-back, which an older host
   // answers with a 404, so the screens offer nothing there.
@@ -483,6 +508,21 @@ export const SERVER_FEATURES = {
   // a scroll's spell (issue 1317): purchase's tags and spell, which an older
   // host's purchase drops unread, so the fields are not drawn there.
   purchaseGoods: true,
+  // The chasm, the unseen platform and wall and the two mirrors (docs/
+  // mirror-canyon-audit-2026-12-13.md): brushes an older host refuses as no
+  // brush at all, and a map's drop depth it drops unread, so neither is
+  // drawn there.
+  chasmTerrain: true,
+  // The creators' tools: Adjust on an item or a spell (its data's `adjust`
+  // and `adjustBase`, which an older host's save drops unread, so the picks
+  // could not be taken off again), an entry's earlier versions
+  // (/api/homebrew/[id]/versions), a prepared fight fitted to a party
+  // (/dm/encounter-templates/[id]/fit) and a change described in words
+  // (/dm/describe-change). An older host answers those with a 404.
+  homebrewAdjust: true,
+  homebrewVersions: true,
+  fitEncounter: true,
+  describeChange: true,
 } as const;
 export type ServerFeatures = { [K in keyof typeof SERVER_FEATURES]: boolean };
 

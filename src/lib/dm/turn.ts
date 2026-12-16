@@ -10,7 +10,15 @@ import { TABLE_LANGUAGE_NAMES } from "@/lib/schemas/game-settings-options";
 import { languageDirective, withLanguage } from "@/lib/dm/table-language-logic";
 import { parseJson } from "@/lib/db/core";
 import { sharedRitualOutcomes } from "@/lib/dm/ritual-outcome";
-import { getClock, justRested } from "@/lib/db/clock";
+import { getClock, justRested, setArrival } from "@/lib/db/clock";
+import { HOME_REALM } from "@/lib/realms/realm-logic";
+import { discoverRealm, getRealmByName } from "@/lib/db/realms";
+import { arrivalAllows, crossingNeeded } from "@/lib/dm/realm-travel";
+import { climateOfRealm, placeAcrossRealms, placeRealms, realmScope, settingHere } from "@/lib/realms/realm-here";
+import { inRealm } from "@/lib/realms/realm-scope-logic";
+import { awayFrom, realmLineFor } from "@/lib/realms/realm-prompt";
+import { refreshSky } from "@/lib/dm/sky";
+import { hurtBy, moveBesideSpell, moveWithSpell } from "@/lib/dm/magic-arrival";
 import { turnClockMinutes } from "@/lib/db/clock-moves";
 import { mountOf, riderOf } from "@/lib/dm/enemy-riders";
 import { carryDroppedItems } from "@/lib/db/dropped-items";
@@ -77,6 +85,7 @@ import {
   MORE_TOOLS,
   moreToolsTool,
   readMoreToolsCall,
+  shareSceneChoices,
   TOOL_GROUPS,
   toolHelp,
   type ProfileSignals,
@@ -308,7 +317,7 @@ import { maybeCloseChapter } from "@/lib/dm/chapter-close";
 import {
   hasRecentIdenticalEvent,
   insertCharacterEvent,
-  listRecentEventsForCampaign,
+  eventsForPrompt,
   CHARACTER_EVENT_KINDS,
 } from "@/lib/db/character-events";
 import { enqueueLocationMap } from "@/lib/dm/maps";
@@ -1007,6 +1016,11 @@ async function openTurn(
   const knownTree = placeTree(knownPlaces);
   const currentParentId = currentLocation ? knownTree.parentOf.get(currentLocation.id) : null;
   const currentPartOf = currentParentId ? (knownPlaces.find((place) => place.id === currentParentId)?.name ?? "") : "";
+  // The party's realm on a table of several, null on a table of one (issue
+  // 1352): memory of other realms stays out of the prompt, and the realm's
+  // own setting and ways onward come in. Null changes nothing below.
+  const scope = realmScope(campaignId);
+  const realmOfPlaceKey = scope === null ? null : placeRealms(campaignId);
   // Naming an archived NPC brings them back before the prompt is built, so
   // the DM sees them on the very turn the party asks after them rather than
   // one turn late.
@@ -1086,6 +1100,7 @@ async function openTurn(
   // The table's WorldForge: what it says of who and what the newest messages
   // and the scene put in play, then hidden truths, ties and secrets.
   const world = worldForPrompt(campaignId, {
+    ...(realmOfPlaceKey && scope !== null ? { realm: { party: scope, ofPlace: (name: string) => realmOfPlaceKey.get(textKey(name)) } } : {}),
     // The newest message whole (to a bound) and the end of each older one:
     // what a passage ends on is what is in play now, and the first 600
     // characters of each left out a figure the narration introduced last
@@ -1210,20 +1225,21 @@ async function openTurn(
             layoutDescription: currentLocation.layoutDescription,
             connections: currentLocation.connections,
             partOf: currentPartOf,
+            ...(scope !== null ? { realmLine: realmLineFor(campaignId, scope) } : {}),
           }
         : null,
+      ...(scope !== null ? { setting: settingHere(campaign) } : {}),
       recentPlayerLine: [...history].reverse().find((message) => message.authorType === "player")?.content.slice(0, 400) ?? "",
       npcMomentText: history.slice(-6).map((entry) => clipKeepingEnds(entry.content, 600, 150, () => " ")).join("\n"),
+      // Only this realm's places on a table of several: the GM is not
+      // reminded of a harbour an ocean away as somewhere to walk to.
       visitedLocationNames: knownPlaces
-        .filter((location) => location.visited)
+        .filter((location) => location.visited && (scope === null || realmOfPlaceKey?.get(textKey(location.name)) === scope))
         .map((location) => location.name)
         .slice(0, 15),
-      recentEventsByCharacter: new Map(
-        [...listRecentEventsForCampaign(campaignId, 3)].map(([characterId, events]) => [
-          characterId,
-          events.map((event) => event.summary),
-        ]),
-      ),
+      // This table's recent events per hero, topped up with its earlier
+      // deeds from the campaigns before (a sequel's heroes, issue 1352).
+      recentEventsByCharacter: eventsForPrompt(campaignId, context.sheets, 3),
       // Afflictions, lifestyle and downtime (src/lib/dm/between-lines.ts).
       betweenBySheet: betweenLinesBySheet(campaignId, context.sheets),
       pins: listPins(campaignId).map((pin) => ({ text: pin.text })),
@@ -1251,7 +1267,7 @@ async function openTurn(
       // An out-of-character answer goes to the whole table, so its prompt
       // carries none of the storyteller's own secrets (src/lib/dm/viewer.ts).
       facts: listActiveFacts(campaignId)
-        .filter((fact) => !oocOnly || !isStorytellerFact(fact.knownBy))
+        .filter((fact) => (!oocOnly || !isStorytellerFact(fact.knownBy)) && inRealm(fact.realmId, scope))
         .map((fact) => ({
           category: fact.category,
           subject: fact.subject,
@@ -1288,7 +1304,11 @@ async function openTurn(
           ],
       withholdStorytellerSecrets: oocOnly,
       directorBlock,
-      npcs: npcRosterForPrompt(campaignId, { romance: romanceEnabled(campaign) }).map((npc) => ({ ...npc, world: world.npcNotes.get(npc.name) })),
+      npcs: npcRosterForPrompt(campaignId, { romance: romanceEnabled(campaign) }).map((npc) => ({
+        ...npc,
+        world: world.npcNotes.get(npc.name),
+        ...(realmOfPlaceKey && scope !== null && awayFrom(scope, realmOfPlaceKey, npc.location) ? { away: true } : {}),
+      })),
       relationships:
         campaign.gameSettings.relationships === "off"
           ? []
@@ -1946,6 +1966,15 @@ export function dmTurnTools(
   imageEnabled: boolean,
   leanTools: boolean,
 ): unknown[] {
+  return shareSceneChoices(turnToolDefinitions(campaign, inEncounter, imageEnabled, leanTools));
+}
+
+function turnToolDefinitions(
+  campaign: Campaign,
+  inEncounter: boolean,
+  imageEnabled: boolean,
+  leanTools: boolean,
+): ToolDefLike[] {
   const sheets = listSheets(campaign.id);
   const tools = [
     requestRollTool,
@@ -2035,12 +2064,12 @@ export function dmTurnTools(
     // server from a picture and a startling sting (src/lib/dm/scare.ts), so
     // a table that plays them pays nothing more for it (issue 1343).
     ...(imageEnabled && !(leanTools && inEncounter) ? [generateImageTool] : []),
-    ];
+    ] as ToolDefLike[];
   // A table with no pet is offered no pet's fields (tool-profiles.ts
   // COMPACT_PET_FIELDS), on every profile: request_roll's petName (issue
   // 1219) left a 48K window under the trimmed set's spare room. A call that
   // names one anyway is still read.
-  return tableHasPets(sheets) ? tools : (tools as ToolDefLike[]).map(withoutPetFields);
+  return tableHasPets(sheets) ? tools : tools.map(withoutPetFields);
 }
 
 // A pet bound to someone at the table, or a bond a feature owes and nobody
@@ -2177,14 +2206,15 @@ export function compactTurnTools(
   // room to spare for them, and a compact call's tools follow the moment
   // anyway, so nothing is read again for the change.
   const placed = Boolean(getCurrentLocation(campaign.id));
-  const full = (dmTurnTools(campaign, inEncounter, imageEnabled, false) as ToolDefLike[]).map((tool) =>
+  const full = turnToolDefinitions(campaign, inEncounter, imageEnabled, false).map((tool) =>
     !placed && tool.function.name === "move_party" ? (firstMovePartyTool as unknown as ToolDefLike) : tool,
   );
   const names = full.map((tool) => tool.function.name);
   const offered = compactToolNames(names, signals, opened);
   const closed = closedGroups(names, offered);
+  const selected = shareSceneChoices(full.filter((tool) => offered.has(tool.function.name)));
   return {
-    tools: [...full.filter((tool) => offered.has(tool.function.name)).map((tool) => compactTool(signals.pets ? tool : withoutPetFields(tool))), ...(closed.length ? [moreToolsTool(closed)] : [])],
+    tools: [...selected.map((tool) => compactTool(signals.pets ? tool : withoutPetFields(tool))), ...(closed.length ? [moreToolsTool(closed)] : [])],
     offered,
     closed,
   };
@@ -2258,7 +2288,7 @@ function compactToolsThatFit(
     ...called,
   ]);
   wanted.delete(MORE_TOOLS);
-  const full = dmTurnTools(campaign, inEncounter, imageEnabled, false) as ToolDefLike[];
+  const full = turnToolDefinitions(campaign, inEncounter, imageEnabled, false);
   const names = full.map((tool) => tool.function.name);
   const offered = new Set(names.filter((name) => wanted.has(name)));
   variants.push([...full.filter((tool) => offered.has(tool.function.name)).map(compactTool), moreToolsTool(closedGroups(names, offered))]);
@@ -2268,7 +2298,7 @@ function compactToolsThatFit(
 }
 
 function largestGroupTokens(campaign: Campaign, imageEnabled: boolean): number {
-  const all = dmTurnToolCatalogue(campaign, imageEnabled, false) as ToolDefLike[];
+  const all = toolDefinitions(campaign, imageEnabled, false);
   let largest = 0;
   for (const group of Object.values(TOOL_GROUPS)) {
     const tools = all.filter((tool, index) => group.tools.includes(tool.function.name) && all.findIndex((other) => other.function.name === tool.function.name) === index);
@@ -2284,7 +2314,7 @@ function handleMoreTools(campaign: Campaign, turn: DmTurn, imageEnabled: boolean
   if (!group && !tool) {
     return { error: `Name a group (${Object.keys(TOOL_GROUPS).join(", ")}) or a tool.`, retry: true };
   }
-  const all = dmTurnToolCatalogue(campaign, imageEnabled, false) as ToolDefLike[];
+  const all = toolDefinitions(campaign, imageEnabled, false);
   const result: Record<string, unknown> = { ok: true };
   if (group) {
     const profile = (turn.contextTrace ??= { limitTokens: 0, promptTokens: 0, blocks: [] }).profile ?? { name: "compact" as const };
@@ -2322,9 +2352,15 @@ function handleMoreTools(campaign: Campaign, turn: DmTurn, imageEnabled: boolean
 // so a turn that starts a fight must already have the combat tools on it; the
 // bridge refuses any call the loop is not offering at that moment.
 export function dmTurnToolCatalogue(campaign: Campaign, imageEnabled: boolean, leanTools: boolean): unknown[] {
+  return shareSceneChoices(toolDefinitions(campaign, imageEnabled, leanTools));
+}
+
+// Individual tool help, group sizing and argument validation need complete
+// schemas even when the narrator sees the scene choices on another tool.
+function toolDefinitions(campaign: Campaign, imageEnabled: boolean, leanTools: boolean): ToolDefLike[] {
   return [
-    ...dmTurnTools(campaign, false, imageEnabled, leanTools),
-    ...dmTurnTools(campaign, true, imageEnabled, leanTools),
+    ...turnToolDefinitions(campaign, false, imageEnabled, leanTools),
+    ...turnToolDefinitions(campaign, true, imageEnabled, leanTools),
   ];
 }
 
@@ -2334,7 +2370,7 @@ export function dmTurnToolCatalogue(campaign: Campaign, imageEnabled: boolean, l
 const toolFieldsByName = new Map<string, { properties: Record<string, DoorField>; required: readonly string[] }>();
 function toolFields(campaign: Campaign, name: string): { properties: Record<string, DoorField>; required: readonly string[] } {
   if (!toolFieldsByName.has(name)) {
-    const offered = [...(dmTurnToolCatalogue(campaign, true, false) as ToolDefLike[]), readCardTool, runPreparedEncounterTool, completeBeatTool, recallStoryTool] as ToolDefLike[];
+    const offered = [...toolDefinitions(campaign, true, false), readCardTool, runPreparedEncounterTool, completeBeatTool, recallStoryTool] as ToolDefLike[];
     for (const tool of offered) {
       const { properties, required } = (tool.function.parameters as { properties?: Record<string, DoorField>; required?: readonly string[] } | undefined) ?? {};
       if (properties && !toolFieldsByName.has(tool.function.name)) {
@@ -3097,7 +3133,14 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       if (heldAfterRoll.has(locationCall)) {
         continue;
       }
-      const result = handleLocationCall(campaign, locationCall.name, locationCall.rawArguments, picturesAvailable);
+      // A move_party lands where a travel spell cast earlier takes it, and
+      // one sent beside that spell's cast waits for it (issue 1352,
+      // src/lib/dm/magic-arrival.ts).
+      const result: ReturnType<typeof handleLocationCall> =
+        locationCall.name !== "move_party"
+          ? handleLocationCall(campaign, locationCall.name, locationCall.rawArguments, picturesAvailable)
+          : (moveBesideSpell(toolCalls) ??
+            moveWithSpell(campaign, locationCall.rawArguments, { sheets, sheetsById }, true, (raw) => handleLocationCall(campaign, "move_party", raw, picturesAvailable), hurtBy(campaign, turn.id, sheets, sheetsById)));
       if (result.movedToNewLocation) {
         delete result.movedToNewLocation;
         // Link the narration message finalize() writes to the new area so
@@ -3599,7 +3642,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
           tool_calls: echoedToolCalls,
         });
         answerRanAbove(fightOwnsFloor(campaignId), false);
-        turn.conversation.push({ role: "user", content: unmovedArrivalPrompt(arrival, here) });
+        turn.conversation.push({ role: "user", content: unmovedArrivalPrompt(arrival, here, placeAcrossRealms(campaignId, arrival.place)) });
         saveDmTurn(turn);
         continue;
       }
@@ -4027,7 +4070,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     } else if (arrivalOwed && here) {
       arrivalNudged = true;
       withdraw();
-      turn.conversation.push({ role: "user", content: unmovedArrivalPrompt(arrivalOwed, here) });
+      turn.conversation.push({ role: "user", content: unmovedArrivalPrompt(arrivalOwed, here, placeAcrossRealms(campaignId, arrivalOwed.place)) });
     } else if (timeOwed) {
       clockNudged = true;
       withdraw();
@@ -5293,6 +5336,31 @@ export function handleLocationCall(
     // stands.
     const move = previous || byPerson ? planPartyMove(campaign, args.characterIds, name, previous?.name ?? "", byPerson) : null;
     cutTo = Boolean(move) && !move?.outcome.followed;
+    // Another realm is reached by a crossing, never by a step (issue 1352):
+    // a place across the sea or on another plane needs the arrival a
+    // finished voyage or a travel spell grants (src/lib/dm/realm-travel.ts),
+    // and the far end of a crossing still under way is not there yet. A
+    // scene cutting to the rest of a split party crosses nothing, and a
+    // person at the console is the table's own authority on where it goes.
+    const here = previous?.realmId ?? HOME_REALM;
+    const credit = getClock(campaign.id).arrival;
+    // Where a move goes: a place on record lies in its own realm. A new place
+    // lies in the party's realm, unless the call names another realm for it:
+    // the realm's own name as the place, or a partOf that is a place or a
+    // realm across the water. A live table on the 20B model landed with
+    // move_party "Isle of Vey" (partOf "Isle of Vey") when the GM had made
+    // the Isle a realm, and a new place of that name was made at home, so
+    // the step crossed the sea for free.
+    const namedRealm = onRecord ? null : getRealmByName(campaign.id, name);
+    const parentRealm = onRecord || !partOf ? undefined : (getLocationByName(campaign.id, partOf)?.realmId ?? getRealmByName(campaign.id, partOf)?.id);
+    const intoRealm = onRecord?.realmId ?? (namedRealm && namedRealm.id !== here ? namedRealm.id : parentRealm !== undefined && parentRealm !== here ? parentRealm : here);
+    if (!byPerson && previous && !cutTo && intoRealm !== here && !arrivalAllows(campaign.id, intoRealm, onRecord?.name ?? name)) {
+      return { error: crossingNeeded(campaign.id, onRecord?.name ?? name, intoRealm), refused: "rules" };
+    }
+    // A new place made in another realm lies there: one a crossing or a
+    // spell let the party into by name, or where a spell that lands "in or
+    // near" a place (Plane Shift with no circle) lets the GM say where.
+    const landsIn = onRecord ? undefined : intoRealm !== here ? intoRealm : credit && !credit.place && credit.realm !== here ? credit.realm : undefined;
     location = upsertCurrentLocation({
       campaignId: campaign.id,
       name,
@@ -5300,7 +5368,21 @@ export function handleLocationCall(
       connections,
       // Some of the party going on: whoever travels with it stays put.
       followers: followersOf(move),
+      ...(landsIn !== undefined ? { realmId: landsIn } : {}),
     });
+    // The crossing is spent the moment the party stands in its realm; the
+    // realm is the table's to know from now on.
+    if (location.realmId !== here) {
+      setArrival(campaign.id, null);
+      if (discoverRealm(campaign.id, location.realmId)) {
+        publishEphemeral(campaign.id, "realms_updated", { at: Date.now() });
+      }
+      // Another realm, another sky (issue 1352): a land under another
+      // climate shows its own weather on arrival, not the sea's until dawn.
+      if (climateOfRealm(campaign, here) !== climateOfRealm(campaign, location.realmId)) {
+        refreshSky(campaign.id, { fresh: true });
+      }
+    }
     if (!onRecord) {
       madeIds.push(location.id);
     }

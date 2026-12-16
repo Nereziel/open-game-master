@@ -21,11 +21,13 @@ import { questLogLines, rebaseSubArcs, sameThread } from "@/lib/dm/quest-logic";
 import { normalizeCover, type DmCover } from "@/lib/dm/delegation";
 import { MINUTES_PER_DAY, daysPerYear, defaultClock, normalizeCalendarDefinition, normalizeClock, type CampaignClock } from "@/lib/dm/calendar";
 import { packFor } from "@/lib/worlds/preset";
+import { seedPackRealms } from "@/lib/db/pack-realms";
 import { closeStreamsForCampaign } from "@/lib/live-streams";
 import { dropDmQueue } from "@/lib/dm/queue";
 import { forgetDiceTable } from "@/lib/db/dice-scripts";
 import type { PartyState } from "@/lib/dm/party-logic";
 import { partyFromJson } from "@/lib/db/party";
+import type { CustomThemeLook } from "@/lib/custom-themes/look";
 import {
   partySlotCount,
   viewerCaps,
@@ -71,6 +73,10 @@ export type Campaign = CampaignSummary & {
   questLog: string[];
   settings: StorySettings;
   gameSettings: GameSettings;
+  // The look of the player-made theme the table wears, worked out for the
+  // page (src/lib/db/custom-themes.ts). Only the table's own snapshot and the
+  // event that changes the theme carry it.
+  customTheme?: CustomThemeLook | null;
   dmOutline: string;
   storyArc: StoryArc | null;
   floor: Floor;
@@ -370,6 +376,13 @@ export function createCampaign(
         id,
       );
     }
+  }
+
+  // A world of several lands hands the table its realms and files its
+  // places in them (issue 1352, src/lib/db/pack-realms.ts).
+  const pack = gameSettings.worldPack ? packFor(gameSettings) : null;
+  if (pack) {
+    seedPackRealms(id, pack);
   }
 
   const campaign = getCampaignForUser(id, ownerUserId);

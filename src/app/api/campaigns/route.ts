@@ -4,12 +4,15 @@ import { currentUser, unauthorized } from "@/lib/auth";
 import { createCampaign, listCampaignsForUser, publicCampaign, type Campaign } from "@/lib/db/campaigns";
 import { playingAsByCampaign } from "@/lib/db/sheets";
 import { homeGlanceFor, partyFacesByCampaign, sessionGlances } from "@/lib/db/home-glance";
+import { isCustomThemeChoice } from "@/lib/custom-themes/client";
 import { gameSettingsSchema } from "@/lib/schemas/game-settings";
 import { ttsBackend } from "@/lib/tts-backend";
 import { narratorVoiceFor } from "@/lib/tts-voices";
 import { capabilitiesSnapshot, narrationAvailable, NO_STORYTELLER_MESSAGE, storytellerConfigured } from "@/lib/capabilities";
 import { narratorIsAi } from "@/lib/dm/viewer";
 import { CAMPAIGN_DESCRIPTION_MAX, CAMPAIGN_DIFFICULTIES } from "@/lib/campaign-types";
+import { getGlobalConfig } from "@/lib/db/app-settings";
+import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +30,11 @@ const createCampaignSchema = z.object({
   // for a caller that said nothing.
   gameSettings: gameSettingsSchema
     .partial()
-    .extend({ ttsEnabled: z.boolean().optional(), ttsVoice: gameSettingsSchema.shape.ttsVoice.unwrap().optional() })
+    .extend({
+      ttsEnabled: z.boolean().optional(),
+      ttsVoice: gameSettingsSchema.shape.ttsVoice.unwrap().optional(),
+      tableLanguage: gameSettingsSchema.shape.tableLanguage.unwrap().optional(),
+    })
     .default({}),
 });
 
@@ -83,7 +90,7 @@ export async function POST(request: Request) {
     return unauthorized();
   }
   if (user.mustChangePassword) {
-    return Response.json({ error: "Set a new password to continue." }, { status: 403 });
+    return Response.json({ error: requestT(request)("Set a new password to continue.") }, { status: 403 });
   }
   if (!canCreateCampaigns(user)) {
     return campaignCreationRefusal();
@@ -92,24 +99,30 @@ export async function POST(request: Request) {
   const raw = await request.json().catch(() => ({}));
   const parsed = createCampaignSchema.safeParse(raw);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid campaign settings." }, { status: 400 });
+    return Response.json({ error: requestT(request)("Invalid campaign settings.") }, { status: 400 });
   }
 
   // A create that says nothing about narration (an app shell's, a script's)
   // starts it on only where the server can read aloud, the rule the
   // new-campaign dialog applies for itself before it sends (issue 275).
-  const gameSettings = { ...parsed.data.gameSettings };
+  const gameSettings = {
+    ...parsed.data.gameSettings,
+    tableLanguage: parsed.data.gameSettings.tableLanguage ?? getGlobalConfig().serverLanguage,
+  };
   if (gameSettings.ttsEnabled === undefined) {
     gameSettings.ttsEnabled = await narrationAvailable();
   }
   // A create that names no voice starts on its table language's narrator;
   // a voice the creator picked is kept, whichever it is.
   if (gameSettings.ttsVoice === undefined) {
-    const voice = narratorVoiceFor(gameSettings.tableLanguage ?? "english", "", ttsBackend().provider === "openai");
+    const voice = narratorVoiceFor(gameSettings.tableLanguage, "", ttsBackend().provider === "openai");
     if (voice) {
       gameSettings.ttsVoice = voice;
     }
   }
+  // A player-made theme belongs to the one campaign that took a copy of it,
+  // so settings carried over from another table start on the genre's look.
+  if (isCustomThemeChoice(gameSettings.appearanceTheme)) gameSettings.appearanceTheme = "genre";
   // No storyteller, no AI seat: the creator hides the AI seats when the
   // server says so, and this holds the same line for every other caller (a
   // shell, a script, a creator whose capability check never answered). A
@@ -125,7 +138,7 @@ export async function POST(request: Request) {
   if (!namedSeat) {
     gameSettings.dmMode = storyteller ? "ai" : "human";
   } else if (narratorIsAi(gameSettings.dmMode ?? "ai") && !storyteller) {
-    return Response.json({ error: NO_STORYTELLER_MESSAGE, reason: "no_storyteller" }, { status: 409 });
+    return Response.json({ error: requestT(request)(NO_STORYTELLER_MESSAGE), reason: "no_storyteller" }, { status: 409 });
   }
   const campaign = createCampaign(user.id, { ...parsed.data, gameSettings });
   return Response.json({ campaign: publicCampaign(campaign) }, { status: 201 });
