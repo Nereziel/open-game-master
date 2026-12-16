@@ -35,8 +35,9 @@ import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { getBattleMapForEncounter, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import { footprintLookup, occupiedTiles, pcMoveBudget } from "@/lib/battlemap/view";
 import { enemyFootprint } from "@/lib/battlemap/footprint";
-import { chebyshev, inBounds, tileIndex, type BattleToken } from "@/lib/battlemap/types";
+import { blocksMove, chebyshev, inBounds, tileAt, tileIndex, type BattleToken } from "@/lib/battlemap/types";
 import { addConditionInstance, instancesOf, removeConditionInstances, type ConditionMeta, type ConditionMetaMap } from "@/lib/dm/condition-logic";
+import { withoutGrapples } from "@/lib/dm/grapple-logic";
 import { swallowRuleOf, type SwallowRule } from "@/lib/dm/swallow-logic";
 import { swallowMarkOf, type RiderMark } from "@/lib/dm/retort-logic";
 import { handleSetCondition } from "@/lib/dm/set-condition";
@@ -53,7 +54,6 @@ import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { activePublicEncounter } from "@/lib/db/encounter-view";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import type { ToolError, ToolResult } from "@/lib/dm/tool-errors";
-import { formatMessage, type MessageVars } from "@/lib/messages-logic";
 
 export const SWALLOWED = "swallowed";
 
@@ -241,14 +241,18 @@ export function swallowCreature(campaign: Campaign, turnId: string, enemy: Encou
   // was a contest with a creature nothing inside can reach. With none there
   // is nothing to write, and no "no longer grappled" line for one never
   // grappled.
-  const ungrappled = removeConditionInstances(now.conditions, now.meta, "grappled", () => true);
-  if (ungrappled.removed) {
+  // Another creature's grip goes with the restraint it brought (a crocodile's
+  // on a hero a giant toad swallows); the swallower's own restraint is the
+  // one swallowing lays, and ends as the creature comes out.
+  const others = withoutGrapples(now.conditions, now.meta, (grip) => grip.source !== enemy.id);
+  const ungrappled = removeConditionInstances(others.conditions, others.meta, "grappled", () => true);
+  if (ungrappled.removed || others.ended.length) {
     write(campaign, target, ungrappled, { kind: "clear_condition", delta: { condition: "grappled" }, reason: `the grapple ends as ${enemy.displayName} swallows ${now.name}` });
   }
   for (const other of partiesOf(campaign.id)) {
     const held = other.id === target.id ? null : read(other);
-    const freed = held ? removeConditionInstances(held.conditions, held.meta, "grappled", (entry) => entry.source === target.id) : null;
-    if (held && freed?.removed) {
+    const freed = held ? withoutGrapples(held.conditions, held.meta, (grip) => grip.source === target.id) : null;
+    if (held && freed?.ended.length) {
       write(campaign, held, freed, { kind: "clear_condition", delta: { condition: "grappled" }, reason: `${now.name} lets go, swallowed by ${enemy.displayName}` });
     }
   }
@@ -421,7 +425,9 @@ function besideSquare(encounterId: string, map: BattleMap, mover: BattleToken, b
   for (let x = beside.x - 1; x <= beside.x + size; x += 1) {
     for (let y = beside.y - 1; y <= beside.y + size; y += 1) {
       const under = x >= beside.x && x < beside.x + size && y >= beside.y && y < beside.y + size;
-      if (under || !inBounds(map.width, map.height, x, y) || occupied.has(tileIndex(map.width, x, y))) {
+      // Not inside a wall, and not over the drop: whoever comes out stands
+      // on ground (types.ts blocksMove).
+      if (under || !inBounds(map.width, map.height, x, y) || occupied.has(tileIndex(map.width, x, y)) || blocksMove(tileAt(map.terrain, map.width, x, y))) {
         continue;
       }
       if (!best || chebyshev(mover.x, mover.y, x, y) < chebyshev(mover.x, mover.y, best.x, best.y)) {
@@ -627,18 +633,18 @@ export function swallowFightEnd(campaign: Campaign, encounterId: string): string
 
 // The way out of a living swallower, for the refusal that says why there is
 // no walking.
-function wayOut(swallower: EncounterEnemy, t: (key: string, vars?: MessageVars) => string = formatMessage): string {
+function wayOut(swallower: EncounterEnemy): string {
   const rule = swallowRuleOf(swallower.stats);
-  const feet = rule?.escapeFeet ?? 5;
+  const corpse = `once it dies, ${rule?.escapeFeet ?? 5} feet of movement climbs out of its corpse`;
   return rule?.regurgitate
-    ? t("{damage} damage dealt it from inside in one turn makes it save or regurgitate them, and once it dies, {feet} feet of movement climbs out of its corpse", { damage: rule.regurgitate.damage, feet })
-    : t("Once it dies, {feet} feet of movement climbs out of its corpse", { feet });
+    ? `${rule.regurgitate.damage} damage dealt it from inside in one turn makes it save or regurgitate them, and ${corpse}`
+    : `${corpse[0].toUpperCase()}${corpse.slice(1)}`;
 }
 
 // A swallowed creature's walk: none while the swallower lives, and once it
 // is dead the walk is the climb out (its feet of movement, exiting prone).
 // Null for one nothing holds inside.
-function walkOut(campaign: Campaign, encounter: Encounter, party: Party, tilesLeft: () => number, t: (key: string, vars?: MessageVars) => string = formatMessage): ToolResult | null {
+function walkOut(campaign: Campaign, encounter: Encounter, party: Party, tilesLeft: () => number): ToolResult | null {
   const live = read(party);
   const id = live ? swallowerOf(live) : null;
   const swallower = id ? getEnemy(id) : null;
@@ -646,25 +652,25 @@ function walkOut(campaign: Campaign, encounter: Encounter, party: Party, tilesLe
     return null;
   }
   if (swallower.status === "alive") {
-    return { error: t("{name} is swallowed inside {swallower}, restrained there: no walking. {way}.", { name: live.name, swallower: swallower.displayName, way: wayOut(swallower, t) }), refused: "rules" };
+    return { error: `${live.name} is swallowed inside ${swallower.displayName}, restrained there: no walking. ${wayOut(swallower)}.`, refused: "rules" };
   }
   const name = held(live, SWALLOWED) ?? SWALLOWED;
   const feet = live.meta[name]?.swallow?.escapeFeet ?? swallowRuleOf(swallower.stats)?.escapeFeet ?? 5;
   const left = tilesLeft();
   const tiles = Math.ceil(feet / 5);
   if (left < tiles) {
-    return { error: t("{name} needs {feet} feet of movement to climb out of {swallower}'s corpse and has {left} left this turn.", { name: live.name, feet, swallower: swallower.displayName, left: left * 5 }), refused: "rules" };
+    return { error: `${live.name} needs ${feet} feet of movement to climb out of ${swallower.displayName}'s corpse and has ${left * 5} left this turn.`, refused: "rules" };
   }
   const at = outProne(campaign, encounter.id, party, swallower, [SWALLOWED, "blinded"], `climbs out of ${swallower.displayName}'s corpse`, tiles);
   return {
     ok: true,
     name: live.name,
-    escaped: t("{name} climbs out of {swallower}'s corpse with {feet} feet of movement and lands prone{at}.", { name: live.name, swallower: swallower.displayName, feet, at: at ? t(" at {position}", { position: String(at) }) : "" }),
+    escaped: `${live.name} climbs out of ${swallower.displayName}'s corpse with ${feet} feet of movement and lands prone${at ? ` at ${at}` : ""}.`,
   };
 }
 
-export function swallowWalk(campaign: Campaign, encounter: Encounter, map: BattleMap, sheet: CharacterSheet, token: BattleToken, t: (key: string, vars?: MessageVars) => string = formatMessage): ToolResult | null {
-  return walkOut(campaign, encounter, { kind: "sheet", id: sheet.id }, () => pcMoveBudget(campaign.id, encounter, map, sheet, token).fullTiles, t);
+export function swallowWalk(campaign: Campaign, encounter: Encounter, map: BattleMap, sheet: CharacterSheet, token: BattleToken): ToolResult | null {
+  return walkOut(campaign, encounter, { kind: "sheet", id: sheet.id }, () => pcMoveBudget(campaign.id, encounter, map, sheet, token).fullTiles);
 }
 
 // A creature's row (one fighting on the party's side), with the squares its

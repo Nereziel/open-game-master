@@ -1,6 +1,5 @@
 "use client";
 
-import { useLocale } from "@/lib/locale";
 import { scopedParams, useContentCampaign } from "@/lib/content-scope";
 import { useEffect, useRef, useState } from "react";
 import spellManifest from "@/lib/srd/manifest/spells.json";
@@ -75,15 +74,14 @@ function uniqueByName(rows: PoolSpell[]): PoolSpell[] {
 // each have a homebrew spell of one name. Names the checklist knows never
 // cost a request.
 const lookups = lookupCache;
-const scoped = (campaignId: string | null, name: string, locale: string) => `${locale}|${campaignId ?? "library"}|${textKey(name)}`;
+const scoped = (campaignId: string | null, name: string) => `${campaignId ?? "library"}|${textKey(name)}`;
 
 export function useSpellLookups(names: string[]): Map<string, PoolSpell> {
   const campaignId = useContentCampaign();
-  const locale = useLocale();
   const wanted = [...new Set(names.map((name) => name.trim()).filter(Boolean))].filter(
     (name) => spellLevelOf(name) === null,
   );
-  const missing = wanted.filter((name) => !lookups.has(scoped(campaignId, name, locale)));
+  const missing = wanted.filter((name) => !lookups.has(scoped(campaignId, name)));
   const [, setVersion] = useState(0);
   const missingKey = missing.join("|");
 
@@ -104,17 +102,17 @@ export function useSpellLookups(names: string[]): Map<string, PoolSpell> {
       return;
     }
     for (const name of missingKey.split("|")) {
-      void lookUp(name, campaignId, locale).then(() => {
+      void lookUp(name, campaignId).then(() => {
         if (mounted.current) {
           setVersion((value) => value + 1);
         }
       });
     }
-  }, [missingKey, campaignId, locale]);
+  }, [missingKey, campaignId]);
 
   const found = new Map<string, PoolSpell>();
   for (const name of wanted) {
-    const row = lookups.get(scoped(campaignId, name, locale));
+    const row = lookups.get(scoped(campaignId, name));
     if (row) {
       found.set(textKey(name), row);
     }
@@ -125,8 +123,8 @@ export function useSpellLookups(names: string[]): Map<string, PoolSpell> {
 // One request per name however many books ask for it at once.
 const inFlight = new Map<string, Promise<void>>();
 
-function lookUp(name: string, campaignId: string | null, locale: string): Promise<void> {
-  const key = scoped(campaignId, name, locale);
+function lookUp(name: string, campaignId: string | null): Promise<void> {
+  const key = scoped(campaignId, name);
   const wantedName = textKey(name);
   if (lookups.has(key)) {
     return Promise.resolve();
@@ -138,7 +136,7 @@ function lookUp(name: string, campaignId: string | null, locale: string): Promis
   const request = (async () => {
     try {
       const params = new URLSearchParams(scopedParams({ q: name, limit: "10" }, campaignId));
-      const response = await fetch(`/api/content/spells?${params}`, { headers: { "X-Odm-Locale": locale } });
+      const response = await fetch(`/api/content/spells?${params}`);
       if (!response.ok) {
         // Refused is not "no such spell": nothing is remembered, and the
         // next render asks again.
@@ -176,8 +174,7 @@ export function useSpellPool(
   enabled = true,
 ): { pool: PoolSpell[]; loading: boolean } {
   const campaignId = useContentCampaign();
-  const locale = useLocale();
-  const key = `${locale}:${campaignId ?? "library"}:${classSlug.toLowerCase()}:${maxLevel}`;
+  const key = `${campaignId ?? "library"}:${classSlug.toLowerCase()}:${maxLevel}`;
   const [loaded, setLoaded] = useState<{ key: string; pool: PoolSpell[] } | null>(() =>
     cache.has(key) ? { key, pool: cache.get(key) ?? [] } : null,
   );
@@ -209,7 +206,7 @@ export function useSpellPool(
               campaignId,
             ),
           );
-          const response = await fetch(`/api/content/spells?${params}`, { headers: { "X-Odm-Locale": locale } });
+          const response = await fetch(`/api/content/spells?${params}`);
           if (!response.ok) {
             fallback = true;
             failed = true;
@@ -253,7 +250,7 @@ export function useSpellPool(
     return () => {
       cancelled = true;
     };
-  }, [enabled, classSlug, maxLevel, key, campaignId, locale]);
+  }, [enabled, classSlug, maxLevel, key, campaignId]);
 
   const pool = loaded?.key === key ? loaded.pool : (cache.get(key) ?? null);
   return { pool: pool ?? [], loading: enabled && Boolean(classSlug) && pool === null };

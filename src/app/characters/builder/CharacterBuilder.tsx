@@ -346,13 +346,13 @@ function CharacterBuilderForm({
   const featDescs = featTexts.descs;
   // The classes taken after the first (backlog F9), with their rows.
   const extras = useMemo(() => extraClassRows(state.extraClasses, classes), [state.extraClasses, classes]);
-  const derived = useBuilderDerived({ state, race, klass, background, extras, fixedLevel, rules: table.rules, featDescs, genre, optionLocale: locale });
+  const derived = useBuilderDerived({ state, race, klass, background, extras, fixedLevel, rules: table.rules, featDescs, genre });
   // The header's hit die in words, its die with "Show rules and numbers" on (backlog F11).
   const numbers = useShowNumbers();
   // Each feat's prerequisite judged as the save judges it, against the
   // character as built so far (featPrereqs.ts): the feat pickers read it,
   // and the gates below flag a picked feat a later choice broke.
-  const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial?.feats, locale);
+  const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial?.feats);
   const actions = builderActions(state, klass, race, background);
   const pickers = usePickerGroups({
     races,

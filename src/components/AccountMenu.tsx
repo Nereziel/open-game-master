@@ -6,20 +6,19 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { AppWindow, BookOpen, CircleHelp, Info, LogOut, Palette, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, lazy, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
+import { AboutDialog } from "@/components/AboutDialog";
+import { HelpDialog } from "@/components/HelpDialog";
 import { setThemePanelOpen } from "@/lib/theme-mode";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { headerButtonClass } from "@/app/campaigns/[campaignId]/headerButton";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
+import { readWrite } from "@/lib/load-state";
+import { appNotice } from "@/components/ui/ConfirmDialog";
 import { shellHost, type ShellHost } from "@/lib/shell-host";
-
-// Reference dialogs are not needed to render the account menu. Keep them
-// mounted after first use, matching the workshop hub and campaign creator.
-const HelpDialog = lazy(() => import("@/components/HelpDialog").then((module) => ({ default: module.HelpDialog })));
-const AboutDialog = lazy(() => import("@/components/AboutDialog").then((module) => ({ default: module.AboutDialog })));
 
 // window.odmShell is set once before any page script runs and never changes.
 const subscribeNever = () => () => {};
@@ -110,10 +109,6 @@ export function AccountMenu({
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [helpMounted, setHelpMounted] = useState(false);
-  const [aboutMounted, setAboutMounted] = useState(false);
-  if (helpOpen && !helpMounted) setHelpMounted(true);
-  if (aboutOpen && !aboutMounted) setAboutMounted(true);
   const pathname = usePathname();
   // Inside the desktop or Android app the menu grows a door back to the
   // app's server list. The host object is a client-only global, so it is
@@ -124,7 +119,14 @@ export function AccountMenu({
   const t = useT();
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    // A server that did not log the session out still holds it (audit F8):
+    // going on to the signed-out screen told a player on a shared computer
+    // they had left when the next visitor would find them signed in.
+    const outcome = await readWrite(t, fetch("/api/auth/logout", { method: "POST" }), t("You were not logged out."));
+    if (outcome.error !== null) {
+      await appNotice(outcome.error);
+      return;
+    }
     // The next account's tables and library are its own.
     forgetBrowserTableFeats();
     forgetBrowserSpecies();
@@ -266,12 +268,8 @@ export function AccountMenu({
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <Suspense fallback={null}>
-        {!onHelp && helpMounted ? <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} /> : null}
-      </Suspense>
-      <Suspense fallback={null}>
-        {aboutMounted ? <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} isAdmin={Boolean(user.isAdmin)} /> : null}
-      </Suspense>
+      {onHelp ? null : <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />}
+      <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} isAdmin={Boolean(user.isAdmin)} />
     </>
   );
 }

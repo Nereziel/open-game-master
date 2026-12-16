@@ -18,8 +18,6 @@ import { speciesSpellsShown } from "@/lib/srd/species-spell-view";
 import { Ribbon } from "@/components/ui/Ribbon";
 import { cn } from "@/lib/cn";
 import { useLocale, useT } from "@/lib/locale";
-import { characterEventDisplay } from "@/lib/characters/event-display";
-import { localeTag } from "@/lib/i18n/locale";
 import type { CreateSheetInput } from "@/lib/schemas/sheet";
 import { computeSheetDerived, formatModifier, speedFor, type DerivedPart,
   mathPartLabel,
@@ -172,6 +170,14 @@ export function SheetSections({ sheet, level = 1 }: { sheet: CreateSheetInput; l
         </SheetPanel>
       ) : null}
 
+      {sheet.appearance ? (
+        <SheetPanel title={t("Appearance")}>
+          <p className="whitespace-pre-wrap font-serif text-sm leading-relaxed text-stone-300">
+            {sheet.appearance}
+          </p>
+        </SheetPanel>
+      ) : null}
+
       {sheet.backstory ? (
         <SheetPanel title={t("Backstory", { context: "characters.sheet.backstory" })}>
           <p className="whitespace-pre-wrap font-serif text-sm leading-relaxed text-stone-300">
@@ -224,10 +230,10 @@ export function StorySoFar({ events }: { events: CharacterEvent[] }) {
                   {t(KIND_LABELS[event.kind] ?? event.kind)}
                 </span>
                 <span className="text-xs text-stone-500">
-                  {new Date(event.createdAt).toLocaleDateString(localeTag(t.locale))}
+                  {new Date(event.createdAt).toLocaleDateString()}
                 </span>
               </div>
-              <p className="mt-1 text-stone-200">{characterEventDisplay(event, t.locale)}</p>
+              <p className="mt-1 text-stone-200">{event.summary}</p>
             </li>
           ))}
         </ol>

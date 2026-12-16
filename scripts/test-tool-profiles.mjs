@@ -282,7 +282,7 @@ const { createSheet, listSheets, patchSheet } = await import("../src/lib/db/shee
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
 const { insertCampaignMessage, listRecentMessages } = await import("../src/lib/db/messages.ts");
 const { getDmTurn, getLatestDmTurnId, listRecentDmTurns } = await import("../src/lib/db/dm-turns.ts");
-const { startDmTurn, dmTurnTuning, dmTurnTools } = await import("../src/lib/dm/turn.ts");
+const { startDmTurn, dmTurnTuning, dmTurnTools, compactTurnTools } = await import("../src/lib/dm/turn.ts");
 const { forgetContextWindows, storyModelParams } = await import("../src/lib/model-client.ts");
 const { probeStoryWindow } = await import("../src/lib/dm/context-retrieval.ts");
 const { dmQueueDepth, enqueueDmJob } = await import("../src/lib/dm/queue.ts");
@@ -323,6 +323,24 @@ function table(line, model = "fake", tableLanguage = "english") {
   insertCampaignMessage({ campaignId: campaign.id, seq: allocateSeq(campaign.id), authorType: "player", userId: lead.id, characterId: sheet.id, content: line });
   return getCampaignById(campaign.id);
 }
+
+await test("scene choices are shared only when the same call offers move_party", async () => {
+  const { sceneIds, cueIds } = await import("../src/lib/ambience/catalog.ts");
+  const campaign = table("I listen.");
+  campaign.gameSettings.ambienceEnabled = true;
+  const fields = (tools, name) => tools.find((tool) => tool.function.name === name)?.function.parameters.properties;
+  const together = dmTurnTools(campaign, false, false, false);
+  const scenes = sceneIds();
+  assert.deepEqual(fields(together, "move_party").scene.enum, scenes);
+  assert.match(fields(together, "update_location").scene.description, /move_party/);
+  const bed = fields(together, "set_ambience").bed;
+  assert.match(bed.description, /move_party/);
+  const beds = [...cueIds("bed"), "none"];
+  for (const id of beds.filter((id) => !scenes.includes(id))) assert.ok(bed.description.includes(id), id);
+  const { tools } = compactTurnTools(campaign, true, false, { inEncounter: true }, ["sound"]);
+  assert.equal(fields(tools, "move_party"), undefined);
+  assert.deepEqual(fields(tools, "set_ambience").bed.enum, beds);
+});
 
 await test("a compact turn: the group opens free of the budget, rides from the next call, and its rules come with it", async () => {
   const campaign = table("I look around the crossroads.");
@@ -372,10 +390,6 @@ await test("the suite plays a turn in the campaign's DM queue, as the server doe
 await test("a small model, sized by its server, plays on the short rules: no rulebook, enemy health in words, no dice markers in its transcript", async () => {
   const campaign = table("Goblins leap from the ditch! I raise my shield.", "small-dm");
   const hero = listSheets(campaign.id)[0];
-  // This checks the compact prompt during an active fight, not death saves.
-  // A goblin can win initiative and kill a level-1 fighter with a critical hit.
-  // Keep the test hero standing, as in the combat-minimum test below.
-  patchSheet(hero.id, { maxHp: 300, currentHp: 300 });
   // The size comes from the fake server, which answers in this process: a
   // loop held past the probe's 2-second timeout (a loaded Windows runner)
   // read as a miss, kept two minutes, and the turn played on the full rules

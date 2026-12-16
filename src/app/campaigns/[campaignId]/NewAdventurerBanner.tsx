@@ -4,8 +4,6 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
-import { useT } from "@/lib/locale";
-import { INTRODUCE_JOINER_NOW, partyNoteDisplay } from "@/lib/i18n/session-note-display";
 import { SessionBanner, bannerButtonClass } from "@/app/campaigns/[campaignId]/SessionBanner";
 
 // Lead-only banner after a mid-game joiner creates their character: write
@@ -21,7 +19,6 @@ export function NewAdventurerBanner({
   onWriteIntro: () => void;
   onDismiss: () => void;
 }) {
-  const t = useT();
   const [sending, setSending] = useState(false);
 
   async function letDmIntroduce() {
@@ -34,7 +31,7 @@ export function NewAdventurerBanner({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: INTRODUCE_JOINER_NOW,
+          content: "Introduce the newly joined character into the scene now.",
         }),
       });
       onDismiss();
@@ -46,11 +43,11 @@ export function NewAdventurerBanner({
   return (
     <SessionBanner
       glyph="system-party"
-      title={t("A new adventurer")}
+      title="A new adventurer"
       actions={
         <>
           <button type="button" onClick={onWriteIntro} className={bannerButtonClass(true)}>
-            {t("Write intro")}
+            Write intro
           </button>
           <button
             type="button"
@@ -58,13 +55,13 @@ export function NewAdventurerBanner({
             disabled={sending}
             className={bannerButtonClass()}
           >
-            {t("Let the GM do it")}
+            Let the GM do it
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            title={t("Dismiss new adventurer notice")}
-            aria-label={t("Dismiss new adventurer notice")}
+            title="Dismiss"
+            aria-label="Dismiss"
             className={cn(ui.iconAction, "opacity-100")}
           >
             <X className="size-4" />
@@ -72,7 +69,7 @@ export function NewAdventurerBanner({
         </>
       }
     >
-      <span className="block sm:truncate">{partyNoteDisplay(text, t.locale)}</span>
+      <span className="block sm:truncate">{text}</span>
     </SessionBanner>
   );
 }

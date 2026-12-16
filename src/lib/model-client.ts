@@ -57,9 +57,7 @@ import { translate } from "@/lib/messages-logic";
 // panel's to word (SpeedField, which asks the same question with its own
 // translator).
 const enT = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-import { dmDebug } from "@/lib/dm/debug";
-import { randomUUID } from "node:crypto";
-import { currentDmJob, currentJobSignal, jobStopReason, noteJobProgress, withJobStage } from "@/lib/dm/job-control";
+import { currentJobSignal, jobStopReason, noteJobProgress, withJobStage } from "@/lib/dm/job-control";
 import { MODEL_STAGE_GRACE_MS } from "@/lib/dm/job-stage-logic";
 import { rolesMustAlternate, withAlternatingRoles } from "@/lib/chat-roles-logic";
 import {
@@ -147,6 +145,10 @@ export type UpstreamResult = {
   // The backend has no function calling and this reply came from the same
   // call sent again without tools (sampling-logic.ts toolsUnsupportedByServer).
   toolsDropped?: true;
+  // With a 413 the backend itself answered (contextOverflowWindow): the
+  // window its refusal named, and its own count of the request when it gave
+  // one (llama-server's n_prompt_tokens). Null for what it did not say.
+  overflow?: { window: number | null; promptTokens: number | null };
 };
 
 export type UpstreamUsage = TokenUsage & {
@@ -165,8 +167,6 @@ export type ChatRequestOptions = {
   temperature?: number;
   onDelta?: StreamDeltaHandler;
   timeoutMs?: number;
-  // Host-only cancellation shared by the saga planning operation.
-  signal?: AbortSignal;
   // Ask the backend for reasoning/thinking mode on this call. Qwen-family
   // models are unreliable tool callers without it under long prompts
   // (measured ~1/5 request_roll without vs ~4/5 with on qwen3.6-35b);
@@ -231,6 +231,12 @@ export type ChatRequestOptions = {
     campaignId?: string;
     catalogue?: readonly unknown[];
     turn?: boolean;
+    // The turn's own conversation, when the call sends it with messages of
+    // its own after it (the table-language reminder, a tools-closed prompt).
+    // The bridge finds and releases the program by this array, and reads
+    // what follows it as this call's alone: keyed on the per-call copy, each
+    // call after the first started another program (issue 1308).
+    conversation?: readonly ChatMessage[];
   };
 };
 
@@ -420,6 +426,13 @@ const PROBE_HIT_TTL_MS = 30 * 60_000;
 const PROBE_MISS_TTL_MS = 2 * 60_000;
 const probedContextWindows = new Map<string, ProbedWindow>();
 const probesInFlight = new Map<string, Promise<number | null>>();
+// The endpoints whose /props named a window in this process: a llama-server
+// (or llama-swap in front of one), which can also render a request by the
+// model's template and count it (countingServer). Dropped with the windows,
+// and each drop starts a new generation, so what was counted for a server
+// before the settings changed is counted again (src/lib/dm/tool-cost.ts).
+const propsAnswered = new Set<string>();
+let probeGeneration = 0;
 
 // Each endpoint's last reported window, in the database, so a restart does
 // not forget it (issue #925): the app starts its own llama-server after the
@@ -488,21 +501,28 @@ export function learnContextWindow(baseUrl: string, model: string, window: numbe
 // The model sizes go with them: a miss is otherwise kept two minutes.
 export function forgetContextWindows(): void {
   probedContextWindows.clear();
+  propsAnswered.clear();
+  probeGeneration += 1;
   reasoningKnobs.clear();
   probedModelParams.clear();
+  soleModelNames.clear();
 }
 
 // What a backend's refusal says of its window, when the request was too big
 // for it: llama-server names n_ctx, vLLM and OpenAI the maximum context
 // length. Null when the refusal was about something else; 0 when it was
-// about the window but named no size. LM Studio ("loaded with context length
+// about the window but named no size. llama-server words two refusals with
+// no size in them: "Context size has been exceeded." when a decode runs out
+// of room, and before its build of 2025-05-21 "Input prompt is too big
+// compared to KV size"; both read as a bare "Backend request failed (500)".
+// LM Studio ("loaded with context length
 // of only N"), Gemini ("exceeds the maximum number of tokens allowed (N)"),
 // xAI ("maximum prompt length is N") and text-generation-inference ("must be
 // <= N") word it their own way; each was a bare "Backend request failed"
 // and the window it names was never learned (gap sweep 2026-11-09).
 export function contextOverflowWindow(text: string): number | null {
   if (
-    !/exceed(?:s|ed)? the available context|context[_ ]length[_ ]exceeded|maximum context length|context window|exceed_context_size|too many tokens|prompt is too long|context the overflows|loaded with context length of only|exceeds the maximum number of tokens allowed|maximum prompt length is|`inputs` tokens \+ `max_new_tokens` must be/i.test(
+    !/exceed(?:s|ed)? the available context|context[_ ]length[_ ]exceeded|maximum context length|context window|exceed_context_size|context size has been exceeded|prompt is too big compared to kv size|too many tokens|prompt is too long|context the overflows|loaded with context length of only|exceeds the maximum number of tokens allowed|maximum prompt length is|`inputs` tokens \+ `max_new_tokens` must be/i.test(
       text,
     )
   ) {
@@ -595,6 +615,9 @@ export async function probeCustomContextWindow(
       // (readContextWindow): a window known before is kept.
       const window = readContextWindow(props) ?? 0;
       probedContextWindows.set(cacheKey, { window: window || cached?.window || 0, at: Date.now() });
+      if (window) {
+        propsAnswered.add(cacheKey);
+      }
       reasoningKnobs.set(cacheKey, readReasoningKnob(props));
       if (window) {
         saveRememberedWindow(cacheKey, window);
@@ -610,6 +633,21 @@ export async function probeCustomContextWindow(
   })();
   probesInFlight.set(cacheKey, probe);
   return probe;
+}
+
+// A server that can count its own prompts: the root its /apply-template and
+// /tokenize live under, the key its chat calls go out with, and what its
+// answers are filed by. Null for a vendor API and for a server whose /props
+// has not named a window for this model: nothing is posted to a path that a
+// server gave no sign of having.
+export function countingServer(baseUrl: string, apiKey: string, model: string): { root: string; key: string; id: string } | null {
+  const cacheKey = contextCacheKey(baseUrl, model);
+  if (endpointKind(baseUrl) !== "local" || !propsAnswered.has(cacheKey)) {
+    return null;
+  }
+  const trimmedBase = baseUrl.trim();
+  const root = normalizeBaseUrl(trimmedBase);
+  return root ? { root, key: resolveCustomKey(trimmedBase, apiKey, customChatEndpoint(trimmedBase)).resolvedKey, id: `${probeGeneration}|${cacheKey}` } : null;
 }
 
 // How many parameters the model behind a custom endpoint has, from its
@@ -753,7 +791,7 @@ function timeInWords(ms: number): string {
 // One request's way out: a signal that ends it when its time is up (or when
 // abortNow says a stream has gone quiet for that long), when cancel() gives
 // it up, or when the DM job it runs in is stopped.
-function createRequestTimeout(ms: number, signal?: AbortSignal) {
+function createRequestTimeout(ms: number) {
   const controller = new AbortController();
   let ranOut = false;
   const abortNow = () => {
@@ -765,26 +803,18 @@ function createRequestTimeout(ms: number, signal?: AbortSignal) {
   // the queue's watchdog: src/lib/dm/job-control.ts). The request goes with
   // it, headers or stream, and says so rather than blaming the backend.
   const job = currentJobSignal();
-  const cancellation = job && signal ? AbortSignal.any([job, signal]) : job ?? signal;
-  const stop = () => controller.abort();
-  if (cancellation?.aborted) {
-    stop();
+  if (job?.aborted) {
+    controller.abort();
   } else {
-    cancellation?.addEventListener("abort", stop, { once: true });
+    job?.addEventListener("abort", () => controller.abort(), { once: true });
   }
   return {
     signal: controller.signal,
     abortNow,
     cancel: () => controller.abort(),
-    // Only streams hand the request deadline over to the reader’s idle timer.
-    // Whole replies (including error bodies) keep the original deadline.
     clear: () => clearTimeout(timer),
-    finish: () => {
-      clearTimeout(timer);
-      cancellation?.removeEventListener("abort", stop);
-    },
     timedOut: () => ranOut,
-    stopped: () => cancellation?.aborted === true && !ranOut,
+    stopped: () => job?.aborted === true && !ranOut,
   };
 }
 
@@ -799,16 +829,6 @@ function stoppedResult(): UpstreamResult {
   return {
     error: Response.json({ error: jobStopReason() ?? "the turn was stopped.", code: "stopped" }, { status: 499 }),
   };
-}
-
-// A whole reply must arrive before the same deadline as its headers.
-function unreadableBodyResult(
-  requestTimeout: ReturnType<typeof createRequestTimeout>,
-  timeoutResult: () => UpstreamResult,
-): UpstreamResult {
-  if (requestTimeout.stopped()) return stoppedResult();
-  if (requestTimeout.timedOut()) return timeoutResult();
-  return failedResult(502, "The backend returned an unreadable response.");
 }
 
 // Thrown from inside a stream reader to stop a reply that began repeating.
@@ -1084,6 +1104,54 @@ function resolveCustomKey(
   return { isGlobalBackend, isUtilityBackend, resolvedKey };
 }
 
+// The one model each server was last found to list, for the tables that name
+// none: kept for the process, so what is filed per model (the template's
+// reasoning knob, a narrator's slots and prompt snapshots, the warm-up) is
+// found again without asking.
+const soleModelNames = new Map<string, string>();
+
+// The model a table's setting names, or with none typed the server's
+// configured one. Blank when neither names it.
+function namedCustomModel(baseUrl: string, model: string): string {
+  return (
+    (model || "").trim() ||
+    getGlobalConfig().text.customModel ||
+    serverEnv("OPENAI_COMPAT_MODEL") ||
+    (endpointKind(baseUrl) === "openrouter" ? serverEnv("OPENROUTER_MODEL") : "")
+  );
+}
+
+// The model a call to this address runs: the one named, else the one model
+// the server lists when it lists exactly one (src/lib/model-registry), with
+// whether the server answered the listing at all. Resolved here once for
+// everything that is kept per model. A table that names no model is the
+// documented single-model setup, and it lost all of it (audit 2026-12-06,
+// D5): the reasoning knob was filed under the blank name and read under the
+// listed one, so gpt-oss was never asked for low effort, and the narrator's
+// slot, snapshots and warm-up wanted a typed name.
+export async function resolveCustomModel(baseUrl: string, model: string, apiKey: string): Promise<{ id: string; answered: boolean }> {
+  const base = (baseUrl || "").trim();
+  const named = namedCustomModel(base, model);
+  if (named) {
+    return { id: named, answered: true };
+  }
+  const listing = await soleModelListing({ provider: "custom", baseUrl: base, apiKey: resolveCustomKey(base, apiKey, customChatEndpoint(base)).resolvedKey });
+  if (listing.id) {
+    soleModelNames.set(base, listing.id);
+  } else if (listing.answered) {
+    soleModelNames.delete(base);
+  }
+  return listing;
+}
+
+// The same without asking: the name as far as it is known now. Blank until
+// a call or a turn's opening (context-retrieval.ts probeStoryWindow) has
+// resolved it for a table that names none.
+export function knownCustomModel(baseUrl: string, model: string): string {
+  const base = (baseUrl || "").trim();
+  return namedCustomModel(base, model) || soleModelNames.get(base) || "";
+}
+
 // The key a request to this address goes out with when none is typed, the
 // way a turn's own call resolves it (above): the admin pages' probe and
 // model listing use it too, so they never try one host's key on another and
@@ -1115,7 +1183,6 @@ export function requestCustomMessage(
   messages: ChatMessage[],
   options: ChatRequestOptions = {},
 ): Promise<UpstreamResult> {
-  if (options.signal?.aborted) return Promise.resolve(stoppedResult());
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "CUSTOM_TEXT_TIMEOUT_MS", TEXT_TIMEOUT_MS.custom);
   return withJobStage("waiting_model", timeoutMs + MODEL_STAGE_GRACE_MS, () =>
     requestCustomMessageNow(baseUrl, model, apiKey, messages, options),
@@ -1169,36 +1236,28 @@ async function requestCustomMessageNow(
   // URL, so https://evil.test/.openrouter.ai must not read as OpenRouter.
   const isOpenRouter = caps.kind === "openrouter";
   // Nothing is named in code: a blank setting runs the one chat model the
-  // server lists, when it lists exactly one (src/lib/model-registry).
-  let resolvedModel =
-    (model || "").trim() ||
-    globalText.customModel ||
-    serverEnv("OPENAI_COMPAT_MODEL") ||
-    (isOpenRouter ? serverEnv("OPENROUTER_MODEL") : "");
-
+  // server lists, when it lists exactly one (resolveCustomModel).
+  const listing = await resolveCustomModel(trimmedBase, model, apiKey);
+  const resolvedModel = listing.id;
   if (!resolvedModel) {
-    const listing = await soleModelListing({ provider: "custom", baseUrl: trimmedBase, apiKey: resolveCustomKey(trimmedBase, apiKey, customChatEndpoint(trimmedBase)).resolvedKey });
-    resolvedModel = listing.id;
-    if (!resolvedModel) {
-      // A server that never answered the listing is down or misaddressed;
-      // only one that answered with several models needs a pick.
-      return {
-        error: listing.answered
-          ? Response.json(
-              {
-                error:
-                  "No model name set, and the server lists more than one. Pick the model in Text Model settings.",
-              },
-              { status: 400 },
-            )
-          : Response.json(
-              {
-                error: `Could not reach the backend at ${trimmedBase} to list its models. Check the URL and that your server is running.`,
-              },
-              { status: 502 },
-            ),
-      };
-    }
+    // A server that never answered the listing is down or misaddressed;
+    // only one that answered with several models needs a pick.
+    return {
+      error: listing.answered
+        ? Response.json(
+            {
+              error:
+                "No model name set, and the server lists more than one. Pick the model in Text Model settings.",
+            },
+            { status: 400 },
+          )
+        : Response.json(
+            {
+              error: `Could not reach the backend at ${trimmedBase} to list its models. Check the URL and that your server is running.`,
+            },
+            { status: 502 },
+          ),
+    };
   }
 
   // How this model runs its tools: Chat Completions until its first refusal
@@ -1332,12 +1391,7 @@ async function requestCustomMessageNow(
 
   const backendName = isOpenRouter ? "OpenRouter" : "Backend";
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "CUSTOM_TEXT_TIMEOUT_MS", TEXT_TIMEOUT_MS.custom);
-  const trace = { transportId: randomUUID(), jobId: currentDmJob()?.id, campaignId: currentDmJob()?.campaignId, backend: "custom", streaming: Boolean(onDelta), timeoutMs };
-  const transportStarted = Date.now();
-  dmDebug("transport.start", trace);
-  if (options.signal?.aborted) return stoppedResult();
-  const requestTimeout = createRequestTimeout(timeoutMs, options.signal);
-  const timeoutResult = (): UpstreamResult => failedResult(504, `${backendName} request timed out after ${timeInWords(timeoutMs)}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.`);
+  const requestTimeout = createRequestTimeout(timeoutMs);
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;
@@ -1353,14 +1407,18 @@ async function requestCustomMessageNow(
     }
     upstream = await fetchBackend(endpoint, jsonPost(requestPayload, requestTimeout.signal, headers));
   } catch (error) {
-    requestTimeout.finish();
     if (error instanceof BackendRefusal) {
       return { error: Response.json({ error: error.message }, { status: 502 }) };
     }
     if (requestTimeout.stopped()) {
       return stoppedResult();
     }
-    if (requestTimeout.timedOut()) return timeoutResult();
+    if (requestTimeout.timedOut()) {
+      return failedResult(
+        504,
+        `${backendName} request timed out after ${timeInWords(timeoutMs)}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.`,
+      );
+    }
     // Connection refused, DNS, TLS and a connect timeout all land here and
     // used to read alike; the reason tells a server that is down from a
     // wrong address or a certificate, and the code goes to the log.
@@ -1371,20 +1429,12 @@ async function requestCustomMessageNow(
       `transport ${failure.code}`,
     );
   } finally {
-    dmDebug("transport.headers_settled", { ...trace, elapsedMs: Date.now() - transportStarted, timedOut: requestTimeout.timedOut(), stopped: requestTimeout.stopped() });
+    requestTimeout.clear();
   }
 
-  dmDebug("transport.headers", { ...trace, status: upstream.status, elapsedMs: Date.now() - transportStarted });
   if (!upstream.ok) {
     // Enough to recognise the error and quote its start; the rest unread.
-    let text: string;
-    try {
-      ({ text } = await readBody(upstream, MAX_BACKEND_ERROR_BYTES));
-    } catch {
-      return unreadableBodyResult(requestTimeout, timeoutResult);
-    } finally {
-      requestTimeout.finish();
-    }
+    const { text } = await readBody(upstream, MAX_BACKEND_ERROR_BYTES);
 
     // A server that takes no pictures (llama.cpp with no mmproj file, a
     // text-only model) says so in its refusal: the call is made again with
@@ -1411,7 +1461,9 @@ async function requestCustomMessageNow(
     const overflow = contextOverflowWindow(text);
     if (overflow !== null) {
       learnContextWindow(trimmedBase, model, overflow || null);
+      const counted = /"n_prompt_tokens"\s*:\s*(\d+)/.exec(text);
       return {
+        overflow: { window: overflow || null, promptTokens: counted ? Number.parseInt(counted[1], 10) : null },
         error: Response.json(
           {
             error: `The request was larger than the model's context window${overflow ? ` (${overflow.toLocaleString("en-US")} tokens, as the backend reports)` : ""}.`,
@@ -1534,7 +1586,6 @@ async function requestCustomMessageNow(
       : {};
 
   if (viaResponses) {
-    if (onDelta && upstream.body) requestTimeout.clear();
     try {
       const reply = await readResponsesReply(upstream, {
         onDelta: guardedDelta,
@@ -1563,15 +1614,11 @@ async function requestCustomMessageNow(
     } catch (error) {
       if (error instanceof ReasoningBudgetError) return requestCustomMessageNow(baseUrl, model, apiKey, messages, withoutThinking(options));
       if (error instanceof StreamRepetitionError) return repeatedStreamResult(error, options);
-      return requestTimeout.timedOut() && !onDelta ? timeoutResult() : readFailure(error);
-    } finally {
-      requestTimeout.finish();
+      return readFailure(error);
     }
   }
 
   if (onDelta && upstream.body) {
-    requestTimeout.clear();
-    dmDebug("transport.stream.start", trace);
     // A Chat Completions stream: server-sent events whose "data:" lines each
     // carry one JSON chunk (a piece of the reply, of a tool call or of the
     // reasoning), up to "data: [DONE]".
@@ -1637,8 +1684,6 @@ async function requestCustomMessageNow(
       if (error instanceof ReasoningBudgetError) return requestCustomMessageNow(baseUrl, model, apiKey, messages, withoutThinking(options));
       if (error instanceof StreamRepetitionError) return repeatedStreamResult(error, options);
       return readFailure(error);
-    } finally {
-      requestTimeout.finish();
     }
 
     if (streamError) {
@@ -1662,19 +1707,19 @@ async function requestCustomMessageNow(
   }
 
   let data: { choices?: Array<{ message?: UpstreamChatMessage; finish_reason?: unknown }>; service_tier?: unknown };
-  dmDebug("transport.body.start", trace);
   try {
     const body = await readBody(upstream, MAX_BACKEND_BODY_BYTES);
     if (!body.complete) {
       throw new BackendRefusal("The backend's reply was far larger than any reply.");
     }
     data = JSON.parse(body.text) as typeof data;
-    dmDebug("transport.body.end", { ...trace, elapsedMs: Date.now() - transportStarted, chars: body.text.length });
   } catch {
-    dmDebug("transport.body.error", { ...trace, elapsedMs: Date.now() - transportStarted, stopped: requestTimeout.stopped(), timedOut: requestTimeout.timedOut() });
-    return unreadableBodyResult(requestTimeout, timeoutResult);
-  } finally {
-    requestTimeout.finish();
+    return {
+      error: Response.json(
+        { error: "The backend returned an unreadable response." },
+        { status: 502 },
+      ),
+    };
   }
 
   const finishReason = data?.choices?.[0]?.finish_reason;
@@ -1696,7 +1741,6 @@ export function requestLocalMessage(
   messages: ChatMessage[],
   options: ChatRequestOptions & { omitThink?: boolean } = {},
 ): Promise<UpstreamResult> {
-  if (options.signal?.aborted) return Promise.resolve(stoppedResult());
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "LOCAL_TEXT_TIMEOUT_MS", TEXT_TIMEOUT_MS.local);
   return withJobStage("waiting_model", timeoutMs + MODEL_STAGE_GRACE_MS, () =>
     requestLocalMessageNow(requestedModel, messages, options),
@@ -1777,23 +1821,22 @@ async function requestLocalMessageNow(
   }
 
   const timeoutMs = resolveTextTimeoutMs(options.timeoutMs, "LOCAL_TEXT_TIMEOUT_MS", TEXT_TIMEOUT_MS.local);
-  const trace = { transportId: randomUUID(), jobId: currentDmJob()?.id, campaignId: currentDmJob()?.campaignId, backend: "local", streaming: Boolean(onDelta), timeoutMs };
-  const transportStarted = Date.now();
-  dmDebug("transport.start", trace);
-  if (options.signal?.aborted) return stoppedResult();
-  const requestTimeout = createRequestTimeout(timeoutMs, options.signal);
-  const timeoutResult = (): UpstreamResult => failedResult(504, `The local model took longer than ${timeInWords(timeoutMs)} to answer. Ollama may still be working in the background; wait a moment, then retry, restart Ollama if your fans stay high, or lower LOCAL_TEXT_CONTEXT / LOCAL_TEXT_MAX_TOKENS.`);
+  const requestTimeout = createRequestTimeout(timeoutMs);
   const guardedDelta = guardStreamDelta(onDelta, requestTimeout.cancel);
   const guardedReasoning = guardReasoningDelta(Boolean(onDelta), requestTimeout.cancel, options.reasoningBudgetChars);
   let upstream: Response;
   try {
     upstream = await fetchBackend(`${baseUrl}/api/chat`, jsonPost(requestPayload, requestTimeout.signal));
   } catch (error) {
-    requestTimeout.finish();
     if (requestTimeout.stopped()) {
       return stoppedResult();
     }
-    if (requestTimeout.timedOut()) return timeoutResult();
+    if (requestTimeout.timedOut()) {
+      return failedResult(
+        504,
+        `The local model took longer than ${timeInWords(timeoutMs)} to answer. Ollama may still be working in the background; wait a moment, then retry, restart Ollama if your fans stay high, or lower LOCAL_TEXT_CONTEXT / LOCAL_TEXT_MAX_TOKENS.`,
+      );
+    }
     const failure = describeTransportFailure(error);
     return failedResult(
       502,
@@ -1801,19 +1844,11 @@ async function requestLocalMessageNow(
       `transport ${failure.code}`,
     );
   } finally {
-    dmDebug("transport.headers_settled", { ...trace, elapsedMs: Date.now() - transportStarted, timedOut: requestTimeout.timedOut(), stopped: requestTimeout.stopped() });
+    requestTimeout.clear();
   }
 
-  dmDebug("transport.headers", { ...trace, status: upstream.status, elapsedMs: Date.now() - transportStarted });
   if (!upstream.ok) {
-    let text: string;
-    try {
-      text = await upstream.text();
-    } catch {
-      return unreadableBodyResult(requestTimeout, timeoutResult);
-    } finally {
-      requestTimeout.finish();
-    }
+    const text = await upstream.text();
 
     // Some local models lack a tool-call template; retry the turn without tools.
     if (tools?.length && /does not support tools/i.test(text)) {
@@ -1831,8 +1866,6 @@ async function requestLocalMessageNow(
   }
 
   if (onDelta && upstream.body) {
-    requestTimeout.clear();
-    dmDebug("transport.stream.start", trace);
     // Ollama streams one JSON object a line: a piece of the reply's text in
     // each, and a tool call whole on the line that has it.
     let localUsage = null as TokenUsage | null;
@@ -1884,8 +1917,6 @@ async function requestLocalMessageNow(
           ? `The local model stalled for ${timeInWords(timeoutMs)} mid-passage. Ollama may still be working; wait a moment, then retry, or lower LOCAL_TEXT_CONTEXT / LOCAL_TEXT_MAX_TOKENS.`
           : "The local model stream was interrupted. Check that Ollama is still running and retry.",
       );
-    } finally {
-      requestTimeout.finish();
     }
 
     if (streamError) {
@@ -1900,15 +1931,15 @@ async function requestLocalMessageNow(
   }
 
   let data: { message?: UpstreamChatMessage; done_reason?: unknown };
-  dmDebug("transport.body.start", trace);
   try {
     data = (await upstream.json()) as typeof data;
-    dmDebug("transport.body.end", { ...trace, elapsedMs: Date.now() - transportStarted });
   } catch {
-    dmDebug("transport.body.error", { ...trace, elapsedMs: Date.now() - transportStarted, stopped: requestTimeout.stopped(), timedOut: requestTimeout.timedOut() });
-    return unreadableBodyResult(requestTimeout, timeoutResult);
-  } finally {
-    requestTimeout.finish();
+    return {
+      error: Response.json(
+        { error: "The backend returned an unreadable response." },
+        { status: 502 },
+      ),
+    };
   }
   const usage = ollamaUsage(data);
   const doneReason = typeof data?.done_reason === "string" ? data.done_reason : "";

@@ -3,8 +3,8 @@
 import { PageSection } from "@/components/PageShell";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { Field } from "@/app/admin/AdminSettingsFields";
-import { useT } from "@/lib/locale";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
+import { useT } from "@/lib/locale";
 
 // What the GM's memory reads with now (GET/PATCH /api/admin/settings
 // `embedding`): the model, and whether the language or .env.server chose it.
@@ -43,9 +43,9 @@ export function AdminLanguageSection({
               ? t("Saving switches memory search to the English model and re-reads every campaign's story in the background.")
               : t("Saving switches memory search to a model that reads every language and re-reads every campaign's story in the background. It is downloaded once (about 120 MB); until it is ready, the Game Master finds things by their words.")
             : embedding
-              ? value === "english"
+              ? (value === "english"
                 ? t("Memory search reads with {model}, which reads English.", { model: embedding.model })
-                : t("Memory search reads with {model}, which reads every table language.", { model: embedding.model })
+                : t("Memory search reads with {model}, which reads every table language.", { model: embedding.model }))
               : null}
       </p>
     </PageSection>

@@ -3,19 +3,25 @@
 // SSR requests carry the user's choice), then Accept-Language. Routes answer
 // their refusals in this language, falling back to English.
 import { getGlobalConfig } from "@/lib/db/app-settings";
-import { localeOfServerLanguage, parseLocale, resolveApiLocale } from "@/lib/i18n/locale";
-import { translate, type Locale, type TranslateVars } from "@/lib/i18n/translate";
-// Route messages and display tables must be available synchronously.
-import "@/lib/i18n/server-catalogs";
+import { localeOfServerLanguage, resolveRequestLocale } from "@/lib/i18n/locale";
+import { isLocale, translate, type Locale, type TranslateVars } from "@/lib/i18n/translate";
+// Routes answer in French, Spanish or German with the catalog installed
+// (translate.ts).
+import "@/lib/i18n/fr-catalog";
+import "@/lib/i18n/es-catalog";
+import "@/lib/i18n/de-catalog";
+import "@/lib/i18n/zh-catalog";
+import "@/lib/i18n/tr-catalog";
+import "@/lib/i18n/ru-catalog";
 
 export type BookLocale = Locale;
 
 export function bookLocaleOf(request: Request): BookLocale {
-  const own = parseLocale(request.headers.get("x-odm-locale"));
-  if (own) {
+  const own = request.headers.get("x-odm-locale");
+  if (isLocale(own)) {
     return own;
   }
-  return resolveApiLocale(request, localeOfServerLanguage(getGlobalConfig().serverLanguage));
+  return resolveRequestLocale(request, null, localeOfServerLanguage(getGlobalConfig().serverLanguage));
 }
 
 export function requestT(request: Request): ((english: string, vars?: TranslateVars) => string) & { locale: Locale } {

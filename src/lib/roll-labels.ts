@@ -1,3 +1,4 @@
+import type { Locale } from "./i18n/translate.ts";
 // How a roll is worded wherever it is stored or shown: the detail the engine
 // writes, the chronicle card, cinematic mode's toast and chronicle line. An
 // attack or damage roll records its attacker, who goes in front, and its
@@ -11,58 +12,34 @@
 // The kind words are the dictionaries' (rollmap.kind.*); the surface that
 // shows them passes its translator.
 
-import type { Locale } from "@/lib/i18n/translate";
 import type { HazardKind, StoredRoll } from "@/lib/db/rolls";
 import { contentName } from "@/lib/content/names";
-import { damageWords } from "@/lib/dm/damage-logic";
 import { textKey } from "@/lib/language/text-logic";
-import { findSkill, skillLabel } from "@/lib/srd";
 import type { RollParts } from "@/lib/roll-parts";
-import { cardLine, makesWords, rollWords, type CardLine, type RollTranslator as T } from "@/lib/roll-words";
+import { storedSkillLabel } from "@/lib/srd/skill-labels";
+import { cardLine, makesWords, rollWords, type CardLine, type RollFront, type RollTranslator as T } from "@/lib/roll-words";
 
-type Worded = Pick<StoredRoll, "kind" | "detail" | "attacker"> & { parts?: RollParts | null };
-
-const ROLL_DISPLAY_BY_LOCALE: Partial<Record<Locale, {
-  against: string;
-  on: string;
-  words?: Record<string, string>;
-  formatTarget?: (target: string) => string;
-  formatDice?: (text: string, locale: Locale) => string;
-}>> = {
-  fr: { against: "c/", on: "sur" },
-  cs: {
-    against: "proti", on: "na",
-    words: { attack: "Útok", damage: "Zranění" },
-    formatTarget: (target) => target.replace(/, AC (\d+)$/, ", TZ $1"),
-    formatDice: (text, locale) => damageWords(text, locale).replace(/\bft\b/g, "stop"),
-  },
-};
+type Worded = Pick<StoredRoll, "kind" | "detail" | "attacker" | "parts"> & { characterId?: string | null };
 
 function localizeRollWhat(what: string, locale: Locale): string {
-  if (locale === "en" || !what) return what;
+  if (locale !== "fr" || !what) return what;
   const key = textKey(what);
-  const w = contentName("weapons", key, locale);
+  const w = contentName("weapons", key, "fr");
   if (w !== key) return w;
-  const s = contentName("spells", key, locale);
+  const s = contentName("spells", key, "fr");
   if (s !== key) return s;
-  const display = ROLL_DISPLAY_BY_LOCALE[locale];
-  const word = display?.words?.[key];
-  if (word) return word;
-  if (display?.formatDice && /\b\d+d\d+\b/.test(what)) return display.formatDice(what, locale);
   return what;
 }
 
 function localizeDetail(detail: string, locale: Locale): string {
-  const display = ROLL_DISPLAY_BY_LOCALE[locale];
-  if (!display || !detail) return detail;
+  if (locale !== "fr" || !detail) return detail;
   const vsAt = detail.indexOf(" vs ");
   if (vsAt > 0) {
-    const target = detail.slice(vsAt + 4);
-    return `${localizeRollWhat(detail.slice(0, vsAt), locale)} ${display.against} ${display.formatTarget?.(target) ?? target}`;
+    return `${localizeRollWhat(detail.slice(0, vsAt), locale)} c/ ${detail.slice(vsAt + 4)}`;
   }
   const onAt = detail.indexOf(" on ");
   if (onAt > 0) {
-    return `${localizeRollWhat(detail.slice(0, onAt), locale)} ${display.on} ${detail.slice(onAt + 4)}`;
+    return `${localizeRollWhat(detail.slice(0, onAt), locale)} sur ${detail.slice(onAt + 4)}`;
   }
   return localizeRollWhat(detail, locale);
 }
@@ -71,30 +48,39 @@ function localizeDetail(detail: string, locale: Locale): string {
 // the words are read alone, in the reader's language
 // (src/lib/roll-words.ts): a site whose family has moved wrote no sentence.
 // Any other roll, and one stored before its parts, is shown by the sentence
-// its site wrote, with the little of it the reader above can put into
-// the reader's language.
-function skillCheckWords(kind: string, words: string, locale: Locale): string {
-  if (kind !== "skill_check" || locale === "en") return words;
-  // Only a complete canonical skill label/id is translated; custom reasons
-  // and sentences containing a skill name remain untouched.
-  const skill = findSkill(textKey(words).replaceAll(" ", "_"));
-  return skill ? skillLabel(skill.id, locale) : words;
+// its site wrote, except for a known, bare skill label or the existing
+// French lookup for weapon and spell names.
+// `front` is who the surface shows before the words: where the words name
+// that same creature as who rolls, they leave the name out.
+function rollDetailWords(t: T, said: Pick<StoredRoll, "detail" | "kind"> & { parts?: RollParts | null }, front: RollFront | null, tidy: (words: string) => string = (words) => words.trim()): string {
+  if (makesWords(said.parts)) return tidy(rollWords(t, said.parts, front));
+  const detail = tidy(said.detail ?? "");
+  // An older check stored only its skill's English name ("Athletics"). Every
+  // language that has skill names reads it by that name, as its sheet does:
+  // a French row read "Athletics" while German read "Athletik". Anything
+  // more than the bare name goes on to the reader above.
+  const skill = said.kind === "skill_check" ? bareSkillWords(t, detail) : detail;
+  return skill !== detail ? skill : localizeDetail(detail, t.locale ?? "en");
 }
 
-function rollDetailWords(t: T, said: Pick<StoredRoll, "detail" | "kind"> & { parts?: RollParts | null }, tidy: (words: string) => string = (words) => words.trim()): string {
-  return makesWords(said.parts) ? tidy(rollWords(t, said.parts)) : skillCheckWords(said.kind, localizeDetail(tidy(said.detail ?? ""), t.locale ?? "en"), t.locale ?? "en");
+// A bare skill name in the reader's language, or the words unchanged. English
+// keeps the card's own words as written.
+function bareSkillWords(t: T, words: string): string {
+  return t.locale && t.locale !== "en" ? storedSkillLabel(words, t.locale) : words;
 }
 
 // A roll card waiting on its player's dice, as its two faces read it.
 type Waiting = { kind: string; detail: string; reason: string; parts?: RollParts | null; carry?: { line?: CardLine } | null };
 
 // The card's words: from its parts where they make them, as its roll will
-// read once it lands. A card whose site still writes its sentence shows it
-// exactly as written, as it always has: the reader above is for stored
-// rolls, and a waiting card of a family that has not moved is not its to
-// change.
-export function pendingWords(t: T, pending: Waiting): string {
-  return makesWords(pending.parts) ? rollWords(t, pending.parts) : skillCheckWords(pending.kind, pending.detail, t.locale ?? "en");
+// read once it lands. A waiting card without worded parts can still show a
+// recognized bare skill in the reader's language; custom sentences stay as
+// written.
+// A title that opens with the card's character (`front`) has the words leave
+// that name out, as the roll's own card will.
+export function pendingWords(t: T, pending: Waiting, front: RollFront | null = null): string {
+  if (makesWords(pending.parts)) return rollWords(t, pending.parts, front);
+  return pending.kind === "skill_check" ? bareSkillWords(t, pending.detail) : pending.detail;
 }
 
 // What the card says besides: its reason. Where the parts make the words,
@@ -112,6 +98,12 @@ export function pendingReason(t: T, pending: Waiting, titled: boolean): string {
     if (pending.reason === pending.detail) {
       return titled ? "" : rollWords(t, pending.parts);
     }
+  }
+  // In an older card, translate the copied title but not a reason the
+  // player or narrator provided independently.
+  if (pending.reason === pending.detail) {
+    const words = pendingWords(t, pending);
+    if (words !== pending.detail) return titled ? "" : words;
   }
   return pending.reason;
 }
@@ -157,6 +149,18 @@ function shownRoller(t: T, roll: Pick<StoredRoll, "attacker">, sheetName: string
   return rollerName(roll, sheetName);
 }
 
+// Who a card shows in front of a roll, by what it is: the attacker, else the
+// sheet the roll concerns where the surface has its name. A source (a trap,
+// the fall, the GM) is nobody a roll's words name as rolling. What the words
+// are told, so they do not name that creature a second time.
+export function rollFront(roll: Pick<Worded, "attacker" | "characterId">, sheetName: string | undefined): RollFront | null {
+  const by = roll.attacker;
+  if (by) {
+    return by.kind === "hazard" ? null : { kind: by.kind, id: by.id };
+  }
+  return sheetName && roll.characterId ? { kind: "sheet", id: roll.characterId } : null;
+}
+
 // A roll kind as the table reads it, on every card and in cinematic mode.
 export const ROLL_KIND_KEYS: Record<string, string> = {
   skill_check: "Skill check",
@@ -175,24 +179,25 @@ export function rollKindLabel(t: T, kind: string): string {
 // The chronicle card's line: "Goblin · Attack roll (Club vs Aria)".
 export function rollCardLabel(t: T, roll: Worded, sheetName: string | undefined): string {
   const who = shownRoller(t, roll, sheetName);
-  const detail = rollDetailWords(t, roll, spaced);
+  const detail = rollDetailWords(t, roll, who ? rollFront(roll, sheetName) : null, spaced);
   return `${who ? `${who} · ` : ""}${rollKindLabel(t, roll.kind)}${detail ? ` (${detail})` : ""}`;
 }
 
 // Cinematic mode's roll pill, up to the dice: "Goblin · Club vs Aria".
 export function rollToastLead(t: T, roll: Worded & Pick<StoredRoll, "requestedBy">, sheetName: string | undefined): string {
   const who = shownRoller(t, roll, sheetName);
-  const what = rollDetailWords(t, roll) || rollKindLabel(t, roll.kind);
+  const what = rollDetailWords(t, roll, who ? rollFront(roll, sheetName) : null) || rollKindLabel(t, roll.kind);
   return `${who ? `${who} · ` : roll.requestedBy === "dm" ? t("The GM · ") : ""}${what}`;
 }
 
 // Cinematic mode's chronicle line, up to the dice. A roll without an
 // attacker keeps the reading it always had: its detail alone, which for a
 // roll stored before the attacker was recorded still opens with the roller's
-// name.
+// name. So only an attacker counts as in front here: the words of a roll
+// without one stand alone, and keep who rolls.
 export function rollChronicleLead(t: T, roll: Worded, sheetName: string | undefined): string {
   const label = rollKindLabel(t, roll.kind);
-  const detail = rollDetailWords(t, roll);
+  const detail = rollDetailWords(t, roll, roll.attacker ? rollFront(roll, sheetName) : null);
   if (roll.attacker) {
     return `${shownRoller(t, roll, sheetName)} · ${detail || label}`;
   }

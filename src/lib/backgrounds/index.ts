@@ -1,5 +1,3 @@
-import backgroundFeatureCs from "@/lib/help/background-feature-descriptions-cs.json";
-import { translate, type Locale } from "@/lib/i18n/translate";
 // Original setting-specific backgrounds layered on top of the SRD/Open5e
 // lists, mirroring the custom class catalog: each entry carries the genres
 // that surface it in the picker's recommended group. Skills, tools,
@@ -53,23 +51,15 @@ export function backgroundFeatureFor(
 // What a background's feature does, by the feature's name, for the sheet's
 // chip and the builder's background line. Covers the SRD list and the
 // setting catalog; a content-pack feature carries its text on its own row.
-export function describeBackgroundFeature(featureName: string, locale: Locale = "en"): string | null {
+export function describeBackgroundFeature(featureName: string): string | null {
   const wanted = textKey(featureName);
   if (!wanted) {
     return null;
   }
   const custom = CUSTOM_BACKGROUNDS.find((entry) => textKey(entry.feature) === wanted);
   if (custom) {
-    return localizeBackgroundFeatureText(custom.featureDesc, locale);
+    return custom.featureDesc;
   }
   const srd = SRD_BACKGROUNDS.find((entry) => textKey(entry.feature) === wanted);
-  return srd?.featureDesc != null ? localizeBackgroundFeatureText(srd.featureDesc, locale) : null;
-}
-
-// The source text, not a feature name, identifies a reviewed description.
-export function localizeBackgroundFeatureText(text: string, locale: Locale): string {
-  const translated = translate(locale, text);
-  const reviewedByLocale: Partial<Record<Locale, Readonly<Record<string, string>>>> = { cs: backgroundFeatureCs };
-  const reviewed = reviewedByLocale[locale];
-  return translated !== text ? translated : reviewed && Object.hasOwn(reviewed, text) ? reviewed[text] : text;
+  return srd?.featureDesc ?? null;
 }

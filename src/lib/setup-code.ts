@@ -146,8 +146,7 @@ export function announceSetupCode(log: (line: string) => void = console.log) {
 // what `docker compose logs` prints. The sign-up form says so, since someone
 // who has just typed `docker compose up -d` has never seen that log.
 export function setupCodeInDockerLog(marker = "/.dockerenv"): boolean {
-  // The marker belongs to the running container, not the application bundle.
-  return !isDeviceWorld() && existsSync(/*turbopackIgnore: true*/ marker);
+  return !isDeviceWorld() && existsSync(marker);
 }
 
 // The address that claims the server: this machine, on the port a browser

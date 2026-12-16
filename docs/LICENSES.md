@@ -50,7 +50,7 @@ its contents page and ends with the SRD's legal notice as its last page.
 `src/lib/rulebook/srd-5.1-fr.json` is the same book in Wizards of the Coast's
 official French translation, the Document de Référence du Système 5.1
 (`SRD_CC_v5.1_FR.pdf`, https://dnd.wizards.com/fr/resources/systems-reference-document),
-which the rulebook uses when French is the effective interface language. It is built by
+which a reader whose browser asks for French reads instead. It is built by
 `scripts/import-srd-rulebook-fr.mjs`, which binds the print's pages under the
 English book's page ids and quotes its text as printed. It is licensed under
 CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/legalcode.fr) and
@@ -66,22 +66,90 @@ carries the French attribution statement Wizards asks for:
 The French rulebook shows the attribution on its contents page and ends with
 the print's own legal notice (« Informations juridiques ») as its last page.
 
-### Czech SRD adaptation
+`src/lib/rulebook/srd-5.1-es.json` is the same book again in Wizards of the
+Coast's official Spanish translation, the Documento de referencia del sistema
+5.1 (`SRD_CC_v5.1_ES.pdf`, https://dnd.wizards.com/es/resources/systems-reference-document),
+which a reader whose interface is in Spanish reads instead. It is built by
+`scripts/import-srd-rulebook-es.mjs`, which reads the PDF itself, binds the
+print's pages under the English book's page ids and quotes its text as
+printed. It is licensed under CC-BY-4.0
+(https://creativecommons.org/licenses/by/4.0/legalcode.es) and carries the
+Spanish attribution statement Wizards asks for:
 
-This fork provides an unofficial Czech adaptation of the English SRD 5.1.
-`src/lib/rulebook/czech-companion.ts` and the adjacent Czech rulebook data
-modules apply translated titles, rules, summaries and presentation changes
-to the English book, retaining the original page IDs and source metadata.
-Untranslated passages fall back to English. This is an adaptation by the
-fork, not an official Wizards of the Coast translation. The underlying SRD
-material remains subject to CC-BY-4.0 and the original attribution above.
-The Czech rulebook's legal-information page retains the original attribution
-and links. The Czech review uses d20.cz as a terminology reference; see
-[the review record](localization-review/04-srd-rules-review.md).
+> Esta obra incluye materiales extraídos del Documento de referencia del
+> sistema 5.1 (“SRD 5.1”) de Wizards of the Coast LLC, que está disponible en
+> https://dnd.wizards.com/es/resources/systems-reference-document. El SRD 5.1
+> tiene la licencia Creative Commons Atribución/Reconocimiento 4.0 Licencia
+> Pública Internacional, que está disponible en
+> https://creativecommons.org/licenses/by/4.0/legalcode.es.
 
-The rulebook follows the effective interface language (EN/FR/CS); explicit
-language selection takes precedence over automatic resolution. This does
-not change the language of the campaign's narration.
+The Spanish rulebook shows the attribution on its contents page and ends with
+the print's own legal notice («Información legal») as its last page. The
+interface's own Spanish (`src/lib/i18n/es.json`) is a machine translation of
+this project's English strings, under the project's own license.
+
+`src/lib/rulebook/srd-5.1-de.json` is the same book again in Wizards of the
+Coast's official German translation, the Systemreferenzdokument 5.1
+(`SRD_CC_v5.1_DE.pdf`, https://dnd.wizards.com/de/resources/systems-reference-document),
+which a reader whose interface is in German reads instead. It is built by
+`scripts/import-srd-rulebook-de.mjs`, which reads the PDF itself, binds the
+print's pages under the English book's page ids and quotes its text as
+printed. It is licensed under CC-BY-4.0
+(https://creativecommons.org/licenses/by/4.0/legalcode.de) and carries the
+German attribution statement Wizards asks for:
+
+> Dieses Werk enthält Material aus dem Systemreferenzdokument 5.1 („SRD 5.1”)
+> von Wizards of the Coast LLC, das unter
+> https://dnd.wizards.com/de/resources/systems-reference-document verfügbar
+> ist. Das SRD 5.1 ist lizenziert gemäß der Lizenz Creative Commons
+> Namensnennung 4.0 International, die unter
+> https://creativecommons.org/licenses/by/4.0/legalcode.de verfügbar ist.
+
+The German rulebook shows the attribution on its contents page and ends with
+the print's own legal notice («Rechtliche Informationen») as its last page. The
+interface's own German (`src/lib/i18n/de.json`) is a machine translation of
+this project's English strings, under the project's own license.
+
+`src/lib/rulebook/srd-5.1-zh.json` is the same book in Simplified Chinese.
+Wizards of the Coast publishes no Chinese SRD 5.1: this is an unofficial
+translation of the English book above, contributed by dgluz948-dotcom
+(discussion #1307), mostly machine-made, with its titles, subtitle lines and
+chapter names corrected by a second machine pass. A reader whose interface is
+in Chinese reads it instead. As a translation of the SRD 5.1 it is shared
+under the same CC-BY-4.0 license
+(https://creativecommons.org/licenses/by/4.0/legalcode), and its last page
+carries Wizards' attribution statement in English after the Chinese:
+
+> This work includes material taken from the System Reference Document 5.1
+> ("SRD 5.1") by Wizards of the Coast LLC and available at
+> https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is
+> licensed under the Creative Commons Attribution 4.0 International License
+> available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+The interface's own Chinese (`src/lib/i18n/zh.json`) began as the same
+contributor's translation and was corrected by a machine pass; it is under
+the project's own license.
+
+The Turkish edition (`src/lib/rulebook/srd-5.1-tr.json`) translates the
+bundled English SRD 5.1 (Wizards of the Coast publishes no Turkish SRD 5.1).
+A Turkish-speaking contributor translated the core rules, the conditions and
+the most common spells by hand; the rest was machine-translated from the
+English book in their terms, and corrections come from Turkish speakers. The
+translated rules and SRD names are distributed under the same CC-BY-4.0
+license. The rulebook's Turkish legal page credits the original publisher and
+links to the source and license. The Turkish interface catalog
+(`src/lib/i18n/tr.json`) began as the same contributor's translation, was
+completed by a machine pass, and follows this project's license.
+
+The Russian edition (`src/lib/rulebook/srd-5.1-ru.json`) translates the
+bundled English SRD 5.1 (Wizards of the Coast publishes no Russian SRD 5.1).
+A Russian-speaking contributor supplied the whole book, and corrections come
+from Russian speakers. The translated rules and SRD names
+(`src/lib/content/names-ru.json`) are distributed under the same CC-BY-4.0
+license, and the book's legal page keeps Wizards' attribution statement. The
+Russian interface catalog (`src/lib/i18n/ru.json`) began as the same
+contributor's translation, was completed by a machine pass, and follows this
+project's license.
 
 ### The SRD 5.1 goods in the content pack
 

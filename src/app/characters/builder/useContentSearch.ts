@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { scopedParams, useContentCampaign } from "@/lib/content-scope";
-import { useLocale } from "@/lib/locale";
 import { uniqueByName } from "./pickerRows";
 
 export type PickerEntry = {
@@ -64,7 +63,6 @@ export type PickerEntry = {
 // says so instead of "nothing matched".
 export function useContentSearch(kind: string, extraParams: Record<string, string> = {}) {
   const campaignId = useContentCampaign();
-  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickerEntry[]>([]);
   const [open, setOpen] = useState(false);
@@ -92,16 +90,13 @@ export function useContentSearch(kind: string, extraParams: Record<string, strin
           }
           const response = await fetch(`/api/content/${kind}?${params}`, {
             signal: controller.signal,
-            headers: { "X-Odm-Locale": locale },
           });
-          if (controller.signal.aborted) return;
           if (response.ok) {
             const data = (await response.json()) as {
               results?: PickerEntry[];
               packInstalled?: boolean;
               unadmitted?: string[];
             };
-            if (controller.signal.aborted) return;
             setFailed(false);
             setPackMissing(data.packInstalled === false);
             setUnadmitted(Array.isArray(data.unadmitted) ? data.unadmitted : []);
@@ -137,7 +132,7 @@ export function useContentSearch(kind: string, extraParams: Record<string, strin
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, kind, campaignId, locale, JSON.stringify(extraParams)]);
+  }, [query, kind, campaignId, JSON.stringify(extraParams)]);
 
   const unavailable = failed || (packMissing && !results.length && !query.trim());
   return { query, setQuery, results, setResults, open, setOpen, loading, unavailable, packMissing, failed, unadmitted };

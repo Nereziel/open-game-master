@@ -1,4 +1,4 @@
-import { escapeXml, storyPresentation, type StoryDocument } from "@/lib/export/story-document";
+import { escapeXml, type StoryDocument } from "@/lib/export/story-document";
 
 // Renders a StoryDocument as a self-contained, stylized HTML page: an indexed
 // table of contents that jumps to each chapter, chapter summaries with
@@ -18,9 +18,12 @@ function paragraphs(text: string): string {
 }
 
 export function renderStoryHtml(doc: StoryDocument): string {
-  const view = storyPresentation(doc);
-  const { metaBits } = view;
-  const storyLang = escapeXml(view.storyLanguage);
+  const metaBits = [
+    doc.meta.theme,
+    `Level ${doc.meta.startingLevel} start`,
+    doc.meta.difficulty,
+    doc.meta.status,
+  ].filter(Boolean);
 
   const toc = doc.chapters
     .map(
@@ -30,7 +33,7 @@ export function renderStoryHtml(doc: StoryDocument): string {
     .join("\n");
 
   const questLog = doc.questLog.length
-    ? `<section class="quests"><h2>${escapeXml(view.questLog)}</h2><ul>${doc.questLog
+    ? `<section class="quests"><h2>Quest Log</h2><ul>${doc.questLog
         .map((quest) => `<li>${escapeXml(quest)}</li>`)
         .join("")}</ul></section>`
     : "";
@@ -38,24 +41,24 @@ export function renderStoryHtml(doc: StoryDocument): string {
   const chapters = doc.chapters
     .map((chapter) => {
       const highlights = chapter.highlights.length
-        ? `<ul class="highlights" lang="${storyLang}">${chapter.highlights
+        ? `<ul class="highlights">${chapter.highlights
             .map((h) => `<li>${escapeXml(h)}</li>`)
             .join("")}</ul>`
         : "";
-      const summary = chapter.summary.trim() ? `<div lang="${storyLang}">${paragraphs(chapter.summary)}</div>` : "";
+      const summary = chapter.summary.trim() ? paragraphs(chapter.summary) : "";
       const transcript = chapter.transcript.length
-        ? `<div class="transcript"><h3>${escapeXml(view.transcript)}</h3>${chapter.transcript
+        ? `<div class="transcript"><h3>Transcript</h3>${chapter.transcript
             .map(
               (line) =>
                 `<p class="line ${line.kind}"><span class="speaker">${escapeXml(
                   line.speaker,
-                 )}</span><span lang="${storyLang}">${escapeXml(line.text).replace(/\n/g, "<br />")}</span></p>`,
+                )}</span>${escapeXml(line.text).replace(/\n/g, "<br />")}</p>`,
             )
             .join("\n")}</div>`
         : "";
       const act = chapter.actHeading
         ? `<section class="act"><h2 class="act-heading">${escapeXml(chapter.actHeading)}</h2>${
-            chapter.actRecap ? `<div lang="${storyLang}">${paragraphs(chapter.actRecap)}</div>` : ""
+            chapter.actRecap ? paragraphs(chapter.actRecap) : ""
           }</section>\n`
         : "";
       return `${act}<section class="chapter" id="${chapterAnchor(chapter.index)}">
@@ -67,14 +70,16 @@ export function renderStoryHtml(doc: StoryDocument): string {
     })
     .join("\n");
 
+  const exportedDate = new Date(doc.meta.exportedAt).toLocaleString();
+
   return `<!DOCTYPE html>
-<html lang="${escapeXml(view.locale)}">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content="${escapeXml(doc.premise).slice(0, 300)}" />
 <meta name="generator" content="Open Game Master" />
-<title>${escapeXml(view.title)}</title>
+<title>${escapeXml(doc.title)} — Story</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -112,18 +117,18 @@ export function renderStoryHtml(doc: StoryDocument): string {
 </head>
 <body>
 <div class="sheet">
-  <h1 lang="${storyLang}">${escapeXml(doc.title)}</h1>
+  <h1>${escapeXml(doc.title)}</h1>
   <p class="meta">${metaBits.map(escapeXml).join(" · ")}</p>
-  ${doc.premise.trim() ? `<p class="premise" lang="${storyLang}">${escapeXml(doc.premise)}</p>` : ""}
+  ${doc.premise.trim() ? `<p class="premise">${escapeXml(doc.premise)}</p>` : ""}
   <nav class="toc">
-    <h2>${escapeXml(view.contents)}</h2>
+    <h2>Contents</h2>
     <ol>
 ${toc}
     </ol>
   </nav>
   ${questLog}
   ${chapters}
-  <p class="footer">${escapeXml(view.footer)}</p>
+  <p class="footer">Exported from Open Game Master on ${escapeXml(exportedDate)}.</p>
 </div>
 </body>
 </html>`;

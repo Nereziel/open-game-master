@@ -4,26 +4,21 @@
 
 <br>
 
-[![Docker pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FLebbitheplow%2Fopen-game-master%2Fbadges%2Fdocker-pulls.json)](https://hub.docker.com/r/lebbi/open-game-master)
-[![App downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FLebbitheplow%2Fopen-game-master%2Fbadges%2Fapp-downloads.json)](https://github.com/Lebbitheplow/open-game-master-client/releases)
-[![Server downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FLebbitheplow%2Fopen-game-master%2Fbadges%2Fserver-downloads.json)](https://github.com/Lebbitheplow/open-game-master/releases)
-[![Latest release](https://img.shields.io/github/v/release/Lebbitheplow/open-game-master?label=release&color=d4ab3a&labelColor=151229&style=flat-square)](https://github.com/Lebbitheplow/open-game-master/releases/latest)
-[![GitHub stars](https://img.shields.io/github/stars/Lebbitheplow/open-game-master?logo=github&logoColor=d4ab3a&color=d4ab3a&labelColor=151229&style=flat-square)](https://github.com/Lebbitheplow/open-game-master/stargazers)
-[![Discord](https://img.shields.io/badge/chat-Discord-e0703a?logo=discord&logoColor=e0703a&labelColor=151229&style=flat-square)](https://discord.gg/B2tQFr3TYD)
+[![Docker pulls](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/docker-pulls.svg)](https://hub.docker.com/r/lebbi/open-game-master)
+[![App downloads](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/app-downloads.svg)](https://github.com/Lebbitheplow/open-game-master-client/releases)
+[![Server downloads](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/server-downloads.svg)](https://github.com/Lebbitheplow/open-game-master/releases)
+[![Latest release](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/release.svg)](https://github.com/Lebbitheplow/open-game-master/releases/latest)
+[![GitHub stars](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/stars.svg)](https://github.com/Lebbitheplow/open-game-master/stargazers)
+[![Discord](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/discord.svg)](https://discord.gg/B2tQFr3TYD)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-d4ab3a?labelColor=151229&style=flat-square)](LICENSE)
-[![Node 22+](https://img.shields.io/badge/node-22%2B-d4ab3a?labelColor=151229&style=flat-square)](package.json)
-[![Ruleset: 5e SRD 5.1](https://img.shields.io/badge/ruleset-5e%20SRD%205.1-d4ab3a?labelColor=151229&style=flat-square)](docs/rules-coverage.md)
-[![Runs: fully on-device](https://img.shields.io/badge/runs-fully%20on--device-d4ab3a?labelColor=151229&style=flat-square)](docs/install.md#requirements)
-[![AI: local, API or CLI agent](https://img.shields.io/badge/AI-local%20%C2%B7%20API%20%C2%B7%20CLI%20agent-d4ab3a?labelColor=151229&style=flat-square)](docs/install.md#requirements)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-e0703a?labelColor=151229&style=flat-square)](#)
+[![License: MIT](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/license.svg)](LICENSE)
+[![Node 22+](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/node.svg)](package.json)
+[![Ruleset: 5e SRD 5.1](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/ruleset.svg)](docs/rules-coverage.md)
+[![Runs: fully on-device](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/runs.svg)](docs/install.md#requirements)
+[![AI: local, API or CLI agent](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/ai.svg)](docs/install.md#requirements)
+[![PRs welcome](https://raw.githubusercontent.com/Lebbitheplow/open-game-master/badges/prs.svg)](#)
 
 </div>
-
-> [!NOTE]
-> Open Game Master was called Open Dungeon Master until October 2026. The apps,
-> worlds and accounts carry over unchanged; only the name and the website
-> (now [opengamemaster.com](https://opengamemaster.com)) moved.
 
 **Open Game Master** runs multiplayer (and solo) 5e
 campaigns with an AI Game Master, on your own machine. The narrator is whichever
@@ -54,7 +49,7 @@ and companions, following a secret story arc it regenerates as the campaign move
 
 ### Your turn, in cards
 
-<img src="docs/screenshot-table.png" alt="A fight in progress: the hand of action cards fanned out under the battle map, from Longsword, Longbow, Cure Wounds and Hunter's Mark to Dodge, Dash, Help and End turn, with the chronicle on the left and the party on the right" width="960">
+<img src="docs/screenshot-table.webp" alt="A fight in progress: the hand of action cards fanned out over the battle map's lower edge, from Longsword, Longbow, Unarmed and Cure Wounds to Hunter's Mark, Actions, Items and End turn, with the initiative portraits across the top, the chronicle on the left and the quest, combat tracker and party on the right" width="960">
 
 <sub><i>A live session of <b>Embers of the Saltglass Coast</b>. Your hand holds every action the sheet allows, each card says what it rolls and what it costs, and the server does the rolling. The battle map, the turn order and the party sit around it.</i></sub>
 

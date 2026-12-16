@@ -1,5 +1,7 @@
 "use client";
+import type { Locale } from "../../../lib/i18n/translate.ts";
 
+import { isOocAnswer } from "@/lib/dm/ooc-question";
 import { Copy, EyeOff, Flag, Scale, Undo2, VenetianMask } from "lucide-react";
 import { useId } from "react";
 import { GameIcon } from "@/components/ui/GameIcon";
@@ -8,6 +10,7 @@ import { SectionHead } from "@/components/ui/SectionHead";
 import { PortraitMedallion } from "@/components/sheet/SheetParts";
 import { useFaceChain } from "@/app/campaigns/[campaignId]/useFaceChain";
 import { useFaceSize } from "@/app/campaigns/[campaignId]/useFaceSize";
+import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { contentName } from "@/lib/content/names";
 import { playerFaces } from "@/lib/speaker-faces";
@@ -19,11 +22,7 @@ import {
   systemNoteWords,
   type CampaignMember,
 } from "@/lib/campaign-types";
-import type { Locale } from "@/lib/i18n/translate";
-import { pluralOf } from "@/lib/messages-logic";
 import { useLocale, useT } from "@/lib/locale";
-import { leadDirectionDisplay, partyNoteDisplay } from "@/lib/i18n/session-note-display";
-import { tradeNoteDisplay } from "@/lib/i18n/trade-display";
 import type { CampaignMessage } from "@/lib/db/messages";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import type { TranscriptSheet } from "@/app/campaigns/[campaignId]/departing";
@@ -52,7 +51,7 @@ export function copyAction(t: T, message: CampaignMessage): MessageAction {
     glyph: "ui-duplicate",
     icon: <Copy className="size-3.5" />,
     onSelect: () => {
-      void navigator.clipboard?.writeText(message.content).catch(() => {});
+      void copyText(message.content);
     },
   };
 }
@@ -541,7 +540,7 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
     return (
       <div data-tone="ember" className="panel session-banner-card rounded-xl border-ember-500/40">
         <SectionHead title={t("Party lead")} glyph="tab-lead" level="h4" className="mb-1" />
-        <p className="text-sm text-amber-100/90">{leadDirectionDisplay(content.slice(LEAD_NOTE_PREFIX.length), t.locale)}</p>
+        <p className="text-sm text-amber-100/90">{content.slice(LEAD_NOTE_PREFIX.length)}</p>
       </div>
     );
   }
@@ -570,8 +569,6 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
     );
   }
   const join = content.startsWith(JOIN_NOTE_PREFIX);
-  const raw = systemNoteWords(content);
-  const partyText = partyNoteDisplay(tradeNoteDisplay(raw, t.locale), t.locale);
   // The markers the DM reads (a joiner, a settled offer) come off. Begin's
   // note reads in the interface's language instead of its stored English.
   const text =
@@ -579,13 +576,11 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
       ? t("The party is assembled and the adventure begins.")
       : content === ADVENTURE_BEGINS_DM_LINE
         ? t("The party is assembled and the adventure begins. The Game Master opens the scene.")
-        : join || partyText !== raw
-          ? partyText
-          : translateSystemNote(t, raw);
+        : translateSystemNote(t, systemNoteWords(content));
   return (
     <p className="session-sysline">
       <GameIcon icon={{ kind: "glyph", key: join ? "system-party" : (glyph ?? "cue-bell") }} size="size-6" />
-      <span className="min-w-0">{text}</span>
+      <span className={isOocAnswer(content) ? "min-w-0 whitespace-pre-wrap" : "min-w-0"}>{text}</span>
     </p>
   );
 }
@@ -716,94 +711,9 @@ export function PlayerMessage({
 
 // Translates DB-stored turn change summary lines ("The story changes: ...",
 // "The fight changes: ...") for the EventLog at display time.
-const TURN_CHANGE_COUNTS = [
-  [
-    "character sheet",
-    "character sheets"
-  ],
-  [
-    "NPC",
-    "NPCs"
-  ],
-  [
-    "bond",
-    "bonds"
-  ],
-  [
-    "quest",
-    "quests"
-  ],
-  [
-    "timeline entry",
-    "timeline entries"
-  ],
-  [
-    "place",
-    "places"
-  ],
-  [
-    "shop",
-    "shops"
-  ],
-  [
-    "whisper",
-    "whispers"
-  ],
-  [
-    "note",
-    "notes"
-  ],
-  [
-    "fact of the world",
-    "facts of the world"
-  ],
-  [
-    "faction",
-    "factions"
-  ],
-  [
-    "lore entry",
-    "lore entries"
-  ],
-  [
-    "roll asked for",
-    "rolls asked for"
-  ],
-  [
-    "companion",
-    "companions"
-  ],
-  [
-    "seat",
-    "seats"
-  ],
-  [
-    "record",
-    "records"
-  ],
-  [
-    "creature",
-    "creatures"
-  ],
-  [
-    "token",
-    "tokens"
-  ],
-  [
-    "effect",
-    "effects"
-  ],
-  [
-    "dropped item",
-    "dropped items"
-  ]
-] as const;
 function translateChangePart(t: T, part: string): string {
   const counted = /^(\d+)\s+(.+)$/.exec(part.trim());
-  if (!counted) return t(part.trim());
-  const forms = TURN_CHANGE_COUNTS.find(([one, many]) => counted[2] === one || counted[2] === many);
-  if (!forms) return part.trim();
-  return pluralOf(t)(`{count} ${forms[0]}`, `{count} ${forms[1]}`, { count: Number(counted[1]) });
+  return counted ? t(`{count} ${counted[2]}`, { count: counted[1] }) : t(part.trim());
 }
 
 function joinLocalizedParts(t: T, parts: string[]): string {

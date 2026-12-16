@@ -1,4 +1,5 @@
 import { getContentDb } from "@/lib/content/db";
+import { spellSlugNamed } from "@/lib/content/spell-table-names";
 import { packWeightLb } from "@/lib/content/weight";
 import { listHomebrew } from "@/lib/db/homebrew";
 import { workshopClassId } from "@/lib/homebrew/class-data";
@@ -19,13 +20,14 @@ import {
 } from "@/lib/srd/spell-facts";
 import { mechSpellDamage } from "@/lib/srd/spell-dice";
 import { bakedSpellMech } from "@/lib/content/baked-spells";
+import { weaponSpellReach } from "@/lib/srd/weapon-spell";
 import {
   authoredSpellRow,
   parseSpellMech,
   spellMechFor,
   type SpellMech,
 } from "@/lib/srd/spell-mechanics";
-import { nameSearch, nearestFirst, searchNamed, textKey } from "@/lib/language/text-logic";
+import { nearestFirst, searchNamed, textKey } from "@/lib/language/text-logic";
 import { customSpellsOf, spellOnListKey } from "@/lib/classes/class-spell-list";
 import { checklistSpellsOn } from "@/lib/srd/spell-lists";
 import type { SqliteDatabase } from "@/lib/db/driver";
@@ -78,8 +80,6 @@ export type ItemEntry = ContentEntry & {
 
 type SearchOptions = {
   q?: string;
-  // Reader-facing matching, before pack pagination; engine callers omit it.
-  matchName?: (table: string, row: Pick<ContentEntry, "slug" | "name" | "source" | "documentSlug">) => boolean;
   limit?: number;
   offset?: number;
   // Whose homebrew a search reads: `userId` one author (their own shelf),
@@ -124,11 +124,9 @@ function foundSlugs(
   const clauses = table === "conditions" ? where.clauses : [PLAYED_DOCUMENTS_SQL, ...where.clauses];
   const filter = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
   const rows = db
-    .prepare(`SELECT slug, name, document_slug FROM ${table}${filter} ORDER BY name, slug`)
-    .all(...where.params) as Array<{ slug: string; name: string; document_slug: string }>;
-  const rank = nameSearch(options.q ?? "");
-  const matching = rows.filter((row) => rank(row.name) !== null || options.matchName?.(table, { slug: row.slug, name: row.name, source: "open5e", documentSlug: row.document_slug }));
-  return nearestFirst(matching, options.q ?? "", (row) => [row.name])
+    .prepare(`SELECT slug, name FROM ${table}${filter} ORDER BY name, slug`)
+    .all(...where.params) as Array<{ slug: string; name: string }>;
+  return searchNamed(rows, options.q ?? "", (row) => [row.name])
     // Level Up's version of an SRD entry never reaches a 5.1 table: the SRD
     // row answers the name (issue #570).
     .filter((row) => !isTwinSlug(table, row.slug) && (options.unoffered || offeredSlug(table, row.slug)))
@@ -300,9 +298,7 @@ export function searchSpells(
   const limit = clampLimit(options.limit);
   // By the spell's name or one of the others it is printed under, the
   // nearest find first.
-  const rank = nameSearch(options.q ?? "");
-  const matching = allPackSpells().filter((row) => rank(row.name, ...row.aliases) !== null || options.matchName?.("spells", row));
-  const rows = nearestFirst(matching, options.q ?? "", (row) => [row.name, ...row.aliases])
+  const rows = searchNamed(allPackSpells(), options.q ?? "", (row) => [row.name, ...row.aliases])
     .filter(
       (row) =>
         // The class as a whole entry of the row's lists, as the save's check
@@ -415,11 +411,16 @@ export function findSpellByName(name: string, authors?: string | string[]): Spel
   }
   const userIds = Array.isArray(authors) ? authors : authors ? [authors] : [];
   // A forgotten spell still answers for the lists that already hold it.
-  return (
-    searchSpells({ q: trimmed, userIds, limit: MAX_LIMIT, includeArchived: true }).find((entry) =>
-      spellNameMatches(entry, trimmed),
-    ) ?? null
+  const found = searchSpells({ q: trimmed, userIds, limit: MAX_LIMIT, includeArchived: true }).find((entry) =>
+    spellNameMatches(entry, trimmed),
   );
+  if (found) {
+    return found;
+  }
+  // The name the table's own language prints a published spell under
+  // ("Soins" for Cure Wounds, spell-table-names.ts), on a miss alone.
+  const slug = spellSlugNamed(trimmed);
+  return slug ? (allPackSpells().find((entry) => entry.slug === slug) ?? null) : null;
 }
 
 // The published spell a table's workshop copy runs as, or null for a
@@ -850,7 +851,12 @@ export type ResolvedSpellMech = {
 function packSpellMech(entry: SpellEntry): SpellMech | null {
   const stored = entry.source === "open5e" && entry.documentSlug !== AUTHORED_DOCUMENT ? storedReading("spell", entry.slug) : null;
   if (stored && stored.source !== "hand-written") {
-    return stored.mechanics as SpellMech | null;
+    const mech = stored.mechanics as SpellMech | null;
+    // A pack read before weapon spells were stored nothing for Biting Arrow
+    // or Air Wave, and pc_attack rolled them as ranged spell attacks (issue
+    // 1224). A spell attack it did read stays as read.
+    const swing = mech?.attack || mech?.weapon ? null : weaponSpellReach(String(entry.data.desc ?? ""));
+    return swing ? { resolution: "attack", weapon: { reach: swing } } : mech;
   }
   return parseSpellMech({
     desc: String(entry.data.desc ?? ""),

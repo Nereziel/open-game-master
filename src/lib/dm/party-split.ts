@@ -1,6 +1,5 @@
 import type { Campaign } from "@/lib/db/campaigns";
-import { requestUtilityMessage } from "@/lib/dm/model";
-import { arcTextTimeoutMs } from "@/lib/model-client";
+import { askReader } from "@/lib/dm/reader-call";
 import { stripReasoningArtifacts } from "@/lib/story-prompt";
 import { getClock } from "@/lib/db/clock";
 import { getDmTurn } from "@/lib/db/dm-turns";
@@ -54,6 +53,12 @@ const samePlaceName = (one: string, other: string) => Boolean(one) && textKey(on
 // person's "Who goes" on a table's first move. Needed because the scene cuts
 // back to them by the place's name.
 const UNNAMED_PLACE = "The Starting Point";
+
+// The stand-in is no place of the story: nothing is written up there
+// (turn.ts handleLocationCall).
+export function isUnnamedPlace(name: string): boolean {
+  return textKey(name) === textKey(UNNAMED_PLACE);
+}
 
 // The party in play, as a split counts it: its fielded, living characters
 // and the companions with them (party-budget.ts). A summoned creature goes
@@ -148,13 +153,8 @@ export async function readParting(
   campaign: Campaign,
   history: readonly CampaignMessage[],
   read: PartingReader = async (messages) => {
-    const { message, error } = await requestUtilityMessage(campaign.settings, messages, {
-      meta: { task: "party_split" },
-      timeoutMs: arcTextTimeoutMs(),
-      thinking: false,
-      temperature: 0,
-    });
-    return error ? null : stripReasoningArtifacts(String(message?.content ?? ""));
+    const reply = await askReader(campaign.settings, messages, { task: "party_split" });
+    return reply === null ? null : stripReasoningArtifacts(reply);
   },
 ): Promise<void> {
   const before = getParty(campaign.id);

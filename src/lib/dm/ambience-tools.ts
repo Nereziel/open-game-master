@@ -50,7 +50,7 @@ export const ambienceTools: ToolDef[] = [
     function: {
       name: "set_ambience",
       description:
-        "Change what the table is hearing. Call it when the party arrives somewhere that sounds different or the mood of the scene turns, not every reply. Leave a layer out to keep it as it is, or send \"none\" to silence it.",
+        "Change background sound or music as the scene turns. Omit to keep, 'none' to silence.",
       parameters: {
         type: "object",
         additionalProperties: false,
@@ -58,17 +58,16 @@ export const ambienceTools: ToolDef[] = [
           bed: {
             type: "string",
             enum: [...cueIds("bed"), SILENCE],
-            description: "Where they are.",
+            description: "Place or weather.",
           },
           music: {
             type: "string",
             enum: [...cueIds("music"), SILENCE],
-            description: "What the scene is doing to them.",
           },
           hold: {
             type: "boolean",
             description:
-              "Keep this playing until you change it again: the engine stops following the scene on its own. Use it when the sound is the point (a ritual, a siege), not for ordinary travel.",
+              "Stop automatic changes until you change this layer.",
           },
         },
       },
@@ -79,12 +78,17 @@ export const ambienceTools: ToolDef[] = [
     function: {
       name: "play_sting",
       description:
-        "Play one sound, once, over whatever is already playing: a thunderclap, a door slamming, a roar out of the dark. Call it for a single beat you want the table to flinch at. It changes nothing about the scene's ambience.",
+        "Play one sound over the scene. Combat already plays hits and spells.",
       parameters: {
         type: "object",
         additionalProperties: false,
         properties: {
-          cue: { type: "string", enum: cueIds("sting") },
+          cue: {
+            type: "string",
+            enum: cueIds("sting"),
+            description:
+              "Use beast_roar for animals, dragon_roar for dragons and roar only for an eldritch moan.",
+          },
         },
         required: ["cue"],
       },
@@ -151,7 +155,9 @@ export function handleSetAmbience(
     ["music", music],
   ] as const) {
     if (typeof value === "string" && cueById(value)?.layer !== layer) {
-      return { error: `"${value}" is not a ${layer} cue. Use one from the list.`, retry: true };
+      // A compact call names the beds only as "a move_party scene" (tool-profiles.ts shareSceneChoices).
+      const where = layer === "bed" ? "Use one of move_party's scenes or a bed this tool names." : "Use one from the list.";
+      return { error: `"${value}" is not a ${layer} cue. ${where}`, retry: true };
     }
   }
 
@@ -181,6 +187,9 @@ export function handleSetAmbience(
 export function handlePlaySting(
   campaign: Campaign,
   rawArguments: string,
+  // A pop scare that takes this sting to land with its picture
+  // (src/lib/dm/scare.ts takeStartleSting): it plays then, not now.
+  takenByScare?: (cueId: string) => boolean,
 ): ToolResult {
   if (!enabled(campaign)) {
     return { error: "This table has the sound library switched off.", retry: true };
@@ -194,6 +203,9 @@ export function handlePlaySting(
   const cue = cueById(args.cue);
   if (!cue || cue.layer !== "sting") {
     return { error: `"${args.cue}" is not a sting. Use one from the list.`, retry: true };
+  }
+  if (takenByScare?.(cue.id)) {
+    return { ok: true, played: cue.label };
   }
   // Ephemeral by nature: a sting is only true while it is happening, so a
   // client that reconnects a minute later must not be made to jump.

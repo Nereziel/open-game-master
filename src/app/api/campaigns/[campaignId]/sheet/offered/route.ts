@@ -67,7 +67,7 @@ export async function POST(
     return Response.json({ error: taken }, { status: 409 });
   }
   const level = door.level;
-  const admitted = admitLibraryForSeat(offer.character, door.campaign, context.user.id, level, parsed.data.picks, t.locale);
+  const admitted = admitLibraryForSeat(offer.character, door.campaign, context.user.id, level, parsed.data.picks);
   if (!admitted.ok) {
     return refusal(admitted.problems);
   }
@@ -78,7 +78,7 @@ export async function POST(
   const sheet = createSheet(campaignId, context.user.id, level, admitted.sheet, libraryCharacter.id);
   admitted.settle?.();
   claimPregen(campaignId, offer.character.id, context.user.id, sheet.id);
-  queueLibraryPortrait(libraryCharacter);
+  queueLibraryPortrait(libraryCharacter, context.campaign);
   seatAddedSheet(context.campaign, context.user.id, sheet.id);
   publishPersisted(campaignId, "sheet_updated", { sheet });
   announceMidGameJoin(context, sheet, door.fallen?.name);

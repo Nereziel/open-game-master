@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense, createContext, use, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { loadCatalog, catalogReady, retryCatalog } from "./i18n/catalog-loader";
-import { LOCALE_COOKIE, parseLocale } from "./i18n/locale";
+import { loadCatalog } from "./i18n/catalog-loader";
+import { LOCALE_COOKIE, localeOfTag } from "./i18n/locale";
+import { catalogInstalled, isLocale } from "./i18n/translate";
 import { localeTag, translate, translatePlural, type Locale, type MessageKey, type MessageVars } from "./messages-logic";
+import { readStored, writeStored } from "@/lib/safe-storage";
 
 // The interface's language, beside the theme and the scale (theme-mode.ts).
 // It lives in localStorage and a cookie (odm_locale) as the reader's own
@@ -18,17 +20,14 @@ const LOCALE_KEY = "odm.locale";
 
 const ServerLocaleContext = createContext<Locale>("en");
 
-// The page the server rendered in French hydrates in French: until the
-// catalog's chunk is in (catalog-loader.ts), the tree waits under Suspense
-// and React keeps the server's HTML, rather than hydrating English over
-// French and throwing the page away. On the server the catalog is already
-// installed (fr-catalog.ts), so nothing waits there.
+// The page the server rendered in French, Spanish or German hydrates in it:
+// until the catalog's chunk is in (catalog-loader.ts), the tree waits under
+// Suspense and React keeps the server's HTML, rather than hydrating English
+// over it and throwing the page away. On the server the catalogs are already
+// installed (fr-catalog.ts, es-catalog.ts, de-catalog.ts), so nothing waits
+// there.
 function CatalogGate({ locale, children }: { locale: Locale; children: ReactNode }) {
   use(loadCatalog(locale));
-  // LocaleApplier can run outside this Suspense boundary while the catalog
-  // is still loading. Reapply after the gate commits so a full navigation
-  // cannot leave <html lang> in English when the translated tree is ready.
-  useEffect(() => { applyLocale(); }, [locale]);
   return <>{children}</>;
 }
 
@@ -68,7 +67,6 @@ export function setServerLocale(locale: Locale | null) {
   }
   serverDefault = locale;
   if (typeof window !== "undefined") {
-    retryCatalog(resolveLocale(readLocaleChoice()));
     applyLocale();
     emit();
   }
@@ -89,17 +87,18 @@ export function readLocaleChoice(): LocaleChoice {
   if (typeof window === "undefined") {
     return "auto";
   }
-  const stored = window.localStorage.getItem(LOCALE_KEY);
-  return parseLocale(stored) ?? "auto";
+  const stored = readStored(LOCALE_KEY);
+  return isLocale(stored) ? stored : "auto";
 }
 
 // Headers that tell the server which language the reader chose, for the
 // surfaces the app builds per request (the starter's cards, the join
 // previews, the rulebook). An explicit choice wins over the browser's
 // Accept-Language — a French reader on an English-locale desktop reads
-// French. Auto sends the effective language, including the server default.
+// French; "auto" sends nothing, leaving the browser's word as ever.
 export function odmLocaleHeaders(): Record<string, string> {
-  return { "X-Odm-Locale": resolveLocale(readLocaleChoice()) };
+  const choice = readLocaleChoice();
+  return choice === "auto" ? {} : { "X-Odm-Locale": choice };
 }
 
 // The browser's own preference order decides "auto": the first language the
@@ -116,47 +115,38 @@ export function resolveLocale(choice: LocaleChoice): Locale {
     return "en";
   }
   for (const tag of navigator.languages ?? [navigator.language]) {
-    const language = parseLocale(tag.toLowerCase().split("-")[0]);
-    if (language) return language;
+    const locale = localeOfTag(tag);
+    if (locale) {
+      return locale;
+    }
   }
   return "en";
 }
 
 export function writeLocaleChoice(choice: LocaleChoice) {
   if (choice === "auto") {
-    window.localStorage.removeItem(LOCALE_KEY);
+    writeStored(LOCALE_KEY, null);
     document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
   } else {
-    window.localStorage.setItem(LOCALE_KEY, choice);
+    writeStored(LOCALE_KEY, choice);
     document.cookie = `${LOCALE_COOKIE}=${choice}; path=/; max-age=31536000; SameSite=Lax`;
   }
-  retryCatalog(resolveLocale(choice));
   applyLocale();
   emit();
 }
 
-const observedCatalogLoads = new WeakSet<Promise<void>>();
-
 // The locale the screen shows: the reader's, once its catalog is in. Asked
-// for French before the chunk has arrived it starts the fetch and reads
+// for a language before its chunk has arrived it starts the fetch and reads
 // English, then every translated string switches together when it lands.
 function shownLocale(): Locale {
   const wanted = resolveLocale(readLocaleChoice());
-  if (catalogReady(wanted)) {
+  if (catalogInstalled(wanted)) {
     return wanted;
   }
-  const pending = loadCatalog(wanted);
-  if (!observedCatalogLoads.has(pending)) {
-    observedCatalogLoads.add(pending);
-    void pending.then(() => {
-      // A failure already leaves English on screen. Do not emit again or
-      // attach another callback on each snapshot read.
-      if (catalogReady(wanted) && resolveLocale(readLocaleChoice()) === wanted) {
-        applyLocale();
-        emit();
-      }
-    });
-  }
+  void loadCatalog(wanted).then(() => {
+    applyLocale();
+    emit();
+  });
   return "en";
 }
 
@@ -167,7 +157,7 @@ export function applyLocale() {
     return;
   }
   const wanted = resolveLocale(readLocaleChoice());
-  document.documentElement.lang = localeTag(catalogReady(wanted) ? wanted : "en");
+  document.documentElement.lang = localeTag(catalogInstalled(wanted) ? wanted : "en");
 }
 
 export function useLocale(): Locale {
@@ -209,7 +199,11 @@ export function useTp() {
 // choice before the first paint settles and again whenever it changes.
 export function LocaleApplier() {
   useEffect(() => {
-    applyLocale();
+    // The server already set <html lang>. Wait for the catalog before
+    // applying the reader's client choice, even when the first render
+    // suspended and no useLocale subscriber ever asked for the chunk.
+    const wanted = resolveLocale(readLocaleChoice());
+    void loadCatalog(wanted).then(applyLocale);
     return subscribe(applyLocale);
   }, []);
   return null;

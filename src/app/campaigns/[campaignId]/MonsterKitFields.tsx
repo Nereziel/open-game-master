@@ -1,6 +1,5 @@
 "use client";
 
-import { applyHalfDragon, DRAGON_COLORS, type DragonColor } from "@/lib/bestiary/half-dragon";
 import { Plus, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
@@ -37,8 +36,7 @@ import { textKey } from "@/lib/language/text-logic";
 import { useLocale, useT } from "@/lib/locale";
 import { contentName } from "@/lib/content/names";
 import { damageWords } from "@/lib/dm/damage-logic";
-import { canonicalRuleTermList } from "@/lib/i18n/rule-term-input";
-import { gameTermWord } from "@/lib/i18n/game-term-labels";
+import type { Locale } from "@/lib/messages-logic";
 
 // The half of the monster editor that picks rather than types.
 //
@@ -79,8 +77,6 @@ export function TermPicker({
   wordFor?: (term: string) => string;
 }) {
   const t = useT();
-  const [editing, setEditing] = useState<string | null>(null);
-  const options = known.map((term) => ({ value: term, label: wordFor?.(term) ?? term }));
   const extras = parseTerms(value).filter(
     (term) => !known.some((entry) => textKey(entry) === textKey(term)),
   );
@@ -124,18 +120,31 @@ export function TermPicker({
         ))}
       </div>
       <input
-        value={editing ?? value}
-        onChange={(event) => {
-          const input = event.target.value;
-          setEditing(input);
-          onChange(canonicalRuleTermList(input, options));
-        }}
-        onBlur={() => setEditing(null)}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
         placeholder={t("or type your own, comma separated")}
         className={cn(input, "w-full")}
       />
     </div>
   );
+}
+
+// The movement words the French SRD's own stat blocks print (« marche »,
+// « fouissement », « escalade », « vol », « nage »). English keeps the raw
+// mode, exactly as the picker always read it.
+const MOVEMENT_WORDS_FR: Record<string, string> = {
+  walk: "marche",
+  burrow: "fouissement",
+  climb: "escalade",
+  fly: "vol",
+  swim: "nage",
+};
+
+function movementModeWord(mode: string, locale: Locale): string {
+  if (locale !== "fr") {
+    return mode;
+  }
+  return MOVEMENT_WORDS_FR[mode] ?? mode;
 }
 
 // Speed is one printed string ("30, fly 60") because that is what a stat
@@ -159,14 +168,14 @@ export function SpeedPicker({
       <div className="flex flex-wrap gap-2">
         {(["walk", ...MOVEMENT_MODES] as const).map((mode) => (
           <div key={mode} className="flex flex-col gap-0.5">
-            <span className="text-[10px] capitalize text-stone-600">{gameTermWord("movement", mode, locale)}</span>
+            <span className="text-[10px] capitalize text-stone-600">{movementModeWord(mode, locale)}</span>
             <NumberStepper
               min={0}
               max={999}
               step={5}
               value={speeds[mode] ?? 0}
               onChange={(feet) => set(mode, feet)}
-              label={t("{mode} speed in feet", { mode: gameTermWord("movement", mode, locale) })}
+              label={t("{mode} speed in feet", { mode: movementModeWord(mode, locale) })}
               size="sm"
             />
           </div>
@@ -222,8 +231,6 @@ export function MonsterKitPanel({
   const [shield, setShield] = useState(false);
   const [weaponName, setWeaponName] = useState("");
   const [weaponMod, setWeaponMod] = useState(3);
-  const [dragon, setDragon] = useState<DragonColor | "">("");
-  const [templateNote, setTemplateNote] = useState("");
 
   const subclasses = subclassOptionsFor(classId);
   const features = classFeatureLines(classId, subclass, level);
@@ -327,33 +334,6 @@ export function MonsterKitPanel({
           </div>
         </div>
       ) : null}
-
-      <div className="flex flex-wrap items-end gap-2">
-        <Select
-          label={t("Half-dragon template")}
-          value={dragon}
-          onChange={(value) => setDragon(value as DragonColor | "")}
-          options={[{ value: "", label: t("Dragon half") }, ...DRAGON_COLORS.map((color) => ({ value: color as string, label: gameTermWord("dragonColor", color, locale) }))]}
-        />
-        <button
-          type="button"
-          disabled={!dragon}
-          onClick={() => {
-            if (!dragon) return;
-            const made = applyHalfDragon(draft, dragon);
-            if ("error" in made) {
-              setTemplateNote(made.error);
-              return;
-            }
-            setTemplateNote(made.note);
-            onChange(made.draft);
-          }}
-          className="rounded-md border border-stone-700 px-2 py-1 text-[11px] text-stone-300 hover:text-amber-100 disabled:opacity-40"
-        >
-          {t("Make it a half-dragon")}
-        </button>
-        {templateNote ? <span className="live-in basis-full text-[10px] text-stone-500">{templateNote}</span> : null}
-      </div>
 
       <div className="flex flex-wrap items-end gap-2">
         <Select

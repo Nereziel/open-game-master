@@ -1,4 +1,5 @@
 "use client";
+import type { Locale } from "../../../../lib/i18n/translate.ts";
 
 import { repeatedGrants } from "@/lib/srd/racial-grants";
 import { useMemo, useState, type ReactNode } from "react";
@@ -13,13 +14,12 @@ import { flattenGroups, lineageArt, srdRaceFor } from "../lineage";
 import { lineageFits } from "../lineageFits";
 import { SRD_CLASSES } from "@/lib/srd";
 import { useLocale, useT, useTp } from "@/lib/locale";
-import type { Locale } from "@/lib/messages-logic";
 import { textKey } from "@/lib/language/text-logic";
 import type { CardFacet } from "../OptionCardGrid";
 import type { Ability } from "@/lib/schemas/sheet";
 import { OptionCardGrid, type OptionCardGroup } from "../OptionCardGrid";
 import type { PickerGroup } from "../OptionPicker";
-import { contentName } from "@/lib/content/names";
+import { contentName, speciesTraitName, trainingLanguageLabel } from "@/lib/content/names";
 import { knownTraining } from "../FeatChoicesFields";
 import { RacialChoicesSection } from "../RacialChoicesSection";
 import type { BackgroundOption, RaceOption } from "../useBuilderOptions";
@@ -29,27 +29,25 @@ import { bonusLanguageCount } from "../submit";
 import { StepPanel, inputClass } from "./shared";
 
 function languageHelp(t: (key: string, vars?: Record<string, string | number>) => string, race: RaceOption, background: BackgroundOption | undefined, locale: Locale = "en"): string {
-  const languageName = (name: string) => t(name, { context: "character.language" });
-  const joinLanguages = (names: string[]) => names.map(languageName).join(` ${t("and")} `);
-  const langs = joinLanguages(race.languages);
+  const langs = race.languages.map((language) => trainingLanguageLabel(language, locale)).join(locale === "zh" ? "、" : locale === "fr" ? " et " : " and ");
   const parts = [t("{race} speaks {langs}", { race: contentName("species", race.name, locale), langs })];
   const choice = race.languageChoice;
   const open = race.bonusLanguages - (choice?.count ?? 0);
   if (choice) {
-    parts.push(t(choice.count === 1 ? "plus one of {from}" : "plus {count} of {from}", { count: choice.count, from: choice.from.map(languageName).join(", ") }));
+    parts.push(t(choice.count === 1 ? "plus one of {from}" : "plus {count} of {from}", { count: choice.count, from: choice.from.join(", ") }));
   }
   if (open > 0) {
     parts.push(t("{join} {count} of your choice", { join: choice ? t("and") : t("plus"), count: open }));
   }
   if (background?.knownLanguages?.length) {
-    parts.push(t("and {langs} from your {background} background", { langs: joinLanguages(background.knownLanguages), background: contentName("backgrounds", background.name, locale) }));
+    parts.push(t("and {langs} from your {background} background", { langs: background.knownLanguages.map((language) => trainingLanguageLabel(language, locale)).join(locale === "zh" ? "、" : " and "), background: background.name }));
   }
   if (background?.languages) {
     parts.push(
       t("{join} {count} more from your {background} background", {
         join: race.bonusLanguages > 0 ? t("and") : t("plus"),
         count: background.languages,
-        background: contentName("backgrounds", background.name, locale),
+        background: background.name,
       }),
     );
   }
@@ -106,10 +104,10 @@ export function AncestryStep({
           if (!slide) {
             return [];
           }
-          return [lineageCard({ slide })];
+          return [lineageCard({ slide, locale })];
         }),
       })),
-    [raceGroups, slides],
+    [raceGroups, slides, locale],
   );
   const facets = useMemo(() => raceFacets(t, locale, slides), [t, locale, slides]);
 
@@ -138,11 +136,11 @@ export function AncestryStep({
               <span className="text-amber-200">{contentName("species", race.name, locale)}</span>
               {race.source ? <span className="font-mono text-[0.875rem] text-stone-500"> · {race.source}</span> : null}
               <span className="text-amber-200">: </span>
-              {race.note}
+              {race.note.split(" · ").map((trait) => speciesTraitName(race.id, trait, locale)).join(" · ")}
             </span>
             <InfoButton
               label={contentName("species", race.name, locale)}
-              text={describeRace(race.id, locale) ?? race.note}
+              text={describeRace(race.id) ?? race.note}
               reference={{ kind: "races", slug: race.slug ?? race.id }}
             />
           </span>
@@ -208,7 +206,7 @@ export function AncestryStep({
                       !race.languages.includes(language) &&
                       !(background?.knownLanguages ?? []).includes(language) &&
                       (state.bonusLanguages[index] === language || !state.bonusLanguages.includes(language)),
-                  ).map((language) => ({ value: language as string, label: t(language, { context: "character.language" }) })),
+                  ).map((language) => ({ value: language as string, label: trainingLanguageLabel(language, locale) })),
                 ]}
               />
             ))}
@@ -313,7 +311,7 @@ function sizeLabel(t: (key: string, vars?: Record<string, string | number>) => s
 // its size and its book. Each offers only the values some lineage has. A
 // lineage whose bumps are the player's to place raises anything they like
 // and suits any class.
-function raceFacets(t: (key: string, vars?: Record<string, string | number>) => string, locale: "en" | "fr" | "cs", slides: LineageSlide[]): CardFacet[] {
+function raceFacets(t: (key: string, vars?: Record<string, string | number>) => string, locale: Locale, slides: LineageSlide[]): CardFacet[] {
   const byId = new Map(slides.map((slide) => [slide.id, slide]));
   const sizeOf = (id: string) => srdRaceFor(id)?.size ?? "";
   const bookOf = (slide: LineageSlide) => slide.source || t("Core rules");
@@ -378,7 +376,7 @@ export function lineageSlidesFor(
         // The name as the picker shows it, in the reader's language; the art
         // and the heritage reads keep the English entry name.
         name: option.name,
-        art: lineageArt(entry.id, `${option.meta ?? ""} ${entry.name}`, gender),
+        art: lineageArt(entry.id, `${option.meta ?? ""} ${entry.name}`, gender, entry.pictures),
         canonical: option.meta,
         // Named on the card only where the group heading is not the book.
         sourceOnCard: option.source,

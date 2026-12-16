@@ -16,23 +16,24 @@ import {
 import { getHouseRulesText, setHouseRules } from "@/lib/db/rules";
 import { mergeHouseRules } from "@/lib/rulesets/logic";
 import { arcRoom } from "@/lib/dm/arc-logic";
-import { checkProse, proseWarningLine, proseWarningParts } from "@/lib/workshop/prose-check";
+import { checkProse, proseWarningLine } from "@/lib/workshop/prose-check";
 import { copiesFrom, recordOrigin, type OriginKind } from "@/lib/db/content-origins";
 import { linkWorkshop } from "@/lib/db/campaign-workshops";
 import {
   copyFactions,
   copyKind,
   copyOneRow,
-  copyOverworld,
   type CopyContext,
   type RowKind,
 } from "@/lib/db/content-copy";
+import { copyRegionMaps, homeLandFor } from "@/lib/db/content-copy-realms";
+import { bindSequelRelationships, copySequel, storyToContinue } from "@/lib/db/sequel";
+import { listSheets } from "@/lib/db/sheets";
 import { getCommonWorkshop } from "@/lib/db/workshop-common";
 import { getWorldDoc, hasWorldDoc } from "@/lib/db/world-forge";
 import { arrivingShelf, bringItems, bringMonsters } from "@/lib/db/import-monsters";
 import { importRowsOf, remapImportedRefs, tableRowsLeftBehind } from "@/lib/db/content-import-refs";
 import { parseRef } from "@/lib/worldforge/model";
-import type { ImportResultNote } from "@/lib/workshop/import-display";
 import { copyWorldDoc } from "@/lib/db/world-forge-io";
 import { normalizeStock } from "@/lib/db/shops";
 import {
@@ -117,6 +118,7 @@ export function readImportSource(sourceId: string): ImportSource {
   source.npcs = (allRows(`SELECT id, name FROM npcs WHERE campaign_id = ?`, sourceId) as ImportSource["npcs"]).sort(byName);
   source.factions = (allRows(`SELECT id, name FROM factions WHERE campaign_id = ?`, sourceId) as ImportSource["factions"]).sort(byName);
   source.maps = (allRows(`SELECT id, name FROM prepared_maps WHERE campaign_id = ?`, sourceId) as ImportSource["maps"]).sort(byName);
+  source.themes = (allRows(`SELECT id, name FROM campaign_themes WHERE campaign_id = ?`, sourceId) as ImportSource["themes"]).sort(byName);
   // A shop's place and keeper ride along so the planner can say which
   // shops would arrive unplaced or unkept, and its shelf's size for the
   // preview (#171). The shelf counted is the one a copy starts with.
@@ -152,6 +154,9 @@ export function readImportSource(sourceId: string): ImportSource {
 
   source.world = hasWorldDoc(sourceId) ? [{ id: sourceId, name: "WorldForge" }] : [];
 
+  // A played campaign's story, to continue in a new one (src/lib/db/sequel.ts).
+  source.story = storyToContinue(sourceId) ? [{ id: sourceId, name: "The story so far" }] : [];
+
   return source;
 }
 
@@ -168,6 +173,7 @@ export function readTargetExisting(campaignId: string): ImportExisting {
   existing.factions = names(`SELECT name FROM factions WHERE campaign_id = ?`);
   existing.maps = names(`SELECT name FROM prepared_maps WHERE campaign_id = ?`);
   existing.shops = names(`SELECT name FROM shops WHERE campaign_id = ?`);
+  existing.themes = names(`SELECT name FROM campaign_themes WHERE campaign_id = ?`);
   // A board is compiled rather than copied, so there is no name to collide
   // on. What matters at the target is whether an arc already exists, which
   // planImport is told separately.
@@ -180,10 +186,11 @@ export function readTargetExisting(campaignId: string): ImportExisting {
     : [];
   existing.houseRules = getHouseRulesText(campaignId).trim() ? ["House rules"] : [];
   existing.world = hasWorldDoc(campaignId) ? ["WorldForge"] : [];
+  existing.story = [];
   return existing;
 }
 
-const ROW_KIND_SET = new Set<string>(["maps", "locations", "lore", "tables", "encounters", "npcs", "factions", "shops"]);
+const ROW_KIND_SET = new Set<string>(["maps", "locations", "lore", "tables", "encounters", "npcs", "factions", "shops", "themes"]);
 
 // Live copies at the target of the source's rows, per import kind, for the
 // planner's "already here" (src/lib/db/content-origins.ts).
@@ -228,7 +235,6 @@ function usedLinks(compiled: CompiledBoard): Record<LinkKind, string[]> {
 
 function boardFactsFor(source: Campaign, compiled: CompiledBoard, common: Campaign | null): BoardFacts {
   const links = usedLinks(compiled);
-  const summary = summarizeCompile(compiled, false);
   const inCommon = (kind: LinkKind) =>
     common
       ? [...new Set(links[kind])].filter((id) =>
@@ -249,15 +255,11 @@ function boardFactsFor(source: Campaign, compiled: CompiledBoard, common: Campai
       : null,
     beats: compiled.arcBeats,
     moments: compiled.moments.length,
-    arcProblem: summary.arcRefusal,
-    ...(summary.arcRefusalDisplay ? { arcProblemDisplay: summary.arcRefusalDisplay } : {}),
+    arcProblem: summarizeCompile(compiled, false).arcRefusal,
     beatTitles: compiled.arcPlan.map((beat) => getBeat(beat.cardId)?.title ?? beat.cardId),
     momentTitles: compiled.moments.map((moment) => moment.name),
     proseNotes: listBeats(source.id)
-      .map((card) => {
-        const warnings = checkProse(card.body);
-        return { title: card.title, message: proseWarningLine(warnings), parts: proseWarningParts(warnings, card.body) };
-      })
+      .map((card) => ({ title: card.title, message: proseWarningLine(checkProse(card.body)) }))
       .filter((note) => note.message),
   };
 }
@@ -334,7 +336,26 @@ export function planContentImport(
     tableRowsLeft: chosen.includes("tables")
       ? tableRowsLeftBehind(sourceId, (kind, id) => chosen.includes(kind) || Boolean(alreadyHere[kind]?.includes(id)))
       : 0,
+    ...(chosen.includes("overworld") ? regionLandOf(sourceId, campaignId) : {}),
   });
+}
+
+// Where the source's region map lands here (issue 1352): over the land an
+// earlier import of it made, or beside a map already here as a new realm
+// named after the source's home (src/lib/db/content-copy-realms.ts), and
+// how many other lands with maps of their own come with it.
+function regionLandOf(sourceId: string, campaignId: string): { regionLand?: { again: boolean; name: string }; sourceRealms: number } {
+  const sourceRealms = (allRows(`SELECT COUNT(*) AS n FROM realms WHERE campaign_id = ? AND id <> '' AND terrain <> ''`, sourceId)[0]?.n as number) ?? 0;
+  const earlier = copiesFrom(campaignId, sourceId).get("realms:");
+  if (earlier !== undefined) {
+    const name = earlier ? String(allRows(`SELECT name FROM realms WHERE campaign_id = ? AND id = ?`, campaignId, earlier)[0]?.name ?? "") : "";
+    return { regionLand: { again: true, name }, sourceRealms };
+  }
+  if (!allRows(`SELECT 1 FROM overworld_maps WHERE campaign_id = ?`, campaignId).length) {
+    return { sourceRealms };
+  }
+  const home = String(allRows(`SELECT name FROM realms WHERE campaign_id = ? AND id = ''`, sourceId)[0]?.name ?? "");
+  return { regionLand: { again: false, name: home || getCampaignById(sourceId)?.title || "" }, sourceRealms };
 }
 
 // The battle maps and encounters a world's places link to, counted once each.
@@ -362,7 +383,6 @@ export type ImportOutcome = {
   beatsAdded: number;
   // What both sides of a WorldForge reimport changed, kept as here (WF-03).
   worldConflicts?: string[];
-  worldConflictDisplays?: ImportResultNote[];
   // Stat blocks and roster monsters nothing at this table answers to.
   unresolved?: string[];
   // Hand-built monsters copied into this table's bestiary for the NPCs and
@@ -378,7 +398,6 @@ export type ImportOutcome = {
   // Roll-table rows whose table, NPC or lore entry stayed behind, and what
   // each names here now (src/lib/db/content-import-refs.ts).
   referenceNotes?: string[];
-  referenceNoteDisplays?: ImportResultNote[];
 };
 
 // Copies the planned rows. One transaction, so a constraint the planner
@@ -442,7 +461,6 @@ export function runContentImport(input: {
   const counts = { copied: 0, kept: 0, unbound: 0 };
   // Links changed here and in the copied world (world-link-merge.ts).
   let worldConflicts: string[] = [];
-  let worldConflictDisplays: ImportResultNote[] = [];
   const finalNames = new Map<string, string>(
     plan.items.map((item) => [`${item.kind}:${item.sourceId}`, item.finalName]),
   );
@@ -451,7 +469,7 @@ export function runContentImport(input: {
   const taken = new Map<RowKind, Set<string>>();
   const takenFor = (kind: RowKind) => {
     const label = kind === "lore" ? "title" : "name";
-    const table = { maps: "prepared_maps", locations: "locations", lore: "lore_entries", tables: "roll_tables", encounters: "encounter_templates", npcs: "npcs", shops: "shops" }[kind];
+    const table = { maps: "prepared_maps", locations: "locations", lore: "lore_entries", tables: "roll_tables", encounters: "encounter_templates", npcs: "npcs", shops: "shops", themes: "campaign_themes" }[kind];
     let set = taken.get(kind);
     if (!set) {
       set = new Set(allRows(`SELECT ${label} AS name FROM ${table} WHERE campaign_id = ?`, campaignId).map((row) => textKey(String(row.name))));
@@ -467,8 +485,8 @@ export function runContentImport(input: {
     campaignId,
     now,
     nameFor: (kind, id, fallback) => finalNames.get(`${kind}:${id}`) ?? fallback,
-    track: (kind: OriginKind, sourceRowId: string) => {
-      const id = crypto.randomUUID();
+    track: (kind: OriginKind, sourceRowId: string, wanted?: string) => {
+      const id = wanted ?? crypto.randomUUID();
       idMap.set(`${kind}:${sourceRowId}`, id);
       recordOrigin(campaignId, kind, id, originId, sourceRowId);
       // A row from the shared workshop draws on it too.
@@ -514,6 +532,11 @@ export function runContentImport(input: {
     if (source.kind === "workshop") {
       link(source.id);
     }
+    // Which land the source's home is here, before any place is filed in
+    // it: a region map arriving where one already is lands beside it as a
+    // new realm (issue 1352), so one workshop per land works.
+    main.home = homeLandFor(main, selected.has("overworld"));
+    main.story = selected.has("story");
     // Maps first: places and fights bind to them by id, and the binding is
     // rewritten through the copy only if the copy already exists.
     if (selected.has("maps")) {
@@ -539,10 +562,17 @@ export function runContentImport(input: {
     if (selected.has("npcs")) {
       copyKind(main, "npcs");
     }
+    // The story's half of a sequel, once its cast and places are here.
+    if (selected.has("story")) {
+      counts.copied += copySequel(main);
+    }
     // After the places and the cast, so a shop finds its place and keeper
     // when they travel with it (#171).
     if (selected.has("shops")) {
       copyKind(main, "shops");
+    }
+    if (selected.has("themes")) {
+      copyKind(main, "themes");
     }
     // The storyboard is the one kind that is COMPILED rather than copied:
     // one board becomes lore entries, quests, prepared encounters, DM-only
@@ -553,7 +583,7 @@ export function runContentImport(input: {
       fights = rows.fights;
     }
     if (selected.has("overworld")) {
-      copyOverworld(main, true);
+      copyRegionMaps(main, true);
     }
   })();
 
@@ -588,10 +618,15 @@ export function runContentImport(input: {
     counts.copied += world.count;
     counts.unbound += world.unbound;
     worldConflicts = world.conflicts;
-    worldConflictDisplays = world.conflictDisplays;
   }
 
-  if (selected.has("lore") || storyboard) {
+  // A hero already seated here takes the standing its library character
+  // carried in (src/lib/db/sequel.ts); one who sits down later takes it then.
+  if (selected.has("story")) {
+    for (const sheet of listSheets(campaignId)) bindSequelRelationships(campaignId, sheet);
+  }
+
+  if (selected.has("lore") || storyboard || selected.has("story")) {
     void embedPendingLore(campaignId).catch(() => {
       // A missing vector only means keyword fallback for that entry.
     });
@@ -653,14 +688,14 @@ export function runContentImport(input: {
     kept: counts.kept,
     unbound: counts.unbound,
     beatsAdded,
-    ...(worldConflicts.length ? { worldConflicts, worldConflictDisplays } : {}),
+    ...(worldConflicts.length ? { worldConflicts } : {}),
     ...(unresolved.length ? { unresolved } : {}),
     ...(monsters.brought.length ? { monstersBrought: monsters.brought } : {}),
     ...(monsters.reused.length ? { monstersReused: monsters.reused } : {}),
     ...(items.brought.length ? { itemsBrought: items.brought } : {}),
     ...(items.reused.length ? { itemsReused: items.reused } : {}),
     ...(spellsBrought.length ? { spellsBrought } : {}),
-    ...(refs.notes.length ? { referenceNotes: refs.notes, referenceNoteDisplays: refs.noteDisplays } : {}),
+    ...(refs.notes.length ? { referenceNotes: refs.notes } : {}),
   };
 }
 

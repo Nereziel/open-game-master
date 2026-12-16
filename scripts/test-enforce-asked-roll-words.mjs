@@ -88,6 +88,7 @@ import fs from "node:fs";
 import { call } from "./lib/enforce-campaign.mjs";
 import { openWorld } from "./lib/enforce-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
+import { behindFront } from "./lib/roll-front.mjs";
 import { combatKit, DUMMY, TRAINED } from "./lib/enforce-combat.mjs";
 import { monsterKit } from "./lib/enforce-monsters.mjs";
 import { settleQueue } from "./lib/enforce-narrator.mjs";
@@ -117,7 +118,8 @@ const { invokeEngine } = await import("../src/lib/dm/invoke.ts");
 const { replan } = await import("../src/lib/dm/pacts.ts");
 const { resolveRollExpression } = await import("../src/lib/dm/rolls.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
-await import("../src/lib/i18n/server-catalogs.ts");
+await import("../src/lib/i18n/fr-catalog.ts");
+await import("../src/lib/i18n/es-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollDecidesSurprise, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { ACTION_WORDS_VERSION, ASKED_WORDS_VERSION, CAST_WORDS_VERSION, CHECK_WORDS_VERSION, makesWords, rollSentence, SAVE_WORDS_VERSION, WORDS_VERSION } = await import("../src/lib/roll-words.ts");
@@ -125,7 +127,7 @@ const { computeSheetDerived } = await import("../src/lib/srd/index.ts");
 const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const fr = Object.assign((key, vars) => translate("fr", key, vars), { locale: "fr" });
-const cs = Object.assign((key, vars) => translate("cs", key, vars), { locale: "cs" });
+const es = Object.assign((key, vars) => translate("es", key, vars), { locale: "es" });
 
 // The six versions of the words, by their numbers: rows are never
 // rewritten, so a number that moved would strand the ones already stored.
@@ -272,6 +274,7 @@ assert.equal(skillFr("athletics"), "Athlétisme");
 assert.equal(skillFr("stealth"), "Discrétion");
 assert.equal(skillFr("sleight_of_hand"), "Escamotage");
 assert.equal(codeFr("wis"), "SAG");
+assert.equal(codeEs("str"), "FUE");
 
 // What a card says a roll's kind is, and the mark of dice rolled at the
 // table.
@@ -290,7 +293,7 @@ const physicalIn = (locale) => `(${translate(locale, "physical", { context: "rol
 // it was rolled against. `turn`: the turn of the call that made it, or null
 // for a roll that joins none. `physical`: the dice were the player's own.
 // `french`, `spanish`: its words on a card.
-function holds(roll, { before, kind = "skill_check", skill, ability, check, save, resists, purpose, sheet = null, attacker = null, visibility, by = "dm", dc = null, turn, physical = false, french }) {
+function holds(roll, { before, kind = "skill_check", skill, ability, check, save, resists, purpose, sheet = null, attacker = null, visibility, by = "dm", dc = null, turn, physical = false, french, spanish }) {
   assert.ok(roll, `no roll "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, kind, `${what}: its kind`);
@@ -326,14 +329,17 @@ function holds(roll, { before, kind = "skill_check", skill, ability, check, save
   // A card names its roller in front: who the roll names, else the sheet.
   const front = attacker?.name ?? sheet?.name;
   const card = (locale, words) => `${front ? `${front} · ` : ""}${translate(locale, LABEL[kind])} (${words}${physical ? ` ${physicalIn(locale)}` : ""})`;
-  assert.equal(rollCardLabel(fr, roll, sheet?.name), card("fr", french), `${what}: a French table's card`);
-  assert.equal(typeof rollCardLabel(cs, roll, sheet?.name), "string", `${what}: Czech card is renderable`);
+  assert.equal(rollCardLabel(fr, roll, sheet?.name), card("fr", behindFront(translate, "fr", french, roll, sheet)), `${what}: a French table's card`);
+  if (spanish !== undefined) {
+    assert.equal(rollCardLabel(es, roll, sheet?.name), card("es", behindFront(translate, "es", spanish, roll, sheet)), `${what}: a Spanish table's card`);
+  }
 }
 
 // A creature or a character as a seat is sent it on a waiting card: by its
-// name, with no id.
+// name, with no id. Who rolls keeps theirs where they are the character the
+// card is dealt to (`whose`): the card says whose it is, and names them once.
 const sent = (target) => (target ? { kind: target.kind, name: target.name } : undefined);
-const sentWords = (words) => (words ? { ...words, ...(words.who ? { who: sent(words.who) } : {}), ...(words.of ? { of: sent(words.of) } : {}) } : undefined);
+const sentWords = (words, whose) => (words ? { ...words, ...(words.who ? { who: words.who.kind === "sheet" && words.who.id === whose ? words.who : sent(words.who) } : {}), ...(words.of ? { of: sent(words.of) } : {}) } : undefined);
 
 // One waiting card held to its sentence and its parts: what the server
 // keeps of it, and what its seat is sent, the fields that make its words and
@@ -355,8 +361,8 @@ function holdsCard(card, { before, kind = "skill_check", skill, ability, check, 
   );
   // What a save resists and what a rule asks of a roll stay on the server.
   const shown = publicPendingRoll(card).parts;
-  assert.deepEqual(shown, { ...(used ? { used } : {}), ...(check ? { check: sentWords(check) } : {}), ...(save ? { save: sentWords(save) } : {}), worded: ASKED_WORDS_VERSION }, `${what}: what its seat is sent`);
-  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, parts: shown }, sheet.name), `${sheet.name} · ${translate("fr", LABEL[kind])} (${french})`, `${what}: a French seat's card`);
+  assert.deepEqual(shown, { ...(used ? { used } : {}), ...(check ? { check: sentWords(check, sheet.id) } : {}), ...(save ? { save: sentWords(save, sheet.id) } : {}), worded: ASKED_WORDS_VERSION }, `${what}: what its seat is sent`);
+  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, characterId: card.characterId, parts: shown }, sheet.name), `${sheet.name} · ${translate("fr", LABEL[kind])} (${behindFront(translate, "fr", french, { attacker: null, parts: shown }, sheet)})`, `${what}: a French seat's card`);
 }
 
 // ---- request_roll ----
@@ -384,6 +390,7 @@ await test("request_roll on the server's dice: a skill check, an ability check a
   const balances = await rolled(world, [10], () => ask({ kind: "ability_check", ability: "dex" }));
   assert.deepEqual(kinds(balances.made), ["ability_check"]);
   holds(balances.made[0], { before: "dex", kind: "ability_check", ability: "dex", check: asked, sheet: aria, turn: balances.out.turnId, french: codeFr("dex"), spanish: codeEs("dex") });
+  assert.equal(rollCardLabel(es, balances.made[0], aria.name), "Aria · Prueba de característica (DES)");
 
   // A save, and one against what a trait reads: the row keeps it.
   const dodges = await rolled(world, [10], () => ask({ kind: "saving_throw", ability: "dex", dc: 13 }));
@@ -418,6 +425,7 @@ await test("request_roll with an expression of its own: the words a GM typed for
   assert.equal(rollCardLabel(fr, roll, borin.name), `Borin · ${translate("fr", "Roll")} (${typed})`);
   const weather = await rolled(world, [4], () => world.invoke("request_roll", { kind: "custom", expression: "1d6", reason: "the weather" }));
   assert.deepEqual(weather.made.map((made) => [made.kind, made.detail, made.characterId, made.parts]), [["custom", "the weather", null, {}]]);
+  assert.equal(rollCardLabel(es, weather.made[0], undefined), `${translate("es", "Roll")} (the weather)`);
 
   // On a seat's own dice: the card says the same words, and no fields.
   const dealt = await rolled(world, [], () => world.invoke("request_roll", { characterId: aria.id, kind: "custom", expression: "1d6", ...args }));
@@ -601,6 +609,7 @@ await test("a fight a person opens for a seat on its own dice deals that seat it
   assert.deepEqual(kinds(landed), ["initiative"]);
   holds(landed[0], { ...ownInitiative(aria), by: "player", turn: card.turnId, physical: true });
   assert.equal(landed[0].detail, "initiative (physical)");
+  assert.equal(rollCardLabel(es, landed[0], aria.name), "Aria · Iniciativa (iniciativa (físicos))");
 });
 
 // ---- an ambush ----
@@ -690,8 +699,28 @@ await test("creatures summoned as a group into a fight whose order is set roll o
   const form = { name: "Wolf" };
   const created = world.sheets().filter((sheet) => sheet.summon);
   assert.equal(created.length, 8);
-  holds(cast.made[0], { ...foeInitiative(byName("sheet", "Wolf")), before: `${form.name}: initiative`, sheet: created[0], turn: cast.out.turnId, french: "Wolf : initiative", spanish: "Wolf: iniciativa" });
-  assert.equal(rollCardLabel(fr, cast.made[0], created[0].name), "Wolf 1 · Initiative (Wolf : initiative)");
+  holds(cast.made[0], { ...foeInitiative(byName("sheet", "Wolf"), 8), before: `${form.name} (8): initiative`, sheet: created[0], turn: cast.out.turnId, french: "Wolf (8) : initiative", spanish: "Wolf (8): iniciativa" });
+  // Filed under the first of them, whose card names the pack after it.
+  assert.equal(created[0].name, "Wolf 1");
+  assert.equal(rollCardLabel(fr, cast.made[0], created[0].name), "Wolf 1 · Initiative (Wolf (8) : initiative)");
+});
+
+await test("a creature summoned alone into a fight whose order is set rolls initiative under its own name, by its id, on its own sheet: its card names it once", async () => {
+  const druid = { name: "Dara", class: "druid", level: 5, maxHp: 300, abilities: { wis: 18 }, proficiencies: TRAINED, spellcasting: { ability: "wis", slots: slotsOf(FULL_CASTER_SLOTS[4]), known: [], prepared: ["Conjure Animals"], cantrips: [] } };
+  const { world, kit, heroes: [dara], foes: { Goblin: goblin } } = await table([druid], [{ name: "Goblin" }]);
+  kit.place(dara.id, 5, 5);
+  kit.place(goblin.id, 15, 5);
+  // The one beast's d20.
+  const cast = await rolled(world, [9], () => world.invoke("cast_buff", { characterId: dara.id, spell: "Conjure Animals", level: 3, variant: "polar bear" }));
+  assert.deepEqual(kinds(cast.made), ["initiative"]);
+  const created = world.sheets().filter((sheet) => sheet.summon);
+  assert.equal(created.length, 1);
+  const [beast] = created;
+  assert.equal(beast.name, "Polar Bear");
+  holds(cast.made[0], { ...foeInitiative(asSheet(beast)), before: `${beast.name}: initiative`, sheet: beast, turn: cast.out.turnId, french: `${beast.name} : initiative`, spanish: `${beast.name}: iniciativa` });
+  const en = Object.assign((key, vars) => translate("en", key, vars), { locale: "en" });
+  assert.equal(rollCardLabel(en, cast.made[0], beast.name), "Polar Bear · Initiative (initiative)");
+  assert.equal(rollCardLabel(fr, cast.made[0], beast.name), "Polar Bear · Initiative (initiative)");
 });
 
 await test("the order reset: every creature rolls again on the GM's dice under its own name, by its id; a character's initiative a GM then asks for by name is the resolver's own word, and the ones the fight rolls for itself are the same, on no turn", async () => {
@@ -738,7 +767,7 @@ await test("a group's check: each character's roll names them in front and says 
     });
   }
   assert.equal(creeps.made[0].detail, "Borin: group stealth check");
-  assert.equal(rollCardLabel(fr, creeps.made[0], borin.name), "Borin · Test de compétence (Borin : test de groupe de Discrétion)");
+  assert.equal(rollCardLabel(fr, creeps.made[0], borin.name), "Borin · Test de compétence (test de groupe de Discrétion)");
 
   // By a bare ability.
   args = { ability: "str", dc: 10, characterIds: [borin.id, corin.id], reason: "the gate" };
@@ -816,7 +845,7 @@ await test("a check to sway someone of the story: it names the character in fron
   assert.deepEqual(kinds(landed), ["skill_check"]);
   holds(landed[0], { before, skill, check: sways(aria), sheet: aria, dc: card.dc, turn: card.turnId, physical: true, french: `Aria : ${skillFr("persuasion")} sur Mira` });
   assert.equal(landed[0].detail, "Aria: persuasion on Mira (physical)");
-  assert.equal(rollCardLabel(fr, landed[0], aria.name), "Aria · Test de compétence (Aria : Persuasion sur Mira (dés physiques))");
+  assert.equal(rollCardLabel(fr, landed[0], aria.name), "Aria · Test de compétence (Persuasion sur Mira (dés physiques))");
 });
 
 await test("a beat between two people that rolls a skill: the check names the character in front and the one it is toward after, by name, and says the skill by its id; on a seat's own dice the card says the same in fields", async () => {
@@ -1163,7 +1192,7 @@ await test("a pact's sabotage: a theft at the night watch, a false trail and the
     spanish: "Corin: Sleight of Hand, en la noche",
   });
   assert.equal(taken[0].detail, "Corin: Sleight of Hand, in the night");
-  assert.equal(rollCardLabel(fr, taken[0], thief.name), "Corin · Test de compétence (Corin : Escamotage, dans la nuit)");
+  assert.equal(rollCardLabel(fr, taken[0], thief.name), "Corin · Test de compétence (Escamotage, dans la nuit)");
 
   // A guide's Survival against the party's best.
   const road = await pactTable({ corin: { class: "ranger" } });
@@ -1223,7 +1252,7 @@ await test("a companion who keeps their unease in: the Deception that hides it n
 
 // ---- the mechanism ----
 
-await test("the resolver hands what a roll asked for by name says beside the fields a rule reads back: those fields are unchanged and make no words, what the roll says is the same fields with how it is said, in the sixth version, and a roll with an expression of its own says the words typed for it; a caller that writes a sentence of its own beside the fields is still stored and shown by that sentence", async () => {
+await test("the resolver hands what a roll asked for by name says beside the fields a rule reads back: those fields are unchanged and make no words, what the roll says is the same fields with how it is said, in the sixth version, and a roll with an expression of its own says the words typed for it; the last caller that wrote a sentence of its own beside the fields says its check in fields too", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria", { level: 9 })]);
   const sheet = world.sheet(aria.id);
   const resolve = (args) => resolveRollExpression(args, sheet, rollExtrasFor(world.campaign(), sheet, args.kind));
@@ -1257,14 +1286,14 @@ await test("the resolver hands what a roll asked for by name says beside the fie
   assert.equal(custom.parts, undefined);
   assert.deepEqual(custom.said, { detail: "the weather" });
 
-  // A caller that has not moved: The Final Chapter, with no save of the
-  // character's to roll again, rolls their last check again through the
+  // No caller writes a sentence of its own beside the resolver's fields any
+  // more. The last was The Final Chapter, which with no save of the
+  // character's to roll again rolls their last check again through the
   // resolver (src/lib/dm/genre-gh-horror-plays.ts, by contest-roll.ts
-  // rollCharacterCheck), and writes its own sentence beside the resolver's
-  // fields. (A shop's haggle, which stood here, says its words in fields
-  // now: scripts/test-enforce-world-roll-words.mjs. So does a feature's
-  // reroll of a save, which stood here before it:
-  // scripts/test-enforce-feature-roll-words.mjs.)
+  // rollCharacterCheck): it says the check as every feature's reroll is said.
+  // (A shop's haggle stood here before it:
+  // scripts/test-enforce-world-roll-words.mjs. So did a feature's reroll of
+  // a save: scripts/test-enforce-feature-roll-words.mjs.)
   const occultist = CUSTOM_CLASS_FEATURES.occultist;
   const { world: study, heroes: [vera] } = await table([{ name: "Vera", class: "occultist", subclass: occultist.subclasses[0].name, level: 18, maxHp: 300, proficiencies: TRAINED, equipment: GEAR }]);
   // The check a GM asks of her: its d20 (a 2 fails DC 15).
@@ -1275,15 +1304,14 @@ await test("the resolver hands what a roll asked for by name says beside the fie
   assert.equal(again.out.ok, true, JSON.stringify(again.out));
   assert.deepEqual(kinds(again.made), ["skill_check"]);
   const [reroll] = again.made;
-  // The feature and "reroll", the sentence of the check rolled again, then
-  // what the resolver says the roll is.
-  assert.equal(reroll.detail, "The Final Chapter reroll: persuasion: persuasion");
-  assert.deepEqual(reroll.parts, { used: bySkill("persuasion") }, "the caller's roll carries more than the fields a rule reads back");
-  assert.equal(makesWords(reroll.parts), false, "a caller's own sentence was replaced by words made from the resolver's fields");
+  // The feature and "reroll", then what the resolver says the roll is.
+  assert.equal(reroll.detail, "The Final Chapter reroll: persuasion");
+  assert.deepEqual(reroll.parts.used, bySkill("persuasion"), "the fields a rule reads back of the check are not the resolver's");
+  assert.equal(makesWords(reroll.parts), true, "the reroll does not say its words in fields");
   assert.equal(reroll.characterId, vera.id);
   assert.equal(reroll.dc, 15);
-  // It is shown by its sentence, as written, in every language.
-  assert.equal(rollCardLabel(fr, reroll, vera.name), "Vera · Test de compétence (The Final Chapter reroll: persuasion: persuasion)");
+  // It is read in the reader's language.
+  assert.equal(rollCardLabel(fr, reroll, vera.name), "Vera · Test de compétence (relance de The Final Chapter : Persuasion)");
 });
 
 // ---- a creature the table has not seen ----
@@ -1331,6 +1359,7 @@ await test("a creature the GM keeps off the board: on record its Stealth lying i
     assert.equal(rollCardLabel(fr, stealth, undefined), "Test de compétence (Quelqu’un hors de vue : Discrétion, en embuscade)", `${where}: a French table's card of the Stealth`);
     assert.deepEqual(again.parts, { check: { ...initiative, who: { kind: "unseen" } }, worded: ASKED_WORDS_VERSION }, `${where}: the initiative's parts`);
     assert.equal(rollCardLabel(fr, again, undefined), "Initiative (Quelqu’un hors de vue : initiative)", `${where}: a French table's card of the initiative`);
+    assert.equal(rollCardLabel(es, again, undefined), "Iniciativa (Alguien fuera de la vista: iniciativa)", `${where}: a Spanish table's card of the initiative`);
     // The captain, whom the table sees, is still the captain.
     assert.deepEqual(seen.parts.check.who, asEnemy(captain), `${where}: the creature the table sees was taken for the hidden one`);
     assert.deepEqual(other.parts.check.who, asEnemy(captain), `${where}: the creature the table sees was taken for the hidden one`);

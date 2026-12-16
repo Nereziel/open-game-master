@@ -1,3 +1,7 @@
+import { tableT } from "@/lib/dm/lend-character";
+import { listQuests } from "@/lib/db/quests";
+import { questLogReadback } from "@/lib/dm/quest-logic";
+import { questLogReadScope } from "@/lib/language/text-logic";
 import { z } from "zod";
 import { ACTION_MAX_CHARS, formatCount, textLength } from "@/lib/text-limits";
 import { requestT } from "@/lib/request-locale";
@@ -16,6 +20,7 @@ import {
 } from "@/lib/db/campaigns";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { countMessages, insertCampaignMessage, listRecentMessages } from "@/lib/db/messages";
+import { borrows } from "@/lib/lent-character-logic";
 import { getSheetById, getSheetForUser, listSheets } from "@/lib/db/sheets";
 import { aiTurnNamedBySeat, commandedSheet, dominatedRefusal, gmCompanionReactor, gmCompanionTurn } from "@/lib/dm/companion-command";
 import { openHits } from "@/lib/dm/last-hit";
@@ -23,8 +28,6 @@ import { activePublicEncounter } from "@/lib/db/encounter-view";
 import { allyReactions } from "@/lib/battlemap/hand-react";
 import { aiTurnRefusal } from "@/lib/workshop/test-seats-logic";
 import type { ActKind } from "@/lib/dm/can-act";
-import { engineRefusalKey } from "@/lib/dm/player-refusals";
-import { castRefusalDisplay } from "@/lib/dm/cast-refusal-display";
 import { heroFell } from "@/lib/characters/fallen-logic";
 import { answerSpotlight } from "@/lib/dm/spotlight-answer";
 import { spotlightAnsweredBy, spotlightNames } from "@/lib/dm/spotlight-logic";
@@ -45,7 +48,7 @@ import { TYPED_REACTION, directCardCalls, drawStopsCast, isStoredCast, isTypedRe
 import { takeBackItemCast } from "@/lib/dm/item-use";
 import { refusedPartsLine } from "@/lib/dm/action-parts-logic";
 import { directContextFor } from "@/lib/dm/direct-context";
-import { addressesDm } from "@/lib/dm/ooc-question";
+import { addressesDm, oocAnswer } from "@/lib/dm/ooc-question";
 import { spokenLine } from "@/lib/dm/speech";
 import { cardMoment, intentRefusal } from "@/lib/dm/intent-check";
 import { concentrationSwapFor } from "@/lib/dm/concentration-confirm";
@@ -54,6 +57,8 @@ import { confirmsSwap } from "@/lib/dm/concentration-confirm-logic";
 import { tableAuthors } from "@/lib/db/homebrew";
 import { refuseDuringBreak } from "@/lib/dm/table-break";
 import { isSecretActionBody, secretActionResponse } from "@/lib/dm/secret-action-request";
+import { answerReactionStopWithCard } from "@/lib/dm/reaction-stop";
+import { answerWatch } from "@/lib/dm/foresight-release";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -106,6 +111,16 @@ function fallenRefusal(t: T, name: string): string {
 // can-act.ts names the act in its sentences (KIND_WORDS there); intent-check.ts
 // kindOf judges a card as the same kinds. Mirrored, so a drift there makes the
 // match miss and the refusal falls back to the engine's English.
+const KIND_WORDS: Record<ActKind, string> = {
+  action: "take an action",
+  bonus: "take a bonus action",
+  reaction: "take a reaction",
+  attack: "attack",
+  cast: "cast a spell",
+  move: "move",
+  free: "act",
+};
+
 // intent-check.ts kindOf: the ActKind a Hand card is judged as.
 function kindOfIntent(intent: MessageIntent): ActKind {
   switch (intent.card) {
@@ -127,6 +142,88 @@ function kindOfIntent(intent: MessageIntent): ActKind {
   }
 }
 
+// A card the engine refuses before anything is posted (intent-check.ts asks
+// can-act.ts, cast-guard.ts and action-budget.ts). Each mapping, refusal → key:
+//   dead (can-act)                   → table.hand.gate.dead
+//   down, 0 HP (can-act)             → table.hand.gate.down
+//   incapacitated, by a condition    → table.hand.gate.stopped
+//   incapacitated, by a spell's hold → table.hand.gate.spellHeld
+//   surprised, a reaction            → table.hand.gate.surprisedReaction
+//   surprised, the first round       → table.hand.gate.surprised
+//   no_initiative                    → table.hand.gate.noInitiative
+//   not_your_turn                    → table.hand.gate.notYourTurn
+//   the reaction spent (action-budget, what = the feature or "The reaction")
+//                                    → table.hand.gate.reactionSpent
+// The cast guard's own refusals (the spell not held, a raging or polymorphed
+// caster, untrained armor, the components, the slot and the turn's room for
+// the casting) keep the engine's English: no reader key exists for them, the
+// Hand's cards show them as written too (hand-spells.ts passes them through),
+// and they are the AI protocol's words.
+function engineRefusalKey(error: string, kind: ActKind, name: string, what: string, t: T): string {
+  const act = KIND_WORDS[kind] ?? KIND_WORDS.free;
+  const doing = ({ "action": t("take an action"), "bonus": t("take a bonus action"), "reaction": t("take a reaction"), "attack": t("attack"), "cast": t("cast a spell"), "move": t("move"), "free": t("act") } as Record<string, string>)[kind] ?? String(kind);
+  if (error === `${name} is dead and cannot ${act}. Only magic that raises the dead brings them back.`) {
+    return t("{name} is dead and cannot {what}. Only magic that raises the dead brings them back.", { name, what: doing });
+  }
+  if (error === `${name} is at 0 HP and cannot ${act}. They act again once they are healed above 0.`) {
+    return t("{name} is at 0 HP and cannot {what}. They act again once they are healed above 0.", { name, what: doing });
+  }
+  const heldPrefix = `${name} is `;
+  const stoppedTail = ` and cannot ${act} until the condition ends.`;
+  if (error.startsWith(heldPrefix) && error.endsWith(stoppedTail)) {
+    const condition = error.slice(heldPrefix.length, error.length - stoppedTail.length);
+    if (condition) {
+      return t("{name} is {condition} and cannot {what} until the condition ends.", { name, condition, what: doing });
+    }
+  }
+  const spellHeldTail = ` and cannot ${act} while it lasts.`;
+  if (error.startsWith(heldPrefix) && error.endsWith(spellHeldTail)) {
+    const held = error.slice(heldPrefix.length, error.length - spellHeldTail.length);
+    if (held) {
+      return t("{name} is {held} and cannot {what} while it lasts.", { name, held, what: doing });
+    }
+  }
+  if (error === `${name} is surprised and has no reaction until their first turn has passed.`) {
+    return t("{name} is surprised and has no reaction until their first turn has passed.", { name });
+  }
+  if (error === `${name} is surprised and cannot ${act} in the first round. They act from round 2.`) {
+    return t("{name} is surprised and cannot {what} in the first round. They act from round 2.", { name, what: doing });
+  }
+  if (error === `Initiative is still being rolled, so ${name} cannot ${act} yet. Roll initiative for every character first.`) {
+    return t("Initiative is still being rolled, so {name} cannot {what} yet. Roll initiative for every character first.", { name, what: doing });
+  }
+  const turnTail = `'s turn, not ${name}'s. Off their own turn a character can only use their reaction. What they declared waits for their turn.`;
+  if (error.startsWith("It is ") && error.endsWith(turnTail)) {
+    // The sentence is "It is {who}" + this tail; the tail already opens with
+    // "'s turn", so the who is everything between the prefix and the tail.
+    const who = error.slice("It is ".length, error.length - turnTail.length);
+    if (who) {
+      return t("It is {who}'s turn, not {name}'s. Off their own turn a character can only use their reaction. What they declared waits for their turn.", { who: who === "someone else" ? t("someone else") : who, name });
+    }
+  }
+  const reactionSpent = `${name} has already used their reaction; it comes back at the start of their next turn. ${what} does not happen.`;
+  if (error === reactionSpent) {
+    return t("{name} has already used their reaction; it comes back at the start of their next turn. {what} does not happen.", { name, what: intentFeature(what, t) });
+  }
+  return error;
+}
+
+// The spend the reaction refusal names: a feature's own name, else the word.
+function intentFeature(what: string, t: T): string {
+  return what === "The reaction" ? t("The reaction") : what;
+}
+
+// A character dominated by the other side (companion-command.ts). Mapping:
+//   "{name} is dominated: the GM plays {name} until the charm ends. Use OOC
+//    for table talk." → board.side.dominated + refusal.oocTail
+// (the sentence's first half is already keyed for the board's own line).
+function dominatedKey(error: string, name: string, t: T): string {
+  if (error === `${name} is dominated: the GM plays ${name} until the charm ends. Use OOC for table talk.`) {
+    return `${t("{name} is dominated: the GM plays {name} until the charm ends.", { name })} ${t("Use OOC for table talk.")}`;
+  }
+  return error;
+}
+
 // Which of the player's characters acts (resolveActionCharacter,
 // src/lib/player-characters.ts). Mapping, refusal → key:
 //   not one of yours        → refusal.notYourCharacter
@@ -141,6 +238,10 @@ function actorErrorKey(error: string, t: T): string {
   const ordersTail = " follows your orders on their own turn in a fight; the GM plays them otherwise.";
   if (error.endsWith(ordersTail)) {
     return t("{name} follows your orders on their own turn in a fight; the GM plays them otherwise.", { name: error.slice(0, error.length - ordersTail.length) });
+  }
+  const lentTail = " is in another player's hands for now. Take them back in the Party tab to play them yourself.";
+  if (error.endsWith(lentTail)) {
+    return t("{name} is in another player's hands for now. Take them back in the Party tab to play them yourself.", { name: error.slice(0, error.length - lentTail.length) });
   }
   if (error === "Select that character before acting as them.") {
     return t("Select that character before acting as them.");
@@ -218,7 +319,7 @@ export async function POST(
     const what = parsed.data.kind === "say" ? t("A line") : parsed.data.kind === "ooc" ? t("Table talk") : t("A move");
     return Response.json(
       {
-        error: t("{what} can be up to {max} characters; this one has {length}. Shorten it and send it again.", { what, max: formatCount(ACTION_MAX_CHARS), length: formatCount(textLength(parsed.data.content)) }),
+        error: t("{what} can be up to {max} characters; this one has {length}. Shorten it and send it again.", { what, max: formatCount(ACTION_MAX_CHARS, t.locale), length: formatCount(textLength(parsed.data.content), t.locale) }),
         maxChars: ACTION_MAX_CHARS,
       },
       { status: 400 },
@@ -226,6 +327,22 @@ export async function POST(
   }
 
   const { kind } = parsed.data;
+  // An explicit quest-log read is table talk, even if typed in Say/Do.
+  // Never send an authored quest state to the storyteller to paraphrase:
+  // a confident wrong tick contradicts what the party sees in the panel.
+  const readScope = owned && !parsed.data.intent && !parsed.data.reaction && !parsed.data.concentrationAck
+    ? questLogReadScope(parsed.data.content, kind === "ooc")
+    : null;
+  if (readScope) {
+    claimNarrationSeq(campaignId);
+    const seq = allocateSeq(campaignId);
+    const message = insertCampaignMessage({
+      campaignId, seq, authorType: "system", glyph: "system-party",
+      content: oocAnswer(questLogReadback(listQuests(campaignId), readScope, tableT(campaign))),
+    });
+    publishWithSeq(campaignId, seq, "message_added", { message });
+    return Response.json({ messageId: message.id }, { status: 202 });
+  }
   // A table break (src/lib/dm/table-break.ts) stops play where it stands:
   // table talk goes on, nothing in character does, and the floor underneath
   // is left alone so Resume picks up exactly there.
@@ -238,10 +355,10 @@ export async function POST(
   // whoever's turn it is. Table talk is free, and so is the GM seat playing
   // its turn (gmCompanionTurn), which this used to refuse as the player's.
   const named = parsed.data.characterId ? getSheetById(parsed.data.characterId) : null;
-  const acting = playsCompanion ?? (named && named.campaignId === campaignId && named.userId === user.id ? named : selected);
-  const held = kind === "ooc" || playsCompanion ? null : dominatedRefusal(campaignId, acting, t);
+  const acting = playsCompanion ?? (named && named.campaignId === campaignId && (named.userId === user.id || borrows(named, user.id)) ? named : selected);
+  const held = kind === "ooc" || playsCompanion ? null : dominatedRefusal(campaignId, acting);
   if (held) {
-    return Response.json({ error: held, dominated: true }, { status: 409 });
+    return Response.json({ error: dominatedKey(held, acting.name, t), dominated: true }, { status: 409 });
   }
   const played = kind === "do" ? parseMessageIntent(parsed.data.intent) : null;
   // Words typed as a reaction carry the reaction mark a card carries, and a
@@ -249,7 +366,7 @@ export async function POST(
   const typedReaction = kind === "do" && (isTypedReaction(played) || (!played && parsed.data.reaction === true));
   const intent = typedReaction ? TYPED_REACTION : played;
   if (companionReactor && intent?.card !== "reaction") {
-    return Response.json({ error: t("{name} acts on their own turn; between turns only their reaction cards are played.", { name: companionReactor.name }) }, { status: 409 });
+    return Response.json({ error: `${companionReactor.name} acts on their own turn; between turns only their reaction cards are played.` }, { status: 409 });
   }
   // Floor control: during a spotlight only the named players may act (ooc is
   // always allowed); the floor releases once ALL of them have answered.
@@ -278,13 +395,13 @@ export async function POST(
         (activePublicEncounter(campaignId)?.lastHits ?? []).some((hit) => hit.characterId !== reactor.id && allyReactions(reactor, hit).length > 0));
     if (!reactor || !encounterNow || !hitOpen) {
       return Response.json(
-        { error: t("No hit is open for {name} to answer now. Send it as the hero whose turn it is, or as table talk.", { name: reactor?.name ?? t("that character") }) },
+        { error: `No hit is open for ${reactor?.name ?? "that character"} to answer now. Send it as the hero whose turn it is, or as table talk.` },
         { status: 409 },
       );
     }
     if (encounterNow.reactionsUsed.includes(reactor.id)) {
       return Response.json(
-        { error: t("{name} has already used their reaction; it comes back at the start of their next turn.", { name: reactor.name }) },
+        { error: `${reactor.name} has already used their reaction; it comes back at the start of their next turn.` },
         { status: 409 },
       );
     }
@@ -344,12 +461,20 @@ export async function POST(
     characterId: parsed.data.characterId,
     initiativeId: kind !== "ooc" && combatOwnsFloor(floor) ? currentPcId(getActiveEncounter(campaignId)) : undefined,
     reaction: intent?.card === "reaction",
+    talk: kind === "ooc",
     multiCharacter: campaign.gameSettings.multiCharacter,
   });
   if ("error" in actor) {
     return Response.json({ error: actorErrorKey(actor.error, t), floor }, { status: actor.status });
   }
   const { sheet } = actor;
+  // A character this player stands in for is played with what it carries,
+  // but its gear stays its own player's (issue 997): a card that hands an
+  // item over or lets it fall is not theirs to play, as the GM's tools
+  // refuse the same thing asked in words (player-word.ts lentGearHeld).
+  if (intent?.card === "gear" && (intent.action === "hand" || intent.action === "drop") && borrows(sheet, user.id)) {
+    return Response.json({ error: t("{name}'s own player keeps their gear while you play them: use it, but do not give it away or drop it.", { name: sheet.name }), floor }, { status: 409 });
+  }
   // Under "All active" a spotlight names heroes, not players (issue 1185):
   // the player of one it names may not answer it as a sibling it does not.
   if (
@@ -375,7 +500,7 @@ export async function POST(
   // commands it (a commander who left, or a companion turned on the party,
   // commands nobody), not the sheet's field the screen read.
   if (sheet.isCompanion && !playsCompanion && !commandedSheet(campaign, user.id, sheet.id)) {
-    return Response.json({ error: t("{name} is not under your command; the GM plays them.", { name: sheet.name }), floor }, { status: 409 });
+    return Response.json({ error: `${sheet.name} is not under your command; the GM plays them.`, floor }, { status: 409 });
   }
   // A hero who fell acts no more (issue 655): the composer says so, and a
   // connected agent or an older screen posting for them is told the same,
@@ -392,10 +517,17 @@ export async function POST(
     const refusal = intentRefusal(campaign, sheet, intent);
     if (refusal) {
       return Response.json(
-        { error: castRefusalDisplay(engineRefusalKey(refusal, kindOfIntent(intent), sheet.name, intent.feature ?? "The reaction", t), t, sheet.name) },
+        { error: engineRefusalKey(refusal, kindOfIntent(intent), sheet.name, intent.feature ?? "The reaction", t) },
         { status: 409 },
       );
     }
+  }
+  // A reaction card played while the GM's call waits on this very
+  // character's reaction (issue 1247, reaction-stop.ts) answers that stop:
+  // the held call goes on with the reaction first. Posted as words, it
+  // reached the GM only after the call it was meant to come before.
+  if (intent?.card === "reaction" && !typedReaction && answerReactionStopWithCard(campaignId, sheet.id, intent, (id, chosen) => answerWatch(id, null, { chosen, shift: true }))) {
+    return Response.json({ resolved: true });
   }
   // A character in the plan the party is coordinating puts its move there,
   // not straight to the DM (issue 254): the plan resolves as one beat, and a
@@ -452,18 +584,16 @@ export async function POST(
           takeBackItemCast(campaign, sheet.id, intent.spell ?? "");
         }
         // The tool's words are the storyteller's: a person reads them here.
-        const error = handsFullForPlayer(resolved.error, t);
-        const display = intent ? engineRefusalKey(error, kindOfIntent(intent), sheet.name, intent.feature ?? "The reaction", t) : error;
-        return Response.json({ error: castRefusalDisplay(display, t, sheet.name) }, { status: 409 });
+        return Response.json({ error: handsFullForPlayer(resolved.error) }, { status: 409 });
       }
       const line = refusedPartsLine(resolved.result);
       if (line) {
-        refused.push(castRefusalDisplay(line, t));
+        refused.push(line);
       }
       // A scroll misread: the item's use failed, and no spell's tool follows it.
       const stop = drawStopsCast(call.name, resolved.result);
       if (stop) {
-        refused.push(castRefusalDisplay(stop.error, t, sheet.name));
+        refused.push(stop.error);
         break;
       }
     }

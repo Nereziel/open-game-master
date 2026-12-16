@@ -393,8 +393,7 @@ function findGeneratedImage(
   for (const dir of dirs) {
     let names: string[];
     try {
-      // Generated conversation images live under the runtime user's home.
-      names = readdirSync(/*turbopackIgnore: true*/ dir);
+      names = readdirSync(dir);
     } catch {
       continue;
     }

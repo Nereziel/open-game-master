@@ -1,7 +1,7 @@
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { drawsFrom } from "@/lib/db/campaign-workshops";
 import { byName, findNamed, textKey } from "@/lib/language/text-logic";
-import { translate, type Locale } from "@/lib/messages-logic";
+import { translate } from "@/lib/messages-logic";
 import { createSheet, getSheetById, listSheetsForUser } from "@/lib/db/sheets";
 import { heroDoorOpen } from "@/lib/characters/fallen-logic";
 import { adaptSheetToLevel } from "@/lib/characters/adapt";
@@ -470,7 +470,6 @@ export function admitLibraryCharacter(
   // The classes the seat this character replaces holds: its own edit at a
   // table that turned multiclassing off after it sat down.
   held?: ReadonlyArray<{ id: string }>,
-  locale: Locale = "en",
 ): { ok: true; sheet: CreateSheetInput } | { ok: false; error: string; problems: string[] } {
   // The adaptation itself lives in src/lib/characters/adapt.ts, pure, so a
   // companion coming out of this same library gets exactly the work done to
@@ -481,14 +480,12 @@ export function admitLibraryCharacter(
     adapted.classes,
     campaign?.gameSettings?.multiclassingEnabled !== false,
     held,
-    locale,
   );
   if (split) {
     return { ok: false, error: split, problems: [split] };
   }
   const admitted = admitSheet({
     door: "stored",
-    locale,
     level,
     sheet: adapted,
     userId,
@@ -497,7 +494,7 @@ export function admitLibraryCharacter(
   if (!admitted.ok) {
     return {
       ok: false,
-      error: translate(locale, "{name} cannot enter play as stored. {problem} Edit the character in your library, then try again.", { name: character.name, problem: admitted.problems[0] }),
+      error: `${character.name} cannot enter play as stored. ${admitted.problems[0]} Edit the character in your library, then try again.`,
       problems: admitted.problems,
     };
   }

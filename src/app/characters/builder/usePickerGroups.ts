@@ -4,15 +4,14 @@ import { useMemo } from "react";
 import { classGenres } from "@/lib/classes";
 import { GENRE_PRESETS } from "@/lib/genres";
 import { describeRace } from "@/lib/help";
-import { localizeBackgroundFeatureText } from "@/lib/backgrounds";
-import { translate } from "@/lib/i18n/translate";
 import type { Genre } from "@/lib/schemas/game-settings";
-import { SRD_SKILLS } from "@/lib/srd";
+import { builderSpeaks } from "@/lib/i18n/translate";
+import { skillLabel, SRD_SKILLS } from "@/lib/srd";
 import { subclassBlurb, subclassGate, subclassNamesFor } from "@/lib/srd/features";
 import { packRecommends, type Reskinned } from "@/lib/worlds/reskin-logic";
 import type { WorldPack } from "@/lib/worlds/types";
 import type { PickerGroup, PickerOption } from "./OptionPicker";
-import { backgroundFeatureLabel, contentName, archetypeDisplayName } from "@/lib/content/names";
+import { contentName, subclassName } from "@/lib/content/names";
 import { useLocale, useT } from "@/lib/locale";
 import type { Locale } from "@/lib/messages-logic";
 import type {
@@ -25,55 +24,7 @@ import { textKey } from "@/lib/language/text-logic";
 
 export const ALIGNMENTS = ["LG", "NG", "CG", "LN", "N", "CN", "LE", "NE", "CE"];
 
-// Two-letter codes are the shorthand of people who already play. A first
-// character should not have to guess what "CN" means, so the picker spells
-// each one out and says how it tends to play at a table.
-export const ALIGNMENT_LABELS: Record<string, { name: string; blurb: string }> = {
-  LG: {
-    name: "Lawful Good",
-    blurb:
-      "Does the right thing, by the rules. Keeps promises, protects the weak, trusts institutions to be worth defending. The paladin's default.",
-  },
-  NG: {
-    name: "Neutral Good",
-    blurb:
-      "Does the most good available, law or no law. Helps whoever is in front of them without much regard for who is owed what.",
-  },
-  CG: {
-    name: "Chaotic Good",
-    blurb:
-      "Does the right thing, and breaks whatever rule is in the way. Rebels, smugglers with a conscience, people who free prisoners first and ask later.",
-  },
-  LN: {
-    name: "Lawful Neutral",
-    blurb:
-      "Order for its own sake. The judge, the soldier, the monk: the code matters more than any one outcome it produces.",
-  },
-  N: {
-    name: "True Neutral",
-    blurb:
-      "No strong pull either way. Gets on with life, takes a side when a side has to be taken. The commonest alignment for ordinary people.",
-  },
-  CN: {
-    name: "Chaotic Neutral",
-    blurb:
-      "Freedom above all, their own most of all. Unpredictable but not cruel. Easy to play badly; check with your table before choosing it.",
-  },
-  LE: {
-    name: "Lawful Evil",
-    blurb:
-      "Takes what they want, within a system they respect and use. Tyrants, corrupt officials, devils. Keeps their word, which makes them worse.",
-  },
-  NE: {
-    name: "Neutral Evil",
-    blurb: "Takes what they want and feels no need to dress it up. Loyal to nobody but themselves.",
-  },
-  CE: {
-    name: "Chaotic Evil",
-    blurb:
-      "Destruction for its own sake. Almost always an NPC alignment; a party rarely survives one.",
-  },
-};
+export { ALIGNMENT_LABELS } from "@/lib/characters/alignment-labels";
 
 // A pack's own heading for its recommended tier ("Peoples of Middle-earth"),
 // so the group reads like the world rather than like a filter.
@@ -175,9 +126,9 @@ function tier<T extends { id: string }>(
 // blurb, then the bundled line, then the content pack's full entry, and for
 // a background what its feature does. Joined so a short line and a long
 // rules text both show rather than one hiding the other.
-export function classInfoText(entry: { packBlurb?: string; blurb?: string; desc?: string; localizedDesc?: string }, t?: (key: string) => string): string | undefined {
+export function classInfoText(entry: { packBlurb?: string; blurb?: string; desc?: string }, t?: (key: string) => string): string | undefined {
   const blurb = entry.packBlurb || (entry.blurb && t ? t(entry.blurb) : entry.blurb);
-  const parts = [blurb, entry.localizedDesc || entry.desc].filter(Boolean);
+  const parts = [blurb, entry.desc].filter(Boolean);
   return parts.length ? parts.join("\n\n") : undefined;
 }
 
@@ -185,30 +136,25 @@ export function backgroundInfoText(entry: {
   packBlurb?: string;
   blurb?: string;
   desc?: string;
-  localizedDesc?: string;
   feature?: string;
   featureDesc?: string;
-  name?: string;
-}, locale: Locale = "en"): string | undefined {
-  const local = (value: string | undefined) => value ? translate(locale, value) : value;
-  if (entry.localizedDesc) return [entry.packBlurb || local(entry.blurb), entry.localizedDesc].filter(Boolean).join("\n\n");
+}): string | undefined {
   const feature = entry.feature
-    ? `**${translate(locale, "Feature")}: ${entry.name ? backgroundFeatureLabel(entry.name, entry.feature, locale) : entry.feature}.**${entry.featureDesc ? ` ${localizeBackgroundFeatureText(entry.featureDesc, locale)}` : ""}`
+    ? `**Feature: ${entry.feature}.**${entry.featureDesc ? ` ${entry.featureDesc}` : ""}`
     : "";
-  const parts = [entry.packBlurb || local(entry.blurb), feature, local(entry.desc)].filter(Boolean);
+  const parts = [entry.packBlurb || entry.blurb, feature, entry.desc].filter(Boolean);
   return parts.length ? parts.join("\n\n") : undefined;
 }
 
 // An option's own name reads in the reader's language when the official
 // maps carry it; a pack's reskin (packName) is its author's words and
 // stays. The id picked stays whatever it always was.
-function shownOption<T extends { id: string; name: string; packName?: string; documentSlug?: string; slug?: string }>(
+function shownOption<T extends { name: string; packName?: string }>(
   entry: T,
   table: "species" | "classes" | "backgrounds",
   locale: Locale,
 ): string {
-  if (entry.packName) return entry.name;
-  return contentName(table, { name: entry.name, slug: entry.slug ?? entry.id, documentSlug: entry.documentSlug, source: entry.documentSlug === "homebrew" ? "homebrew" : "open5e" }, locale);
+  return entry.packName ? entry.name : contentName(table, entry.name, locale);
 }
 
 export function usePickerGroups({
@@ -314,7 +260,7 @@ export function usePickerGroups({
       // A pack-only lineage has no bundled lines; leaving the text empty
       // lets the dialog fetch the row's full trait write-up instead of
       // showing the card's clipped summary.
-      infoText: entry.packBlurb || entry.localizedDesc || describeRace(entry.id, locale) || undefined,
+      infoText: entry.packBlurb || describeRace(entry.id) || undefined,
       // The pack row behind the option, which is not always the id
       // (src/lib/content/race-options.ts optionIdFor).
       reference: { kind: "races", slug: entry.slug ?? entry.id, name: entry.name },
@@ -427,10 +373,10 @@ export function usePickerGroups({
             // by; the label reads in the reader's language where the maps
             // carry it (the identity line reads the same way).
             id: name,
-            name: archetypeDisplayName(klass?.id ?? "", name, locale, match ? { ...match, slug: match.id } : undefined),
+            name: subclassName(klass?.id ?? "", name, locale),
             // The pack's full write-up when it has the row, else the
             // bundled line, so no subclass is a bare name.
-            infoText: match?.localizedDesc || match?.desc || subclassBlurb(klass?.id ?? "", name) || undefined,
+            infoText: match?.desc || subclassBlurb(klass?.id ?? "", name) || undefined,
             reference: match
               ? { kind: "archetypes", slug: match.id, name }
               : undefined,
@@ -455,8 +401,8 @@ export function usePickerGroups({
         label: t("From the content pack"),
         options: packArchetypes.map((entry) => ({
           id: entry.name,
-          name: archetypeDisplayName(klass?.id ?? "", entry.name, locale, { ...entry, slug: entry.id }),
-          infoText: entry.localizedDesc || entry.desc,
+          name: entry.name,
+          infoText: entry.desc,
           reference: { kind: "archetypes", slug: entry.id, name: entry.name },
         })),
       });
@@ -469,10 +415,10 @@ export function usePickerGroups({
       id: entry.id,
       name: shownOption(entry, "backgrounds", locale),
       meta: entry.skills
-        .map((skillId) => SRD_SKILLS.find((skill) => skill.id === skillId)?.name ?? skillId)
+        .map((skillId) => (builderSpeaks(locale) ? skillLabel(skillId, locale) : (SRD_SKILLS.find((skill) => skill.id === skillId)?.name ?? skillId)))
         .join(", "),
       ...(showSource && entry.source && !isCoreDocument(entry.documentSlug) ? { source: entry.source } : {}),
-      infoText: backgroundInfoText(entry, locale),
+      infoText: backgroundInfoText(entry),
       reference: { kind: "backgrounds", slug: entry.id, name: entry.name },
     });
     if (backgroundTier.recommended.length) {

@@ -18,7 +18,7 @@ import { dmPlaysTurn } from "@/lib/dm/companion-command";
 import { aiRunsTestTable } from "@/lib/workshop/test-seats-logic";
 import { answerLabel, critTurnsNormal, heaviestHit, hitIdOf, openHits, reactedLate, type LastHit } from "@/lib/dm/last-hit";
 import { conditionNote, conditionNoteLine, namesLookup } from "@/lib/battlemap/condition-notes";
-import { tableTranslator } from "@/lib/messages-logic";
+import { translate } from "@/lib/messages-logic";
 import { healthState, type HealthState } from "@/lib/bestiary/health";
 import { creatureTypeOf } from "@/lib/bestiary/creature-type";
 import { isRegeneratingDown } from "@/lib/dm/regeneration";
@@ -34,6 +34,7 @@ import {
   type EncounterStatus,
   type EnemyStatus,
 } from "@/lib/db/encounters";
+import { localeOfTableLanguage } from "@/lib/i18n/locale";
 
 // What a client is allowed to know about a fight. Split out of
 // encounters.ts, which is persistence: this is the projection, and it is the
@@ -164,6 +165,10 @@ export type PublicEncounter = {
   }>;
   // Whether the lair acts on initiative 20, and whether it has this round.
   lair?: { active: boolean; usedThisRound: boolean };
+  // Every view: when the turn under way began, in ms, the enemies' pass
+  // before a player counting as its own turn (encounters.ts timedTurnKey).
+  // What the GM's turn timer counts from. Absent from an older server.
+  turnSince?: number;
   // What the character whose turn it is has spent (src/lib/dm/action-budget.ts),
   // so the Hand and the board's turn pips show the engine's count rather than
   // a guess. Only ever a player character's: nothing here is hidden from the
@@ -436,7 +441,7 @@ export function publicEncounter(
   const cast = castLookup(encounter.campaignId);
   const campaign = getCampaignById(encounter.campaignId);
   const language = campaign?.gameSettings.tableLanguage ?? "english";
-  const t = tableTranslator(language);
+  const t = (key: string, vars?: Record<string, string | number>) => translate(localeOfTableLanguage(language), key, vars);
   // Names a condition's "until X's turn" or "from X" may show: the order as
   // this viewer sees it.
   const nameOf = namesLookup(
@@ -537,6 +542,10 @@ export function publicEncounter(
       ? { lair: { active: true, usedThisRound: encounter.legendary.lairUsedRound === encounter.round } }
       : {}),
     ...turnView(encounter),
+    // When the turn under way began (saveEncounter): every screen counts the
+    // GM's turn timer from it, so a reload or a late joiner reads the same
+    // time left (src/lib/dm/table-timer-logic.ts).
+    ...(encounter.turnSince !== undefined ? { turnSince: encounter.turnSince } : {}),
     ...actingView(encounter, hidden, showNumbers),
     ...(showNumbers ? dmTurnView(encounter, enemies) : {}),
     ...(options.lastHits?.length

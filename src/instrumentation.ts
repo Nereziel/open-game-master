@@ -10,8 +10,14 @@ export async function register() {
     const { installServerLog } = await import("@/lib/server-log");
     installServerLog();
 
-    // Install all reader catalogs before server-side translations.
-    await import("@/lib/i18n/server-catalogs");
+    // The catalogs, for whatever the server says in French, Spanish or German
+    // outside a page or a route that imports them (src/lib/i18n/translate.ts).
+    await import("@/lib/i18n/fr-catalog");
+    await import("@/lib/i18n/es-catalog");
+    await import("@/lib/i18n/de-catalog");
+    await import("@/lib/i18n/zh-catalog");
+    await import("@/lib/i18n/tr-catalog");
+    await import("@/lib/i18n/ru-catalog");
 
     const { startJobRunner } = await import("@/lib/jobs");
     startJobRunner();

@@ -12,7 +12,7 @@ import { featSpellsAnything, type CastingAbility } from "@/lib/srd/feat-spells";
 import { SRD_WEAPONS } from "@/lib/srd/weapons";
 import { textKey } from "@/lib/language/text-logic";
 import { useLocale, useT } from "@/lib/locale";
-import { contentName } from "@/lib/content/names";
+import { contentName, trainingLanguageLabel } from "@/lib/content/names";
 import { skillLabel } from "@/lib/srd";
 import ContentPicker from "./ContentPicker";
 import { PickPill } from "./steps/shared";
@@ -134,7 +134,7 @@ export default function FeatChoicesFields({
   } as const;
   const fixed = [
     ...spec.fixedSkills.map((skill) => (spec.fixedExpertise.includes(skill) ? `${skillLabel(skill, locale)} ${t("(expertise)")}` : skillLabel(skill, locale))),
-    ...spec.fixedLanguages.map((language) => STANDARD_LANGUAGES.includes(language) ? t(language, { context: "character.language" }) : language),
+    ...spec.fixedLanguages,
     ...spec.armor.map(armorWords),
     ...spec.fixedWeapons,
     ...spec.fixedTools,
@@ -273,7 +273,7 @@ export default function FeatChoicesFields({
                   (language) =>
                     !heldLanguages.has(textKey(language)) &&
                     (mine.languages[index] === language || !mine.languages.includes(language)),
-                ).map((language) => ({ value: language as string, label: t(language, { context: "character.language" }) })),
+                ).map((language) => ({ value: language as string, label: trainingLanguageLabel(language, locale) })),
               ]}
             />
           ))}
@@ -292,12 +292,12 @@ export default function FeatChoicesFields({
             {SRD_SKILLS.filter((skill) => !heldSkills.has(textKey(skill.id)) && (!spec.skillsFrom.length || spec.skillsFrom.includes(skill.id))).map((skill) => (
               <PickPill
                 key={skill.id}
-                label={skillLabel(skill.id, locale)}
+                label={skill.name}
                 selected={mine.skills.includes(skill.id)}
                 onClick={() => toggle("skills", skill.id, slots("skills"))}
                 info={{ text: describeSkill(t, skill.id, locale) }}
               >
-                {skillLabel(skill.id, locale)}
+                {skill.name}
               </PickPill>
             ))}
           </div>

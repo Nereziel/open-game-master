@@ -197,7 +197,8 @@ export function SpellBook({
   const filtering = Boolean(factsByName) && spellFilterActive(live);
   // A search or a filter shows every level at once.
   const narrowed = Boolean(needle) || filtering;
-  // Match both the canonical and the localized spell name.
+  // By the name the tile shows (the reader's language) or the one it is
+  // stored under, read as every search box reads a name.
   const found = nameSearch(filter);
   const passes = (tile: SpellTile) =>
     found(shownName(tile), tile.name) !== null &&
@@ -342,7 +343,7 @@ export function SpellBook({
         // use (OptionCardGrid.tsx), each named by what it shows, and a
         // checkbox whose whole label is a finger-sized target on a phone.
         <div role="group" aria-label={t("Filter spells")} data-spell-filters="" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-stone-400">
-          {spellFilterPickers(options, locale).map((picker) => {
+          {spellFilterPickers(options, t).map((picker) => {
             const value = live[picker.key] || ANY_SPELL_FILTER;
             return (
               // Two to a line on a phone, side by side on a wider screen.
@@ -381,10 +382,10 @@ export function SpellBook({
         <span className="eyebrow shrink-0 text-[10px] leading-4 text-stone-500">
           {needle
             ? (filtering
-                ? t("Matching \"{query}\", {words}", { query: filter.trim(), words: spellFilterWords(live, locale) })
+                ? t("Matching \"{query}\", {words}", { query: filter.trim(), words: spellFilterWords(live) })
                 : t("Matching \"{query}\"", { query: filter.trim() }))
             : filtering
-              ? t("Matching {words}", { words: spellFilterWords(live, locale) })
+              ? t("Matching {words}", { words: spellFilterWords(live) })
               : levelLabel(active)}
         </span>
         {notice || heldNotice ? (
@@ -406,7 +407,7 @@ export function SpellBook({
         <ul className="grid grid-cols-2 gap-1.5 @lg:grid-cols-3 @3xl:grid-cols-4">
           {ordered.map((tile) => {
             const clickable = toggles(tile) && !busy;
-            const facts = tile.data ? spellSummary(tile.data, t.locale) : undefined;
+            const facts = tile.data ? spellSummary(tile.data) : undefined;
             const summary = tile.source ? [facts, tile.source].filter(Boolean).join(" · ") : facts;
             // What the server leaves to the DM, said before the spell is picked.
             const support = spellSupportFor(tile.name);
@@ -451,7 +452,7 @@ export function SpellBook({
                     </span>
                     <span className="spell-tile-state block truncate text-[10px]">
                       {tile.homebrew ? t("homebrew · ") : tile.source ? `${tile.source} · ` : ""}
-                      {support ? `${t(spellSupportWord(support))} · ` : ""}
+                      {support ? `${spellSupportWord(support)} · ` : ""}
                       {tile.blocked ?? tile.note ?? t(STATE_KEYS[tile.state])}
                     </span>
                   </span>
@@ -460,7 +461,7 @@ export function SpellBook({
                   label={shownName(tile)}
                   meta={summary}
                   text={described ?? undefined}
-                  note={support ? `**${support.kind === "partial" ? t("Partly by hand") : t("Narrated")}.** ${t(support.manual)}` : undefined}
+                  note={support ? `**${support.kind === "partial" ? "Partly by hand" : "Narrated"}.** ${support.manual}` : undefined}
                   reference={
                     tile.homebrew
                       ? undefined

@@ -21,16 +21,6 @@ export const PROBE_ENGLISH: readonly string[] = [
 ];
 
 export const PROBE_SENTENCES: Record<ProbedLanguage, readonly string[]> = {
-  czech: [
-    "Stará žena nám včera ráno prodala chleba.",
-    "Můj bratr se bojí temného lesa.",
-    "Přešli jsme řeku, než začalo pršet.",
-    "Schovala klíč pod kámen poblíž dveří.",
-    "Děti se smály, zatímco pes honil vlastní ocas.",
-    "Ztratil boty a šel domů bosý.",
-    "Náš kůň je unavený a potřebuje vodu.",
-    "Dnes v noci fouká studený vítr a obloha je jasná.",
-  ],
   danish: [
     "Den gamle kvinde solgte os brød i går morges.",
     "Min bror er bange for den mørke skov.",
@@ -160,6 +150,16 @@ export const PROBE_SENTENCES: Record<ProbedLanguage, readonly string[]> = {
     "Perdió sus botas y volvió a casa descalzo.",
     "Nuestro caballo está cansado y necesita agua.",
     "Esta noche el viento es frío y el cielo está despejado.",
+  ],
+  turkish: [
+    "Yaşlı kadın dün sabah bize ekmek sattı.",
+    "Erkek kardeşim karanlık ormandan korkuyor.",
+    "Yağmur başlamadan önce nehri geçtik.",
+    "Anahtarı kapının yanındaki bir taşın altına sakladı.",
+    "Köpek kuyruğunu kovalarken çocuklar güldü.",
+    "Çizmelerini kaybetti ve eve yalınayak yürüdü.",
+    "Atımız yorgun ve suya ihtiyacı var.",
+    "Bu gece rüzgâr soğuk, gökyüzü açık.",
   ],
   swedish: [
     "Den gamla kvinnan sålde bröd till oss i går morse.",

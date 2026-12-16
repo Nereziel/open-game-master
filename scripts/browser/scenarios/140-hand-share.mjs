@@ -25,6 +25,15 @@ export default {
   viewports: ["desktop", "laptop"],
   async run(t) {
     const { page, root, ids, viewport, api, base } = t;
+    // The offer the seed leaves waiting on Tavi stands under the board while
+    // it waits and makes the board shorter. A full run settles it first
+    // (11-offer-settled), and only on the taller board did the row stand at
+    // the height of the order's faces and lay over them after a walk; this
+    // scenario alone had it waiting and passed. It is settled here, so the
+    // board is the same height however the scenarios are picked.
+    await api.post(`${base}/api/campaigns/${ids.campaignId}/item-proposals/${ids.offerId}`, { data: { action: "approve" } });
+    const table = await (await api.get(`${base}/api/campaigns/${ids.campaignId}`)).json();
+    check((table.itemProposals ?? []).length === 0, `no offer is left waiting under the board (${(table.itemProposals ?? []).length})`);
     await t.open(`/campaigns/${ids.campaignId}`);
     const cards = page.locator(`${root}.cine-fight-hand .hand-fan .hand-card`).locator("visible=true");
     await eventually(() => cards.count(), { timeoutMs: 30_000, label: "the Hand's cards on the board" });
@@ -219,15 +228,6 @@ export default {
     await eventually(() => undo.count(), { label: "Undo move offered after the walk" });
     await undo.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
     await strip("after a walk at 1280x720");
-    const compact = await undo.evaluate((node) => {
-      const stage = node.closest("[data-fit-stage]");
-      const word = node.querySelector(".board-undo-word");
-      return { band: stage?.getAttribute("data-foot-band"), wordVisible: Boolean(word?.getClientRects().length), title: node.title };
-    });
-    if (compact.band) {
-      check(!compact.wordVisible, `Undo keeps its icon in the ${compact.band} band`);
-      check(Boolean(compact.title), "the compact Undo retains its tooltip");
-    }
     const button = await undo.boundingBox();
     check(Boolean(button && button.width >= 26 && button.height >= 26), `Undo move is a whole button in the row (${JSON.stringify(button)})`);
     await t.shot("walked-1280x720");

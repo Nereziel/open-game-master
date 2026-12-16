@@ -42,8 +42,6 @@ import { textKey } from "@/lib/language/text-logic";
 import { revisedOnlySpellProblem } from "@/lib/content/edition";
 import { classSpellGrants, offListProblems } from "@/lib/srd/class-spell-grants";
 import { withoutSwappedOut } from "@/lib/dm/ar-ws-spell-swap-record";
-import { translate, type Locale } from "@/lib/messages-logic";
-import { contentName } from "@/lib/content/names";
 
 type Casting = NonNullable<Spellcasting>;
 type CastingAbility = Casting["ability"];
@@ -118,7 +116,6 @@ export function derivedSlots(
 }
 
 export type NameRules = {
-  locale?: Locale;
   spellOf: (name: string) => SpellFacts | null;
   // Names the character already holds: earned, so not judged again.
   held: Set<string>;
@@ -129,17 +126,12 @@ export type NameRules = {
   free?: Set<string>;
 };
 
-const labelOf = (view: CasterView, locale: Locale = "en") => {
-  const className = classLabelOf(view.classId);
-  return locale === "en" ? `level ${view.level} ${className}` : translate(locale, "{className} of level {level}", { className: view.classId.startsWith("homebrew-") ? className : contentName("classes", className, locale), level: view.level });
-};
+const labelOf = (view: CasterView) => `level ${view.level} ${classLabelOf(view.classId)}`;
 
 // What is wrong with the names on one caster's lists: a spell nobody
 // published, a spell filed as a cantrip, a spell off the class's list or
 // above its level.
 export function spellNameProblems(view: CasterView, list: string, rules: NameRules): string[] {
-  const locale = rules.locale ?? "en";
-  const label = labelOf(view, locale);
   const problems: string[] = [];
   const granted = new Set(grantedSpellsOf(view).map(textKey));
   const racial = new Map(rules.racialCantrips.map((entry) => [textKey(entry.name), entry.list]));
@@ -155,7 +147,7 @@ export function spellNameProblems(view: CasterView, list: string, rules: NameRul
     const key = textKey(name);
     // A 2024-only spell a sheet held from before they were taken out is
     // asked for again on this edit, held or not (src/lib/content/edition.ts).
-    const revised = revisedOnlySpellProblem(name, asCantrip ? "cantrip" : "spell", rules.locale);
+    const revised = revisedOnlySpellProblem(name, asCantrip ? "cantrip" : "spell");
     if (revised) {
       problems.push(revised);
       return;
@@ -172,22 +164,22 @@ export function spellNameProblems(view: CasterView, list: string, rules: NameRul
     }
     const spell = rules.spellOf(name);
     if (!spell) {
-      problems.push(translate(locale, "{name} is not a spell this server knows; pick one from the class's spell list.", { name }));
+      problems.push(`${name} is not a spell this server knows; pick one from the class's spell list.`);
       return;
     }
     if (asCantrip && spell.level !== 0) {
-      problems.push(translate(locale, "{name} is a level {level} spell, not a cantrip; it cannot sit on the cantrip list.", { name: spell.name, level: spell.level }));
+      problems.push(`${spell.name} is a level ${spell.level} spell, not a cantrip; it cannot sit on the cantrip list.`);
       return;
     }
     if (!asCantrip && spell.level === 0) {
-      problems.push(translate(locale, "{name} is a cantrip; it belongs on the cantrip list, not among the spells.", { name: spell.name }));
+      problems.push(`${spell.name} is a cantrip; it belongs on the cantrip list, not among the spells.`);
       return;
     }
     const lists = spell.classes.map((entry) => textKey(entry));
     const racialList = racial.get(key);
     if (racialList !== undefined) {
       if (spell.level !== 0 || !lists.includes(textKey(racialList))) {
-        problems.push(translate(locale, "{name} is not a {list} cantrip, which is what the race's cantrip must be.", { name: spell.name, list: contentName("classes", racialList, locale) }));
+        problems.push(`${spell.name} is not a ${racialList} cantrip, which is what the race's cantrip must be.`);
       }
       return;
     }
@@ -200,7 +192,7 @@ export function spellNameProblems(view: CasterView, list: string, rules: NameRul
     // spell the bundled checklist names; this is for the ones only the
     // content pack knows.
     if (spellLevelOf(name) === null && spell.level > top) {
-      problems.push(translate(locale, "{name} is a level {level} spell; a {label} casts up to level {top}.", { name: spell.name, level: spell.level, label, top }));
+      problems.push(`${spell.name} is a level ${spell.level} spell; a ${labelOf(view)} casts up to level ${top}.`);
     }
   };
   for (const name of dedupeNames(view.cantrips)) {
@@ -210,16 +202,14 @@ export function spellNameProblems(view: CasterView, list: string, rules: NameRul
     judge(name, false);
   }
   const grants = classSpellGrants(view);
-  const listName = spellListLabel(list);
-  const displayList = list.startsWith("homebrew-") ? listName : contentName("classes", listName, locale);
-  problems.push(...offListProblems({ grants, allowedBefore: grants.anyList, kept: keptOff, strays, list: displayList, label, locale }));
+  problems.push(...offListProblems({ grants, allowedBefore: grants.anyList, kept: keptOff, strays, list: spellListLabel(list), label: labelOf(view) }));
   return problems;
 }
 
 // How one caster's lists are filed: a caster who knows spells keeps them in
 // `known` and prepares nothing. (A wizard's prepared spells are always in
 // the book: the book is written to hold them, and then counted.)
-export function spellFilingProblems(view: CasterView, locale: Locale = "en"): string[] {
+export function spellFilingProblems(view: CasterView): string[] {
   const problems: string[] = [];
   const granted = new Set(grantedSpellsOf(view).map(textKey));
   if (view.style === "known") {
@@ -229,7 +219,7 @@ export function spellFilingProblems(view: CasterView, locale: Locale = "en"): st
     );
     if (view.known.length && apart.length) {
       problems.push(
-        translate(locale, "A {label} knows its spells and prepares none; {spells} must be among the spells known or come off the sheet.", { label: labelOf(view, locale), spells: apart.join(", ") }),
+        `A ${labelOf(view)} knows its spells and prepares none; ${apart.join(", ")} must be among the spells known or come off the sheet.`,
       );
     }
   }
@@ -237,7 +227,6 @@ export function spellFilingProblems(view: CasterView, locale: Locale = "en"): st
 }
 
 export type SpellcastingInput = {
-  locale?: Locale;
   sent: Spellcasting;
   classes: ClassEntry[];
   classOf: (classId: string) => ClassGrants | null;
@@ -318,9 +307,9 @@ export function judgeSpellcasting(input: SpellcastingInput): SpellcastingVerdict
     const names = dedupeNames(namesOf(input.sent)).filter((name) => !allowed.has(textKey(name)));
     return {
       problems: [
-        ...(invalidProfile ? [translate(input.locale ?? "en", "This subclass is not configured to use the third-caster spellcasting progression.")] : []),
+        ...(invalidProfile ? ["This subclass is not configured to use the third-caster spellcasting progression."] : []),
         ...(names.length && input.judgeLists
-          ? [translate(input.locale ?? "en", "A {className} has no Spellcasting feature, so {spells} cannot be on the sheet.", { className: first.id.startsWith("homebrew-") || !input.locale || input.locale === "en" ? first.id.replace(/[_-]+/g, " ") : contentName("classes", classLabelOf(first.id), input.locale), spells: names.slice(0, 3).join(", ") })]
+          ? [`A ${first.id.replace(/[_-]+/g, " ")} has no Spellcasting feature, so ${names.slice(0, 3).join(", ")} cannot be on the sheet.`]
           : []),
       ],
       spellcasting: taught,
@@ -442,7 +431,7 @@ export function judgeSpellcasting(input: SpellcastingInput): SpellcastingVerdict
 
   const problems: string[] = [];
   if (invalidProfile) {
-    problems.push(translate(input.locale ?? "en", "This subclass is not configured to use the third-caster spellcasting progression."));
+    problems.push("This subclass is not configured to use the third-caster spellcasting progression.");
   }
   if (input.judgeLists) {
     const held = new Set([...namesOf(input.held ?? null), ...free].map(textKey));
@@ -451,12 +440,11 @@ export function judgeSpellcasting(input: SpellcastingInput): SpellcastingVerdict
       problems.push(
         ...spellNameProblems(view, list, {
           spellOf: input.spellOf,
-          locale: input.locale,
           held,
           racialCantrips: racial,
           free: new Set(free.map(textKey)),
         }),
-        ...spellFilingProblems(view, input.locale),
+        ...spellFilingProblems(view),
       );
       // An Eldritch Knight or Arcane Trickster learns from two schools, a few
       // picks from any other; only adding past both is refused.
@@ -476,7 +464,6 @@ export function judgeSpellcasting(input: SpellcastingInput): SpellcastingVerdict
         level: view.level,
         spells: levelled((view.known.length ? view.known : view.prepared).filter((name) => !taught.spells.some((entry) => textKey(entry) === textKey(name)))),
         heldOutside: thirdCasterOutside(view.classId, levelled(heldNames), view.progression),
-        locale: input.locale,
       });
       if (schools) {
         problems.push(schools);
@@ -490,7 +477,6 @@ export function judgeSpellcasting(input: SpellcastingInput): SpellcastingVerdict
         { ...sheetLike, spellcasting: written },
         {
           bookAllowance: input.bookAllowance,
-          locale: input.locale,
           freeCantrips: [...racial.map((entry) => entry.name), ...innate, ...taught.cantrips],
           freeSpells: taught.spells,
           extras: input.subclassExtras,

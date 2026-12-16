@@ -11,7 +11,7 @@ import { uniqueByName } from "./pickerRows";
 import type { PickerEntry } from "./useContentSearch";
 import { nameSearch, textKey } from "@/lib/language/text-logic";
 import { useLocale, useT } from "@/lib/locale";
-import { contentName, contentNameMatches } from "@/lib/content/names";
+import { contentName } from "@/lib/content/names";
 
 // The whole catalog, not just what you can name.
 //
@@ -98,7 +98,7 @@ export default function CatalogBrowser({
   // A feat's row name reads in the reader's language (the official maps; a
   // homebrew row stays its author's words) while the pick itself stores the
   // row's own English name.
-  const rowName = (entry: PickerEntry) => contentName(kind, entry, locale);
+  const rowName = (entry: PickerEntry) => (kind === "feats" ? contentName("feats", entry, locale) : entry.name);
   const [open, setOpen] = useState(defaultOpen);
   const [expanded, setExpanded] = useState<string[]>(openSections);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
@@ -109,7 +109,6 @@ export default function CatalogBrowser({
   const [filter, setFilter] = useState("");
   // The table the browse is for (src/lib/content-scope.tsx).
   const campaignId = useContentCampaign();
-  const cachePrefix = JSON.stringify([kind, campaignId, locale]);
   // Sections already fetched must not refetch when the component re-renders
   // with new props (a spell level change rewrites `sections` every keystroke
   // elsewhere in the step).
@@ -123,13 +122,12 @@ export default function CatalogBrowser({
 
   const load = useCallback(
     async (section: CatalogSection) => {
-      const cacheKey = `${cachePrefix}:${section.key}`;
-      if (fetched.current.has(cacheKey)) {
+      if (fetched.current.has(section.key)) {
         return;
       }
-      fetched.current.add(cacheKey);
-      setLoading((current) => [...current, cacheKey]);
-      setFailedKeys((current) => current.filter((key) => key !== cacheKey));
+      fetched.current.add(section.key);
+      setLoading((current) => [...current, section.key]);
+      setFailedKeys((current) => current.filter((key) => key !== section.key));
       const rows: PickerEntry[] = [];
       let truncated = false;
       try {
@@ -137,7 +135,7 @@ export default function CatalogBrowser({
           const params = new URLSearchParams(
             scopedParams({ limit: String(PAGE), offset: String(offset), ...(section.params ?? {}) }, campaignId),
           );
-          const response = await fetch(`/api/content/${kind}?${params}`, { headers: { "X-Odm-Locale": locale } });
+          const response = await fetch(`/api/content/${kind}?${params}`);
           if (!response.ok) {
             // Refused, which is not a missing pack: said so, and asked again
             // the next time the section opens.
@@ -163,18 +161,18 @@ export default function CatalogBrowser({
         }
         setLoaded((current) => ({
           ...current,
-          [cacheKey]: { rows: uniqueByName(rows), truncated },
+          [section.key]: { rows: uniqueByName(rows), truncated },
         }));
       } catch {
         // A failed browse leaves the search box, which is the same catalog by
         // another door; forgetting the attempt lets a retry through.
-        fetched.current.delete(cacheKey);
-        setFailedKeys((current) => [...new Set([...current, cacheKey])]);
+        fetched.current.delete(section.key);
+        setFailedKeys((current) => [...new Set([...current, section.key])]);
       } finally {
-        setLoading((current) => current.filter((key) => key !== cacheKey));
+        setLoading((current) => current.filter((key) => key !== section.key));
       }
     },
-    [kind, campaignId, locale, cachePrefix],
+    [kind, campaignId],
   );
 
   // Sections open from the start fetch from the start. `load` remembers what
@@ -250,7 +248,7 @@ export default function CatalogBrowser({
               ) : null}
               <ul>
                 {recommended.entries
-                  .filter((entry) => !needle || (found(entry.name, contentName(kind, entry, locale)) !== null || contentNameMatches(kind, entry, filter, locale)))
+                  .filter((entry) => found(entry.name) !== null)
                   .map((entry) => {
                     const on = selected.has(textKey(entry.name));
                     return (
@@ -277,14 +275,14 @@ export default function CatalogBrowser({
                             ) : (
                               <Plus className="size-3.5 shrink-0 text-stone-600" />
                             )}
-                            <span className={cn(on && "text-amber-200")}>{contentName(kind, entry.name, locale)}</span>
+                            <span className={cn(on && "text-amber-200")}>{entry.name}</span>
                           </span>
                           <span className="shrink-0 text-[0.875rem] text-stone-500">
                             {entry.note ?? ""}
                           </span>
                         </button>
                         <InfoButton
-                          label={contentName(kind, entry.name, locale)}
+                          label={entry.name}
                           reference={{ kind, slug: contentSlug(entry.name), name: entry.name }}
                         />
                       </li>
@@ -296,18 +294,14 @@ export default function CatalogBrowser({
 
           {sections.map((section) => {
             const isOpen = expanded.includes(section.key);
-            const cacheKey = `${cachePrefix}:${section.key}`;
-            const isLoading = loading.includes(cacheKey);
-            const rows = loaded[cacheKey]?.rows ?? [];
-            const visible = needle
-              ? rows.filter((entry) => (found(entry.name, contentName(kind, entry, locale)) !== null || contentNameMatches(kind, entry, filter, locale)))
-              : rows;
+            const isLoading = loading.includes(section.key);
+            const rows = loaded[section.key]?.rows ?? [];
+            const visible = needle ? rows.filter((entry) => found(entry.name) !== null) : rows;
             return (
               <div key={section.key} className="border-t border-stone-800/80 first:border-t-0">
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  aria-busy={isLoading}
                   onClick={() => toggleSection(section)}
                   className="flex w-full items-center gap-1.5 px-1 py-1.5 text-left text-xs text-stone-300 hover:text-amber-100"
                 >
@@ -318,7 +312,7 @@ export default function CatalogBrowser({
                   )}
                   <span className="grow">{section.label}</span>
                   {isLoading ? <Loader2 className="size-3.5 animate-spin text-stone-500" /> : null}
-                  {!isLoading && loaded[cacheKey] ? (
+                  {!isLoading && loaded[section.key] ? (
                     <span className="text-[0.875rem] text-stone-500">{rows.length}</span>
                   ) : null}
                 </button>
@@ -328,8 +322,8 @@ export default function CatalogBrowser({
                       <p className="px-1 pb-1 text-sm text-stone-500">{section.note}</p>
                     ) : null}
                     {!isLoading && !rows.length ? (
-                      <p className="px-1 py-1 text-sm text-stone-500" role={failedKeys.includes(cacheKey) ? "alert" : undefined}>
-                        {failedKeys.includes(cacheKey)
+                      <p className="px-1 py-1 text-sm text-stone-500" role={failedKeys.includes(section.key) ? "alert" : undefined}>
+                        {failedKeys.includes(section.key)
                           ? t("Could not reach the server to list these. Close and open this section to try again.")
                           : unavailable
                             ? t("The content pack is not installed on this server, so there is nothing to list. Whoever runs it can install it with: node scripts/import-open5e.mjs")
@@ -394,8 +388,8 @@ export default function CatalogBrowser({
                                       reading it before adding costs nothing. */}
                                   <InfoButton
                                     label={rowName(entry)}
-                                    meta={kind === "spells" ? spellSummary(entry.data, t.locale) : undefined}
-                                    text={describeContentEntry(entry.data, undefined, locale)}
+                                    meta={kind === "spells" ? spellSummary(entry.data) : undefined}
+                                    text={describeContentEntry(entry.data)}
                                     reference={
                                       entry.source === "homebrew"
                                         ? undefined
@@ -409,7 +403,7 @@ export default function CatalogBrowser({
                         </li>
                       ))}
                     </ul>
-                    {loaded[cacheKey]?.truncated ? (
+                    {loaded[section.key]?.truncated ? (
                       <p className="px-1 pt-1 text-sm text-stone-500">
                         Showing the first {rows.length}. Search by name above for the rest.
                       </p>

@@ -24,7 +24,7 @@
 //   - who it is recorded for is who it was before: a character's roll on
 //     their sheet and for the table, a creature's save on no sheet and for
 //     the GM's eyes; against the number it was rolled against;
-//   - a French table's card reads in French, and a Czech one in Czech:
+//   - a French table's card reads in French, and a Spanish one in Spanish:
 //     the engine's own names in the reader's language, a disease or a
 //     poison of the table's own and a shop as written, and an item by the
 //     name its row has in French where it is carried under that row's name.
@@ -80,6 +80,7 @@ import assert from "node:assert/strict";
 import { call } from "./lib/enforce-campaign.mjs";
 import { openWorld } from "./lib/enforce-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
+import { behindFront } from "./lib/roll-front.mjs";
 import { combatKit, DUMMY, TRAINED } from "./lib/enforce-combat.mjs";
 import { settleQueue } from "./lib/enforce-narrator.mjs";
 import { FULL_CASTER_SLOTS, slotsOf } from "./lib/enforce-spells.mjs";
@@ -95,16 +96,16 @@ const { listOpenPendingRolls, publicPendingRoll } = await import("../src/lib/db/
 const { saveEncounter } = await import("../src/lib/db/encounters.ts");
 const { listRecentRolls, listRollsVisibleTo } = await import("../src/lib/db/rolls.ts");
 const { optionsForPending } = await import("../src/lib/dm/after-roll.ts");
-const { saveAbilityIn } = await import("../src/lib/dm/lineage-after-roll-logic.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
-await import("../src/lib/i18n/server-catalogs.ts");
+await import("../src/lib/i18n/fr-catalog.ts");
+await import("../src/lib/i18n/es-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { ACTION_WORDS_VERSION, ASKED_WORDS_VERSION, CAST_WORDS_VERSION, CHECK_WORDS_VERSION, FEATURE_WORDS_VERSION, makesWords, rollSentence, SAVE_WORDS_VERSION, WORDS_VERSION, WORLD_WORDS_VERSION } = await import("../src/lib/roll-words.ts");
 const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const fr = Object.assign((key, vars) => translate("fr", key, vars), { locale: "fr" });
-const cs = Object.assign((key, vars) => translate("cs", key, vars), { locale: "cs" });
+const es = Object.assign((key, vars) => translate("es", key, vars), { locale: "es" });
 
 // The eight versions of the words, by their numbers: rows are never
 // rewritten, so a number that moved would strand the ones already stored.
@@ -290,45 +291,45 @@ const spell = (name) => ({ kind: "spell", key: name.toLowerCase(), name });
 // A feature by the name its row gives it: it has no key.
 const feature = (name) => ({ kind: "feature", name });
 
-// ---- the same in French and in Czech ----
+// ---- the same in French and in Spanish ----
 
 // The sentences and the names added with this family, written out as the
-// dictionaries key them, each held to its French and its Czech line: a
+// dictionaries key them, each held to its French and its Spanish line: a
 // card that fell back on English would hold nothing of either.
 const says = (locale, sentence, vars) => translate(locale, sentence, vars);
-for (const [sentence, vars, french, czech] of [
-  ["{ability} save vs {source}, round {at}", { ability: "CON", source: "X", at: 2 }, "jet de sauvegarde de CON contre X, round 2", "Záchranný hod na CON – X, 2. kolo"],
-  ["{ability} save vs {source}, turn {at}", { ability: "CON", source: "X", at: 2 }, "jet de sauvegarde de CON contre X, tour 2", "Záchranný hod na CON – X, 2. tah"],
-  ["{ability} save vs {source}, hour {at}", { ability: "CON", source: "X", at: 9 }, "jet de sauvegarde de CON contre X, heure 9", "Záchranný hod na CON – X, 9. hodina"],
-  ["{ability} save vs {source}, minute {at}", { ability: "CON", source: "X", at: 11 }, "jet de sauvegarde de CON contre X, minute 11", "Záchranný hod na CON – X, 11. minuta"],
-  ["{ability} save vs {source} at midnight", { ability: "CON", source: "X" }, "jet de sauvegarde de CON contre X à minuit", "Záchranný hod na CON – X o půlnoci"],
-  ["daily {ability} save vs {source}", { ability: "CON", source: "X" }, "jet de sauvegarde quotidien de CON contre X", "Denní záchranný hod na CON – X"],
-  ["daily {ability} save against the disease", { ability: "CON" }, "jet de sauvegarde quotidien de CON contre la maladie", "Denní záchranný hod na CON proti nemoci"],
-  ["{ability} save vs {source} after a long rest", { ability: "CON", source: "X" }, "jet de sauvegarde de CON contre X après un repos long", "Záchranný hod na CON po dlouhém odpočinku – X"],
-  ["{ability} save after recuperating", { ability: "CON" }, "jet de sauvegarde de CON après la récupération", "Záchranný hod na CON po zotavení"],
-  ["{ability} save on half water", { ability: "CON" }, "jet de sauvegarde de CON avec une demi-ration d’eau", "Záchranný hod na CON při polovičním přídělu vody"],
-  ["{source} used again before a long rest, {name} save", { source: "X", name: "N" }, "X, nouvel usage avant un repos long, jet de sauvegarde de N", "X: opětovné použití před dlouhým odpočinkem – záchranný hod (N)"],
-  ["{name} save against {source}'s flash", { source: "X", name: "N" }, "jet de sauvegarde de N contre l’éclat de X", "Záchranný hod proti oslnění (N) – X"],
-  ["{ability} save vs {source} (DC {dc})", { ability: "CON", source: "X", dc: 15 }, "jet de sauvegarde de CON contre X (DD 15)", "Záchranný hod na CON – X (SO 15)"],
-  ["reading a scroll of {source}", { source: "X" }, "lecture d’un parchemin de X", "Seslání kouzla ze svitku: X"],
-  ["{id}, to copy {source} from a scroll into the spellbook", { id: "I", source: "X" }, "I, pour copier X d’un parchemin dans le grimoire", "I – přepis kouzla X ze svitku do knihy kouzel"],
-  ["{source}, {name} check", { source: "X", name: "N" }, "X, test de N", "X – ověření vlastnosti (N)"],
-  ["haggling at {source} ({name})", { source: "X", name: "N" }, "marchandage à X (N)", "Smlouvání – X (N)"],
-  ["Cackle Fever", undefined, "Fièvre gloussante", "Chechtavá horečka"],
-  ["Sewer Plague", undefined, "Peste des égouts", "Kanalizační mor"],
-  ["Sight Rot", undefined, "Pourriture oculaire", "Hniloba zraku"],
-  ["cackle fever", undefined, "la fièvre gloussante", "chechtavá horečka"],
-  ["cackle fever's laughter", undefined, "le rire de la fièvre gloussante", "záchvat smíchu při chechtavé horečce"],
-  ["sewer plague", undefined, "la peste des égouts", "kanalizační mor"],
-  ["madness", undefined, "la folie", "šílenství"],
-  ["madness's confusion", undefined, "la confusion de la folie", "zmatení způsobené šílenstvím"],
-  ["the cold", undefined, "le froid", "chlad"],
-  ["the heat", undefined, "la chaleur", "horko"],
-  ["the frigid water", undefined, "l’eau glaciale", "ledová voda"],
-  ["forced march", undefined, "la marche forcée", "nucený pochod"],
+for (const [sentence, vars, french, spanish] of [
+  ["{ability} save vs {source}, round {at}", { ability: "CON", source: "X", at: 2 }, "jet de sauvegarde de CON contre X, round 2", "salvación de CON contra X, asalto 2"],
+  ["{ability} save vs {source}, turn {at}", { ability: "CON", source: "X", at: 2 }, "jet de sauvegarde de CON contre X, tour 2", "salvación de CON contra X, turno 2"],
+  ["{ability} save vs {source}, hour {at}", { ability: "CON", source: "X", at: 9 }, "jet de sauvegarde de CON contre X, heure 9", "salvación de CON contra X, hora 9"],
+  ["{ability} save vs {source}, minute {at}", { ability: "CON", source: "X", at: 11 }, "jet de sauvegarde de CON contre X, minute 11", "salvación de CON contra X, minuto 11"],
+  ["{ability} save vs {source} at midnight", { ability: "CON", source: "X" }, "jet de sauvegarde de CON contre X à minuit", "salvación de CON contra X a medianoche"],
+  ["daily {ability} save vs {source}", { ability: "CON", source: "X" }, "jet de sauvegarde quotidien de CON contre X", "salvación diaria de CON contra X"],
+  ["daily {ability} save against the disease", { ability: "CON" }, "jet de sauvegarde quotidien de CON contre la maladie", "salvación diaria de CON contra la enfermedad"],
+  ["{ability} save vs {source} after a long rest", { ability: "CON", source: "X" }, "jet de sauvegarde de CON contre X après un repos long", "salvación de CON contra X tras un descanso largo"],
+  ["{ability} save after recuperating", { ability: "CON" }, "jet de sauvegarde de CON après la récupération", "salvación de CON tras recuperarse"],
+  ["{ability} save on half water", { ability: "CON" }, "jet de sauvegarde de CON avec une demi-ration d’eau", "salvación de CON con media ración de agua"],
+  ["{source} used again before a long rest, {name} save", { source: "X", name: "N" }, "X, nouvel usage avant un repos long, jet de sauvegarde de N", "X, nuevo uso antes de un descanso largo, salvación de N"],
+  ["{name} save against {source}'s flash", { source: "X", name: "N" }, "jet de sauvegarde de N contre l’éclat de X", "salvación de N contra el destello de X"],
+  ["{ability} save vs {source} (DC {dc})", { ability: "CON", source: "X", dc: 15 }, "jet de sauvegarde de CON contre X (DD 15)", "salvación de CON contra X (CD 15)"],
+  ["reading a scroll of {source}", { source: "X" }, "lecture d’un parchemin de X", "lectura de un pergamino de X"],
+  ["{id}, to copy {source} from a scroll into the spellbook", { id: "I", source: "X" }, "I, pour copier X d’un parchemin dans le grimoire", "I, para copiar X de un pergamino al libro de conjuros"],
+  ["{source}, {name} check", { source: "X", name: "N" }, "X, test de N", "X, prueba de N"],
+  ["haggling at {source} ({name})", { source: "X", name: "N" }, "marchandage à X (N)", "regateo en X (N)"],
+  ["Cackle Fever", undefined, "Fièvre gloussante", "Fiebre de la risa"],
+  ["Sewer Plague", undefined, "Peste des égouts", "Peste de las cloacas"],
+  ["Sight Rot", undefined, "Pourriture oculaire", "Podredumbre ocular"],
+  ["cackle fever", undefined, "la fièvre gloussante", "la fiebre de la risa"],
+  ["cackle fever's laughter", undefined, "le rire de la fièvre gloussante", "el ataque de risa de la fiebre de la risa"],
+  ["sewer plague", undefined, "la peste des égouts", "la peste de las cloacas"],
+  ["madness", undefined, "la folie", "la locura"],
+  ["madness's confusion", undefined, "la confusion de la folie", "la confusión de la locura"],
+  ["the cold", undefined, "le froid", "el frío"],
+  ["the heat", undefined, "la chaleur", "el calor"],
+  ["the frigid water", undefined, "l’eau glaciale", "el agua gélida"],
+  ["forced march", undefined, "la marche forcée", "la marcha forzada"],
 ]) {
   assert.equal(says("fr", sentence, vars), french, `the French of "${sentence}"`);
-  assert.equal(says("cs", sentence, vars), czech, `the Czech of "${sentence}"`);
+  assert.equal(says("es", sentence, vars), spanish, `the Spanish of "${sentence}"`);
 }
 
 // What a card says a roll's kind is.
@@ -350,8 +351,8 @@ const cardIn = (locale, kind, sheet, words, physical = false) => `${sheet ? `${s
 // given. `sheet`: the character it is recorded for; with none it is on no
 // sheet and for the GM alone. `dc`: the number it was rolled against.
 // `turn`: the turn of the call that made it. `physical`: the dice were the
-// player's own. `french`, `czech`: its words on a card.
-function holdsSave(roll, { before, ability = "con", say = "vs", from, who, at, said, resists, worded = WORLD_WORDS_VERSION, sheet = null, dc, turn, physical = false, french, czech }) {
+// player's own. `french`, `spanish`: its words on a card.
+function holdsSave(roll, { before, ability = "con", say = "vs", from, who, at, said, resists, worded = WORLD_WORDS_VERSION, sheet = null, dc, turn, physical = false, french, spanish }) {
   assert.ok(roll, `no save "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, "saving_throw", `${what}: its kind`);
@@ -376,9 +377,9 @@ function holdsSave(roll, { before, ability = "con", say = "vs", from, who, at, s
   if (turn !== undefined) {
     assert.deepEqual(rollHomes(roll.id).turns, [turn], `${what}: the turn it is on`);
   }
-  assert.equal(rollCardLabel(fr, roll, sheet?.name), cardIn("fr", "saving_throw", sheet, french, physical), `${what}: a French table's card`);
-  if (czech !== undefined) {
-    assert.equal(rollCardLabel(cs, roll, sheet?.name), cardIn("cs", "saving_throw", sheet, czech, physical), `${what}: a Czech table's card`);
+  assert.equal(rollCardLabel(fr, roll, sheet?.name), cardIn("fr", "saving_throw", sheet, behindFront(translate, "fr", french, roll, sheet), physical), `${what}: a French table's card`);
+  if (spanish !== undefined) {
+    assert.equal(rollCardLabel(es, roll, sheet?.name), cardIn("es", "saving_throw", sheet, behindFront(translate, "es", spanish, roll, sheet), physical), `${what}: a Spanish table's card`);
   }
 }
 
@@ -386,7 +387,7 @@ function holdsSave(roll, { before, ability = "con", say = "vs", from, who, at, s
 // given. `skill`, `ability`: what it is rolled with. `check`: its own
 // words, whole. Every check of the family is on its character's sheet, for
 // the table, and said in a way of its own: the eighth version of the words.
-function holdsCheck(roll, { before, kind = "ability_check", skill, ability, check, sheet, dc, turn, physical = false, french, czech }) {
+function holdsCheck(roll, { before, kind = "ability_check", skill, ability, check, sheet, dc, turn, physical = false, french, spanish }) {
   assert.ok(roll, `no check "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, kind, `${what}: its kind`);
@@ -405,15 +406,15 @@ function holdsCheck(roll, { before, kind = "ability_check", skill, ability, chec
   if (turn !== undefined) {
     assert.deepEqual(rollHomes(roll.id).turns, [turn], `${what}: the turn it is on`);
   }
-  assert.equal(rollCardLabel(fr, roll, sheet.name), cardIn("fr", kind, sheet, french, physical), `${what}: a French table's card`);
-  if (czech !== undefined) {
-    assert.equal(rollCardLabel(cs, roll, sheet.name), cardIn("cs", kind, sheet, czech, physical), `${what}: a Czech table's card`);
+  assert.equal(rollCardLabel(fr, roll, sheet.name), cardIn("fr", kind, sheet, behindFront(translate, "fr", french, roll, sheet), physical), `${what}: a French table's card`);
+  if (spanish !== undefined) {
+    assert.equal(rollCardLabel(es, roll, sheet.name), cardIn("es", kind, sheet, behindFront(translate, "es", spanish, roll, sheet), physical), `${what}: a Spanish table's card`);
   }
 }
 
 // ---- a disease ----
 
-await test("a disease of the table's own caught (afflict with a disease written in the workshop): the save names the character in front and is \"vs\" the disease as its workshop entry named it, in the third version of the words, as a save against a spell is said, with the ability its entry asks; a French and a Czech table read the disease as written", async () => {
+await test("a disease of the table's own caught (afflict with a disease written in the workshop): the save names the character in front and is \"vs\" the disease as its workshop entry named it, in the third version of the words, as a save against a spell is said, with the ability its entry asks; a French and a Spanish table read the disease as written", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
   await brew(world, "Marsh Fever", marshFever("dex"));
   // The d20 (a 2 fails DC 12). The incubation is a day flat: no die.
@@ -431,10 +432,10 @@ await test("a disease of the table's own caught (afflict with a disease written 
     dc: 12,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de DEX contre Marsh Fever",
-    czech: "Aria: Záchranný hod na OBR – Marsh Fever",
+    spanish: "Aria: salvación de DES contra Marsh Fever",
   });
   assert.equal(made[0].parts.worded, 3);
-  assert.equal(rollCardLabel(fr, made[0], aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de DEX contre Marsh Fever)");
+  assert.equal(rollCardLabel(fr, made[0], aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de DEX contre Marsh Fever)");
 });
 
 await test("a workshop disease's save after a long rest (afflict lays it with its symptoms, then take_rest): \"Aria: CON save vs Marsh Fever after a long rest\", a sentence of its own in the eighth version of the words, and a French table reads \"après un repos long\"", async () => {
@@ -455,13 +456,13 @@ await test("a workshop disease's save after a long rest (afflict lays it with it
     dc: 12,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre Marsh Fever après un repos long",
-    czech: "Aria: Záchranný hod na ODL po dlouhém odpočinku – Marsh Fever",
+    spanish: "Aria: salvación de CON contra Marsh Fever tras un descanso largo",
   });
   assert.equal(made[0].parts.worded, 8);
   assert.deepEqual(out.result.afflictions, ["Aria worsens with Marsh Fever: a level of exhaustion."]);
 });
 
-await test("one of the SRD's three diseases caught (afflict Sewer Plague, Cackle Fever, Sight Rot): the save is \"vs\" the disease by the engine's own name for it, by its id, so a French table reads \"Peste des égouts\" and a Czech one \"Kanalizační mor\", in the eighth version of the words", async () => {
+await test("one of the SRD's three diseases caught (afflict Sewer Plague, Cackle Fever, Sight Rot): the save is \"vs\" the disease by the engine's own name for it, by its id, so a French table reads \"Peste des égouts\" and a Spanish one \"Peste de las cloacas\", in the eighth version of the words", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
   // The d20 (a 2 fails DC 11), then the d4 of days until symptoms.
   const { out, made } = await rolled(world, [2, 3], () => afflict(world, aria, { kind: "disease", name: "Sewer Plague" }));
@@ -475,13 +476,13 @@ await test("one of the SRD's three diseases caught (afflict Sewer Plague, Cackle
     dc: 11,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre Peste des égouts",
-    czech: "Aria: Záchranný hod na ODL – Kanalizační mor",
+    spanish: "Aria: salvación de CON contra Peste de las cloacas",
   });
   assert.equal(made[0].parts.worded, 8);
   // The other two, each resisted on an 18: no die of incubation follows.
-  for (const [name, id, dc, french, czech] of [
-    ["Cackle Fever", "disease_cackle_fever", 10, "Fièvre gloussante", "Chechtavá horečka"],
-    ["Sight Rot", "disease_sight_rot", 15, "Pourriture oculaire", "Hniloba zraku"],
+  for (const [name, id, dc, french, spanish] of [
+    ["Cackle Fever", "disease_cackle_fever", 10, "Fièvre gloussante", "Fiebre de la risa"],
+    ["Sight Rot", "disease_sight_rot", 15, "Pourriture oculaire", "Podredumbre ocular"],
   ]) {
     const other = await rolled(world, [18], () => afflict(world, aria, { kind: "disease", name }));
     assert.equal(other.out.result.resisted, true);
@@ -495,22 +496,22 @@ await test("one of the SRD's three diseases caught (afflict Sewer Plague, Cackle
       dc,
       turn: other.out.turnId,
       french: `Aria : jet de sauvegarde de CON contre ${french}`,
-      czech: `Aria: Záchranný hod na ODL – ${czech}`,
+      spanish: `Aria: salvación de CON contra ${spanish}`,
     });
   }
 });
 
 await test("a madness resisted (afflict madness with a save DC, by Wisdom and by Charisma): \"Aria: WIS save against madness\", the madness by the engine's own name for it, which a French table reads \"la folie\"; the save resists nothing its resolver was told", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
-  for (const [saveAbility, ability, before, french, czech] of [
-    [undefined, "wis", "Aria: WIS save against madness", "Aria : jet de sauvegarde de SAG contre la folie", "Aria: Záchranný hod na MDR proti šílenství"],
-    ["cha", "cha", "Aria: CHA save against madness", "Aria : jet de sauvegarde de CHA contre la folie", "Aria: Záchranný hod na CHA proti šílenství"],
+  for (const [saveAbility, ability, before, french, spanish] of [
+    [undefined, "wis", "Aria: WIS save against madness", "Aria : jet de sauvegarde de SAG contre la folie", "Aria: salvación de SAB contra la locura"],
+    ["cha", "cha", "Aria: CHA save against madness", "Aria : jet de sauvegarde de CHA contre la folie", "Aria: salvación de CAR contra la locura"],
   ]) {
     // The d20 (an 18 makes DC 12: no madness, so no d100 follows).
     const { out, made } = await rolled(world, [18], () => afflict(world, aria, { kind: "madness", duration: "short", saveDc: 12, ...(saveAbility ? { saveAbility } : {}) }));
     assert.equal(out.result.resisted, true);
     assert.deepEqual(kinds(made), ["saving_throw"]);
-    holdsSave(made[0], { before, ability, say: "against", from: engine("madness", "madness"), who: asSheet(aria), sheet: aria, dc: 12, turn: out.turnId, french, czech });
+    holdsSave(made[0], { before, ability, say: "against", from: engine("madness", "madness"), who: asSheet(aria), sheet: aria, dc: 12, turn: out.turnId, french, spanish });
   }
 });
 
@@ -530,7 +531,7 @@ await test("cackle fever's save after a long rest (afflict Cackle Fever, then ta
     dc: 13,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre la fièvre gloussante après un repos long",
-    czech: "Aria: Záchranný hod na ODL po dlouhém odpočinku – chechtavá horečka",
+    spanish: "Aria: salvación de CON contra la fiebre de la risa tras un descanso largo",
   });
 });
 
@@ -550,7 +551,7 @@ await test("sewer plague's save after a long rest (afflict Sewer Plague, then ta
     dc: 11,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre la peste des égouts après un repos long",
-    czech: "Aria: Záchranný hod na ODL po dlouhém odpočinku – kanalizační mor",
+    spanish: "Aria: salvación de CON contra la peste de las cloacas tras un descanso largo",
   });
 });
 
@@ -569,7 +570,7 @@ await test("cackle fever's laughter under a blow (afflict Cackle Fever, then app
     dc: 13,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre le rire de la fièvre gloussante",
-    czech: "Aria: Záchranný hod na ODL – záchvat smíchu při chechtavé horečce",
+    spanish: "Aria: salvación de CON contra el ataque de risa de la fiebre de la risa",
   });
   assert.ok(world.sheet(aria.id).conditions.includes("incapacitated"), "the failed save leaves them laughing");
 });
@@ -593,7 +594,7 @@ await test("a madness's confusion under a blow (afflict a long-term madness whos
     dc: 15,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de SAG contre la confusion de la folie",
-    czech: "Aria: Záchranný hod na MDR proti zmatení způsobené šílenstvím",
+    spanish: "Aria: salvación de SAB contra la confusión de la locura",
   });
   assert.ok(world.sheet(aria.id).conditions.includes("confused"));
 });
@@ -627,13 +628,13 @@ await test("the daily save against a disease a creature's hit left (enemy_attack
     dc: 15,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde quotidien de CON contre la maladie",
-    czech: "Aria: Denní záchranný hod na ODL proti nemoci",
+    spanish: "Aria: salvación diaria de CON contra la enfermedad",
   });
 });
 
 // ---- a poison ----
 
-await test("a poison's first save (afflict Serpent Venom, and a poison written in the workshop): \"Aria: CON save vs Serpent Venom\", the poison by its name with no key, since the items' rows hold no poison, in the third version of the words; a French and a Czech table read the poison as written", async () => {
+await test("a poison's first save (afflict Serpent Venom, and a poison written in the workshop): \"Aria: CON save vs Serpent Venom\", the poison by its name with no key, since the items' rows hold no poison, in the third version of the words; a French and a Spanish table read the poison as written", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
   // The d20 (a 2 fails DC 11), then the venom's 3d6.
   const { out, made } = await rolled(world, [2, 4, 4, 4], () => afflict(world, aria, { kind: "poison", name: "Serpent Venom" }));
@@ -648,7 +649,7 @@ await test("a poison's first save (afflict Serpent Venom, and a poison written i
     dc: 11,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre Serpent Venom",
-    czech: "Aria: Záchranný hod na ODL – Serpent Venom",
+    spanish: "Aria: salvación de CON contra Serpent Venom",
   });
   assert.equal(made[0].parts.worded, 3);
   assert.equal("key" in made[0].parts.save.from, false, "a poison has a key");
@@ -669,7 +670,7 @@ await test("a poison's first save (afflict Serpent Venom, and a poison written i
   });
 });
 
-await test("Burnt Othur Fumes, round by round (afflict Burnt Othur Fumes): the first save is said as any poison's, and each one after it counts its round, \"Aria: CON save vs Burnt Othur Fumes, round 2\", the round a field, in the eighth version of the words; a French table reads \"round 2\" and a Czech one \"2. kolo\"", async () => {
+await test("Burnt Othur Fumes, round by round (afflict Burnt Othur Fumes): the first save is said as any poison's, and each one after it counts its round, \"Aria: CON save vs Burnt Othur Fumes, round 2\", the round a field, in the eighth version of the words; a French table reads \"round 2\" and a Spanish one \"asalto 2\"", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
   // The first d20 (an 18 makes DC 13: the first of three successes), round
   // 2's (an 18), round 3's (a 2 fails, and the fumes' d6 follows), round 4's
@@ -685,7 +686,7 @@ await test("Burnt Othur Fumes, round by round (afflict Burnt Othur Fumes): the f
     say: "at_round",
     at: 2,
     french: "Aria : jet de sauvegarde de CON contre Burnt Othur Fumes, round 2",
-    czech: "Aria: Záchranný hod na ODL – Burnt Othur Fumes, 2. kolo",
+    spanish: "Aria: salvación de CON contra Burnt Othur Fumes, asalto 2",
   });
   holdsSave(later[1], { ...fumes, before: "Aria: CON save vs Burnt Othur Fumes, round 3", say: "at_round", at: 3, french: "Aria : jet de sauvegarde de CON contre Burnt Othur Fumes, round 3" });
   holdsSave(later[2], { ...fumes, before: "Aria: CON save vs Burnt Othur Fumes, round 4", say: "at_round", at: 4, french: "Aria : jet de sauvegarde de CON contre Burnt Othur Fumes, round 4" });
@@ -711,7 +712,7 @@ await test("Midnight Tears at midnight (afflict Midnight Tears in the morning, t
     dc: 17,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON contre Midnight Tears à minuit",
-    czech: "Aria: Záchranný hod na ODL – Midnight Tears o půlnoci",
+    spanish: "Aria: salvación de CON contra Midnight Tears a medianoche",
   });
 });
 
@@ -748,7 +749,7 @@ await test("Pale Tincture, day by day (afflict Pale Tincture, then pass_time a d
     dc: 16,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde quotidien de CON contre Pale Tincture",
-    czech: "Aria: Denní záchranný hod na ODL – Pale Tincture",
+    spanish: "Aria: salvación diaria de CON contra Pale Tincture",
   });
 });
 
@@ -767,7 +768,7 @@ await test("a Potion of Poison drunk (use_item Potion of Poison): the first save
     ...potion,
     before: "Aria: CON save vs Potion of Poison",
     french: "Aria : jet de sauvegarde de CON contre Potion toxique",
-    czech: "Aria: Záchranný hod na ODL – Jedový lektvar",
+    spanish: "Aria: salvación de CON contra Potion of Poison",
   });
   assert.deepEqual(first.parts.save.from, { kind: "item", key: "potion of poison", name: "Potion of Poison" });
   assert.equal(first.parts.worded, 8);
@@ -777,11 +778,11 @@ await test("a Potion of Poison drunk (use_item Potion of Poison): the first save
     say: "at_turn",
     at: 1,
     french: "Aria : jet de sauvegarde de CON contre Potion toxique, tour 1",
-    czech: "Aria: Záchranný hod na ODL – Jedový lektvar, 1. tah",
+    spanish: "Aria: salvación de CON contra Potion of Poison, turno 1",
   });
   holdsSave(turns[1], { ...potion, before: "Aria: CON save vs Potion of Poison, turn 2", say: "at_turn", at: 2, french: "Aria : jet de sauvegarde de CON contre Potion toxique, tour 2" });
   holdsSave(turns[2], { ...potion, before: "Aria: CON save vs Potion of Poison, turn 3", say: "at_turn", at: 3, french: "Aria : jet de sauvegarde de CON contre Potion toxique, tour 3" });
-  assert.equal(rollCardLabel(fr, turns[0], aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de CON contre Potion toxique, tour 1)");
+  assert.equal(rollCardLabel(fr, turns[0], aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de CON contre Potion toxique, tour 1)");
 });
 
 await test("the same potion carried under another name than its row's (use_item on a line named \"Murky Draught\" that says it is a Potion of Poison): the saves store the name as carried, with the row as the item's key, so the first is in the eighth version of the words too, and a French table reads the name as written", async () => {
@@ -789,7 +790,7 @@ await test("the same potion carried under another name than its row's (use_item 
   const { out, made } = await rolled(world, POISONED_DRAUGHT, () => world.invoke("use_item", { characterId: aria.id, item: "Murky Draught" }));
   const [first, turn1] = savesOf(made);
   const draught = { from: item("Murky Draught", "Potion of Poison"), who: asSheet(aria), sheet: aria, dc: 13, turn: out.turnId };
-  holdsSave(first, { ...draught, before: "Aria: CON save vs Murky Draught", french: "Aria : jet de sauvegarde de CON contre Murky Draught", czech: "Aria: Záchranný hod na ODL – Murky Draught" });
+  holdsSave(first, { ...draught, before: "Aria: CON save vs Murky Draught", french: "Aria : jet de sauvegarde de CON contre Murky Draught", spanish: "Aria: salvación de CON contra Murky Draught" });
   assert.deepEqual(first.parts.save.from, { kind: "item", key: "potion of poison", name: "Murky Draught" });
   assert.equal(first.parts.worded, 8);
   holdsSave(turn1, { ...draught, before: "Aria: CON save vs Murky Draught, turn 1", say: "at_turn", at: 1, french: "Aria : jet de sauvegarde de CON contre Murky Draught, tour 1" });
@@ -811,7 +812,7 @@ await test("three days recuperating (downtime, activity recuperating): \"Aria: C
     dc: 15,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON après la récupération",
-    czech: "Aria: Záchranný hod na ODL po zotavení",
+    spanish: "Aria: salvación de CON tras recuperarse",
   });
   assert.ok(world.sheet(aria.id).conditions.includes("recuperated"));
 });
@@ -838,7 +839,7 @@ await test("a day on half the water (pass_time with water half, on a table that 
     dc: 15,
     turn: out.turnId,
     french: "Aria : jet de sauvegarde de CON avec une demi-ration d’eau",
-    czech: "Aria: Záchranný hod na ODL při polovičním přídělu vody",
+    spanish: "Aria: salvación de CON con media ración de agua",
   });
   assert.equal(world.sheet(aria.id).exhaustion, 1);
 });
@@ -854,7 +855,7 @@ await test("the cold and the heat, hour by hour (apply_hazard extreme_cold and e
     before: "Aria: CON save vs the cold, hour 1",
     at: 1,
     french: "Aria : jet de sauvegarde de CON contre le froid, heure 1",
-    czech: "Aria: Záchranný hod na ODL – chlad, 1. hodina",
+    spanish: "Aria: salvación de CON contra el frío, hora 1",
   });
   holdsSave(cold.made[1], { ...freezing, before: "Aria: CON save vs the cold, hour 2", at: 2, french: "Aria : jet de sauvegarde de CON contre le froid, heure 2" });
   assert.equal(cold.made[0].parts.worded, 8);
@@ -869,7 +870,7 @@ await test("the cold and the heat, hour by hour (apply_hazard extreme_cold and e
     at: 1,
     dc: 5,
     french: "Aria : jet de sauvegarde de CON contre la chaleur, heure 1",
-    czech: "Aria: Záchranný hod na ODL – horko, 1. hodina",
+    spanish: "Aria: salvación de CON contra el calor, hora 1",
   });
   holdsSave(heat.made[1], { ...burning, before: "Aria: CON save vs the heat, hour 2", at: 2, dc: 6, french: "Aria : jet de sauvegarde de CON contre la chaleur, heure 2" });
 });
@@ -885,7 +886,7 @@ await test("frigid water, minute by minute (apply_hazard frigid_water for twelve
     before: "Aria: CON save vs the frigid water, minute 11",
     at: 11,
     french: "Aria : jet de sauvegarde de CON contre l’eau glaciale, minute 11",
-    czech: "Aria: Záchranný hod na ODL – ledová voda, 11. minuta",
+    spanish: "Aria: salvación de CON contra el agua gélida, minuto 11",
   });
   holdsSave(made[1], { ...water, before: "Aria: CON save vs the frigid water, minute 12", at: 12, french: "Aria : jet de sauvegarde de CON contre l’eau glaciale, minute 12" });
 });
@@ -905,7 +906,7 @@ await test("a forced march (travel for ten hours at a normal pace): the saves co
     at: 9,
     dc: 11,
     french: "Aria : jet de sauvegarde de CON contre la marche forcée, heure 9",
-    czech: "Aria: Záchranný hod na ODL – nucený pochod, 9. hodina",
+    spanish: "Aria: salvación de CON contra la marcha forzada, hora 9",
   });
   holdsSave(made[1], { ...march, before: "Aria: CON save vs forced march, hour 10", at: 10, dc: 12, french: "Aria : jet de sauvegarde de CON contre la marche forcée, heure 10" });
 });
@@ -933,7 +934,7 @@ await test("a Ring of X-ray Vision used again before a long rest (use_item twice
     dc: 15,
     turn: out.turnId,
     french: "Aria : Anneau de rayons X, nouvel usage avant un repos long, jet de sauvegarde de Constitution",
-    czech: "Aria: Prsten rentgenového vidění: opětovné použití před dlouhým odpočinkem – záchranný hod (Odolnost)",
+    spanish: "Aria: Ring of X-ray Vision, nuevo uso antes de un descanso largo, salvación de Constitución",
   });
   assert.deepEqual(made[0].parts.save.from, { kind: "item", key: "ring of x ray vision", name: "Ring of X-ray Vision" });
   assert.equal(world.sheet(aria.id).exhaustion, 1);
@@ -950,7 +951,7 @@ await test("a Ring of X-ray Vision used again before a long rest (use_item twice
     dc: 15,
     turn: other.out.turnId,
     french: "Borin : Grandmother's Ring, nouvel usage avant un repos long, jet de sauvegarde de Constitution",
-    czech: "Borin: Grandmother's Ring: opětovné použití před dlouhým odpočinkem – záchranný hod (Odolnost)",
+    spanish: "Borin: Grandmother's Ring, nuevo uso antes de un descanso largo, salvación de Constitución",
   });
   assert.deepEqual(other.made[0].parts.save.from, { kind: "item", key: "ring of x ray vision", name: "Grandmother's Ring" });
 });
@@ -960,7 +961,7 @@ await test("a Ring of X-ray Vision used again before a long rest (use_item twice
 // asks.
 const ONE_USE = { itemKind: "magic_item", requiresAttunement: true, charges: { max: 1, regain: "all", regainOn: "long_rest", unit: "use", overuseSave: { ability: "con", dc: 15 } } };
 
-await test("an item of the table's workshop that asks the same save (a magic item written in the workshop, carried and used twice with use_item): its line is the workshop entry's and no published row, so the save's item has no key, and a French and a Czech table read its name as written", async () => {
+await test("an item of the table's workshop that asks the same save (a magic item written in the workshop, carried and used twice with use_item): its line is the workshop entry's and no published row, so the save's item has no key, and a French and a Spanish table read its name as written", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria")]);
   const homebrew = await world.route("homebrew");
   world.signIn(world.owner);
@@ -990,7 +991,7 @@ await test("an item of the table's workshop that asks the same save (a magic ite
     dc: 15,
     turn: out.turnId,
     french: "Aria : Seer's Lens, nouvel usage avant un repos long, jet de sauvegarde de Constitution",
-    czech: "Aria: Seer's Lens: opětovné použití před dlouhým odpočinkem – záchranný hod (Odolnost)",
+    spanish: "Aria: Seer's Lens, nuevo uso antes de un descanso largo, salvación de Constitución",
   });
   assert.equal("key" in made[0].parts.save.from, false, "a workshop entry's line has a published row's key");
 });
@@ -1031,7 +1032,7 @@ await test("the flash of an artificer's Radiant Weapon (enemy_attack hits the ar
     dc: 15,
     turn: out.turnId,
     french: "Goblin : jet de sauvegarde de Constitution contre l’éclat de Masse d’armes",
-    czech: "Goblin: Záchranný hod proti oslnění (Odolnost) – Palcát",
+    spanish: "Goblin: salvación de Constitución contra el destello de Mace",
   });
   assert.equal(rollCardLabel(fr, made[0], undefined), "Jet de sauvegarde (Goblin : jet de sauvegarde de Constitution contre l’éclat de Masse d’armes)");
   assert.ok(kit.enemy(goblin.id).conditions.includes("blinded"));
@@ -1050,7 +1051,7 @@ await test("the flash of an artificer's Radiant Weapon (enemy_attack hits the ar
     dc: 15,
     turn: flash.out.turnId,
     french: "Goblin : jet de sauvegarde de Constitution contre l’éclat de Dawnbreaker",
-    czech: "Goblin: Záchranný hod proti oslnění (Odolnost) – Dawnbreaker",
+    spanish: "Goblin: salvación de Constitución contra el destello de Dawnbreaker",
   });
   assert.deepEqual(flash.made[0].parts.save.from, { kind: "item", key: "mace", name: "Dawnbreaker" });
 });
@@ -1078,7 +1079,7 @@ await test("the wounds of a Sword of Wounding as its creature's turn starts (pc_
     said: 15,
     dc: 15,
     french: "Goblin : jet de sauvegarde de CON contre Épée mordante (DD 15)",
-    czech: "Goblin: Záchranný hod na ODL – Zraňující meč (SO 15)",
+    spanish: "Goblin: salvación de CON contra Sword of Wounding (CD 15)",
   });
   assert.deepEqual(made[1].parts.save.from, { kind: "item", key: "sword of wounding", name: "Sword of Wounding" });
   // The save is kept on a short turn of its own, as the hooks of a turn's
@@ -1104,10 +1105,10 @@ await test("a scroll read above the reader's own slots (use_item on a scroll of 
     dc: 16,
     turn: out.turnId,
     french: "Aria : lecture d’un parchemin de Désintégration",
-    czech: "Aria: Seslání kouzla ze svitku: Rozklad",
+    spanish: "Aria: lectura de un pergamino de Disintegrate",
   });
   assert.equal(made[0].parts.worded, 8);
-  assert.equal(rollCardLabel(fr, made[0], aria.name), "Aria · Test de caractéristique (Aria : lecture d’un parchemin de Désintégration)");
+  assert.equal(rollCardLabel(fr, made[0], aria.name), "Aria · Test de caractéristique (lecture d’un parchemin de Désintégration)");
 });
 
 await test("a scroll copied into a spellbook (learn_spell from a scroll): \"arcana, to copy See Invisibility from a scroll into the spellbook\", which names nobody in front and opens with the skill's id, and a French table reads the skill and the spell in French", async () => {
@@ -1125,7 +1126,7 @@ await test("a scroll copied into a spellbook (learn_spell from a scroll): \"arca
     dc: 12,
     turn: out.turnId,
     french: "Arcanes, pour copier Détection de l’invisibilité d’un parchemin dans le grimoire",
-    czech: "Mystika – přepis kouzla Spatři neviditelné ze svitku do knihy kouzel",
+    spanish: "Arcana, para copiar See Invisibility de un pergamino al libro de conjuros",
   });
   assert.equal(rollCardLabel(fr, made[0], aria.name), "Aria · Test de compétence (Arcanes, pour copier Détection de l’invisibilité d’un parchemin dans le grimoire)");
 });
@@ -1144,7 +1145,7 @@ await test("the check an Amulet of the Planes waits on (use_item Amulet of the P
     dc: 15,
     turn: out.turnId,
     french: "Aria : Amulette des plans, test de Intelligence",
-    czech: "Aria: Amulet sfér – ověření vlastnosti (Inteligence)",
+    spanish: "Aria: Amulet of the Planes, prueba de Inteligencia",
   });
   assert.deepEqual(made[0].parts.check.from, { kind: "item", key: "amulet of the planes", name: "Amulet of the Planes" });
 
@@ -1158,7 +1159,7 @@ await test("the check an Amulet of the Planes waits on (use_item Amulet of the P
     dc: 15,
     turn: other.out.turnId,
     french: "Borin : The Wanderer's Eye, test de Intelligence",
-    czech: "Borin: The Wanderer's Eye – ověření vlastnosti (Inteligence)",
+    spanish: "Borin: The Wanderer's Eye, prueba de Inteligencia",
   });
 });
 
@@ -1166,10 +1167,10 @@ await test("a price haggled over (open_shop, then haggle by Persuasion, by Intim
   const { world, heroes: [aria, borin, cato] } = await table([fighter("Aria"), fighter("Borin"), fighter("Cato")]);
   const opened = await rolled(world, [], () => world.invoke("open_shop", { name: "The Brass Scale", kind: "general", size: "town" }));
   assert.deepEqual(kinds(opened.made), []);
-  for (const [who, skill, before, french, czech] of [
-    [aria, undefined, "Aria: haggling at The Brass Scale (Persuasion)", "Aria : marchandage à The Brass Scale (Persuasion)", "Aria: Smlouvání – The Brass Scale (Přesvědčování)"],
-    [borin, "intimidation", "Borin: haggling at The Brass Scale (Intimidation)", "Borin : marchandage à The Brass Scale (Intimidation)", "Borin: Smlouvání – The Brass Scale (Zastrašování)"],
-    [cato, "deception", "Cato: haggling at The Brass Scale (Deception)", "Cato : marchandage à The Brass Scale (Tromperie)", "Cato: Smlouvání – The Brass Scale (Klamání)"],
+  for (const [who, skill, before, french, spanish] of [
+    [aria, undefined, "Aria: haggling at The Brass Scale (Persuasion)", "Aria : marchandage à The Brass Scale (Persuasion)", "Aria: regateo en The Brass Scale (Persuasion)"],
+    [borin, "intimidation", "Borin: haggling at The Brass Scale (Intimidation)", "Borin : marchandage à The Brass Scale (Intimidation)", "Borin: regateo en The Brass Scale (Intimidation)"],
+    [cato, "deception", "Cato: haggling at The Brass Scale (Deception)", "Cato : marchandage à The Brass Scale (Tromperie)", "Cato: regateo en The Brass Scale (Deception)"],
   ]) {
     // The d20 (an 18 makes a town's DC 13).
     const { out, made } = await rolled(world, [18], () => world.invoke("haggle", { characterId: who.id, shop: "The Brass Scale", ...(skill ? { skill } : {}) }));
@@ -1184,7 +1185,7 @@ await test("a price haggled over (open_shop, then haggle by Persuasion, by Intim
       dc: 13,
       turn: out.turnId,
       french,
-      czech,
+      spanish,
     });
     assert.equal(made[0].parts.worded, 8);
   }
@@ -1236,7 +1237,7 @@ await test("a failed save of the world's rolled again by a feature (afflict Serp
   });
 });
 
-await test("Lucky Footwork's reader and a disease's Dexterity save that waits on its card (afflict with a workshop disease caught on a Dexterity save, 3 short): the save waits on a card whose sentence is the one the site wrote before, the reader still finds \"DEX\" in it and offers the d4, and the roll that lands from the card is the same save", async () => {
+await test("Lucky Footwork's reader and a disease's Dexterity save that waits on its card (afflict with a workshop disease caught on a Dexterity save, 3 short): the save waits on a card whose sentence is the one the site wrote before, the reader finds the save's ability in the card's fields and offers the d4, and the roll that lands from the card is the same save", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria", { race: "rabbitfolk" })]);
   // The suite's sheet takes no trait from its race: the trait is set on it.
   world.patch(aria.id, { features: [...world.sheet(aria.id).features.filter((entry) => entry.name !== "Lucky Footwork"), { name: "Lucky Footwork", source: "race" }] });
@@ -1251,8 +1252,8 @@ await test("Lucky Footwork's reader and a disease's Dexterity save that waits on
   assert.equal(card.detail, "Aria: DEX save vs Marsh Fever");
   const fields = { used: byAbility("dex"), resists: "disease", save: { say: "vs", from: named("Marsh Fever"), who: asSheet(aria) }, worded: CAST_WORDS_VERSION };
   assert.deepEqual(card.parts, fields);
-  // The reader reads the card's sentence, never its fields.
-  assert.equal(saveAbilityIn(card.detail), "dex");
+  // The rule reads the save's ability from the card's fields.
+  assert.equal(rollAbility(card), "dex");
   assert.ok(card.thrown.options.some((option) => option.id === "lucky_footwork"), "the card as thrown does not offer Lucky Footwork");
   assert.ok(optionsForPending(card, card.thrown.outcome).some((option) => option.id === "lucky_footwork"), "the card read again does not offer Lucky Footwork");
 
@@ -1271,7 +1272,7 @@ await test("Lucky Footwork's reader and a disease's Dexterity save that waits on
   const landed = listRecentRolls(world.campaignId, 200).filter((roll) => !known.has(roll.id));
   assert.deepEqual(landed.map((roll) => [roll.kind, roll.detail, roll.characterId, roll.dc, roll.total, rollAbility(roll), rollResists(roll)]), [["saving_throw", "Aria: DEX save vs Marsh Fever", aria.id, 12, 12, "dex", "disease"]]);
   assert.deepEqual(landed[0].parts.save, fields.save);
-  assert.equal(rollCardLabel(fr, landed[0], aria.name).startsWith("Aria · Jet de sauvegarde (Aria : jet de sauvegarde de DEX contre Marsh Fever"), true, rollCardLabel(fr, landed[0], aria.name));
+  assert.equal(rollCardLabel(fr, landed[0], aria.name).startsWith("Aria · Jet de sauvegarde (jet de sauvegarde de DEX contre Marsh Fever"), true, rollCardLabel(fr, landed[0], aria.name));
   // The save made, nothing took hold.
   assert.equal((getClock(world.campaignId).afflictions?.[aria.id] ?? []).length, 0);
 });
@@ -1372,9 +1373,11 @@ await test("a poison's save on a seat that rolls its own dice (afflict Drow Pois
   assert.equal(card.reason, "Aria: CON save vs Drow Poison");
   const save = { say: "vs", from: poison("Drow Poison"), who: asSheet(aria) };
   assert.deepEqual(card.parts, { used: byAbility("con"), resists: "poison", save, worded: CAST_WORDS_VERSION }, "the card does not say the save in fields");
-  // What the seat is sent of it: the fields that make its words, and no id.
-  assert.deepEqual(publicPendingRoll(card).parts.save, { ...save, who: { kind: "sheet", name: aria.name } });
-  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, parts: publicPendingRoll(card).parts }, aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de CON contre Drow Poison)");
+  // What the seat is sent of it: the fields that make its words, and no id
+  // but the one the card is dealt to, who rolls: the card says whose it is,
+  // and names them once, in front.
+  assert.deepEqual(publicPendingRoll(card).parts.save, save);
+  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, characterId: card.characterId, parts: publicPendingRoll(card).parts }, aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de CON contre Drow Poison)");
 
   // The player enters their d20: a 12, one short of DC 13.
   const roll = await enters(world, aria, card, 12);
@@ -1388,7 +1391,7 @@ await test("a poison's save on a seat that rolls its own dice (afflict Drow Pois
     dc: 13,
     physical: true,
     french: "Aria : jet de sauvegarde de CON contre Drow Poison",
-    czech: "Aria: Záchranný hod na ODL – Drow Poison",
+    spanish: "Aria: salvación de CON contra Drow Poison",
   });
   assert.equal(roll.detail, "Aria: CON save vs Drow Poison (physical)");
   assert.equal(roll.total, 12);
@@ -1406,7 +1409,7 @@ await test("a haggle on a seat that rolls its own dice (open_shop, then haggle):
   assert.equal(card.detail, "Aria: haggling at The Brass Scale (Persuasion)", "the card's sentence is not the one the site wrote before");
   const check = { say: "haggle", from: named("The Brass Scale"), who: asSheet(aria) };
   assert.deepEqual(card.parts, { used: bySkill("persuasion"), check, worded: WORLD_WORDS_VERSION }, "the card does not say the check in fields");
-  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, parts: publicPendingRoll(card).parts }, aria.name), "Aria · Test de compétence (Aria : marchandage à The Brass Scale (Persuasion))");
+  assert.equal(rollCardLabel(fr, { kind: card.kind, detail: card.detail, attacker: null, characterId: card.characterId, parts: publicPendingRoll(card).parts }, aria.name), "Aria · Test de compétence (marchandage à The Brass Scale (Persuasion))");
 
   // The player enters their d20: a 12, one short of a town's DC 13.
   const roll = await enters(world, aria, card, 12);
@@ -1419,10 +1422,10 @@ await test("a haggle on a seat that rolls its own dice (open_shop, then haggle):
     dc: 13,
     physical: true,
     french: "Aria : marchandage à The Brass Scale (Persuasion)",
-    czech: "Aria: Smlouvání – The Brass Scale (Přesvědčování)",
+    spanish: "Aria: regateo en The Brass Scale (Persuasion)",
   });
   assert.equal(roll.detail, "Aria: haggling at The Brass Scale (Persuasion) (physical)");
-  assert.equal(rollCardLabel(fr, roll, aria.name), "Aria · Test de compétence (Aria : marchandage à The Brass Scale (Persuasion) (dés physiques))");
+  assert.equal(rollCardLabel(fr, roll, aria.name), "Aria · Test de compétence (marchandage à The Brass Scale (Persuasion) (dés physiques))");
 });
 
 // ---- a creature the table has not seen ----
@@ -1447,7 +1450,7 @@ await test("a creature the GM keeps off the board that saves against a Sword of 
   assert.equal(sent.detail, "Someone unseen: CON save vs Sword of Wounding (DC 15)");
   assert.deepEqual(sent.parts, { used: byAbility("con"), save: { say: "vs_dc", from: item("Sword of Wounding"), who: { kind: "unseen" }, dc: 15 }, worded: WORLD_WORDS_VERSION });
   assert.equal(rollCardLabel(fr, sent, undefined), "Jet de sauvegarde (Quelqu’un hors de vue : jet de sauvegarde de CON contre Épée mordante (DD 15))");
-  assert.equal(rollCardLabel(cs, sent, undefined), "Záchranný hod (Někdo, koho nevidíš: Záchranný hod na ODL – Zraňující meč (SO 15))");
+  assert.equal(rollCardLabel(es, sent, undefined), "Tirada de salvación (Alguien fuera de la vista: salvación de CON contra Sword of Wounding (CD 15))");
   assert.equal(JSON.stringify(sent).includes(bandit.id) || /Bandit(?! Captain)/.test(JSON.stringify(sent)), false, "the save sent names the hidden creature");
 });
 

@@ -1,4 +1,4 @@
-import { allocateSeq, campaignLanguage, campaignSeats, combatOwnsFloor, getFloor, listMembers, type Campaign } from "@/lib/db/campaigns";
+import { allocateSeq, campaignSeats, combatOwnsFloor, getFloor, listMembers, type Campaign } from "@/lib/db/campaigns";
 import { getActiveEncounter } from "@/lib/db/encounters";
 import { insertCampaignMessage } from "@/lib/db/messages";
 import { listSheets } from "@/lib/db/sheets";
@@ -25,7 +25,6 @@ import {
   type CoordinationPhase,
 } from "@/lib/dm/coordination-logic";
 import { normalizeSequence, type PlanSequence } from "@/lib/dm/plan-order";
-import { tableTranslator } from "@/lib/messages-logic";
 
 // Coordinate actions (issue 254), the server half: opening a plan, staging,
 // resolving it into one DM turn, and setting it aside. The rules are in
@@ -46,7 +45,7 @@ function tableNote(campaignId: string, content: string) {
 
 function setAside(phase: CoordinationPhase, reason: "fight" | "lapsed" | "cancelled"): CoordinationPhase {
   const ended = saveCoordination({ ...phase, status: "cancelled", outcome: reason, updatedAt: nowIso() });
-  tableNote(phase.campaignId, setAsideNote(phase, reason, tableTranslator(campaignLanguage(phase.campaignId))));
+  tableNote(phase.campaignId, setAsideNote(phase, reason));
   publish(phase.campaignId, null);
   return ended;
 }
@@ -265,4 +264,26 @@ export function coordinationForPrompt(campaignId: string): string | null {
 export function inCoordination(campaignId: string, characterId: string): CoordinationPhase | null {
   const phase = currentCoordination(campaignId);
   return phase && phase.entries.some((entry) => !entry.companion && entry.characterId === characterId) ? phase : null;
+}
+
+// Characters whose player left the table (issue 997) leave the plan being
+// drafted, so it is not left waiting on them: set aside when no player's
+// character is left in it, resolved when they were the last it waited on.
+export function dropFromCoordination(campaignId: string, characterIds: readonly string[]): void {
+  const phase = currentCoordination(campaignId);
+  const gone = new Set(characterIds);
+  if (!phase || !phase.entries.some((entry) => gone.has(entry.characterId))) {
+    return;
+  }
+  const entries = phase.entries.filter((entry) => !gone.has(entry.characterId));
+  if (!entries.some((entry) => !entry.companion)) {
+    setAside(phase, "cancelled");
+    return;
+  }
+  const saved = saveCoordination({ ...phase, entries, updatedAt: nowIso() });
+  if (humansSettled(saved) && !unconfirmedOrder(saved).length) {
+    resolveCoordination(saved);
+    return;
+  }
+  publish(campaignId, saved);
 }

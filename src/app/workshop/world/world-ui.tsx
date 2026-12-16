@@ -1,11 +1,9 @@
 "use client";
 
-import { worldTypeLabel } from "@/lib/worldforge/display";
-
 import { BookOpen, Flag, MapPin, Search, UserRound, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useT } from "@/lib/locale";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/locale";
 import { ui } from "@/lib/ui";
 import type { Shelf, WorldDoc, WorldType } from "@/lib/worldforge/model";
 import { typeFor } from "@/lib/worldforge/model";
@@ -26,6 +24,10 @@ export const SHELF_SYSTEMS: Record<Shelf, { system: string; label: string }> = {
 
 export const typeOf = (doc: Pick<WorldDoc, "types">, entity: WorldEntity): WorldType => typeFor(doc, entity.shelf, entity.entry.typeId);
 
+export function typeName(t: (key: string, vars?: Record<string, string | number>) => string, type: Pick<WorldType, "name">): string {
+  return t(type.name, { context: "world.type" });
+}
+
 export function tint(color: string, alpha: number): string {
   const n = parseInt(color.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -38,7 +40,7 @@ export function TypeChip({ type, className }: { type: WorldType; className?: str
       className={cn("inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em]", className)}
       style={{ background: tint(type.color, 0.16), borderColor: tint(type.color, 0.4), color: type.color }}
     >
-      {worldTypeLabel(t, type)}
+      {typeName(t, type)}
     </span>
   );
 }
@@ -111,7 +113,7 @@ export function EntityPicker({
         {groups.map(({ type, rows }) => (
           <div key={type.id} className="mb-2">
             <p className="eyebrow mb-1 px-1 text-[10px]" style={{ color: type.color }}>
-              {worldTypeLabel(t, type)}
+              {typeName(t, type)}
             </p>
             {rows.map((entity) => (
               <button

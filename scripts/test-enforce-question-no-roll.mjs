@@ -128,6 +128,110 @@ await test('Hearing someone out sways no one (issue #896): \'I sit and say, "I\'
   resolved(out);
 });
 
+// Audit 2026-12-06 (B9): hearing someone out was read in English only, so at
+// a German, French or Spanish table the same words let the Persuasion roll
+// through.
+const { onlyAsks: asksOnly, onlyAsksOrListens } = await import("../src/lib/dm/player-word-logic.ts");
+const { updateGameSettings: setGame } = await import("../src/lib/db/campaigns.ts");
+const HEARD = {
+  german: ["Ich setze mich und sage: „Ich bin ganz Ohr.“", "Ich höre ihr zu.", "Erzähl weiter.", "„Ich höre.“", "Ich höre aufmerksam zu.", "Ich bin ganz Ohr.", "Sprich weiter, Tamsin.", "Ich setze mich und höre ihr zu.", "Ich möchte nur zuhören."],
+  french: ["Je m'assieds et je dis : « Je t'écoute. »", "Je l'écoute.", "Continue.", "Je vous écoute.", "« Je t'écoute. »", "Continuez, Tamsin.", "Je m'assieds et je l'écoute."],
+  spanish: ["Me siento y digo: «Soy todo oídos.»", "La escucho.", "Sigue.", "Te escucho.", "Lo escucho.", "Continúa, Tamsin.", "Soy todo oídos."],
+};
+for (const [language, lines] of Object.entries(HEARD)) {
+  await test(`Hearing someone out sways no one at a ${language} table either: social_check and Persuasion are refused, rolling nothing.`, async () => {
+    setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: language });
+    try {
+      for (const line of lines) {
+        assert.equal(onlyAsksOrListens(line, false), true, line);
+        assert.equal(asksOnly(line, false), false, `${line}: the fight reader still waits for a declared turn`);
+        scene([line]);
+        const before = rolls();
+        assert.equal(refusal(await persuade("Tamsin")), REFUSAL("Kara"), line);
+        assert.equal(refusal(await skill("persuasion")), REFUSAL("Kara"), line);
+        assert.equal(rolls(), before, "a refusal rolled dice");
+      }
+    } finally {
+      setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "english" });
+    }
+  });
+}
+
+await test("Words that do more than hear someone out still sway, and hearing a sound is no listening to someone, at a German, French or Spanish table.", async () => {
+  for (const line of [
+    "Ich höre ein Geräusch hinter der Tür.", "Ich höre an der Tür.", "Hör zu!", "Hör mir zu, Tamsin.", "Ich höre ihr zu. Dann drücke ich den Preis.", "Erzähl weiter, oder wir gehen.",
+    "J'écoute à la porte.", "Continue tout droit.", "Écoute-moi bien.", "Je l'écoute, puis je marchande.",
+    "Escucho en la puerta.", "Sigue al guardia.", "Escúchame.", "La escucho y luego regateo.",
+  ]) {
+    assert.equal(onlyAsksOrListens(line, false), false, line);
+  }
+  setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "german" });
+  try {
+    scene(["Ich höre ihr zu. Dann drücke ich den Preis, sonst gehen wir."]);
+    world.dice(14);
+    const out = await persuade("Tamsin");
+    world.clearDice();
+    resolved(out);
+  } finally {
+    setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "english" });
+  }
+});
+
+// Issue 1320: a greeting and "we are not going in yet" around a question for
+// leave read as acts, so Persuasion rolled for an attendant the premise says
+// admits whoever asks. Each table language, with the push that still rolls.
+const ASKED_POLITELY = {
+  english: ['"Good afternoon. May we go in and look at the first painting? We are not going in just yet, we only want to know if we may."', ["Good afternoon. Let us in, we are expected."]],
+  german: ["„Guten Tag. Dürfen wir hinein und uns das erste Bild ansehen? Wir gehen aber noch nicht hinein.“", ["Guten Tag. Lassen Sie uns sofort hinein."]],
+  french: ["« Bonjour, madame. Pouvons-nous entrer voir le premier tableau ? Nous n'entrons pas encore. »", ["Bonjour, madame. Laissez-nous entrer, on nous attend."]],
+  spanish: ["«¡Buenas tardes! ¿Podemos entrar a ver el primer cuadro? Todavía no entramos, solo queremos saber si podemos.»", ["Buenas tardes. Déjenos entrar, nos esperan."]],
+};
+for (const [language, [asked, [pressed]]] of Object.entries(ASKED_POLITELY)) {
+  await test(`A greeting and a "not yet" around a question for leave sway no one at a ${language} table (issue 1320), and a push beside the greeting still rolls.`, async () => {
+    setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: language });
+    try {
+      scene([asked]);
+      const before = rolls();
+      assert.equal(refusal(await persuade("Tamsin")), REFUSAL("Kara"), asked);
+      assert.equal(refusal(await skill("persuasion")), REFUSAL("Kara"), asked);
+      assert.equal(rolls(), before, "a refusal rolled dice");
+      scene([pressed]);
+      world.dice(14);
+      const out = await persuade("Tamsin");
+      world.clearDice();
+      resolved(out);
+    } finally {
+      setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "english" });
+    }
+  });
+}
+
+// Issue 1320 asked for leave granted "without moving the party": a player
+// who asks and says they are not going yet stays where they stand, so the
+// AI's move_party is refused. A plain question for leave, a deed, and the
+// person at the console still move.
+await test('Asking leave and saying "not yet" keeps the party where it stands: the AI\'s move_party is refused (issue 1320), and a plain ask, a deed or the console still move.', async () => {
+  const HELD = /^Kara's player said they are not going yet, so the party did not move\. Answer where the party stands/;
+  const move = (name, by = ai) => by.invoke("move_party", { name, visionClear: true, layoutDescription: "A long hall hung with paintings." });
+  scene(['"Good afternoon. May we go in and look at the first painting? We are not going in just yet, we only want to know if we may."']);
+  assert.match(refusal(await move("Gallery Hall")), HELD);
+  scene(["We are not going in yet."]);
+  assert.match(refusal(await move("Gallery Hall")), HELD);
+  setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "german" });
+  try {
+    scene(["„Dürfen wir hinein und uns das erste Bild ansehen? Wir gehen aber noch nicht hinein.“"]);
+    assert.match(refusal(await move("Gallery Hall")), HELD);
+  } finally {
+    setGame(world.campaignId, { ...world.campaign().gameSettings, tableLanguage: "english" });
+  }
+  scene(["Can we head inside?"]);
+  resolved(await move("Gallery Hall"));
+  scene(["We go in, to the first painting."]);
+  resolved(await move("First Painting Alcove"));
+  scene(["We are not going in yet."]);
+  resolved(await move("Gallery Steps", world));
+});
+
 // ---- what stays as it was ----
 
 await test("A player who said nothing is not this: the scene may force a check.", async () => {
@@ -293,6 +397,135 @@ await test("A group's roll to sway is held to a question as request_roll's is.",
   scene(["Corin, do you know this road?"]);
   assert.equal(refusal(await group({ skill: "persuasion", characterIds: [kara.id, brom.id] })), REFUSAL("Kara"));
 });
+
+// ---- a question that asks for the check is a request (issue 1219) ----
+// A player asked for Stealth before going on; the question was held to be
+// only a question, the roll was refused, and the AI told the sneaking with
+// no dice. A question that names the check's own skill or asks to roll asks
+// for the roll, in any of the server's languages.
+
+const rollsFor = async (call, label) => {
+  world.dice(13);
+  const out = await call();
+  world.clearDice();
+  resolved(out);
+  return label;
+};
+
+for (const [line, name] of [
+  ["Can I make a Stealth check before we go on?", "stealth"],
+  ["Could I roll to climb it?", "athletics"],
+  ["Can I use Acrobatics to cross the beam?", "acrobatics"],
+  ["Can I roll Persuasion on Tamsin?", "persuasion"],
+  ["Kann ich auf Heimlichkeit würfeln?", "stealth"],
+  ["Darf ich eine Athletikprobe machen?", "athletics"],
+  ["Je peux faire un jet de Discrétion ?", "stealth"],
+  ["¿Puedo hacer una tirada de Sigilo?", "stealth"],
+  ["¿Puedo usar Persuasión con Tamsin?", "persuasion"],
+]) {
+  await test(`A question that asks for the check rolls it: ${line}`, async () => {
+    scene([line]);
+    await rollsFor(() => skill(name), name);
+  });
+}
+
+await test("A question that asks for the check by name rolls it through group_check and social_check too.", async () => {
+  scene(["Can we all make a Stealth check to slip past?"]);
+  await rollsFor(() => group({ skill: "stealth" }));
+  scene(["Can I make a Persuasion check on Tamsin?"]);
+  await rollsFor(() => persuade("Tamsin"));
+});
+
+await test("A question that names another check asks for that one only: a Perception question still refuses Athletics, and \"How do we get up there?\" still refuses the climb.", async () => {
+  scene(["Can I make a Perception check?"]);
+  assert.equal(refusal(await skill("athletics")), DEED("Kara"));
+  scene(["Is there any medicine in the cart?"]);
+  assert.equal(refusal(await skill("athletics")), DEED("Kara"));
+  scene(["How do we get up there?"]);
+  assert.equal(refusal(await skill("athletics")), DEED("Kara"));
+});
+
+// Audit 2026-12-06 (B1): a question about the rules asks the GM what it
+// takes, and an everyday word that holds a dice word asks for nothing. Each
+// read as a request for the roll, and the climb nobody chose was rolled.
+for (const line of [
+  "Do I have to roll for that?",
+  "What would I roll for climbing that?",
+  "Would that be an Athletics check?",
+  "How hard is the Athletics check?",
+  "Muss ich dafür würfeln, wenn ich da hochklettern will?",
+  "Was müsste ich würfeln um da hochzukommen?",
+  "Wie schwer wäre eine Athletikprobe?",
+  "¿Tengo que tirar los dados?",
+  "Ist das ein Vorwurf?",
+  "Macht ihr hier eine Kostprobe?",
+  "C'est quoi ce test de courage ?",
+  "Tu as un jet d'eau ici ?",
+]) {
+  await test(`A question about the rules, or an everyday word, asks for no check, and the climb is still refused: ${line}`, async () => {
+    scene([line]);
+    const before = rolls();
+    assert.equal(refusal(await skill("athletics")), DEED("Kara"));
+    assert.equal(rolls(), before, "a refusal rolled dice");
+  });
+}
+
+// Audit 2026-12-06 (B4): a deed said with a tag ("..., ok?", "..., oder?")
+// ends in a question mark and was held to be only a question, so the climb
+// the player declared was refused. The tag asks the table to nod; the deed
+// before it is the player's own.
+const { onlyAsks } = await import("../src/lib/dm/player-word-logic.ts");
+const TAGGED = [
+  ["I climb the wall, ok?", "athletics"],
+  ["I'll sneak past them, alright?", "stealth"],
+  ["Let's climb it, shall we?", "athletics"],
+  ["Then I climb up, right?", "athletics"],
+  ["Ich klettere hoch, geht das?", "athletics"],
+  ["Wir klettern einfach hoch, oder?", "athletics"],
+  ["Dann schleiche ich mich vorbei, okay?", "stealth"],
+  ["Ich versuche das Schloss zu knacken, ja?", "sleight_of_hand"],
+  ["Je grimpe au mur, d'accord ?", "athletics"],
+  ["Je me faufile derrière eux, ça marche ?", "stealth"],
+  ["On grimpe, d'accord ?", "athletics"],
+  ["Trepo el muro, ¿vale?", "athletics"],
+  ["Me escabullo detrás de ellos, ¿no?", "stealth"],
+  ["Trepamos, ¿vale?", "athletics"],
+];
+for (const [line, name] of TAGGED) {
+  await test(`A deed said with a tag question is the player's deed, and its check rolls: ${line}`, async () => {
+    assert.equal(onlyAsks(line, true), false, "read as only a question at an English table");
+    assert.equal(onlyAsks(line, false), false, "read as only a question at another table");
+    scene([line]);
+    await rollsFor(() => skill(name), name);
+  });
+}
+
+for (const line of [
+  "Can I climb up?",
+  "Can I climb up, ok?",
+  "I can climb that, right?",
+  "Shall we climb?",
+  "If it's safe, I go in?",
+  "The door is locked, right?",
+  "You know this road, right?",
+  "Two guards, right?",
+  "On the left is the stair, right?",
+  "Kann ich da hochklettern, oder?",
+  "Klettern wir hoch, oder?",
+  "Das ist der Hauptmann, oder?",
+  "Dann kann ich da hoch, oder?",
+  "C'est le capitaine, non ?",
+  "Je peux grimper, non ?",
+  "Es el capitán, ¿no?",
+  "Eso es todo, ¿verdad?",
+]) {
+  await test(`A question that ends in a tag, with no deed of the player's own before it, is still a question: ${line}`, async () => {
+    assert.equal(onlyAsks(line, true), true, "an English table");
+    assert.equal(onlyAsks(line, false), true, "another table");
+    scene([line]);
+    assert.equal(refusal(await skill("athletics")), DEED("Kara"));
+  });
+}
 
 // ---- a line in a language's own quotation marks is speech ----
 

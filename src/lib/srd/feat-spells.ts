@@ -19,7 +19,6 @@ import type { Ability } from "@/lib/schemas/sheet";
 import { textKey } from "@/lib/language/text-logic";
 import { authoredFeatDesc, tableFeat } from "@/lib/srd/feat-effects";
 import { featChoice } from "@/lib/schemas/sheet";
-import { translate, translatePlural, type Locale, type MessageVars } from "@/lib/messages-logic";
 
 // The scores a spell is cast with.
 export type CastingAbility = "int" | "wis" | "cha";
@@ -244,39 +243,31 @@ export function featSpellSpec(desc: string): FeatSpellSpec {
   return spec;
 }
 
-const ordinal = (level: number, locale: Locale = "en") => translate(locale, level === 1 ? "{level}st" : level === 2 ? "{level}nd" : level === 3 ? "{level}rd" : "{level}th", { level });
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const ordinal = (level: number) => (level === 1 ? "1st" : level === 2 ? "2nd" : level === 3 ? "3rd" : `${level}th`);
 
 // What the player has yet to name for the feat's spells, as the sentence
 // the gate shows, or null.
-export function featSpellsOwed(feat: string, spec: FeatSpellSpec, picks: FeatSpellPicks | undefined, locale: Locale = "en"): string | null {
+export function featSpellsOwed(feat: string, spec: FeatSpellSpec, picks: FeatSpellPicks | undefined): string | null {
   if (!featSpellsAnything(spec)) {
     return null;
   }
   const has = (list: string[] | undefined) => (list ?? []).filter((entry) => entry && entry.trim()).length;
   const owed: string[] = [];
   if (spec.listChoice && !(picks?.list ?? "").trim()) {
-    owed.push(translate(locale, "a class list"));
+    owed.push("a class list");
   }
   if (spec.ability === "choice" && !picks?.ability) {
-    owed.push(translate(locale, "a spellcasting ability"));
+    owed.push("a spellcasting ability");
   }
   if (spec.cantrips > has(picks?.cantrips)) {
-    const count = spec.cantrips - has(picks?.cantrips);
-    owed.push(spec.attackCantrip
-      ? translatePlural(locale, "{count} attack cantrip", "{count} attack cantrips", { count })
-      : translatePlural(locale, "{count} cantrip", "{count} cantrips", { count }));
+    owed.push(plural(spec.cantrips - has(picks?.cantrips), spec.attackCantrip ? "attack cantrip" : "cantrip"));
   }
   if (spec.spells > has(picks?.spells)) {
-    const count = spec.spells - has(picks?.spells);
-    const level = ordinal(spec.spellLevel, locale);
-    const schools = spec.schools.length ? translate(locale, "{schools} ", {
-      schools: spec.schools.map((school) => translate(locale, school, { context: "glossary.option" })).join(translate(locale, " or ")),
-    }) : "";
-    owed.push(spec.ritualBook
-      ? translatePlural(locale, "{count} {level}-level {schools}ritual spell", "{count} {level}-level {schools}ritual spells", { count, level, schools })
-      : translatePlural(locale, "{count} {level}-level {schools}spell", "{count} {level}-level {schools}spells", { count, level, schools }));
+    const kind = spec.schools.length ? `${spec.schools.join(" or ")} ` : "";
+    owed.push(plural(spec.spells - has(picks?.spells), `${ordinal(spec.spellLevel)}-level ${kind}${spec.ritualBook ? "ritual " : ""}spell`));
   }
-  return owed.length ? translate(locale, "{feat}: pick {choices}.", { feat, choices: owed.join(", ") }) : null;
+  return owed.length ? `${feat}: pick ${owed.join(", ")}.` : null;
 }
 
 // A spell the legality judge can see: its level, class lists, school and
@@ -313,15 +304,12 @@ export type FeatSpellInput = {
   // With strict: a pick left open is owed (in `owed`), not wrong; what is
   // named is still checked (a file from before the feat asked, #430).
   picksMayWait?: boolean;
-  locale?: Locale;
 };
 
 export type FeatSpellVerdict = { grants: FeatSpellGrant[]; problems: string[]; owed?: string[] };
 
 // The spells every feat on the sheet teaches, with the picks as recorded.
 export function featSpellGrants(input: FeatSpellInput): FeatSpellVerdict {
-  const locale = input.locale ?? "en";
-  const t = (key: string, vars?: MessageVars) => translate(locale, key, vars);
   const problems: string[] = [];
   const owedPicks: string[] = [];
   const grants: FeatSpellGrant[] = [];
@@ -332,14 +320,14 @@ export function featSpellGrants(input: FeatSpellInput): FeatSpellVerdict {
     }
     const picks = featChoice(input.choices, feat.name) ?? {};
     if (input.strict) {
-      const owed = featSpellsOwed(feat.name, spec, picks, input.locale);
+      const owed = featSpellsOwed(feat.name, spec, picks);
       if (owed) {
         (input.picksMayWait ? owedPicks : problems).push(owed);
       }
     }
     const list = spec.listChoice ? textKey(picks.list ?? "") || null : null;
     if (input.strict && list && spec.lists.length && !spec.lists.includes(list)) {
-      problems.push(t("{feat}'s spells come from the {lists} list; \"{list}\" is not one of them.", { feat: feat.name, lists: spec.lists.join(", "), list: picks.list ?? "" }));
+      problems.push(`${feat.name}'s spells come from the ${spec.lists.join(", ")} list; "${picks.list}" is not one of them.`);
     }
     const allowedLists = list ? [list] : spec.lists;
     const check = (name: string, level: number, kind: string): KnownSpell | null => {
@@ -348,14 +336,14 @@ export function featSpellGrants(input: FeatSpellInput): FeatSpellVerdict {
         return known;
       }
       if (!known) {
-        problems.push(t("\"{spell}\" is not a spell the server knows; {feat}'s {kind} is picked from the spell list.", { spell: name, feat: feat.name, kind: t(kind) }));
+        problems.push(`"${name}" is not a spell the server knows; ${feat.name}'s ${kind} is picked from the spell list.`);
         return null;
       }
       if (known.level !== level) {
-        problems.push(t("{spell} is a {actual}; {feat}'s {kind} is {expected}.", { spell: known.name, actual: known.level === 0 ? t("cantrip") : t("level {level} spell", { level: known.level }), feat: feat.name, kind: t(kind), expected: level === 0 ? t("a cantrip") : t("a {level}-level spell", { level: ordinal(level, locale) }) }));
+        problems.push(`${known.name} is a ${known.level === 0 ? "cantrip" : `level ${known.level} spell`}; ${feat.name}'s ${kind} is ${level === 0 ? "a cantrip" : `a ${ordinal(level)}-level spell`}.`);
       }
       if (allowedLists.length && !known.classes.some((entry) => allowedLists.includes(textKey(entry)))) {
-        problems.push(t("{spell} is not on the {lists} list, which is where {feat}'s {kind} comes from.", { spell: known.name, lists: allowedLists.join(t(" or ")), feat: feat.name, kind: t(kind) }));
+        problems.push(`${known.name} is not on the ${allowedLists.join(" or ")} list, which is where ${feat.name}'s ${kind} comes from.`);
       }
       return known;
     };
@@ -367,10 +355,10 @@ export function featSpellGrants(input: FeatSpellInput): FeatSpellVerdict {
     for (const name of picked) {
       const known = check(name, spec.spellLevel, spec.ritualBook ? "ritual spell" : "spell");
       if (input.strict && known && spec.schools.length && known.school && !spec.schools.includes(textKey(known.school))) {
-        problems.push(t("{spell} is a {school} spell; {feat}'s spell is picked from {schools}.", { spell: known.name, school: translate(locale, textKey(known.school), { context: "glossary.option" }), feat: feat.name, schools: spec.schools.map((school) => translate(locale, school, { context: "glossary.option" })).join(t(" or ")) }));
+        problems.push(`${known.name} is a ${textKey(known.school)} spell; ${feat.name}'s spell is picked from ${spec.schools.join(" or ")}.`);
       }
       if (input.strict && known && spec.ritualBook && known.ritual === false) {
-        problems.push(t("{spell} has no ritual tag; {feat}'s book holds rituals only.", { spell: known.name, feat: feat.name }));
+        problems.push(`${known.name} has no ritual tag; ${feat.name}'s book holds rituals only.`);
       }
     }
     const sorted = (names: string[], cantrip: boolean) =>
@@ -625,6 +613,29 @@ export function withoutFeatSpells<T extends SpellLists>(lists: T | null, grants:
     prepared: keep(lists.prepared),
     ...(lists.spellbook ? { spellbook: keep(lists.spellbook) } : {}),
   };
+}
+
+// The spells and cantrips the feats a sheet already holds teach, by name,
+// as its featChoices recorded the picks: known on top of the class's own
+// wherever a level-up counts them (the route's levelUpSpells and the
+// dialog's room). The stored sheet lists them with the class's spells, so
+// counted there they ate a known caster's room: a Fey Touched sorcerer had
+// none left to learn the spell of 2nd level. A feat whose text is unknown
+// teaches nothing here.
+export function heldFeatSpellNames(
+  sheet: { feats?: ReadonlyArray<string> | null; featChoices?: Record<string, FeatSpellPicks | undefined> | null },
+  descOf: (feat: string) => string,
+  spellOf?: (name: string) => KnownSpell | null,
+): string[] {
+  const grants = featSpellGrants({
+    feats: (sheet.feats ?? []).map((name) => ({ name, desc: descOf(name) })),
+    choices: sheet.featChoices ?? {},
+    raisedAbility: () => null,
+    ...(spellOf ? { spellOf } : {}),
+    strict: false,
+  }).grants;
+  const { cantrips, spells } = featSpellNames(grants);
+  return [...cantrips, ...spells];
 }
 
 // Every spell name the grants hold, for the counts that leave them out.

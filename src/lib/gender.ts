@@ -4,6 +4,7 @@
 // way at every table, whatever language the table plays in. Pure and
 // zod-free, so the builder and the NPC form import it.
 import type { Locale } from "./messages-logic";
+import { translate } from "./i18n/translate";
 
 export const GENDERS = ["Female", "Male", "Nonbinary"] as const;
 export type Gender = (typeof GENDERS)[number] | "";
@@ -14,17 +15,20 @@ export type Gender = (typeof GENDERS)[number] | "";
 // tables print these words (they are the table's own, adjectives agreeing
 // with the person they describe), so the FR bank carries the wording the
 // dictionary's gender questions already speak.
-const GENDER_LABELS: Partial<Record<Locale, Record<string, string>>> = { fr: {
+const GENDER_LABELS_FR: Record<string, string> = {
   Female: "Féminin",
   Male: "Masculin",
   Nonbinary: "Non binaire",
-}, cs: { Female: "Ženské", Male: "Mužské", Nonbinary: "Nebinární" } };
+};
 
 // A gender as the choice list prints it, or the stored word when the map
 // does not know it (a free-text value read as unspecified never lands
 // here). An empty gender reads as the label its picker gives it.
 export function genderLabel(gender: Gender, locale: Locale): string {
-  return GENDER_LABELS[locale]?.[gender] ?? gender;
+  if (locale === "fr") {
+    return GENDER_LABELS_FR[gender] ?? gender;
+  }
+  return locale === "zh" || locale === "tr" || locale === "ru" ? translate(locale, gender) : gender;
 }
 
 // A stored value as a choice. Sheets written through the API before the

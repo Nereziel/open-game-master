@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n/translate.ts";
 // Money, in more than one denomination.
 //
 // ODM stored a single integer `gold` per sheet, which cannot say "340
@@ -19,7 +20,7 @@
 import { writtenWholeNumber } from "../language/text-logic.ts";
 // Pure still (no request), but the unread-coins words are the dictionaries',
 // so the translate comes along for the enT default.
-import { translate, type Locale } from "../messages-logic.ts";
+import { translate } from "../messages-logic.ts";
 
 export const DENOMINATIONS = ["cp", "sp", "ep", "gp", "pp"] as const;
 export type Denomination = (typeof DENOMINATIONS)[number];
@@ -102,9 +103,9 @@ export function formatCopper(total: number): string {
 // no-break space, so it breaks between coins and never inside one.
 export function formatPrice(total: number, space = " ", locale: Locale = "en"): string {
   const value = Math.max(0, Math.round(total));
-  const gp = locale === "cs" ? "zl" : locale === "fr" ? "po" : "gp";
-  const sp = locale === "cs" ? "st" : locale === "fr" ? "pa" : "sp";
-  const cp = locale === "cs" ? "md" : locale === "fr" ? "pc" : "cp";
+  const gp = locale === "fr" ? "po" : "gp";
+  const sp = locale === "fr" ? "pa" : "sp";
+  const cp = locale === "fr" ? "pc" : "cp";
   const parts = [
     [Math.floor(value / COPPER_PER_GOLD), gp],
     [Math.floor((value % COPPER_PER_GOLD) / DENOMINATION_COPPER.sp), sp],
@@ -252,19 +253,3 @@ export function splitCopper(total: number, shares: number): number[] {
   const remainder = value - each * count;
   return Array.from({ length: count }, (_, index) => (index === 0 ? each + remainder : each));
 }
-
-// Display-only currency conventions: parsing and arithmetic remain SRD
-// coin codes. Preserve the existing boundaries and French platinum spelling.
-const COIN_DISPLAY_BY_LOCALE: Partial<Record<Locale, {
-  pattern: RegExp;
-  words: Record<string, string>;
-}>> = {
-  cs: { pattern: /\b(gp|sp|cp|ep|pp)\b/g, words: { gp: "zl", sp: "st", cp: "md", ep: "el", pp: "pl" } },
-  fr: { pattern: / (gp|sp|cp|ep)/g, words: { gp: " po", sp: " pa", cp: " pc", ep: " pe" } },
-};
-
-export function localizeCoins(text: string, locale: Locale): string {
-  const display = COIN_DISPLAY_BY_LOCALE[locale];
-  return display ? text.replace(display.pattern, (match, coin: string) => display.words[coin] ?? match) : text;
-}
-

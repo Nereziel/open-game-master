@@ -1,10 +1,12 @@
+import { textKey } from "@/lib/language/text-logic";
 import type { EquipmentItem } from "@/lib/schemas/sheet";
 import { matchArmor } from "@/lib/srd/armor";
 import { matchWeapon } from "@/lib/srd/weapons";
+import { ITEM_EN_BY_FR } from "@/lib/srd/item-names-fr";
 import type { ToolError } from "@/lib/dm/tool-errors";
 import { healsByEntry, healsOf, itemRow, itemTags, type TaggedItem } from "@/lib/srd/item-tags";
 import { magicItemNamed, matchMagicItem } from "@/lib/srd/magic-items";
-import { lineNamed, linesNamed, magicItemBonus, canonicalLocalizedItemName, usedAsName, type RowItem } from "@/lib/srd/item-row";
+import { lineNamed, linesNamed, magicItemBonus, usedAsName, type RowItem } from "@/lib/srd/item-row";
 import type { ItemTag } from "@/lib/schemas/item-tags";
 import { compositeGearNamed } from "@/lib/srd/magic-gear";
 import { gearWeaponFor } from "@/lib/srd/gear-weapons";
@@ -158,7 +160,12 @@ export function notCarried(who: string, carried: string[], name: string, known: 
 // +1" would be the Longsword, and the +1 lost. A row the lists name with a
 // bonus ("Weapon +1", which a bare "Weapon" finds) is a family of items,
 // not one.
-export function srdNameFor(srdName: string | undefined, what: string): { srdName?: string } | ToolError {
+// `itemName`: the item's own name in the same call. A small model fills the
+// field with it ("item":"Rusted Key","srdName":"Rusted Key", live table of
+// 2026-12-12): where no list holds that name the field says nothing, and the
+// item is the thing its name says, as if srdName had been left out. Refused,
+// the key a hero had just been handed never reached their sheet.
+export function srdNameFor(srdName: string | undefined, what: string, itemName?: string): { srdName?: string } | ToolError {
   const listed = srdName?.trim();
   if (!listed) {
     return {};
@@ -167,9 +174,12 @@ export function srdNameFor(srdName: string | undefined, what: string): { srdName
   if (bonus) {
     return { error: `${what}: srdName "${listed}" carries a bonus, which belongs in name. Keep "+${bonus}" in name and send srdName as the item without it ("Longsword" for a +1 longsword). Nothing changed.`, retry: true };
   }
-  const canonical = canonicalLocalizedItemName(listed);
+  const canonical = ITEM_EN_BY_FR[textKey(listed)] ?? listed;
   const row = compositeGearNamed(canonical)?.name ?? magicItemNamed(canonical)?.name ?? itemRow({ name: canonical })?.name;
   if (!row) {
+    if (itemName && textKey(itemName) === textKey(listed)) {
+      return {};
+    }
     return { error: `${what}: no SRD or pack item is called "${listed}". Send srdName exactly as the item lists name it in English, or leave it out and name what it is in tags. Nothing changed.`, retry: true };
   }
   if (magicItemBonus(row)) {

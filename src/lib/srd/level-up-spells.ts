@@ -34,12 +34,10 @@ import { revisedOnlySpellProblem } from "@/lib/content/edition";
 import { classSpellGrants, offListProblems } from "@/lib/srd/class-spell-grants";
 import { originSwap } from "@/lib/dm/ar-ws-origin-swap";
 import { arcanumExtraProblem, arcanumSplit, mysticArcanumTop } from "@/lib/srd/mystic-arcanum";
-import { translate, translatePlural, type Locale, type MessageVars } from "@/lib/messages-logic";
-import { contentName } from "@/lib/content/names";
 
 // A name no list carries: a 2024-only spell says so, anything else is unknown.
-function unknownSpell(name: string, list: string, locale: Locale): string {
-  return revisedOnlySpellProblem(name, "spell", locale) ?? translate(locale, "{name} is not a spell this server knows; pick one from the {list} spell list.", { name, list });
+function unknownSpell(name: string, list: string): string {
+  return revisedOnlySpellProblem(name) ?? `${name} is not a spell this server knows; pick one from the ${list} spell list.`;
 }
 
 const has = (list: string[], name: string) => list.some((entry) => textKey(entry) === textKey(name));
@@ -74,26 +72,25 @@ export type SpellLevelUp = {
   abilities: AbilityScores;
   // Cantrips the race gave, known on top of the class's own.
   freeCantrips: number;
+  // Spells and cantrips the feats already held teach, by name
+  // (feat-spells.ts heldFeatSpellNames): on the sheet's lists, never
+  // counted against the class's own, nor one to give up for a class spell.
+  freeSpells?: string[];
   // The sheet's features after the level, for the picks a feature widens
   // (a pact boon taken with this level, src/lib/srd/class-spell-grants.ts).
   features?: Array<{ name: string }>;
   spellOf: (name: string) => SpellFacts | null;
   picks: SpellPicks | null;
-  locale?: Locale;
 };
 
 export type SpellLevelUpResult = { view: CasterView } | { error: string };
 
 export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
-  const { before, picks, locale = "en" } = input;
-  const t = (key: string, vars?: MessageVars) => translate(locale, key, vars);
-  const className = classLabelOf(before.classId);
-  const displayClass = before.classId.startsWith("homebrew-") ? className : contentName("classes", className, locale);
-  const label = t("{className} of level {level}", { className: displayClass, level: input.level });
+  const { before, picks } = input;
+  const label = `${classLabelOf(before.classId)} of level ${input.level}`;
   // A workshop class's list is named by its id (spellPoolKeyFor); a player
   // reads the list it borrows or the class's own name.
   const listName = spellListLabel(input.list);
-  const displayList = input.list.startsWith("homebrew-") ? listName : contentName("classes", listName, locale);
   const after: CasterView = {
     ...before,
     level: input.level,
@@ -107,6 +104,8 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
   };
   let granted = grantedSpellsOf(after);
   const isGranted = (name: string) => has(granted, name);
+  const freeSpells = input.freeSpells ?? [];
+  const isFree = (name: string) => has(freeSpells, name);
   // The Mystic Arcanum reaches past pact slots for a class that holds one
   // (src/lib/srd/mystic-arcanum.ts); a setting pact caster stops at 5th.
   const top = Math.max(maxSpellLevelOf(after), mysticArcanumTop(before.classId, input.level));
@@ -121,7 +120,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       }
       const spell = input.spellOf(name);
       if (!spell) {
-        return { error: unknownSpell(name, displayList, locale) };
+        return { error: unknownSpell(name, listName) };
       }
       if (spell.level === 0) {
         after.cantrips.push(spell.name);
@@ -138,7 +137,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
     // One of a sorcerer origin's own spells given up (a Divine Soul's affinity
     // spell, a psionic or clockwork spell) is replaced under its feature's
     // rule and stays free of the count (src/lib/dm/ar-ws-origin-swap.ts).
-    const swapped = forget ? originSwap({ before, after, forget, top, spellOf: input.spellOf, locale }) : null;
+    const swapped = forget ? originSwap({ before, after, forget, top, spellOf: input.spellOf }) : null;
     if (swapped && "error" in swapped) {
       return { error: swapped.error };
     }
@@ -147,7 +146,10 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       granted = grantedSpellsOf(after);
     } else if (forget) {
       if (after.style !== "known" || !has(before.known, forget)) {
-        return { error: t("{name} is not a spell this character knows, so it cannot be given up for another.", { name: forget }) };
+        return { error: `${forget} is not a spell this character knows, so it cannot be given up for another.` };
+      }
+      if (isFree(forget)) {
+        return { error: `${forget} is known from a feat, not from the class, so a level-up cannot trade it for a class spell.` };
       }
       after.known = after.known.filter((name) => textKey(name) !== textKey(forget));
       removed = [forget];
@@ -164,31 +166,31 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       const apart = after.prepared.filter((name) => !has(after.known, name) && !isGranted(name));
       if (apart.length) {
         return {
-          error: t("A {label} knows its spells and prepares none; {spells} would be held beside the spells known. Learn them as spells known, within the number the class knows.", { label, spells: apart.join(", ") }),
+          error: `A ${label} knows its spells and prepares none; ${apart.join(", ")} would be held beside the spells known. Learn them as spells known, within the number the class knows.`,
         };
       }
     }
     const lostCantrips = before.cantrips.filter((name) => !has(after.cantrips, name));
     if (lostCantrips.length) {
       return {
-        error: t("A cantrip, once known, is known for good; {spells} cannot be replaced at a level-up.", { spells: lostCantrips.join(", ") }),
+        error: `A cantrip, once known, is known for good; ${lostCantrips.join(", ")} cannot be replaced at a level-up.`,
       };
     }
     const heldBefore = after.style === "known" ? (before.known.length ? before.known : before.prepared) : [];
     const heldAfter = after.known.length ? after.known : after.prepared;
-    removed = heldBefore.filter((name) => !has(heldAfter, name) && !isGranted(name));
+    removed = heldBefore.filter((name) => !has(heldAfter, name) && !isGranted(name) && !isFree(name));
     if (after.style === "spellbook") {
       const torn = spellbookOf(before).filter(
         (name) => !has(spellbookOf(after), name),
       );
       if (torn.length) {
-        return { error: t("{spells} is written in the spellbook and stays there; a level-up adds to the book.", { spells: torn.join(", ") }) };
+        return { error: `${torn.join(", ")} is written in the spellbook and stays there; a level-up adds to the book.` };
       }
     }
   }
   if (removed.length > 1) {
     return {
-      error: t("On gaining a level a {label} may replace one spell they know with another, not {count} ({spells}).", { label, count: removed.length, spells: removed.join(", ") }),
+      error: `On gaining a level a ${label} may replace one spell they know with another, not ${removed.length} (${removed.join(", ")}).`,
     };
   }
 
@@ -228,14 +230,14 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
   for (const name of newCantrips) {
     const spell = input.spellOf(name);
     if (!spell) {
-      return { error: unknownSpell(name, displayList, locale) };
+      return { error: unknownSpell(name, listName) };
     }
     if (spell.level !== 0) {
-      return { error: t("{name} is a level {level} spell, not a cantrip; it cannot sit on the cantrip list.", { name: spell.name, level: spell.level }) };
+      return { error: `${spell.name} is a level ${spell.level} spell, not a cantrip; it cannot sit on the cantrip list.` };
     }
     if (!onList(spell)) {
       if (!grants.anyList) {
-        return { error: t("{name} is not a {list} cantrip, so a {label} cannot learn it.", { name: spell.name, list: displayList, label }) };
+        return { error: `${spell.name} is not a ${listName} cantrip, so a ${label} cannot learn it.` };
       }
       strays.push({ name: spell.name, cantrip: true });
     }
@@ -243,14 +245,14 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
   for (const name of newSpells) {
     const spell = input.spellOf(name);
     if (!spell) {
-      return { error: unknownSpell(name, displayList, locale) };
+      return { error: unknownSpell(name, listName) };
     }
     if (spell.level === 0) {
-      return { error: t("{name} is a cantrip; it belongs on the cantrip list, not among the spells.", { name: spell.name }) };
+      return { error: `${spell.name} is a cantrip; it belongs on the cantrip list, not among the spells.` };
     }
     if (!onList(spell)) {
       if (!grants.anyListSpells) {
-        return { error: t("{name} is not on the {list} spell list, so a {label} cannot learn or prepare it.", { name: spell.name, list: displayList, label }) };
+        return { error: `${spell.name} is not on the ${listName} spell list, so a ${label} cannot learn or prepare it.` };
       }
       strays.push({ name: spell.name, cantrip: false, ritual: Boolean(spell.ritual) });
     }
@@ -258,8 +260,8 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       return {
         error:
           top === 0
-            ? t("A {label} has no spell slots yet, so {name} cannot be learned.", { label, name: spell.name })
-            : t("{name} is a level {level} spell; a {label} casts up to level {top}.", { name: spell.name, level: spell.level, label, top }),
+            ? `A ${label} has no spell slots yet, so ${spell.name} cannot be learned.`
+            : `${spell.name} is a level ${spell.level} spell; a ${label} casts up to level ${top}.`,
       };
     }
   }
@@ -271,7 +273,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
     const keptNow = new Set([...after.cantrips, ...after.known, ...after.prepared, ...after.pending, ...after.spellbook].map(textKey));
     const offBefore = (names: string[]) =>
       dedupeNames(names).filter((name) => {
-        const spell = keptNow.has(textKey(name)) && !isGranted(name) ? input.spellOf(name) : null;
+        const spell = keptNow.has(textKey(name)) && !isGranted(name) && !isFree(name) ? input.spellOf(name) : null;
         return Boolean(spell && !onList(spell));
       }).length;
     const keptCantrips = grants.anyList ? Math.max(0, offBefore(before.cantrips) - input.freeCantrips) : 0;
@@ -281,9 +283,8 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       allowedBefore: classSpellGrants({ ...before, features: after.features }).anyList,
       kept,
       strays,
-      list: displayList,
+      list: listName,
       label,
-      locale,
     });
     if (refusal) {
       return { error: refusal };
@@ -303,7 +304,6 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
       profile: after.progression,
       level: input.level,
       spells: levelled(after.known.length ? after.known : after.prepared),
-      locale,
       heldOutside: thirdCasterOutside(
         before.classId,
         levelled(before.known.length ? before.known : before.prepared),
@@ -321,7 +321,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
   const levelOf = (name: string) => input.spellOf(name)?.level ?? null;
   const arcanaAfter = arcanumSplit(after, after.known.length ? after.known : after.prepared, levelOf);
   const arcanaBefore = arcanumSplit(before, before.known.length ? before.known : before.prepared, levelOf);
-  const extraArcanum = arcanumExtraProblem(arcanaAfter, levelOf, after.classId, locale);
+  const extraArcanum = arcanumExtraProblem(arcanaAfter, levelOf, after.classId);
   if (extraArcanum && arcanaAfter.extra.some((name) => !has(arcanaBefore.extra, name))) {
     return { error: extraArcanum };
   }
@@ -329,13 +329,13 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
   const tableCantrips = cantripCapOf(after);
   const cantripCap = tableCantrips === null ? null : tableCantrips + grants.extraCantrips;
   // A subclass's own cantrips are known on top of the column.
-  const cantrips = dedupeNames(after.cantrips).filter((name) => !isGranted(name));
+  const cantrips = dedupeNames(after.cantrips).filter((name) => !isGranted(name) && !isFree(name));
   if (newCantrips.length && cantripCap === null) {
-    return { error: t("A {label} knows no cantrips.", { label }) };
+    return { error: `A ${label} knows no cantrips.` };
   }
   if (cantripCap !== null && newCantrips.length && cantrips.length - input.freeCantrips > cantripCap) {
     return {
-      error: translatePlural(locale, "A {label} knows {count} cantrip; that list would have {actual}.", "A {label} knows {count} cantrips; that list would have {actual}.", { label, count: cantripCap, actual: cantrips.length - input.freeCantrips }),
+      error: `A ${label} knows ${cantripCap} ${cantripCap === 1 ? "cantrip" : "cantrips"}; that list would have ${cantrips.length - input.freeCantrips}.`,
     };
   }
   // The cantrip a third caster's Spellcasting names (an Arcane Trickster's
@@ -349,7 +349,6 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
         // A race's cantrips sit on top of the class's, so the list is full at
         // the class's count plus theirs.
         cantrips,
-        locale,
         cap: cantripCap === null ? null : cantripCap + input.freeCantrips,
       })
     : null;
@@ -363,7 +362,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
     const allowance = input.firstLevel ? spellbookAllowance(input.level) : 2;
     if (written.length > allowance) {
       return {
-        error: t("A wizard writes {count} new spells in the spellbook at this level, not {actual}.", { count: allowance, actual: written.length }),
+        error: `A wizard writes ${allowance} new spells in the spellbook at this level, not ${written.length}.`,
       };
     }
     const book = [...after.spellbook, ...spellbookOf(before)];
@@ -372,7 +371,7 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
     );
     if (unwritten.length) {
       return {
-        error: t(unwritten.length === 1 ? "A wizard prepares only spells written in the spellbook; {spells} is not in it. Write them in the book first, two a level." : "A wizard prepares only spells written in the spellbook; {spells} are not in it. Write them in the book first, two a level.", { spells: unwritten.join(", ") }),
+        error: `A wizard prepares only spells written in the spellbook; ${unwritten.join(", ")} ${unwritten.length === 1 ? "is" : "are"} not in it. Write them in the book first, two a level.`,
       };
     }
     if (picks?.kind === "picks") {
@@ -388,27 +387,27 @@ export function levelUpSpells(input: SpellLevelUp): SpellLevelUpResult {
     }
     if (cap && preparedCount(after) > cap.count && added(after.prepared, before.prepared).length) {
       return {
-        error: t("A {label} may hold {count} {cap}; that list would have {actual}.", { label, count: cap.count, cap: t(cap.label), actual: preparedCount(after) }),
+        error: `A ${label} may hold ${cap.count} ${cap.label}; that list would have ${preparedCount(after)}.`,
       };
     }
   } else if (cap) {
     const held =
       after.style === "known"
-        ? dedupeNames(after.known.length ? after.known : after.prepared).filter((name) => !isGranted(name)).filter(notArcanum(arcanaAfter)).length
+        ? dedupeNames(after.known.length ? after.known : after.prepared).filter((name) => !isGranted(name) && !isFree(name)).filter(notArcanum(arcanaAfter)).length
         : preparedCount(after);
     const grew =
       newSpells.length > 0 ||
       held >
         (after.style === "known"
-          ? dedupeNames(before.known.length ? before.known : before.prepared).filter((name) => !isGranted(name)).filter(notArcanum(arcanaBefore)).length
+          ? dedupeNames(before.known.length ? before.known : before.prepared).filter((name) => !isGranted(name) && !isFree(name)).filter(notArcanum(arcanaBefore)).length
           : preparedCount(before));
     if (grew && held > cap.count) {
       return {
-        error: t("A {label} may hold {count} {cap}; that list would have {actual}.", { label, count: cap.count, cap: t(cap.label), actual: held }),
+        error: `A ${label} may hold ${cap.count} ${cap.label}; that list would have ${held}.`,
       };
     }
   } else if (newSpells.length) {
-    return { error: t("A {label} has no spells to learn yet.", { label }) };
+    return { error: `A ${label} has no spells to learn yet.` };
   }
 
   return { view: after };

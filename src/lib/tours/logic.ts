@@ -9,8 +9,14 @@ export interface TourStep {
   id: string;
   title: string;
   body: string;
-  // Explicit localized copy; other locales can use the gettext catalog.
-  translations?: Partial<Record<import("../i18n/translate.ts").Locale, { title?: string; body?: string }>>;
+  // The French step, shown when the reader's locale is fr and it is present.
+  // Our own translations, not WotC text; the English fields stay the source
+  // of truth and the tour fingerprint (scripts/test-tours.mjs) hashes only
+  // these English fields. Every other language reads a step from its catalog
+  // (tourCopy below), so its copy rides with that language and not in every
+  // reader's first load.
+  titleFr?: string;
+  bodyFr?: string;
   // data-tour values to point at, best first. An empty list is a centred
   // card with no spotlight (a welcome or a closing word).
   anchors: string[];
@@ -25,10 +31,21 @@ export interface TourStep {
   lazy?: boolean;
 }
 
-// Preserve the source text and tour fingerprint; localize only at render time.
-export function localizedTourStep(step: TourStep, locale: import("../i18n/translate.ts").Locale, t: (key: string) => string) {
-  const localized = step.translations?.[locale];
-  return { title: localized?.title ?? t(step.title), body: localized?.body ?? t(step.body) };
+// A step's words for the reader: the French fields for French, and for any
+// other language the catalog's "tour" sense of the English title and body
+// (src/lib/i18n: contexts, keyed by the English), so a language gains a tour
+// by adding entries and no code. A title is translated only with its body: a
+// short title ("The party") can meet another screen's word in a catalog that
+// has no tour yet, and a card half in English reads worse than one in English.
+export function tourCopy(
+  step: TourStep,
+  locale: string,
+  t: (english: string, vars?: { context?: string }) => string,
+): Pick<TourStep, "title" | "body"> {
+  if (locale === "fr") return { title: step.titleFr || step.title, body: step.bodyFr || step.body };
+  const body = t(step.body, { context: "tour" });
+  const untold = body === step.body;
+  return { title: untold ? step.title : t(step.title, { context: "tour" }), body };
 }
 
 export interface ResolvedStep {

@@ -1,4 +1,5 @@
 import { raceMechanics, type RaceMechanics } from "@/lib/content/mechanics";
+import { hasSpeciesPictures, readSpeciesPictures, type SpeciesPictures } from "@/lib/homebrew/species-pictures-logic";
 import { readSpeciesVariants, variantRecordName } from "@/lib/content/species-variants";
 import { readSpeciesSpells } from "@/lib/content/species-spells";
 import { speciesProseGrants } from "@/lib/content/species-prose-logic";
@@ -96,7 +97,6 @@ export type PackRaceOption = {
   id: string;
   name: string;
   note: string;
-  localizedDesc?: string;
   // The pack row behind the option, for its write-up; differs from the id
   // only for a third-party row under a bundled slug (see optionIdFor).
   slug: string;
@@ -106,6 +106,8 @@ export type PackRaceOption = {
   // The row's slug and its parent's: what a race prerequisite reads
   // (src/lib/srd/race-id.ts speciesLineage).
   lineage?: string[];
+  // A workshop species' own faces (issue 1375), by look.
+  pictures?: SpeciesPictures;
 } & RaceMechanics;
 
 // The id the builder and the sheet use for a pack row. A stored character
@@ -384,12 +386,14 @@ export function packRaceOptions(rows: RaceRow[], keepIds: Iterable<string> = [])
       name: subraceLabel(row.name, parent?.name),
       ...mechanics,
       note: mechanics.traitsSummary,
-      ...(typeof row.data.localized_desc === "string" ? { localizedDesc: row.data.localized_desc } : {}),
       slug: row.slug,
       documentSlug: row.documentSlug,
       source: row.document ?? row.documentSlug,
       lineage: lineageOf(row, parentSlug, bySlug),
     };
+    // A workshop species' faces, which its builder card shows.
+    const pictures = row.documentSlug === "homebrew" ? readSpeciesPictures(row.data.pictures) : {};
+    if (hasSpeciesPictures(pictures)) option.pictures = pictures;
     // A shade's Living Origin is its size, speed and a language: each origin
     // is offered as the subrace it is, so the size every engine reads by the
     // race's id is the origin's. A character stored on the bare row keeps it.

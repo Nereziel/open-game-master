@@ -9,7 +9,7 @@ import { CountPop } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
 import { conditionIconKey } from "@/lib/battlemap/condition-glyphs";
 import { describeConditionDuration } from "@/lib/dm/condition-logic";
-import { backgroundFeatureReference, contentSlug, describeFeature, describeRaceTrait } from "@/lib/help";
+import { backgroundFeatureReference, contentSlug, describeFeature } from "@/lib/help";
 import { useClassFeatureText } from "@/lib/classes/use-feature-text";
 import { ABILITIES } from "@/lib/schemas/sheet";
 import { formatModifier, skillLabel, SRD_SKILLS } from "@/lib/srd";
@@ -18,7 +18,7 @@ import { wearingIsExplicit } from "@/lib/srd/armor";
 import { isTack, onMount } from "@/lib/srd/tack";
 import { oneOfKind, wornButIdle } from "@/lib/srd/wear-slots";
 import { rowName, srdNameWithBonus } from "@/lib/srd/item-row";
-import { itemDisplayName } from "@/lib/content/item-display";
+import { carriedItemLabel } from "@/lib/content/item-labels";
 import { backgroundFeatureName, classFeatureName, contentName, speciesTraitName } from "@/lib/content/names";
 import { matchWeapon } from "@/lib/srd/weapons";
 import { cardArtwork } from "@/lib/battlemap/card-art";
@@ -388,9 +388,9 @@ export function EquipmentChips({
         return {
           id: item.name,
           grab: grab?.(index) ?? false,
-          name: `${itemDisplayName(item, locale)}${item.qty > 1 ? ` x${item.qty}` : ""}`,
+          name: `${carriedItemLabel(item, locale)}${item.qty > 1 ? ` x${item.qty}` : ""}`,
           icon: cardArtwork({ kind: "item" as const, key: item.name, family: "item-gear" }),
-          lead: { icon: inventoryItemIcon(item), label: t(ITEM_CATEGORY_LABEL[category]), tone: category, style: itemToneStyle(category, "chip") },
+          lead: { icon: inventoryItemIcon(item), label: ITEM_CATEGORY_LABEL[category], tone: category, style: itemToneStyle(category, "chip") },
           note:
             [
               wornNote(item),
@@ -401,7 +401,7 @@ export function EquipmentChips({
               .join(", ") || undefined,
           // The card is the row's (src/lib/srd/item-row.ts), with the bonus the
           // item's own name declares.
-          reference: item.identified === false ? undefined : { kind: "items", slug: item.slug || contentSlug(rowName(item)), name: srdNameWithBonus(item), exactSlug: Boolean(item.slug) },
+          reference: { kind: "items", slug: contentSlug(rowName(item)), name: srdNameWithBonus(item) },
         };
       })}
     />
@@ -445,15 +445,14 @@ export function FeatureChips({
         icon: { kind: "feature" as const, key: feature.name, family: `class-${classId.toLowerCase()}` },
         note: feature.source === "story" ? t("(story)") : undefined,
         meta: feature.level ? t("Level {level}", { level: feature.level }) : undefined,
-        text: (feature.source === "race" && raceId ? describeRaceTrait(raceId, feature.name, locale) : null)
-          ?? describeFeature(feature.classId ?? classId, subclass ?? "", feature.name, locale) ?? undefined,
+        text: describeFeature(classId, subclass ?? "", feature.name, locale) ?? undefined,
         reference: backgroundFeatureReference(feature, background, classId, subclass ?? "") ?? undefined,
       }))}
     />
   );
 }
 
-export function FeatChips({ feats }: { feats: string[]; classId: string; subclass?: string | null }) {
+export function FeatChips({ feats, classId, subclass }: { feats: string[]; classId: string; subclass?: string | null }) {
   const locale = useLocale();
   return (
     <InfoChipList
@@ -462,8 +461,7 @@ export function FeatChips({ feats }: { feats: string[]; classId: string; subclas
         // official maps); the reference lookup stays the stored name.
         name: contentName("feats", feat, locale),
         icon: { kind: "feat" as const, key: feat },
-        // A feat is a catalog entry, not a same-named class feature.
-        // Let the localized content detail resolve its rules.
+        text: describeFeature(classId, subclass ?? "", feat, locale) ?? undefined,
         reference: { kind: "feats", slug: contentSlug(feat), name: feat },
       }))}
     />

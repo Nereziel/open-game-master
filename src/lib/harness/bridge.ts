@@ -363,13 +363,16 @@ export class BridgeSession {
 
   // The loop asks again. New messages since the last ask carry the results
   // of the held calls, and possibly a nudge or correction for the program.
-  next(messages: readonly ChatMessage[], options: ChatRequestOptions, timeoutMs: number): Promise<UpstreamResult> {
+  // Only the first `settled` messages are kept as seen: any after them were
+  // written for this call alone (the table-language reminder), are not in
+  // the next call's array, and would keep it from matching (findSession).
+  next(messages: readonly ChatMessage[], options: ChatRequestOptions, timeoutMs: number, settled = messages.length): Promise<UpstreamResult> {
     if (this.idleTimer) {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
     const fresh = messages.slice(this.seen.length);
-    this.seen = [...messages];
+    this.seen = messages.slice(0, settled);
     if (options.tools !== undefined) {
       this.allowed = toolNames(options.tools);
     }
@@ -558,9 +561,9 @@ export function releaseHarnessConversation(conversation: object) {
 // A later ask continues a live session when its messages begin with exactly
 // the messages that session has already seen: the same array grown in place
 // (the DM loop) or a copy with more appended (Ask's second hop).
-function findSession(messages: readonly ChatMessage[]): BridgeSession | null {
+function findSession(messages: readonly ChatMessage[], key: object = messages): BridgeSession | null {
   const s = state();
-  const direct = s.byConversation.get(messages as object);
+  const direct = s.byConversation.get(key);
   if (direct && !direct.closed) {
     return direct;
   }
@@ -607,7 +610,21 @@ export type HarnessRequestContext = {
   catalogue?: readonly unknown[];
   // A DM turn, released by the loop when it ends.
   turn?: boolean;
+  // The turn's own conversation, when `messages` is a copy of it with this
+  // call's own messages after it (ChatRequestOptions.harness.conversation).
+  conversation?: readonly ChatMessage[];
 };
+
+// The array a call's session is kept under, and how many of its messages
+// stay seen: the turn's own conversation when the call sent a copy of it
+// with messages of its own after it, else the messages as sent.
+function conversationOf(messages: readonly ChatMessage[], context: HarnessRequestContext): { key: object; settled: number } {
+  const own = context.conversation;
+  if (own && own.length <= messages.length && own.every((message, index) => message === messages[index])) {
+    return { key: own, settled: own.length };
+  }
+  return { key: messages, settled: messages.length };
+}
 
 function sameToolNames(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return a.size === b.size && [...a].every((name) => b.has(name));
@@ -635,7 +652,8 @@ export async function requestHarnessMessage(
     }
   }
 
-  const live = findSession(messages);
+  const { key, settled } = conversationOf(messages, context);
+  const live = findSession(messages, key);
   // A program served only each call's tools (HarnessAdapter.reducedTools)
   // read its list when it started, so new tools mid-turn (a fight begun, a
   // group opened) mean starting it again on the turn so far. A call that
@@ -643,8 +661,8 @@ export async function requestHarnessMessage(
   const restart =
     live?.reduced && options.tools?.length && options.toolChoice !== "none" && !sameToolNames(new Set(live.catalogue.map((tool) => tool.name)), toolNames(options.tools));
   if (live && !restart) {
-    state().byConversation.set(messages as object, live);
-    return live.next(messages, options, timeoutMs);
+    state().byConversation.set(key, live);
+    return live.next(messages, options, timeoutMs, settled);
   }
   if (live) {
     live.close();
@@ -652,7 +670,7 @@ export async function requestHarnessMessage(
   if (!options.tools?.length || options.toolChoice === "none") {
     return completeWithHarness(messages, options, context, timeoutMs);
   }
-  return startSession(messages, options, context, timeoutMs, { toolsChanged: Boolean(restart) });
+  return startSession(messages, options, context, timeoutMs, { key, settled, toolsChanged: Boolean(restart) });
 }
 
 async function prepareRun(context: HarnessRequestContext) {
@@ -694,7 +712,7 @@ async function startSession(
   options: ChatRequestOptions,
   context: HarnessRequestContext,
   timeoutMs: number,
-  restart: { toolsChanged: boolean } = { toolsChanged: false },
+  start: { key: object; settled: number; toolsChanged: boolean },
 ): Promise<UpstreamResult> {
   const prepared = await prepareRun(context);
   if ("error" in prepared) {
@@ -728,11 +746,11 @@ async function startSession(
     },
   );
   state().byToken.set(session.tokenHash, session);
-  state().byConversation.set(messages as object, session);
+  state().byConversation.set(start.key, session);
   session.seen = [...messages];
 
-  const rendered = renderTurn(messages, { settledTranscript: adapter.settledTranscript === true, toolsChanged: restart.toolsChanged });
-  const result = session.next(messages, options, timeoutMs);
+  const rendered = renderTurn(messages, { settledTranscript: adapter.settledTranscript === true, toolsChanged: start.toolsChanged });
+  const result = session.next(messages, options, timeoutMs, start.settled);
   try {
     const program = await adapter.start({
       binary,
@@ -767,20 +785,14 @@ async function completeWithHarness(
   context: HarnessRequestContext,
   timeoutMs: number,
 ): Promise<UpstreamResult> {
-  const stopped = (): UpstreamResult => ({ error: Response.json({ error: "The planning operation was stopped.", code: "stopped" }, { status: 499 }) });
-  if (options.signal?.aborted) return stopped();
   const prepared = await prepareRun(context);
   if ("error" in prepared) {
     return prepared;
   }
   const { config, binary, cwd, env, model, speed, adapter } = prepared;
-  if (options.signal?.aborted) {
-    removeRunDir(cwd);
-    return stopped();
-  }
   if (!(await acquireSlot("other", config.maxConcurrent, timeoutMs))) {
     removeRunDir(cwd);
-    return options.signal?.aborted ? stopped() : { error: harnessError("Every agent slot is busy; try again in a moment.", "timeout") };
+    return { error: harnessError("Every agent slot is busy; try again in a moment.", "timeout") };
   }
   const rendered = renderCompletion(messages);
   // The bookkeeping model's own effort when the admin set one, else the
@@ -805,11 +817,9 @@ async function completeWithHarness(
       if (!settled) {
         settled = true;
         clearTimeout(timer);
-        options.signal?.removeEventListener("abort", abort);
         resolve(result);
       }
     };
-    const abort = () => settle(stopped());
     // A summary may be given up to ARC_TEXT_TIMEOUT_MS (30 minutes at most),
     // but no run outlives HARNESS_MAX_RUN_MS, the bound opencode's sweep
     // relies on.
@@ -817,11 +827,6 @@ async function completeWithHarness(
       () => settle({ error: harnessError("The agent program took too long to answer.", "timeout") }),
       Math.min(timeoutMs, HARNESS_MAX_RUN_MS),
     );
-    if (options.signal?.aborted) {
-      abort();
-      return;
-    }
-    options.signal?.addEventListener("abort", abort, { once: true });
     adapter
       .start({
         binary,
@@ -833,7 +838,6 @@ async function completeWithHarness(
         cwd,
         env,
         onEvent: (event) => {
-          if (settled) return;
           if (event.type === "delta") {
             text += event.text;
             if (loop?.push(event.text)) {

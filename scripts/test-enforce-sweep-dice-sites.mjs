@@ -45,6 +45,12 @@
 //           A roll nobody made names its source (src/lib/roll-sources.ts),
 //           which goes in front of its card: its words do not say the source
 //           a second time, and they name the character it lands on.
+//           And on every roll whose fields make its words: a save, a check
+//           or a die that names who rolls (`who`) names the creature in
+//           front of its card by kind and id, so the card leaves the name
+//           out of the words and says it once (issue #1064, step 3,
+//           src/lib/roll-words.ts rollWords `front`). One named there by
+//           name alone would be said twice, and nothing could tell.
 //   asked   it is marked as a roll an AI GM asked for only where that GM's
 //           own request_roll made it (issue #1073). The gate that holds an
 //           AI GM's damage and healing numbers takes a total from the turn's
@@ -114,7 +120,10 @@ const { ADJUDICATIONS, adjudication } = await import("../src/lib/dm/invoke-catal
 const { setMemberRealDice } = await import("../src/lib/db/campaigns.ts");
 const { listOpenPendingRolls } = await import("../src/lib/db/dm-turns.ts");
 const { getDatabase } = await import("../src/lib/db/core.ts");
+const { listRecentRolls } = await import("../src/lib/db/rolls.ts");
 const { ABILITIES, rollAbility, rollKeepsConcentration, rollPhysical, rollSkill, rollWeaponRow } = await import("../src/lib/roll-parts.ts");
+const { rollCardLabel, rollerName, rollFront } = await import("../src/lib/roll-labels.ts");
+const { translate } = await import("../src/lib/messages-logic.ts");
 const { makesWords, ROLL_CONDITIONS, ROLL_EFFECTS, ROLL_NOTES, rollSentence, THROWN_WORDS, THROWN_WORDS_VERSION } = await import("../src/lib/roll-words.ts");
 const { matchWeapon, UNARMED_STRIKE_KEY, weaponNamed } = await import("../src/lib/srd/weapons.ts");
 const { matchArmor } = await import("../src/lib/srd/armor.ts");
@@ -399,6 +408,10 @@ const REFUSED_OK = {
   "relationship_beat.compliment": "a courtship beat before any courtship",
   "relationship_beat.grand_gesture": "a courtship beat before any courtship",
   "relationship_beat.intimacy": "a courtship beat before any courtship",
+  // The AI's initiative roll with no fight running rolled into nothing, and
+  // start_encounter then rolled it again (audit of 2026-12-06, B7): it is
+  // sent to start_encounter. The console's rows still roll and park it.
+  ...Object.fromEntries(optionsOf("request_roll", "visibility").map((visibility) => [`request_roll.initiative.${visibility}@ai`, "no fight is running: start_encounter rolls initiative as the fight opens"])),
 };
 
 // ---- the run ----
@@ -412,9 +425,7 @@ const UNTAGGED_HERO_SITES = new Set([]);
 const UNTAGGED_OTHER_SITES = new Set([
   "lib/dm/roll-gates.ts#rollContest",
   "lib/dm/action-common.ts#rollEnemyContest",
-  "lib/dm/roll-card.ts#rollCard",
   "lib/dm/roll-card.ts#wordedCard",
-  "lib/dm/roll-card.ts#dmRoll",
   "lib/dm/roll-card.ts#wordedDmRoll",
   "lib/dm/social-tools.ts#handleNpcReaction",
 ]);
@@ -721,6 +732,8 @@ function wordsGaps(said, family) {
   return gaps;
 }
 
+const EN = (key, vars) => translate("en", key, vars);
+
 function recordProblems(mark, seq, cards, hazardRow = false, askedRow = false, family = null, sourcedRow = false) {
   const rolls = rollsAfter(world.campaignId, mark);
   const problems = { home: [], sent: [], roller: [], asked: [], parts: [], words: [] };
@@ -798,6 +811,20 @@ function recordProblems(mark, seq, cards, hazardRow = false, askedRow = false, f
       problems.roller.push(`${what}: names nobody`);
     }
     const lands = roll.characterId ? world.sheet(roll.characterId)?.name : null;
+    // Who rolls, where the fields say so, against who the card shows in
+    // front. Several that roll as one keep their name with their number.
+    const thrower = makesWords(roll.parts) ? (roll.parts.save ?? roll.parts.check ?? roll.parts.die)?.who : null;
+    const front = rollFront(roll, lands ?? undefined);
+    const shown = rollerName(roll, lands ?? undefined);
+    if (thrower?.name && front && typeof roll.parts.check?.count !== "number") {
+      const told = thrower.id === front.id && thrower.kind === front.kind;
+      const label = rollCardLabel(EN, roll, lands ?? undefined);
+      if (!told && thrower.name === shown) {
+        problems.roller.push(`${what}: its fields name ${shown} as who rolls with no id the card can tell them by (${JSON.stringify(thrower)} against ${JSON.stringify(front)}), so the card says the name twice: "${label}"`);
+      } else if (told && label.includes(`${thrower.name}: `)) {
+        problems.roller.push(`${what}: ${thrower.name} is in front of the card and its words say who rolls again: "${label}"`);
+      }
+    }
     if (roll.attacker?.kind === "hazard") {
       const by = roll.attacker;
       if (!HAZARDS.has(by.hazard)) {
@@ -873,7 +900,7 @@ async function run(entry, door, seed) {
   }
   // The verdict is read before the seat answers: the dice it enters now are
   // its own, and the call runs on with them.
-  const record = recordProblems(mark, seq, await enterParked(), /^(apply_hazard|cast_at_player\.hazard|concentration\.damage)/.test(entry.id), door === "ai" && entry.tool === "request_roll", WORDED_ROWS[entry.id] ?? null, SOURCED_ROWS.has(entry.id));
+  const record = recordProblems(mark, seq, await enterParked(), /^(apply_hazard|cast_at_player\.hazard|concentration\.damage)/.test(entry.id), door === "ai" && entry.tool === "request_roll", REFUSED_OK[`${entry.id}@${door}`] ? null : (WORDED_ROWS[entry.id] ?? null), SOURCED_ROWS.has(entry.id));
   spy.take();
   return { verdict, where: where.filter((id) => !RULED_SITES[id]), out, parked, dice, record };
 }
@@ -1023,12 +1050,22 @@ const SITES = {
   "lib/db/dice-scripts.ts#takeArmedBefore": "D Cosmic Omen's d6 on a roll set at the watch stop (test-enforce-before-roll.mjs)",
   "lib/db/sheets.ts#capAttunement": "F an item's starting charges, rolled as it is granted (item-charge-rules.ts withStartingCharges): the item's dice, not a throw of the wearer's",
   "lib/dice/tray-rules.ts#trayExpressionProblem": "F reads an expression",
+  // The workshop's fight simulator: every die of a fight played out on its
+  // own seeded rng, at no table and on nobody's sheet.
+  "lib/workshop/fight-sim-logic.ts#roll": "F the fight simulator's seeded dice, at no table (src/lib/workshop/fight-sim-logic.ts)",
   "lib/dm/action-common.ts#rollEnemyContest": "F the creature's side of a contest",
   "lib/dm/advance-tick.ts#tickAdvances": "F d100",
   "lib/dm/regeneration-ring.ts#ringHeals": "F a Ring of Regeneration's d6 for every ten minutes the clock moves (test-audit1115-rests.mjs R06): the item's healing dice, not a throw of the wearer",
   "lib/dm/mummy-rot.ts#mummyRotClock": "F the curse's daily 3d6 off the hit point maximum (test-enforce-mummy-rot.mjs): the disease's dice, not a throw of the cursed",
   "lib/dm/after-roll.ts#rerollD20s": "H an extra d20 on the after-the-roll card (Lucky, Chronal Shift)",
   "lib/dm/after-roll.ts#spendAfterRoll": "H the die or d20 a choice on the after-the-roll card adds",
+  // Travel magic between realms (issue 1352): the spell's own tables, not a
+  // throw of the caster's. Teleport's d100 on the familiarity table, the
+  // d10 x d10 percent and d8 bearing of an off-target landing, and which
+  // other place of the realm a similar area or a miss lands at; a mishap's
+  // 3d10 force goes through apply_damage, classified with it.
+  "lib/dm/magic-arrival.ts#die": "F which other place of the realm an off-target or similar-area Teleport lands at",
+  "lib/dm/magic-arrival.ts#passageMove": "F Teleport's d100 familiarity roll and an off-target landing's d10 x d10 percent and d8 bearing (test-enforce-magic-travel.mjs)",
   "lib/dm/mt-fb-runes.ts#spendPropheticState": "H the d20 the Storm Rune's prophetic state adds on the after-the-roll card",
   "lib/dm/aoe-damage.ts#handleAoeDamage": "D area damage",
   "lib/dm/pending-roll-land.ts#settleSkippedStages": "D a hit's owed damage, thrown as the Roll digitally fallback when the lead skips the turn (test-enforce-after-roll-attacks.mjs)",
@@ -1078,7 +1115,7 @@ const SITES = {
   "lib/dm/pc-attack-resolve.ts#throwToHit": "H",
   "lib/dm/pet-tools.ts#handlePetAttack": "H a bound creature's attack, which its player rolls",
   "lib/dm/prismatic.ts#rollRays": "D",
-  "lib/dm/roll-card.ts#dmRoll": "F the GM's dice", "lib/dm/roll-card.ts#wordedDmRoll": "F the same for a creature's check that says its words in fields", "lib/dm/roll-card.ts#rollCard": "D a helper for damage, healing and creature dice", "lib/dm/roll-card.ts#wordedCard": "D the same helper for a roll that says its words in fields", "lib/dm/roll-card.ts#secretRoll": "F",
+  "lib/dm/roll-card.ts#wordedDmRoll": "F the GM's dice and a creature's check, which say their words in fields", "lib/dm/roll-card.ts#wordedCard": "D a helper for damage, healing and creature dice, which say their words in fields", "lib/dm/roll-card.ts#secretRoll": "F",
   "lib/dm/roll-gates.ts#rollContest": "F",
   "lib/dm/slow-cast.ts#slowHoldsCast": "H the d20 a slowed caster rolls",
   "lib/dm/social-tools.ts#handleNpcReaction": "F",
@@ -1087,6 +1124,7 @@ const SITES = {
   "lib/dm/mount-area.ts#areaOnMount": "F a mount's own Dexterity save against an area that caught its rider",
   "lib/dm/mount-blow.ts#mountRider": "F a mount's own save against the rider a creature's hit carries, and the rider's damage, rolled by the server as a pet's are",
   "lib/dm/pet-save-roll.ts#rollPetSave": "F a pet's own save against an area or an effect that caught it, rolled by the server as a mount's is",
+  "lib/dm/pet-check-roll.ts#rollPetCheck": "F a pet's own check from its stat block (request_roll petName, issue 1219), rolled by the server as its saves are",
 };
 // A character's d20 no row of this suite reaches, and what it would take.
 const UNREACHED = {

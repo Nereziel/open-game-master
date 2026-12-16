@@ -1,31 +1,38 @@
-import type { Locale } from "./translate";
+import { isLocale, type Locale } from "./translate";
 
 export const LOCALE_COOKIE = "odm_locale";
 
-// One registry for supported UI languages and their server-language names.
-export const LOCALE_METADATA = {
-  en: { serverLanguage: "english", tag: "en-US", nativeName: "English" },
-  fr: { serverLanguage: "french", tag: "fr-FR", nativeName: "Français" },
-  cs: { serverLanguage: "czech", tag: "cs-CZ", nativeName: "Čeština" },
-} as const satisfies Record<Locale, { serverLanguage: string; tag: string; nativeName: string }>;
-
-export function localeTag(locale: Locale): string {
-  return (LOCALE_METADATA[locale] ?? LOCALE_METADATA.en).tag;
-}
-
-export function serverLanguageOfLocale(locale: Locale) {
-  return (LOCALE_METADATA[locale] ?? LOCALE_METADATA.en).serverLanguage;
-}
-
 export function parseLocale(raw: string | null | undefined): Locale | null {
-  return raw && Object.hasOwn(LOCALE_METADATA, raw) ? raw as Locale : null;
+  return isLocale(raw) ? raw : null;
 }
+
+// The menus' language a table language asks for, where the menus have it:
+// French, Spanish, German, Turkish and Russian. The menus read Simplified
+// Chinese too, but no table plays in Chinese yet: a table's language is one the
+// server's Snowball stemmer reads (TABLE_LANGUAGES), and Snowball has no Chinese.
+const LOCALE_OF_LANGUAGE: Record<string, Locale> = { french: "fr", spanish: "es", german: "de", turkish: "tr", russian: "ru" };
 
 // The menus' language a server's own language asks for (global config
-// serverLanguage, set by its admin): a supported non-English UI language. English is every server's default and says nothing
-// about its readers, so it leaves the choice to them and their browser.
+// serverLanguage, set by its admin). English is every server's default and
+// says nothing about its readers, so it leaves the choice to them and their
+// browser.
 export function localeOfServerLanguage(language: string | null | undefined): Locale | null {
-  return (Object.keys(LOCALE_METADATA) as Locale[]).find((locale) => locale !== "en" && LOCALE_METADATA[locale].serverLanguage === language) ?? null;
+  return (language && Object.hasOwn(LOCALE_OF_LANGUAGE, language) && LOCALE_OF_LANGUAGE[language]) || null;
+}
+
+// The language the server's own lines are written in at a table that plays
+// in `language` (a hold's notice, a board's label): the table's, where the
+// menus have it, else English.
+export function localeOfTableLanguage(language: string | null | undefined): Locale {
+  return localeOfServerLanguage(language) ?? "en";
+}
+
+// The interface language a BCP 47 tag names ("fr-CA" is French, "es-419"
+// Spanish, "de-AT" German, "zh-CN" Simplified Chinese), or null for a
+// language the menus do not have.
+export function localeOfTag(tag: string): Locale | null {
+  const language = tag.trim().toLowerCase().split("-")[0];
+  return isLocale(language) ? language : null;
 }
 
 export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
@@ -41,7 +48,7 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Loc
     .filter(({ weight }) => weight > 0)
     .sort((a, b) => b.weight - a.weight || a.at - b.at);
   for (const { tag } of tags) {
-    const locale = parseLocale(tag.split("-")[0]);
+    const locale = localeOfTag(tag);
     if (locale) return locale;
   }
   return "en";
@@ -56,6 +63,7 @@ function cookieValue(cookieHeader: string | null, name: string): string | null {
       try {
         return decodeURIComponent(part.slice(eq + 1).trim());
       } catch {
+        // A malformed cookie must not prevent the remaining locale fallbacks.
         return null;
       }
     }
@@ -90,9 +98,4 @@ export function resolveRequestLocale(request: Request, savedLocale?: string | nu
     serverLocale,
     acceptLanguage: request.headers.get("accept-language"),
   });
-}
-
-// API readers may explicitly override their UI language. SSR profile resolution stays separate.
-export function resolveApiLocale(request: Request, serverLocale?: Locale | null): Locale {
-  return parseLocale(request.headers.get("x-odm-locale")) ?? resolveRequestLocale(request, null, serverLocale);
 }

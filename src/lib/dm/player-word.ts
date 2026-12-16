@@ -19,7 +19,8 @@ import { getActiveEncounter } from "@/lib/db/encounters";
 import { listRecentMessages } from "@/lib/db/messages";
 import { getSheetById } from "@/lib/db/sheets";
 import { canAct } from "@/lib/dm/can-act";
-import { aiPlaysSheet } from "@/lib/dm/companion-command";
+import { aiPlaysSheet, borrowerNow } from "@/lib/dm/companion-command";
+import { gearLeaving, lentGearRefusal } from "@/lib/lent-character-logic";
 import { claimedBy } from "@/lib/dm/narration-slot";
 import { isNarration, saidAloud } from "@/lib/dm/ooc-question";
 import { resolveSheetRef } from "@/lib/dm/rolls";
@@ -27,9 +28,12 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 import type { ToolError } from "@/lib/dm/tool-errors";
 import type { Campaign } from "@/lib/db/campaigns";
 import { listEnemies } from "@/lib/db/encounters";
-import { askedDeedRefusal, askedSwayRefusal, heldRefusal, onlyAsked, readPlayerWord, unaskedRefusal, type PlayerWord } from "@/lib/dm/player-word-logic";
+import { askedDeedRefusal, askedSpendRefusal, askedSwayRefusal, deedCheck, heldOff, heldOffRefusal, heldRefusal, onlyAsked, onlyAskedAbout, onlySpoke, readPlayerWord, spokenDeedRefusal, unaskedRefusal, type PlayerWord } from "@/lib/dm/player-word-logic";
 import { keptWordReading, readWords } from "@/lib/dm/player-word-read";
 import { LEAD_NOTE_PREFIX } from "@/lib/campaign-types";
+import { englishEndsTurn } from "@/lib/dm/claims-logic";
+import { turnEndInWords } from "@/lib/dm/turn-end-words-logic";
+import { words as wordsOf } from "@/lib/language/text-logic";
 
 // The character's own words since the DM last spoke, table talk and
 // reactions aside. A reaction card answers a hit in somebody else's turn
@@ -156,7 +160,9 @@ export function walkHeld(campaignId: string, actor: Pick<DmTurn, "actor"> | null
 // Persuasion toward the one talking (issue #896).
 // The AI's turn only, and never a character the AI plays; asked before
 // anything is rolled or spent.
-export function swayUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | null, sheet: Pick<CharacterSheet, "id" | "name">): ToolError | null {
+// `skill`: the check the call rolls; a question that asks for it by name is
+// a request (player-word-logic.ts asksForCheck).
+export function swayUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | null, sheet: Pick<CharacterSheet, "id" | "name">, skill?: string): ToolError | null {
   if (actor?.actor !== "ai") {
     return null;
   }
@@ -167,7 +173,30 @@ export function swayUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | n
   }
   const lines = ownWordsSinceDm(campaignId, sheet.id).map((line) => ({ content: line.content, card: line.intent?.card ?? null }));
   const english = (campaign.gameSettings.tableLanguage ?? "english") === "english";
-  return onlyAsked(lines, english) ? { error: askedSwayRefusal(full.name), retry: true } : null;
+  return onlyAsked(lines, english, skill) ? { error: askedSwayRefusal(full.name), retry: true } : null;
+}
+
+// A question spends nothing (audit of 2026-12-06, B5): out of a fight, the
+// AI's use of an item or a feature for a player's character is refused while
+// every line any player wrote since the GM last spoke only asks or listens,
+// that character's player wrote one, and none asks leave to do it. In a fight
+// the character's own turn is held to its words by characterCallUnasked.
+export function spendUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | null, sheet: Pick<CharacterSheet, "id" | "name">): ToolError | null {
+  if (actor?.actor !== "ai") {
+    return null;
+  }
+  const campaign = getCampaignById(campaignId);
+  const full = getSheetById(sheet.id);
+  const encounter = getActiveEncounter(campaignId);
+  if (!campaign || !full || aiPlaysSheet(campaign, full) || leadDirected(campaignId) || (encounter && encounter.kind !== "scene")) {
+    return null;
+  }
+  const lines = wordsSinceDm(campaignId);
+  const english = (campaign.gameSettings.tableLanguage ?? "english") === "english";
+  if (!lines.some((line) => line.characterId === sheet.id)) {
+    return null;
+  }
+  return onlyAskedAbout(lines.map((line) => ({ content: line.content, card: line.intent?.card ?? null })), english) ? { error: askedSpendRefusal(full.name), retry: true } : null;
 }
 
 // The refusal of a deed's check (a climb, a leap, a sneak: player-word-logic.ts
@@ -181,31 +210,104 @@ export function swayUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | n
 // forced to a check by the scene. In a fight or out of one, for the AI's
 // turn only and never a character the AI plays; asked before anything is
 // rolled.
-export function deedUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | null, sheets: readonly Pick<CharacterSheet, "id" | "name">[]): ToolError | null {
+export function deedUnasked(campaignId: string, actor: Pick<DmTurn, "actor"> | null, sheets: readonly Pick<CharacterSheet, "id" | "name">[], skill?: string): ToolError | null {
   if (actor?.actor !== "ai") {
     return null;
   }
   const campaign = getCampaignById(campaignId);
-  if (!campaign || sinceDm(campaignId).some((message) => message.authorType === "system" && message.content.startsWith(LEAD_NOTE_PREFIX))) {
+  if (!campaign || leadDirected(campaignId)) {
     return null;
   }
   const lines = wordsSinceDm(campaignId);
   const english = (campaign.gameSettings.tableLanguage ?? "english") === "english";
-  if (!onlyAsked(lines.map((line) => ({ content: line.content, card: line.intent?.card ?? null })), english)) {
+  const asked = onlyAsked(lines.map((line) => ({ content: line.content, card: line.intent?.card ?? null })), english, skill);
+  // Or they only spoke, in words the reader found no deed in (spokenOnly).
+  // With no reading kept (the reader failed) the check goes ahead as before.
+  const spoken = asked ? null : spokenOnly(campaign, skill);
+  if (!asked && !(spoken && keptWordReading(campaign, spoken)?.acts === false)) {
     return null;
   }
   const askers = sheets.filter((sheet) => {
     const full = getSheetById(sheet.id);
     return full && !aiPlaysSheet(campaign, full) && lines.some((line) => line.characterId === sheet.id);
   });
-  return askers.length ? { error: askedDeedRefusal(askers.map((sheet) => sheet.name)), retry: true } : null;
+  const names = askers.map((sheet) => sheet.name);
+  return askers.length ? { error: asked ? askedDeedRefusal(names) : spokenDeedRefusal(names), retry: true } : null;
+}
+
+// The refusal of the AI's move_party while every player line since the GM
+// spoke only asks, listens or greets and one says they are not going yet, or
+// null (player-word-logic.ts heldOff, issue 1320: "May we go in? We are not
+// going in just yet." had the party walked inside). The lead's direction is
+// the table's choice, and a person at the console keeps a free hand.
+export function moveHeldOff(campaignId: string, actor: Pick<DmTurn, "actor"> | null): ToolError | null {
+  if (actor?.actor !== "ai") {
+    return null;
+  }
+  const campaign = getCampaignById(campaignId);
+  if (!campaign || leadDirected(campaignId)) {
+    return null;
+  }
+  const lines = wordsSinceDm(campaignId);
+  const english = (campaign.gameSettings.tableLanguage ?? "english") === "english";
+  if (!heldOff(lines.map((line) => ({ content: line.content, card: line.intent?.card ?? null })), english)) {
+    return null;
+  }
+  const names = [...new Set(lines.map((line) => (line.characterId ? getSheetById(line.characterId)?.name : undefined)).filter((name): name is string => Boolean(name)))];
+  return { error: heldOffRefusal(names), retry: true };
+}
+
+// The lead's direction since the DM last spoke: the party's choice, made.
+function leadDirected(campaignId: string): boolean {
+  return sinceDm(campaignId).some((message) => message.authorType === "system" && message.content.startsWith(LEAD_NOTE_PREFIX));
+}
+
+// What the players said since the DM last spoke when every line of it is
+// only speech (the Say box's line, or one typed whole between quotation
+// marks) and not all of it asks, or null: the words the reader is asked
+// whether anyone does something in (PR 1264). A question with its mark is
+// onlyAsked's already, and a Hand card, a typed deed or the lead's direction
+// is a choice made.
+function spokenOnly(campaign: Campaign, skill?: string): string | null {
+  // Out of a fight only: in one, a character's turn is already held to their
+  // player's word (characterCallUnasked), and a check the enemies force on
+  // someone who shouted across the field is not theirs to choose.
+  const encounter = getActiveEncounter(campaign.id);
+  if (leadDirected(campaign.id) || (encounter && encounter.kind !== "scene")) {
+    return null;
+  }
+  const lines = wordsSinceDm(campaign.id);
+  const english = (campaign.gameSettings.tableLanguage ?? "english") === "english";
+  const said = lines.map((line) => ({ content: line.content, card: line.intent?.card ?? null }));
+  return !onlyAsked(said, english, skill) && onlySpoke(said, english, skill) ? lines.map((line) => line.content).join("\n\n") : null;
 }
 
 // Reads the words of the character a call names at a table in another
 // language, once, before the synchronous gates run (playerWord finds the
 // reading kept). English needs no reading. Only the AI's calls are gated.
-export async function prepareWordFor(campaign: Campaign, actor: Pick<DmTurn, "actor"> | null, rawArguments: string): Promise<void> {
-  if (actor?.actor !== "ai" || (campaign.gameSettings.tableLanguage ?? "english") === "english") {
+// `name`: a deed's check (request_roll, group_check) asked while the players
+// only spoke has their words read in every language, English too, so
+// deedUnasked knows whether anyone chose the deed (PR 1264). One short read,
+// kept, and only on such a call.
+export async function prepareWordFor(campaign: Campaign, actor: Pick<DmTurn, "actor"> | null, rawArguments: string, name?: string): Promise<void> {
+  if (actor?.actor !== "ai") {
+    return;
+  }
+  if (name === "request_roll" || name === "group_check") {
+    let check: Record<string, unknown> = {};
+    try {
+      check = JSON.parse(rawArguments || "{}") as Record<string, unknown>;
+    } catch {
+      // The handler says what is wrong with the arguments.
+    }
+    const skill = typeof check.skill === "string" ? check.skill : undefined;
+    const kind = name === "group_check" ? (skill ? "skill_check" : "ability_check") : typeof check.kind === "string" ? check.kind : undefined;
+    const spoken = deedCheck({ kind, skill, ability: typeof check.ability === "string" ? check.ability : undefined }) ? spokenOnly(campaign, skill) : null;
+    if (spoken) {
+      await readWords(campaign, spoken);
+    }
+  }
+  if ((campaign.gameSettings.tableLanguage ?? "english") === "english") {
     return;
   }
   const encounter = getActiveEncounter(campaign.id);
@@ -243,6 +345,33 @@ export function wordsThisTurn(campaignId: string, characterId: string): string {
   return ownWordsSinceDm(campaignId, characterId)
     .map((message) => message.content)
     .join("\n\n");
+}
+
+// Whether the character's player ended their turn in their own words since
+// the GM last spoke: the one thing besides their End turn button that ends
+// the turn of a character a player plays (PR 1292: the narration's "It is
+// now Bram's turn" and the AI's own end_turn no longer do). English is read
+// here outright; German, French and Spanish by their plain phrasings, and
+// anything those leave open by the reader's kept reading of the same words
+// (prepareWordFor reads them before the call), as at every other table.
+export function playerEndsTurnInWords(campaign: Campaign, sheet: Pick<CharacterSheet, "id" | "name">): boolean {
+  const language = campaign.gameSettings.tableLanguage ?? "english";
+  const said = wordsThisTurn(campaign.id, sheet.id);
+  if (!said.trim()) {
+    return false;
+  }
+  if (language === "english") {
+    return englishEndsTurn(said, [sheet.name, wordsOf(sheet.name)[0] ?? ""]);
+  }
+  const decided = turnEndInWords(said, language);
+  if (decided !== null) {
+    return decided;
+  }
+  const text = ownWordsSinceDm(campaign.id, sheet.id)
+    .filter((line) => !line.intent?.card)
+    .map((line) => line.content)
+    .join("\n\n");
+  return Boolean(text.trim() && keptWordReading(campaign, text)?.ends);
 }
 
 // The character whose own turn waits on their player: a player's character
@@ -315,9 +444,38 @@ export function characterCallUnasked(
   if (typeof ref !== "string" || !sheet || !resolveSheetRef(ref, [sheet], new Map([[sheet.id, sheet]]))) {
     return null;
   }
+  const campaign = getCampaignById(campaignId);
+  if (ending && campaign && playerEndsTurnInWords(campaign, sheet)) {
+    return null;
+  }
   const word = playerWord(campaignId, sheet.id);
   if (ending && word.why === "held") {
     return null;
   }
   return { error: unaskedRefusal(sheet.name, word), retry: true };
+}
+
+// Whether this person wrote any of the lines the GM's turn answers, table
+// talk included: what they asked for in play.
+function spokeSinceDm(campaignId: string, userId: string): boolean {
+  return sinceDm(campaignId).some((message) => message.authorType === "player" && message.userId === userId);
+}
+
+// The refusal of a call that would give away the gear of a character
+// another player stands in for, when that stand-in is who the turn answers
+// (issue 997, src/lib/lent-character-logic.ts gearLeaving): they play the
+// hero with what it carries, and its own player keeps it. Asked of the AI's
+// turn only (ai-gate.ts): a person at the console keeps a free hand. A turn
+// whose input holds no line of the stand-in's (the owner's table talk, the
+// enemies' turns) is not the stand-in asking. Null otherwise.
+export function lentGearHeld(campaign: Campaign, name: string, args: Record<string, unknown>, sheetsById: Map<string, CharacterSheet>): ToolError | null {
+  const ref = gearLeaving(name, args);
+  const named = ref ? resolveSheetRef(ref, [...sheetsById.values()], sheetsById) : null;
+  // Read fresh: the hand-over may have come after the turn read its sheets.
+  const sheet = named ? getSheetById(named.id) : null;
+  const holder = sheet ? borrowerNow(campaign, sheet) : null;
+  if (!sheet || !holder || !spokeSinceDm(campaign.id, holder)) {
+    return null;
+  }
+  return { error: lentGearRefusal(sheet.name), refused: "rules" };
 }

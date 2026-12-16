@@ -70,7 +70,7 @@ const { enemiesStrikeWalker } = await import("../src/lib/dm/opportunity-sides.ts
 const { strikePetsOnWalk } = await import("../src/lib/dm/opportunity-pets.ts");
 const { subscribe } = await import("../src/lib/events.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
-await import("../src/lib/i18n/server-catalogs.ts");
+await import("../src/lib/i18n/fr-catalog.ts");
 const { rollAgainst, rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { ACTION_WORDS_VERSION, rollSentence, WORDS_VERSION } = await import("../src/lib/roll-words.ts");
 const { optionFeatureName } = await import("../src/lib/srd/options.ts");

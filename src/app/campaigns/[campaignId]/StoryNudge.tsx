@@ -2,8 +2,6 @@
 
 import { SessionBanner, bannerButtonClass } from "@/app/campaigns/[campaignId]/SessionBanner";
 import type { BeatCadence } from "@/lib/dm/beat-cadence";
-import { useT } from "@/lib/locale";
-import { cadenceReasonDisplay } from "@/lib/i18n/session-note-display";
 
 // The reminder, above the composer and DM-only. It escalates from nothing to
 // a quiet line to a lit banner, and it is never a modal: the remedy travels
@@ -18,7 +16,6 @@ export function StoryNudge({
   onCapture: () => void;
   onSnooze: () => void;
 }) {
-  const t = useT();
   if (cadence.level === "quiet") {
     return null;
   }
@@ -27,21 +24,21 @@ export function StoryNudge({
     <SessionBanner
       glyph="tab-log"
       tone={overdue ? "gold" : "quiet"}
-      title={overdue ? t("The story is waiting") : undefined}
+      title={overdue ? "The story is waiting" : undefined}
       actions={
         <>
           <button type="button" onClick={onCapture} className={bannerButtonClass(overdue)}>
-            {t("Write it down")}
+            Write it down
           </button>
           <button type="button" onClick={onSnooze} className={bannerButtonClass()}>
-            {t("Later")}
+            Later
           </button>
         </>
       }
     >
       <span className="block sm:truncate">
-        {cadenceReasonDisplay(cadence.reason, t.locale)}
-        {overdue ? t(" The chapter summaries and the recap are built from it.") : ""}
+        {cadence.reason}
+        {overdue ? " The chapter summaries and the recap are built from it." : ""}
       </span>
     </SessionBanner>
   );

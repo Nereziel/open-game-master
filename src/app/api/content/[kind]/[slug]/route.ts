@@ -1,14 +1,12 @@
 import { currentUser, unauthorized } from "@/lib/auth";
 import { getEntryDetail } from "@/lib/content";
 import { withBestEffort } from "@/lib/content/entry-labels";
-import "@/lib/i18n/server-catalogs";
-import { localizeEntry } from "@/lib/content/entry-descriptions";
-import { bookLocaleOf, BOOK_LOCALE_VARY } from "@/lib/rulebook/book";
+import { localizeItemEntryFr } from "@/lib/content/item-descriptions-fr";
+import { russianEntry } from "@/lib/content/russian-text";
+import { bookLocaleOf as readerLocaleOf } from "@/lib/request-locale";
+import { bookLocaleOf } from "@/lib/rulebook/book";
 import { bundledItemRows, bundledSpellRows } from "@/lib/rulebook/catalog-rows";
 import { bundledGearRow } from "@/lib/workshop/bundled-gear-rows";
-import { bundledArchetypeRows, bundledBackgroundRows, bundledRaceRows } from "@/lib/workshop/catalog-mechanics";
-import { bundledClassRows } from "@/lib/workshop/class-catalog";
-import { ALL_CLASSES } from "@/lib/srd";
 import { contentScopeFor } from "@/lib/content/scope";
 import { findHomebrewBySlug, getAuthorsHomebrew } from "@/lib/db/homebrew";
 import type { HomebrewKind } from "@/lib/schemas/homebrew";
@@ -65,13 +63,16 @@ export async function GET(
     return asEntry(entry);
   }
 
-  const locale = bookLocaleOf(request);
-  const localizedResponse = (row: unknown) =>
-    Response.json({ entry: localizeEntry(kind, row, locale) }, { headers: { Vary: BOOK_LOCALE_VARY } });
+  const french = bookLocaleOf(request) === "fr";
+  // A Russian reader reads a creature's description in Russian where the
+  // translator's table carries it (russian-text.ts), by the language they
+  // picked (the odm_locale cookie) as well as by the header.
+  const russian = readerLocaleOf(request) === "ru";
+  const inReadersWords = <T,>(row: T): Promise<T> | T => (russian ? russianEntry(kind, row) : row);
   const entry = getEntryDetail(kind as Parameters<typeof getEntryDetail>[0], decoded);
   if (entry) {
     const withLabel = withBestEffort(kind, entry, { classSlug: String(entry.data.class_slug ?? "") || undefined });
-    return localizedResponse(withLabel);
+    return Response.json({ entry: homebrewKind === "item" && french ? localizeItemEntryFr(withLabel) : await inReadersWords(withLabel) });
   }
   // The bundled book's rows the search serves with no pack ("srd:web",
   // "srd-gear:longsword"), so their info reads with no pack too.
@@ -84,30 +85,8 @@ export async function GET(
           ? bundledGearRow(decoded)
           : null;
   if (bundled) {
-    return localizedResponse(bundled);
+    return Response.json({ entry: homebrewKind === "item" && french ? localizeItemEntryFr(bundled) : await inReadersWords(bundled) });
   }
   const brewed = homebrewKind ? findHomebrewBySlug(scope.userIds, homebrewKind, decoded) : null;
-  if (brewed) return asEntry(brewed);
-  // The info button may know the canonical ID without the bundled srd: prefix.
-  if (!decoded.includes(":")) {
-    const row = kind === "spells" ? bundledSpellRows().find((r) => r.slug === `srd:${decoded}`)
-      : kind === "items" ? bundledItemRows().find((r) => r.slug === `srd:${decoded}`) ?? bundledGearRow(`srd-gear:${decoded}`) : undefined;
-    if (row) return localizedResponse(row);
-  }
-  // The workshop's bundled lists also expose exact slugs for these
-  // entries. Published and scoped homebrew lookups above keep precedence.
-  const bundledRows = kind === "races" ? bundledRaceRows("", [])
-    : kind === "backgrounds" ? bundledBackgroundRows("", [])
-    : kind === "classes" ? bundledClassRows("", [])
-    : kind === "archetypes" ? ALL_CLASSES
-      .filter((klass) => decoded.startsWith(`${klass.id}-`))
-      .flatMap((klass) => bundledArchetypeRows(klass.id, "", []))
-    : [];
-  const bundledDetail = bundledRows.find((row) => row.slug === decoded);
-  if (bundledDetail) {
-    const classSlug = kind === "archetypes"
-      ? (bundledDetail.table as { classSlug?: string } | undefined)?.classSlug : undefined;
-    return localizedResponse(withBestEffort(kind, bundledDetail, { classSlug }));
-  }
-  return Response.json({ error: "Not found." }, { status: 404 });
+  return brewed ? asEntry(brewed) : Response.json({ error: "Not found." }, { status: 404 });
 }

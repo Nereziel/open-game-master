@@ -5,7 +5,7 @@ import { register } from "node:module";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { placeCard, resolveSteps, skipVanished, localizedTourStep } = await import("../src/lib/tours/logic.ts");
+const { placeCard, resolveSteps, skipVanished, tourCopy } = await import("../src/lib/tours/logic.ts");
 const { finished, legacyKey, mergeLedgers, parseLedger, readDevice, settle, takeLegacy, writeDevice, deviceKey } = await import(
   "../src/lib/tours/account-logic.ts"
 );
@@ -14,19 +14,11 @@ const { DM_TOUR, FIRST_TURN_TOUR, PLAYER_TOUR } = await import("../src/lib/tours
 const { HUB_TOUR, SHELF_TOUR, SYSTEM_TOURS, systemTourId, workshopTourAnchors } = await import(
   "../src/lib/tours/workshop.ts"
 );
-const { WORKSHOP_GUIDES, guideFor, localizedToolGuide } = await import("../src/lib/tours/workshop-guide.ts");
+const { WORKSHOP_GUIDES, guideFor } = await import("../src/lib/tours/workshop-guide.ts");
 const { appendTerm, appendLine, collectTags, insertAt } = await import("../src/lib/workshop/pickers.ts");
 const { readFileSync, readdirSync, statSync } = await import("node:fs");
 const { fileURLToPath } = await import("node:url");
 const { join } = await import("node:path");
-
-// Check the catalog that the Czech reader actually loads, including reviewed additions.
-const { default: csCatalog } = await import("../src/lib/i18n/cs-catalog-data.ts");
-const csMessages = csCatalog.messages;
-const csT = (key) => csMessages[key] ?? key;
-const workshopGuides = JSON.parse(readFileSync(new URL("../src/lib/i18n/workshop-guides-cs.json", import.meta.url), "utf8"));
-const { installCsTables } = await import("../src/lib/i18n/cs-tables.ts");
-installCsTables({ names: {}, guidance: {}, workshopGuides });
 
 let passed = 0;
 function test(name, fn) {
@@ -48,6 +40,47 @@ test("resolveSteps keeps centred steps, lights the first present anchor, drops t
       ["b", "tab-battle"],
     ],
   );
+});
+
+// The German GM tour lives in the German catalog (the "tour" sense of each
+// English title and body), not in table.ts: there it rode in every reader's
+// first load of the table, and the next language would have needed fields
+// and a branch of its own. French keeps its fields.
+const { translate, installCatalog } = await import("../src/lib/i18n/translate.ts");
+test("the complete GM tour has German copy without replacing English or French", () => {
+  const say = (locale) => (english, vars) => translate(locale, english, vars);
+  // Before a catalog is in, and in a language with no tour entries, the card is whole English.
+  for (const step of DM_TOUR) {
+    assert.deepEqual(tourCopy(step, "de", say("de")), { title: step.title, body: step.body });
+  }
+  for (const locale of ["de", "es"]) {
+    installCatalog(locale, JSON.parse(readFileSync(new URL(`../src/lib/i18n/${locale}.json`, import.meta.url), "utf8")));
+  }
+  for (const step of DM_TOUR) {
+    const german = tourCopy(step, "de", say("de"));
+    assert.notEqual(german.title, step.title, `missing German GM-tour title: ${step.id}`);
+    assert.notEqual(german.body, step.body, `missing German GM-tour text: ${step.id}`);
+    assert.deepEqual(tourCopy(step, "en", say("en")), { title: step.title, body: step.body });
+    assert.deepEqual(tourCopy(step, "fr", say("fr")), { title: step.titleFr, body: step.bodyFr });
+    // Spanish has no tour yet: no title is borrowed from another screen's word.
+    assert.deepEqual(tourCopy(step, "es", say("es")), { title: step.title, body: step.body });
+  }
+  assert.deepEqual(tourCopy(DM_TOUR[0], "de", say("de")), {
+    title: "Du leitest den Spieltisch",
+    body: "Du erzählst in deinen eigenen Worten. Die App verwaltet Charakterbögen, Würfel, Karten und den Spielverlauf. Dieser Rundgang zeigt dir die Werkzeuge der Spielleitung. Du kannst ihn jederzeit über „Hilfe“ wiederholen.",
+  });
+  const first = PLAYER_TOUR[0];
+  assert.deepEqual(tourCopy(first, "de", say("de")), { title: first.title, body: first.body });
+  assert.doesNotMatch(readFileSync(new URL("../src/lib/tours/table.ts", import.meta.url), "utf8"), /titleDe|bodyDe/, "no language but French has fields in the tour");
+});
+
+test("the GM speaker menu translates its own labels but keeps character names", () => {
+  const component = readFileSync(new URL("../src/app/campaigns/[campaignId]/SpeakerPicker.tsx", import.meta.url), "utf8");
+  for (const label of ["Speaking as", "The narrator", "The cast", "On the board"]) {
+    assert.ok(component.includes(`t("${label}")`), `untranslated speaker label: ${label}`);
+  }
+  assert.match(component, /label: member\.name/);
+  assert.match(component, /label: monster\.name/);
 });
 
 test("a player at a bare table (no maps, no voice, no narration) still gets a tour", () => {
@@ -242,7 +275,7 @@ test("a lazy step survives an absent anchor; a plain one does not", () => {
 // The tools of a workshop, as the shell lists them.
 const SYSTEMS = [
   "world", "storyboard", "party", "maps", "region", "encounters", "cast",
-  "factions", "bestiary", "homebrew", "lore", "tables", "rules", "plugin", "share",
+  "factions", "bestiary", "homebrew", "lore", "tables", "themes", "rules", "plugin", "share",
 ];
 
 test("every workshop tool has a tour that opens on the rail and ends on help, and a guide", () => {
@@ -387,42 +420,6 @@ test("a tour whose content changed has its version or its edition raised, and th
     assert.ok(edition(now) >= edition(then), `${id} went back from edition ${edition(then)} to ${edition(now)}`);
     assert.deepEqual(now, then, `${id} is not recorded as it stands: run node scripts/test-tours.mjs --record`);
   }
-});
-
-test("guided tours use the existing Czech catalog and preserve their original French copy", () => {
-  const steps = [...new Set([...PLAYER_TOUR, ...DM_TOUR, ...FIRST_TURN_TOUR, ...SHELF_TOUR, ...HUB_TOUR, ...Object.values(SYSTEM_TOURS).flat()])];
-  for (const step of steps) {
-    const en = localizedTourStep(step, "en", (key) => key);
-    assert.deepEqual(en, { title: step.title, body: step.body });
-    if (step.translations?.fr) {
-      assert.deepEqual(localizedTourStep(step, "fr", (key) => key), step.translations.fr);
-      assert.ok(Object.hasOwn(csMessages, step.title), step.title);
-      assert.ok(Object.hasOwn(csMessages, step.body), step.id);
-      assert.deepEqual(localizedTourStep(step, "cs", csT), { title: csMessages[step.title], body: csMessages[step.body] });
-    }
-  }
-  const missing = { id: "unknown", title: "__title__", body: "__body__", anchors: [] };
-  assert.deepEqual(localizedTourStep(missing, "cs", csT), { title: missing.title, body: missing.body });
-});
-
-test("all written workshop guides have complete Czech copy and preserve English and French", () => {
-  for (const guide of WORKSHOP_GUIDES) {
-    assert.deepEqual(localizedToolGuide(guide, "en", (key) => key), {
-      title: guide.title, purpose: guide.purpose, steps: guide.steps, atTable: guide.atTable, tips: guide.tips,
-    });
-    assert.deepEqual(localizedToolGuide(guide, "fr", (key) => key), guide.translations.fr);
-    const cs = localizedToolGuide(guide, "cs", csT);
-    assert.ok(workshopGuides[guide.id], guide.id);
-    assert.deepEqual(cs, workshopGuides[guide.id]);
-    assert.equal(cs.steps.length, guide.steps.length, guide.id);
-    assert.equal(cs.tips.length, guide.tips.length, guide.id);
-    assert.ok([cs.title, cs.purpose, cs.atTable, ...cs.steps, ...cs.tips].every((value) => typeof value === "string" && value.trim()), guide.id);
-  }
-  const world = guideFor("world");
-  const cs = localizedToolGuide(world, "cs", csT);
-  assert.deepEqual(cs, workshopGuides[world.id]);
-  assert.equal(cs.steps.length, world.steps.length);
-  assert.equal(cs.tips.length, world.tips.length);
 });
 
 console.log(`test-tours: ${passed} passed`);

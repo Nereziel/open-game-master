@@ -59,8 +59,6 @@ import type { BackgroundOption, ClassOption, RaceOption } from "./useBuilderOpti
 import type { BuilderState, EquipmentItem as BuilderItem } from "./useBuilderState";
 import { textKey } from "@/lib/language/text-logic";
 import { ALL_SKILLS } from "@/lib/content/mechanics";
-import { optionReqDisplay } from "@/lib/content/option-labels";
-import type { Locale } from "@/lib/messages-logic";
 
 // The derivation memoises each value with React's useMemo while the wizard
 // renders. Not marked "use client", so the server can run the same body
@@ -296,7 +294,6 @@ export function useBuilderDerived({
   rules,
   featDescs,
   genre,
-  optionLocale = "en",
 }: {
   state: BuilderState;
   race: RaceOption | undefined;
@@ -316,8 +313,6 @@ export function useBuilderDerived({
   // name (useFeatDescs); ODM's own feats are bundled. What a feat grants is
   // read from its text (src/lib/srd/feat-grants.ts).
   featDescs?: Record<string, string>;
-  // UI language for prerequisite notices only; the pure derivation defaults to English.
-  optionLocale?: Locale;
 }) {
   const {
     level, scores, racialAsi, asiChoices, chosenSkills, expertisePicks, bonusLanguages,
@@ -1020,15 +1015,12 @@ export function useBuilderDerived({
     const out: Record<string, string> = {};
     for (const slot of optionSlots) {
       for (const option of slot.options) {
-        const reason = optionReqProblem(option, facts, {
-          cantripsLater: true,
-          describe: optionLocale === "en" ? undefined : (issue) => optionReqDisplay(option, issue, optionLocale),
-        });
+        const reason = optionReqProblem(option, facts, { cantripsLater: true });
         if (reason) out[optionFeatureName(slot.kind, option.n)] = reason;
       }
     }
     return out;
-  }, [classList, grantedFeatures, optionPicks, optionSlots, optionLocale]);
+  }, [classList, grantedFeatures, optionPicks, optionSlots]);
   // A workshop subclass's own choices (a bloodline, an element): one pick
   // each, at the class level its author set, kept as "Bloodline (Storm)"
   // among the option picks (issue #833).
@@ -1180,10 +1172,18 @@ export function useBuilderDerived({
     () => (arcanumLevels.length && casterKlass ? arcanumSplit({ classId: casterKlass.id, level: casterLevel }, spells).arcanum : []),
     [arcanumLevels, casterKlass, casterLevel, spells],
   );
+  // A feat's spells (Fey Touched's misty step and its pick) are known on top
+  // of the class's count, as the creation check counts them (spell-prep.ts
+  // spellListProblems freeSpells). The stored sheet lists them with the
+  // class's known spells, so an edit or a level-up reads them back into
+  // `spells`. Both of featSpells' lists: with no spell lookup here a named
+  // spell the feat hands over (misty step) is filed with the cantrips.
   const chosenSpells = useMemo(() => {
-    const free = new Set([...subclassSpells, ...chosenArcanum].map((spellName) => textKey(spellName)));
+    const free = new Set(
+      [...subclassSpells, ...chosenArcanum, ...featSpells.spells, ...featSpells.cantrips].map((spellName) => textKey(spellName)),
+    );
     return spells.filter((spellName) => !free.has(textKey(spellName)));
-  }, [spells, subclassSpells, chosenArcanum]);
+  }, [spells, subclassSpells, chosenArcanum, featSpells]);
   const chosenPrepared = useMemo(() => {
     if (spellStyle !== "spellbook") {
       return chosenSpells;

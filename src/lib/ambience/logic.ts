@@ -16,8 +16,22 @@
 // scripts/test-ambience.mjs loads it directly.
 import { cueById, type AmbienceLayer } from "@/lib/ambience/catalog";
 
-import { EMPTY_AMBIENCE, type AmbienceState } from "@/lib/ambience/state";
-export { EMPTY_AMBIENCE, type AmbienceState };
+export type AmbienceState = {
+  // Cue ids, or null for silence on that layer.
+  bed: string | null;
+  music: string | null;
+  // Layers the table pinned. Automatic scene tracking leaves these alone
+  // until somebody names another cue outright or unpins them.
+  held: AmbienceLayer[];
+  updatedAt: string;
+};
+
+export const EMPTY_AMBIENCE: AmbienceState = {
+  bed: null,
+  music: null,
+  held: [],
+  updatedAt: "",
+};
 
 function cueOfLayer(value: unknown, layer: AmbienceLayer): string | null {
   if (typeof value !== "string" || !value.trim()) {
@@ -121,14 +135,15 @@ export function combatGuess(
 
 // Beds only the sky plays. The campaign's weather puts them on and takes
 // them off again; a place never stores one (catalog.ts NOT_PLACES).
-export const SKY_BEDS = new Set(["rain", "storm", "wind"]);
+export const SKY_BEDS = new Set(["rain", "storm", "wind", "snowstorm"]);
 
 // Beds the weather can be heard over: out of doors, or the sky's own. A
 // dungeon keeps its drip whatever the sky is doing.
 export const OUTDOOR_BEDS = new Set([
   "forest", "deep_forest", "jungle", "swamp", "desert", "mountain", "tundra", "plains",
   "river", "waterfall", "coast", "ship", "camp", "graveyard", "ruins", "wind", "rain",
-  "storm", "night", "market", "crowd", "town", "city",
+  "storm", "snowstorm", "night", "market", "crowd", "town", "city",
+  "harbour", "enchanted_forest", "battlefield", "battlefield_aftermath", "volcano",
 ]);
 
 function skyStale(playing: string | null, skyBed: string | null): boolean {

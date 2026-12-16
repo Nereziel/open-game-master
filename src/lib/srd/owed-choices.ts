@@ -10,14 +10,12 @@
 //
 // Pure: the sheet dialog asks the same as the server.
 
-import { formatMessage, type MessageVars, type Locale } from "@/lib/messages-logic";
 import { asiOwed } from "@/lib/srd/asi-ledger";
 import { expertiseAllowed, expertiseSlotsFor, subclassLevelFor, THIEVES_TOOLS } from "@/lib/srd/features";
 import { classListFor } from "@/lib/srd/multiclass";
 import { SRD_CLASSES } from "@/lib/srd";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { classWords } from "@/lib/sheet-words";
-import { classDisplayNameFor } from "@/lib/characters/class-words";
 import { owedPickLines, type OwedContext } from "@/lib/srd/owed-picks-logic";
 import { classOptionOf, grantedSkillsOf } from "@/lib/srd/owed-languages";
 
@@ -40,7 +38,7 @@ export function owedChoices(sheet: Owing, context: OwedContext = {}): string[] {
 // where it is made (owedChoicesSentences, joinOwedNote).
 export type OwedChoiceGroups = { levelUp: string[]; onSheet: string[] };
 
-export function owedChoiceGroups(sheet: Owing, context: OwedContext = {}, t: (key: string, vars?: MessageVars) => string = formatMessage, locale: Locale = "en"): OwedChoiceGroups {
+export function owedChoiceGroups(sheet: Owing, context: OwedContext = {}): OwedChoiceGroups {
   const classes = classListFor(sheet);
   const out: string[] = [];
   // The first class's skill picks: as many of its list as it offers (a
@@ -56,12 +54,12 @@ export function owedChoiceGroups(sheet: Owing, context: OwedContext = {}, t: (ke
     ).length;
     if (held < first.skillChoices.count) {
       const left = first.skillChoices.count - held;
-      out.push(t(left === 1 ? "{count} {class} skill" : "{count} {class} skills", { count: left, class: locale === "en" ? first.name : classDisplayNameFor(classes[0]?.id ?? sheet.class, locale) }));
+      out.push(`${left} ${first.name} skill${left === 1 ? "" : "s"}`);
     }
   }
   const asi = asiOwed(sheet, classes);
   if (asi > 0) {
-    out.push(t(asi === 1 ? "{count} Ability Score Improvement (two points, or a feat)" : "{count} Ability Score Improvements (two points, or a feat)", { count: asi }));
+    out.push(`${asi} Ability Score Improvement${asi === 1 ? "" : "s"} (two points, or a feat)`);
   }
   const held = sheet.proficiencies.expertise ?? [];
   const slots = classes.reduce((sum, entry) => sum + expertiseSlotsFor(entry.id, entry.level), 0);
@@ -69,17 +67,16 @@ export function owedChoiceGroups(sheet: Owing, context: OwedContext = {}, t: (ke
   const open = [...sheet.proficiencies.skills, THIEVES_TOOLS].filter((pick) => expertiseAllowed(pick, sheet.proficiencies.skills, classIds) && !held.includes(pick)).length;
   const expertise = Math.min(Math.max(0, slots - held.length), open);
   if (expertise > 0) {
-    out.push(t(expertise === 1 ? "expertise in {count} more proficiency" : "expertise in {count} more proficiencies", { count: expertise }));
+    out.push(`expertise in ${expertise} more ${expertise === 1 ? "proficiency" : "proficiencies"}`);
   }
   for (const entry of classes) {
     if (subclassOwed(entry, entry.level)) {
       // The class by its words: the sheet dialog and the join confirmation
       // read this line, and printed "a subclass for plague_doctor".
-      const name = locale === "en" ? classWords(entry.id) : classDisplayNameFor(entry.id, locale);
-      out.push(t("a subclass for {class} (due at {class} level {level})", { class: name, level: subclassLevelFor(entry.id) ?? 0 }));
+      out.push(`a subclass for ${classWords(entry.id)} (due at ${classWords(entry.id)} level ${subclassLevelFor(entry.id)})`);
     }
   }
-  return { levelUp: out, onSheet: owedPickLines(sheet, context, t) };
+  return { levelUp: out, onSheet: owedPickLines(sheet, context) };
 }
 
 // Where the sheet's reader makes the class feature's picks: right there
@@ -92,19 +89,20 @@ export type OwedPicksWhere = "here" | "owner" | "level-up";
 // next level-up takes, one for the class feature's picks, saying where those
 // are made. "The next level-up takes them" once closed a list whose picks
 // the sheet itself offered just below.
-export function owedChoicesSentences(groups: OwedChoiceGroups, where: OwedPicksWhere, t: (key: string, vars?: MessageVars) => string = formatMessage): string[] {
+export function owedChoicesSentences(groups: OwedChoiceGroups, where: OwedPicksWhere): string[] {
   const lines: string[] = [];
   if (groups.levelUp.length) {
-    lines.push(t("Earned and not yet made: {choices}. The next level-up takes them.", { choices: groups.levelUp.join("; ") }));
+    lines.push(`Earned and not yet made: ${groups.levelUp.join("; ")}. The next level-up takes them.`);
   }
   if (groups.onSheet.length) {
-    const list = t(groups.levelUp.length ? "A class feature's picks, also owed: {choices}." : "Earned and not yet made: {choices}.", { choices: groups.onSheet.join("; ") });
+    const lead = groups.levelUp.length ? "A class feature's picks, also owed" : "Earned and not yet made";
+    const list = `${lead}: ${groups.onSheet.join("; ")}.`;
     lines.push(
       where === "here"
-        ? t("{list} Made below, now, without waiting for a level-up.", { list })
+        ? `${list} Made below, now, without waiting for a level-up.`
         : where === "owner"
-          ? t("{list} Made on the player's own sheet, without waiting for a level-up.", { list })
-          : t("{list} Made when a level-up offers the choice.", { list }),
+          ? `${list} Made on the player's own sheet, without waiting for a level-up.`
+          : `${list} Made when a level-up offers the choice.`,
     );
   }
   return lines;
@@ -113,27 +111,27 @@ export function owedChoicesSentences(groups: OwedChoiceGroups, where: OwedPicksW
 // The join confirmation's word on the choices the seat leaves open, said
 // where each is made. `onSheet` is the part the character sheet makes (a
 // host older than it sends none, so all are the level-up's, as there).
-export function joinOwedNote(name: string, owed: string[], onSheet: string[] = [], t: (key: string, vars?: MessageVars) => string = formatMessage): string {
+export function joinOwedNote(name: string, owed: string[], onSheet: string[] = []): string {
   const sheetSide = owed.filter((line) => onSheet.includes(line));
   const levelUp = owed.filter((line) => !onSheet.includes(line));
-  const lead = t("This level earned them and {name} has not made them yet.", { name });
+  const lead = `This level earned them and ${name} has not made them yet.`;
   if (!sheetSide.length) {
-    return t("{lead} The first level-up at this table offers every one, with the usual pickers, and the character sheet lists them until then.", { lead });
+    return `${lead} The first level-up at this table offers every one, with the usual pickers, and the character sheet lists them until then.`;
   }
   if (!levelUp.length) {
-    return t("{lead} Once seated, they are made on the character sheet under Choices owed, without waiting for a level-up.", { lead });
+    return `${lead} Once seated, they are made on the character sheet under Choices owed, without waiting for a level-up.`;
   }
-  return t("{lead} The first level-up at this table offers {levelUp}. The rest ({sheetSide}) are made on the character sheet under Choices owed once seated, without waiting for a level-up.", { lead, levelUp: levelUp.join("; "), sheetSide: sheetSide.join("; ") });
+  return `${lead} The first level-up at this table offers ${levelUp.join("; ")}. The rest (${sheetSide.join("; ")}) are made on the character sheet under Choices owed once seated, without waiting for a level-up.`;
 }
 
 // After the confirm sheet's own pickers: what stays for the first level-up,
 // and what the character sheet makes once seated.
-export function joinOwedLeft(owed: string[], onSheet: string[] = [], t: (key: string, vars?: MessageVars) => string = formatMessage): string[] {
+export function joinOwedLeft(owed: string[], onSheet: string[] = []): string[] {
   const levelUp = owed.filter((line) => !onSheet.includes(line));
   const sheetSide = owed.filter((line) => onSheet.includes(line));
   return [
-    ...(levelUp.length ? [t("Left for the first level-up: {choices}.", { choices: levelUp.join("; ") })] : []),
-    ...(sheetSide.length ? [t("Made on the character sheet once seated: {choices}.", { choices: sheetSide.join("; ") })] : []),
+    ...(levelUp.length ? [`Left for the first level-up: ${levelUp.join("; ")}.`] : []),
+    ...(sheetSide.length ? [`Made on the character sheet once seated: ${sheetSide.join("; ")}.`] : []),
   ];
 }
 

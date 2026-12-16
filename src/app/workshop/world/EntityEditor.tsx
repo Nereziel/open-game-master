@@ -1,7 +1,5 @@
 "use client";
 
-import { worldTypeLabel, worldFieldLabel, worldFieldOption } from "@/lib/worldforge/display";
-
 import { Check, Lock, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -9,7 +7,7 @@ import { ui } from "@/lib/ui";
 import { Select } from "@/components/ui/Select";
 import { KitButton, PanelError } from "@/app/campaigns/[campaignId]/PanelKit";
 import { LoreImageField } from "@/app/workshop/lore/LoreFields";
-import { CANON_STATES, LIMITS, type Canon, type WorldType, type FieldDef, type FieldValue, type WorldDoc, type YearValue } from "@/lib/worldforge/model";
+import { CANON_STATES, LIMITS, type Canon, type FieldDef, type FieldValue, type WorldDoc, type YearValue } from "@/lib/worldforge/model";
 import { folderTree } from "@/lib/worldforge/tree";
 import type { WorldEntity } from "@/lib/db/world-forge";
 import { changesSince, describeValue, editableOf, same, type Editable, type EntryConflict } from "@/lib/worldforge/entry-merge";
@@ -261,7 +259,7 @@ export function EntityEditor({
             label={t("Type name")}
             value={draft.typeId}
             onChange={(value) => set("typeId", value)}
-            options={sameShelf.map((entry) => ({ value: entry.id, label: worldTypeLabel(t, entry) }))}
+            options={sameShelf.map((entry) => ({ value: entry.id, label: entry.name }))}
           />,
           sameShelf.length > 1 ? undefined : t("Other types live on other shelves: this one stays where it is."),
         )}
@@ -307,9 +305,15 @@ export function EntityEditor({
         ? field(
             entity.shelf === "location" ? t("In full (the wiki's article)") : t("Article"),
             <textarea className={cn(ui.input, "min-h-32")} maxLength={LIMITS.article} value={draft.article} onChange={(event) => set("article", event.target.value)} />,
+            // What goes here and who reads it: the GM is given this entry's
+            // opening (ARTICLE_MAX in src/lib/dm/world-prompt.ts) as what the
+            // world knows, so the essentials go first and secrets go to the
+            // hidden truth below.
             entity.shelf === "location"
               ? t("The wiki's full account, shown above the arrival text. Leave it empty and the wiki shows the arrival text alone.")
-              : t("The wiki's full account. Names of other entries link themselves."),
+              : entity.shelf === "npc"
+                ? t("Who they are now, what they look like and the past people know. The GM reads the opening lines while they are in play, so put the essentials first. Secrets go in Hidden truth below. Name another entry, such as a History entry for their backstory, and it links itself.")
+                : t("What the group is, what it wants now and the past people know. The GM reads the opening lines while it is in play, so put the essentials first. Secrets go in Hidden truth below. Names of other entries link themselves."),
           )
         : null}
       {older ? (
@@ -346,7 +350,7 @@ export function EntityEditor({
       {chosenType.fields.length ? (
         <div className="grid gap-3 @lg:grid-cols-2">
           {chosenType.fields.map((def) => (
-            <FieldInput key={def.id} type={chosenType} def={def} doc={doc} value={draft.fields[def.id]} onChange={(value) => setField(def, value)} />
+            <FieldInput key={def.id} def={def} doc={doc} value={draft.fields[def.id]} onChange={(value) => setField(def, value)} />
           ))}
         </div>
       ) : null}
@@ -379,11 +383,11 @@ export function EntityEditor({
   );
 }
 
-function FieldInput({ type, def, doc, value, onChange }: { type: WorldType; def: FieldDef; doc: WorldDoc; value: FieldValue | undefined; onChange: (value: FieldValue | undefined) => void }) {
+function FieldInput({ def, doc, value, onChange }: { def: FieldDef; doc: WorldDoc; value: FieldValue | undefined; onChange: (value: FieldValue | undefined) => void }) {
   const t = useT();
   const label = (
     <span className="eyebrow flex items-center gap-1 text-[10px] text-stone-500">
-      {worldFieldLabel(t, type, def)}
+      {def.name}
       {def.authorOnly ? <Lock className="size-3 text-red-400" aria-label={t("Author only")} /> : null}
     </span>
   );
@@ -391,7 +395,7 @@ function FieldInput({ type, def, doc, value, onChange }: { type: WorldType; def:
     return (
       <div className="flex flex-col gap-1">
         {label}
-        <Select label={worldFieldLabel(t, type, def)} value={(value as string) ?? ""} placeholder={t("Not set", { context: "workshop.world.editor.notSet" })} onChange={(next) => onChange(next === "__none" ? undefined : next)} options={[{ value: "__none", label: t("Not set", { context: "workshop.world.editor.notSet" }) }, ...def.options.map((option) => ({ value: option, label: worldFieldOption(t, type, def, option) }))]} />
+        <Select label={def.name} value={(value as string) ?? ""} placeholder={t("Not set", { context: "workshop.world.editor.notSet" })} onChange={(next) => onChange(next === "__none" ? undefined : next)} options={[{ value: "__none", label: t("Not set", { context: "workshop.world.editor.notSet" }) }, ...def.options.map((option) => ({ value: option, label: option }))]} />
       </div>
     );
   }
@@ -404,12 +408,12 @@ function FieldInput({ type, def, doc, value, onChange }: { type: WorldType; def:
           <input
             className={cn(ui.input, "w-24")}
             type="number"
-            aria-label={t("{name}, year", { name: worldFieldLabel(t, type, def) })}
+            aria-label={`${def.name}, year`}
             value={year.yearNum ?? ""}
             onChange={(event) => onChange(event.target.value === "" ? undefined : { ...year, yearNum: Math.round(Number(event.target.value)) })}
           />
           {doc.calendars.length ? (
-            <Select label={t("{name}, calendar", { name: worldFieldLabel(t, type, def) })} size="sm" className="flex-1" value={year.calendarId} onChange={(calendarId) => onChange({ ...year, calendarId })} options={doc.calendars.map((calendar) => ({ value: calendar.id, label: calendar.abbrev || calendar.name, hint: calendar.name }))} />
+            <Select label={`${def.name}, calendar`} size="sm" className="flex-1" value={year.calendarId} onChange={(calendarId) => onChange({ ...year, calendarId })} options={doc.calendars.map((calendar) => ({ value: calendar.id, label: calendar.abbrev || calendar.name, hint: calendar.name }))} />
           ) : (
             <span className="self-center text-[11px] text-stone-500">{t("Add a calendar in Timeline to name the reckoning.")}</span>
           )}

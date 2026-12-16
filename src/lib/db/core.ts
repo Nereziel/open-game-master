@@ -1086,6 +1086,59 @@ function ensureSchema(db: SqliteDatabase) {
       updated_at TEXT NOT NULL
     );
 
+    -- Realms (issue 1352, src/lib/realms/realm-logic.ts): the separate lands
+    -- one campaign spans, each with a region map of its own. The home realm
+    -- is id '' and keeps its map in overworld_maps, so a campaign made before
+    -- realms needs nothing moved; its row here, when there is one, only names
+    -- it. Every other realm keeps its map in the columns below, which mirror
+    -- overworld_maps; an empty terrain is a map not drawn yet.
+    CREATE TABLE IF NOT EXISTS realms (
+      campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'realm',
+      parent_id TEXT NOT NULL DEFAULT '',
+      climate TEXT NOT NULL DEFAULT '',
+      danger INTEGER NOT NULL DEFAULT 100,
+      flavor TEXT NOT NULL DEFAULT '',
+      discovered INTEGER NOT NULL DEFAULT 0,
+      seed INTEGER NOT NULL DEFAULT 0,
+      width INTEGER NOT NULL DEFAULT 0,
+      height INTEGER NOT NULL DEFAULT 0,
+      terrain TEXT NOT NULL DEFAULT '',
+      anchors_json TEXT NOT NULL DEFAULT '{}',
+      pins_json TEXT NOT NULL DEFAULT '[]',
+      params_json TEXT NOT NULL DEFAULT '',
+      party_xy_json TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      paths_json TEXT NOT NULL DEFAULT '[]',
+      labels_json TEXT NOT NULL DEFAULT '[]',
+      backdrop_path TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (campaign_id, id)
+    );
+
+    -- The known ways between two realms: a sea route, a pass, a portal or a
+    -- permanent teleportation circle, each with a place at either end
+    -- (src/lib/realms/realm-logic.ts). The miles are fixed by the first
+    -- voyage, so the same route always costs the same.
+    CREATE TABLE IF NOT EXISTS crossings (
+      id TEXT NOT NULL,
+      campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      from_realm TEXT NOT NULL,
+      to_realm TEXT NOT NULL,
+      from_place TEXT NOT NULL DEFAULT '',
+      to_place TEXT NOT NULL DEFAULT '',
+      miles REAL NOT NULL DEFAULT 0,
+      requirement TEXT NOT NULL DEFAULT '',
+      known INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (campaign_id, id)
+    );
+
     -- Ask: a player's out-of-character question to the DM and its grounded
     -- answer. Deliberately NOT a campaign_messages row and deliberately
     -- without a seq, because an ask must not progress the story: no message
@@ -1097,6 +1150,12 @@ function ensureSchema(db: SqliteDatabase) {
     -- member. Like dm_whispers, content never rides the shared SSE stream:
     -- sends publish a contentless ask_activity event and each client fetches
     -- the rows it is allowed to see.
+    --
+    -- scope 'plan' (issue 1227) is the planning talk of the seat that keeps
+    -- the story's secrets: always private, listed to nobody else, and its
+    -- answer's proposals wait in proposals_json for that seat's approval.
+    -- Databases created before it shed the narrower CHECK in
+    -- rebuildAskScopes.
     CREATE TABLE IF NOT EXISTS campaign_asks (
       id TEXT PRIMARY KEY,
       campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
@@ -1104,10 +1163,11 @@ function ensureSchema(db: SqliteDatabase) {
       character_id TEXT,
       visibility TEXT NOT NULL DEFAULT 'private'
         CHECK (visibility IN ('private','table')),
-      scope TEXT NOT NULL CHECK (scope IN ('story','rules','sheet')),
+      scope TEXT NOT NULL CHECK (scope IN ('story','rules','sheet','plan')),
       question TEXT NOT NULL,
       answer TEXT NOT NULL DEFAULT '',
       citations_json TEXT NOT NULL DEFAULT '[]',
+      proposals_json TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'answered'
         CHECK (status IN ('answered','failed')),
       created_at TEXT NOT NULL
@@ -1245,6 +1305,23 @@ function ensureSchema(db: SqliteDatabase) {
     CREATE INDEX IF NOT EXISTS idx_roll_tables_campaign
       ON roll_tables(campaign_id, name);
 
+    -- Visual themes a player made (docs/custom-themes.md): a workshop's own,
+    -- or the copy a campaign took when its table put one on. The definition
+    -- names a built-in theme and what was changed from it: two colours and
+    -- the pictures, by their /uploads path, so the members of a campaign may
+    -- open what its rows name (src/lib/media-access.ts).
+    CREATE TABLE IF NOT EXISTS campaign_themes (
+      id TEXT PRIMARY KEY,
+      campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      definition_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_campaign_themes
+      ON campaign_themes(campaign_id, name);
+
     -- Prepared encounters: a roster a DM writes down before the session and
     -- deploys in one action. Deliberately NOT a live encounter: this table
     -- holds text, and deploying it calls the same start_encounter path a
@@ -1295,6 +1372,27 @@ function ensureSchema(db: SqliteDatabase) {
       response TEXT NOT NULL,
       responded_at TEXT NOT NULL,
       PRIMARY KEY (session_id, user_id)
+    );
+
+    -- Who left this table for good (issue 997): a player who left by
+    -- themselves (removed_by NULL) or was removed by whoever decides. The
+    -- row is what keeps their characters out of play: the sheets stay, and
+    -- every reader of the party skips them (src/lib/db/departures.ts).
+    -- Not a table the chapter rewind restores, so a rewind cannot undo a
+    -- removal. may_rejoin 0 shuts the invite code to that player until
+    -- whoever decides lets them back. seat_json is the seat as they left it
+    -- (a mute, the character they fielded, their dice), put back when the
+    -- invite code seats them again: a leaver may always come back, so a
+    -- seat started afresh would lift the lead's mute for anyone who left
+    -- and rejoined.
+    CREATE TABLE IF NOT EXISTS table_departures (
+      campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      left_at TEXT NOT NULL,
+      removed_by TEXT,
+      may_rejoin INTEGER NOT NULL DEFAULT 1,
+      seat_json TEXT,
+      PRIMARY KEY (campaign_id, user_id)
     );
 
     -- The per-user inbox behind the notification bell. campaign_id is a
@@ -1377,6 +1475,9 @@ function ensureSchema(db: SqliteDatabase) {
       }
     }
   };
+
+  // A database that made the table before the seat was kept with it.
+  addColumns("table_departures", [["seat_json", `TEXT`]]);
 
   addColumns("campaign_members", [
     // Party-lead mute: the member stays at the table and can read, but the
@@ -1585,6 +1686,9 @@ function ensureSchema(db: SqliteDatabase) {
   // table the AI runs start under that player's orders in fights, as new ones
   // do (src/lib/dm/companion-command.ts defaultCommander).
   const sheetsNeedCommanders = !sheetColumns.some((column) => column.name === "commanded_by");
+  // And for the appearance (issue 1238): a sheet seated before the column
+  // takes the look its library entry was built with.
+  const sheetsNeedAppearance = !sheetColumns.some((column) => column.name === "appearance");
 
   addColumns("homebrew_entries", [
     // Set when the author forgets an entry (src/lib/db/homebrew.ts
@@ -1677,6 +1781,10 @@ function ensureSchema(db: SqliteDatabase) {
     // DM plays them. Out of fights the DM always does
     // (src/lib/dm/companion-command.ts).
     ["commanded_by", `TEXT`],
+    // The player standing in for this character's own player for a while
+    // (issue 997, src/lib/lent-character-logic.ts); NULL = its own player plays it.
+    // The sheet stays the owner's: this moves the play, never user_id.
+    ["played_by", `TEXT`],
     // Who the character is drawn to (src/lib/attraction.ts, issue 501):
     // {genders, note}, '' = unspecified. Identity, set in the builder.
     ["attraction_json", `TEXT NOT NULL DEFAULT ''`],
@@ -1703,7 +1811,24 @@ function ensureSchema(db: SqliteDatabase) {
     // personaSchema) as JSON; '' = none given. Party-visible like the
     // backstory, and synced back to the library with it.
     ["persona_json", `TEXT NOT NULL DEFAULT ''`],
+    // What the character looks like, the builder's Appearance field (issue
+    // 1238): it fed only the portrait and was dropped at the seat, so the GM
+    // described heroes against the face the players were looking at. Party-
+    // visible like the backstory, read by the GM in the sheet block. Copied
+    // from the library at the seat; no in-play edit writes it.
+    ["appearance", `TEXT NOT NULL DEFAULT ''`],
   ]);
+
+  if (sheetsNeedAppearance) {
+    db.prepare(
+      `UPDATE character_sheets SET appearance = COALESCE((
+         SELECT substr(trim(CAST(json_extract(l.sheet_json, '$.appearance') AS TEXT)), 1, 500)
+         FROM library_characters l
+         WHERE l.id = character_sheets.library_character_id AND json_valid(l.sheet_json)
+       ), '')
+       WHERE library_character_id IS NOT NULL`,
+    ).run();
+  }
 
   if (sheetsNeedAcOverride) {
     db.prepare(`UPDATE character_sheets SET ac_override = 1`).run();
@@ -1773,6 +1898,8 @@ function ensureSchema(db: SqliteDatabase) {
     // (src/lib/dm/persons-record.ts, issue 713). Its words stand alone for an
     // older screen. Null on every other message.
     ["roll_ids_json", `TEXT`],
+    // Confirmed public ritual receipts attached to the DM passage.
+    ["ritual_outcomes_json", `TEXT`],
     // Which take in variants_json a person wrote by editing the narration
     // (src/app/api/campaigns/[campaignId]/messages/[messageId]/edit): the
     // narrator's takes stay beside it, so an edit never loses the original
@@ -1870,6 +1997,14 @@ function ensureSchema(db: SqliteDatabase) {
   // and on both tables for the same reason.
   addColumns("prepared_maps", [["addon_view_json", `TEXT NOT NULL DEFAULT ''`]]);
   addColumns("battle_maps", [["addon_view_json", `TEXT NOT NULL DEFAULT ''`]]);
+  // How deep a map's chasm is, in feet: what a creature that falls into it
+  // takes (src/lib/dm/drops.ts). NULL is the default depth. On both tables,
+  // as a prepared map's drop is the deployed board's.
+  addColumns("prepared_maps", [["drop_feet", `INTEGER`]]);
+  addColumns("battle_maps", [["drop_feet", `INTEGER`]]);
+  // The unseen platforms and walls the party has found on a live board
+  // (src/lib/battlemap/unseen.ts): square indexes, shared by the party.
+  addColumns("battle_maps", [["found_json", `TEXT NOT NULL DEFAULT '[]'`]]);
 
   const placesHadParents = (db.prepare(`PRAGMA table_info(locations)`).all() as Array<{ name: string }>).some(
     (column) => column.name === "parent_name",
@@ -1883,6 +2018,10 @@ function ensureSchema(db: SqliteDatabase) {
     // (issue 548): a name, or NULL or '' for a place of its own ('' when the
     // DM said so) (src/lib/overworld/places.ts).
     ["parent_name", `TEXT`],
+    // The realm the place lies in (issue 1352, src/lib/realms/realm-logic.ts):
+    // '' for the campaign's home realm, which is every place made before
+    // realms existed and every place of a single-realm table.
+    ["realm_id", `TEXT NOT NULL DEFAULT ''`],
   ]);
   // The places already on record are filed once, by their names, as a new
   // campaign's are when they are made.
@@ -1975,6 +2114,15 @@ function ensureSchema(db: SqliteDatabase) {
       source TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    -- An entry as it was before each save (src/lib/db/homebrew-versions.ts).
+    CREATE TABLE IF NOT EXISTS homebrew_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entry_id TEXT NOT NULL REFERENCES homebrew_entries(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      saved_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_homebrew_versions_entry ON homebrew_versions (entry_id, id);
     CREATE TABLE IF NOT EXISTS private_homebrew (
       entry_id TEXT PRIMARY KEY REFERENCES homebrew_entries(id) ON DELETE CASCADE,
       source TEXT NOT NULL,
@@ -2120,6 +2268,12 @@ function ensureSchema(db: SqliteDatabase) {
     // the seventy-odd places that ask it. Scenes are fetched by name instead
     // (getActiveScene), so no combat rule ever sees one.
     ["kind", `TEXT NOT NULL DEFAULT 'fight'`],
+    // The turn under way (turnKey, with the enemies' pass before it as a turn
+    // of its own) and the instant in ms it began. Written by saveEncounter
+    // only when the key changes, so every screen counts a turn timer from the
+    // same moment and a reload does not restart it (src/lib/dm/table-timer-logic.ts).
+    ["turn_key", `TEXT`],
+    ["turn_since", `INTEGER`],
   ]);
 
   // The binder (docs/workshop-parity-audit.md phase 14). A lore entry is
@@ -2386,6 +2540,19 @@ function ensureSchema(db: SqliteDatabase) {
     ["backdrop_path", `TEXT NOT NULL DEFAULT ''`],
   ]);
 
+  // What belongs to one realm of a campaign that spans several (issue 1352,
+  // src/lib/realms/realm-logic.ts). '' is world-wide, which every row made
+  // before realms is: a fact, a lore entry, a quest or a calendar event
+  // tagged with a realm reaches the GM only while the party is there.
+  // A faction's territory is the realms it holds ('[]' for none named).
+  // A realm's own world pack, when it is not the campaign's.
+  addColumns("lore_entries", [["realm_id", `TEXT NOT NULL DEFAULT ''`]]);
+  addColumns("world_facts", [["realm_id", `TEXT NOT NULL DEFAULT ''`]]);
+  addColumns("quests", [["realm_id", `TEXT NOT NULL DEFAULT ''`]]);
+  addColumns("calendar_events", [["realm_id", `TEXT NOT NULL DEFAULT ''`]]);
+  addColumns("factions", [["realm_ids_json", `TEXT NOT NULL DEFAULT '[]'`]]);
+  addColumns("realms", [["pack_id", `TEXT NOT NULL DEFAULT ''`]]);
+
   addColumns("npcs", [
     // Their own voice for read-aloud (docs/vtt-parity-implementation-plan.md
     // 8.2): { voiceId, speed }. NULL reads in the narrator's voice.
@@ -2607,6 +2774,11 @@ function ensureSchema(db: SqliteDatabase) {
   // The third: homebrew_entries.kind's CHECK gains 'hazard' (the workshop's
   // traps, poisons and diseases, src/lib/homebrew/hazard-data.ts).
   rebuildHomebrewKinds(db);
+
+  // The fourth: campaign_asks.scope's CHECK gains 'plan' (issue 1227), and
+  // the row gains the proposals a planning answer made.
+  rebuildAskScopes(db);
+  addColumns("campaign_asks", [["proposals_json", `TEXT NOT NULL DEFAULT '[]'`]]);
 
   // Reverse catch-up: library uploads used to skip campaign clones, so
   // sheets copied before their photo existed still have none. Fill-only.
@@ -3249,6 +3421,43 @@ function rebuildHomebrewKinds(db: SqliteDatabase) {
       DROP TABLE homebrew_entries;
       ALTER TABLE homebrew_entries_rebuilt RENAME TO homebrew_entries;
     `);
+  } finally {
+    db.pragma("foreign_keys = ON");
+  }
+}
+
+// Widens campaign_asks.scope to take 'plan'. As rebuildHomebrewKinds: the
+// new table is the stored DDL with the list widened, detected from that DDL,
+// so it runs once. In one transaction, so a run cut short leaves the old
+// table whole and repeats on the next start. The table's index
+// goes with the dropped table, so it is made again here. Nothing points at
+// campaign_asks, so no cascade is suppressed while foreign keys are off.
+function rebuildAskScopes(db: SqliteDatabase) {
+  const ddl = db
+    .prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'campaign_asks'`)
+    .get() as { sql: string } | undefined;
+  if (!ddl || ddl.sql.includes("'plan'")) {
+    return;
+  }
+  const widened = ddl.sql
+    .replace(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?"?campaign_asks"?/i, "CREATE TABLE campaign_asks_rebuilt")
+    .replace("('story','rules','sheet')", "('story','rules','sheet','plan')");
+  if (!widened.includes("'plan'")) {
+    return;
+  }
+  db.pragma("foreign_keys = OFF");
+  try {
+    db.transaction(() => {
+      db.exec(`
+        DROP TABLE IF EXISTS campaign_asks_rebuilt;
+        ${widened};
+        INSERT INTO campaign_asks_rebuilt SELECT * FROM campaign_asks;
+        DROP TABLE campaign_asks;
+        ALTER TABLE campaign_asks_rebuilt RENAME TO campaign_asks;
+        CREATE INDEX IF NOT EXISTS idx_campaign_asks
+          ON campaign_asks(campaign_id, created_at);
+      `);
+    })();
   } finally {
     db.pragma("foreign_keys = ON");
   }
@@ -3996,7 +4205,11 @@ let plaintextWarned = false;
 // refuses to open it rather than run its schema sync over tables it does not
 // understand; going back across a bump takes the backup made before it.
 // Servers before revision 1 never read the field.
-export const SCHEMA_REVISION = 1;
+// Revision 2 (0.44.0): campaign_asks is rebuilt to take the "plan" scope. A
+// server before it would read a planning ask as an ordinary one and carry
+// its answer, which holds the story's secrets, into the follow-up thread of
+// an ask the table may be shown.
+export const SCHEMA_REVISION = 2;
 
 function schemaRevisionOf(db: SqliteDatabase): number {
   const rows = db.pragma("user_version") as Array<{ user_version?: unknown }>;

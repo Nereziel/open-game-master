@@ -24,12 +24,14 @@
 // the calls and the texts out. src/lib/dm/item-claims.ts is its database
 // half.
 
-import { stems } from "../language/language.ts";
+import { stemmerWords, stems, stopWordsFor } from "../language/language.ts";
 import { containsPhrase, textKey, words } from "../language/text-logic.ts";
 import type { TableLanguage } from "../schemas/game-settings-options.ts";
 import { coinMove } from "../srd/currency.ts";
 import { baseName, lineNamed } from "../srd/item-row.ts";
+import { hasItemTag, type TaggedItem } from "../srd/item-tags.ts";
 import type { ItemClaim } from "./item-read-logic.ts";
+import { declaringWords } from "./player-word-logic.ts";
 import { beatSpec } from "./relationship-logic.ts";
 import type { ToolError } from "./tool-errors.ts";
 
@@ -39,7 +41,8 @@ export type ItemCall = { name: string; args: Record<string, unknown>; result: Re
 
 // What one call moved for one character. `who` is "*" for a call that moves
 // things for the whole party (a hoard rolled and split, a night's rations).
-// `item` is absent for a move of anything (a rest eats what it eats).
+// `item` is absent for a move that names nothing: out, the food and drink a
+// rest or the road eats; in, whatever downtime finished.
 type ItemMove = { who: string; way: "in" | "out"; money: boolean; item?: string };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -52,8 +55,23 @@ function namedItems(args: Record<string, unknown>): string[] {
 }
 
 // The tools that eat or grant without naming what: a rest and the road eat
-// the day's rations, downtime hands over what it finished.
+// the day's rations, downtime hands over what it finished. That is all they
+// answer for. They used to answer every thing gained, given or used in the
+// turn, so a letter handed over and a potion drunk in the telling of a
+// journey were never asked about (audit of 2026-12-06, A8).
 const EATS = new Set(["take_rest", "travel", "pass_time", "downtime"]);
+
+// What such a call eats: food and drink, by what the item is
+// (src/lib/srd/item-tags.ts), never by words in its name.
+export function isProvision(item: TaggedItem): boolean {
+  return hasItemTag(item, "food") || hasItemTag(item, "water");
+}
+
+// Whether a claim's thing is food or drink. By its name's row here; a caller
+// that holds the sheets reads the carried line itself, which may say so in
+// tags where its name is the table's own (item-claims.ts openItems).
+export type Eaten = (claim: ItemClaim) => boolean;
+const eatenByName: Eaten = (claim) => isProvision({ name: claim.item });
 
 // Everything the turn's calls moved. A call the engine turned down moved
 // nothing; one still waiting on its answer (a card in a player's hand) counts
@@ -118,7 +136,9 @@ export function itemMoves(calls: readonly ItemCall[]): ItemMove[] {
       default:
         if (EATS.has(call.name)) {
           moves.push({ who: "*", way: "out", money: false });
-          moves.push({ who: "*", way: "in", money: false });
+          if (call.name === "downtime") {
+            moves.push({ who: "*", way: "in", money: false });
+          }
         }
     }
   }
@@ -134,11 +154,12 @@ function sameLine(line: string, sent: string): boolean {
 
 // The claims no call of the turn recorded, each once. A thing that left a
 // pack is recorded by a call that took that line from that character; money
-// by a call that moved their coin the same way; a thing gained by a call that
+// by a call that moved their coin the same way; food or drink used, by a rest
+// or a journey too (it names none of what it eats); a thing gained by a call that
 // gave them something, the one of the same name first and any other after it
 // (the narrator's "soot-stained ledger" is granted as a "Charred Ledger"),
 // each call answering one gain.
-export function unrecordedItems(claims: readonly ItemClaim[], calls: readonly ItemCall[]): ItemClaim[] {
+export function unrecordedItems(claims: readonly ItemClaim[], calls: readonly ItemCall[], eaten: Eaten = eatenByName): ItemClaim[] {
   const moves = itemMoves(calls);
   const mine = (move: ItemMove, claim: ItemClaim) => move.who === "*" || move.who === claim.character;
   const spent = new Set<ItemMove>();
@@ -176,7 +197,7 @@ export function unrecordedItems(claims: readonly ItemClaim[], calls: readonly It
       if (!recorded.has(claim)) {
         open.push(claim);
       }
-    } else if (!moves.some((move) => move.way === "out" && !move.money && mine(move, claim) && (move.item === undefined || sameLine(claim.item, move.item)))) {
+    } else if (!moves.some((move) => move.way === "out" && !move.money && mine(move, claim) && (move.item === undefined ? claim.change === "uses" && eaten(claim) : sameLine(claim.item, move.item)))) {
       open.push(claim);
     }
   }
@@ -198,7 +219,7 @@ export function unrecordedItems(claims: readonly ItemClaim[], calls: readonly It
 // social roll, and a relationship beat that rolls (a gift, a flirt) or a
 // romance step the server answers. An attack, damage or a rest is not one:
 // a thrown dagger leaves the hand whatever the die says.
-function decidesHandOff(call: Pick<ItemCall, "name" | "args">): boolean {
+export function decidesHandOff(call: Pick<ItemCall, "name" | "args">): boolean {
   switch (call.name) {
     case "request_roll":
     case "group_check":
@@ -255,6 +276,25 @@ export function handOffsBesideRolls(calls: ReadonlyArray<Pick<ItemCall, "name" |
   return held;
 }
 
+// The answer a coin move gets when the same reply buys or sells for that
+// character with purchase, by its place in the reply (issue 1317). A purchase
+// moves the coin itself: the move beside it charged twice when the purchase
+// went through, and alone when it was refused, which is how a peddler's wares
+// came out as a lone "Take 5 gp" offer with nothing in it.
+export function coinBesidePurchases(calls: ReadonlyArray<Pick<ItemCall, "name" | "args">>): Map<number, ToolError> {
+  const held = new Map<number, ToolError>();
+  const traders = new Set(calls.filter((call) => call.name === "purchase").map((call) => textKey(String(call.args.characterId ?? ""))));
+  calls.forEach((call, at) => {
+    if (call.name === "modify_gold" && traders.has(textKey(String(call.args.characterId ?? "")))) {
+      held.set(at, {
+        error: "Nothing changed: the purchase in this same reply moves this character's coin itself, so modify_gold beside it would pay twice, or alone if the purchase is refused. If the purchase was refused, send it again as its answer says; never pay with modify_gold.",
+        refused: "rules",
+      });
+    }
+  });
+  return held;
+}
+
 export type EngineItemCall = { name: "remove_item" | "use_item" | "handle_item" | "modify_gold"; args: Record<string, unknown> };
 
 // Whether a player's words name the carried line: every word of its name
@@ -264,6 +304,32 @@ export function wordsName(said: string, line: string, language: TableLanguage): 
   const wanted = stems(baseName(line), language);
   const theirs = new Set(stems(said, language));
   return wanted.length > 0 && wanted.every((stem) => theirs.has(stem));
+}
+
+// What is used up by drinking, reading or eating it, by what the item is
+// (src/lib/srd/item-tags.ts): the things a player names by their kind alone.
+const USED_UP_TAGS = ["potion", "healing_potion", "scroll", "food"] as const;
+
+export function isUsedUp(item: TaggedItem): boolean {
+  return USED_UP_TAGS.some((tag) => hasItemTag(item, tag));
+}
+
+// Whether a player's words hold the head word of the line's name, by stem:
+// "my potion" and "a health potion" for a Potion of Healing, "the scroll" for
+// a Spell Scroll. The head is the word before the name's first joining word
+// ("of", "de": the table language's stop list), else its last word. Asked
+// only of what is used up (isUsedUp), to open the read in a fight
+// (item-claims.ts itemsReadable): wordsName wanted every word of the name, so
+// "I drink my potion" was never read and the potion told as drunk stayed in
+// the pack (audit of 2026-12-06, A9). What the engine may then carry out by
+// itself is still held to the whole name or the reader's own reading
+// (engineItemCall).
+export function wordsNameHead(said: string, line: string, language: TableLanguage): boolean {
+  const stop = stopWordsFor(language);
+  const name = stemmerWords(baseName(line));
+  const joint = name.findIndex((word, at) => at > 0 && stop.has(word));
+  const [head] = stems(name[joint > 0 ? joint - 1 : name.length - 1] ?? "", language);
+  return head !== undefined && stems(said, language).includes(head);
 }
 
 // The call that carries out a claim the engine may settle itself, or null
@@ -312,8 +378,10 @@ export function engineItemCall(
     return null;
   }
   // Declared: the reader read their player saying so (in any language), or
-  // their words name the line outright.
-  if (!claim.carried || !(claim.said || wordsName(said, claim.item, input.language))) {
+  // their words name the line outright, in a line that does more than ask
+  // about it and not to keep it (player-word-logic.ts declaringWords: "What
+  // does this healing potion do?" drinks nothing).
+  if (!claim.carried || !(claim.said || wordsName(declaringWords(said.split("\n"), input.language === "english"), claim.item, input.language))) {
     return null;
   }
   const qty = claim.qty && claim.qty > 1 ? { qty: claim.qty } : {};
@@ -330,6 +398,27 @@ export function engineItemCall(
       : null;
   }
   return { name: "remove_item", args: { characterId: claim.character, item: claim.item, ...qty, reason: "Given away in the story" } };
+}
+
+// The halves of a trade the story told and no call recorded: coin a
+// character paid beside goods they gained is a buy, goods they handed over
+// beside coin they gained a sale. Settled one half at a time, a stall's buy
+// took the coin with no goods (issue 1317: "Take 5 gp" alone, under inventory
+// approvals the only offer the player saw) and a sale took the goods with
+// no coin. Both halves stay the narrator's, which purchase settles in one call.
+export function tradeHalves(claims: readonly ItemClaim[]): Set<ItemClaim> {
+  const halves = new Set<ItemClaim>();
+  for (const character of new Set(claims.map((claim) => claim.character))) {
+    const own = claims.filter((claim) => claim.character === character);
+    const coin = (gains: boolean) => own.filter((claim) => claim.copper !== undefined && (claim.change === "gains") === gains);
+    const goods = (way: "gains" | "gives") => own.filter((claim) => claim.copper === undefined && claim.change === way);
+    for (const [paid, got] of [[coin(false), goods("gains")], [goods("gives"), coin(true)]]) {
+      if (paid.length && got.length) {
+        [...paid, ...got].forEach((claim) => halves.add(claim));
+      }
+    }
+  }
+  return halves;
 }
 
 const VERB: Record<ItemClaim["change"], string> = { gains: "gains", gives: "hands over", uses: "uses up", loses: "loses" };
@@ -350,7 +439,7 @@ ${open
   .slice(0, 6)
   .map((claim) => `- ${claimLine(claim)}`)
   .join("\n")}
-Make each one real with its tool now, then narrate the moment again from the results: grant_item for a thing gained (a gift, loot, something picked up and kept); remove_item for a thing given to someone outside the party, taken or destroyed; handle_item with action hand for a thing passed to a party member; use_item for something eaten, drunk or used up; purchase for a sale or a buy; modify_gold when only coins move. If nothing changed hands (it was only offered, shown or asked for), call no tool and give the same narration again.`;
+Make each one real with its tool now, then narrate the moment again from the results: grant_item for a thing gained (a gift, loot, something picked up and kept); remove_item for a thing given to someone outside the party, taken or destroyed; handle_item with action hand for a thing passed to a party member; use_item for something eaten, drunk or used up; purchase for a sale or a buy, the goods and the coin in one call (never grant_item or remove_item beside modify_gold); modify_gold when only coins move. If nothing changed hands (it was only offered, shown or asked for), call no tool and give the same narration again.`;
 }
 
 // The notes a turn leaves the GM for what is still open when it ends, as
@@ -370,7 +459,10 @@ const TOOL: Record<ItemClaim["change"], string> = {
 };
 
 export function itemNote(claims: readonly ItemClaim[]): string {
-  const tools = [...new Set(claims.map((claim) => (claim.copper !== undefined ? "modify_gold" : TOOL[claim.change])))];
+  // A trade's halves are one purchase: told as modify_gold and grant_item,
+  // the next turn made them two offers again (issue 1317).
+  const trade = tradeHalves(claims);
+  const tools = [...new Set(claims.map((claim) => (trade.has(claim) ? "purchase (the goods and the coin in one call)" : claim.copper !== undefined ? "modify_gold" : TOOL[claim.change])))];
   return `Your last narration had ${claims.map(claimLine).join("; ")}, and no tool recorded it, so the sheet has not changed. If it happened, make it real now with ${tools.join(", ")}; if it did not (the thing was only offered or shown), leave it.`;
 }
 

@@ -73,7 +73,7 @@ export function OpportunityCard({
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(typeof data.error === "string" && data.error ? data.error : "Could not send your answer.");
+        setError(data.error || t("Could not send your answer."));
       }
     } catch {
       setError(t("Could not reach the server."));
@@ -87,16 +87,16 @@ export function OpportunityCard({
   }
   const name = sheets.find((sheet) => sheet.id === pending.characterId)?.name ?? t("A player");
   const clock = left !== null ? (
-    <span className="check-dim text-xs tabular-nums" aria-live="off">
-      <span id={clockId} className="sr-only">{t("If nobody answers, the attack is taken in {seconds}s", { seconds: left })}</span>
-      <span aria-hidden="true">{t("{seconds}s", { seconds: left })}</span>
+    <span id={clockId} className="check-dim text-xs tabular-nums" aria-live="off">
+      <span className="sr-only">{t("If nobody answers, the attack is taken in")} </span>
+      {left}s
     </span>
   ) : null;
 
   if (pending.userId !== meUserId) {
     return (
       <CheckFrame className="mb-2 flex animate-fade-up flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
-        <span className="min-w-0">{waitLine(ask, name, t)}</span>
+        <span className="min-w-0">{waitLine(ask, name, t, t.locale)}</span>
         <span className="flex items-center gap-2">
           {clock}
           {steersStory || left === 0 ? (
@@ -111,14 +111,14 @@ export function OpportunityCard({
             </button>
           ) : null}
         </span>
-        {error ? <span role="alert" className="w-full text-red-400">{t(error)}</span> : null}
+        {error ? <span role="alert" className="w-full text-red-400">{error}</span> : null}
       </CheckFrame>
     );
   }
 
   return (
     <CheckFrame className="opportunity-ask mb-2 animate-fade-up px-3 py-2.5">
-      <p id={lineId} className="text-sm">{askLine(ask, t)}</p>
+      <p id={lineId} className="text-sm">{askLine(ask, t, t.locale)}</p>
       <div role="group" aria-labelledby={lineId} className="mt-2 flex flex-wrap items-center gap-2">
         {(ask.rider ? [ask.rider, { id: ask.walkerId, name: ask.walker }] : [{ id: "", name: ask.walker }]).map((foe) => (
           <span key={foe.id} className="contents">
@@ -127,11 +127,13 @@ export function OpportunityCard({
               disabled={busy}
               aria-describedby={left !== null ? clockId : undefined}
               onClick={() => void answer(true, false, foe.id || undefined)}
-              title={ask.spell ? t("Cast {spell} at {target}. Your reaction is spent until your next turn.", { spell: ask.spell, target: foe.name }) : t("Swing your {weapon} at {target}. Your reaction is spent until your next turn.", { weapon: ask.weapon, target: foe.name })}
+              title={ask.spell
+                ? t("Cast {spell} at {target}. Your reaction is spent until your next turn.", { spell: ask.spell, target: foe.name })
+                : t("Swing your {weapon} at {target}. Your reaction is spent until your next turn.", { weapon: ask.weapon, target: foe.name })}
               className={`${STRIKE} ${foe.id ? "gap-1.5 pl-1" : ""}`}
             >
               {foe.id ? <TokenFace candidates={faceOf?.(foe.id) ?? []} name={foe.name} enemy className="size-8 rounded-full border border-amber-400/60" /> : null}
-              {foe.id ? t(ask.spell ? "Cast at {target}" : "Strike {target}", { target: foe.name }) : t("Strike")}
+              {foe.id ? (ask.spell ? t("Cast at {target}", { target: foe.name }) : t("Strike {target}", { target: foe.name })) : t("Strike")}
             </button>
             {smiteOffered && ask.smiteSlot && !ask.spell ? (
               <button
@@ -142,7 +144,7 @@ export function OpportunityCard({
                 title={t("Swing your {weapon} at {target} and, if it hits, spend a level {slot} spell slot on Divine Smite for extra radiant damage. A miss keeps the slot.", { weapon: ask.weapon, target: foe.name, slot: ask.smiteSlot })}
                 className={STRIKE}
               >
-                {smiteChoiceLine(ask.smiteSlot, foe.id ? foe.name : undefined, t)}
+                {smiteChoiceLine(ask.smiteSlot, foe.id ? foe.name : undefined, t, t.locale)}
               </button>
             ) : null}
           </span>
@@ -159,7 +161,7 @@ export function OpportunityCard({
         </button>
         {clock}
       </div>
-      {error ? <p role="alert" className="mt-1.5 text-xs text-red-400">{t(error)}</p> : null}
+      {error ? <p role="alert" className="mt-1.5 text-xs text-red-400">{error}</p> : null}
     </CheckFrame>
   );
 }

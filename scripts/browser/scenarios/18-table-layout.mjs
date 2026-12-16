@@ -5,7 +5,7 @@
 // every move, and the server never hears of it. A phone keeps its bottom
 // bar whatever a wide window arranged.
 import { readFileSync } from "node:fs";
-import { check, eventually, sleep, openPanelTab, newContext, signIn, untilStill, hydrated, upTo, settle } from "../lib.mjs";
+import { check, eventually, sleep, openPanelTab, newContext, signIn, untilStill, hydrated, upTo } from "../lib.mjs";
 
 const KEY = "odm:table-layout:player";
 
@@ -54,15 +54,6 @@ export default {
   viewports: ["desktop", "laptop", "phone"],
   async run(t) {
     const { page, root, ids, viewport } = t;
-    // The live table can keep network requests open. Wait for hydration and
-    // the scenario's explicit UI readiness checks instead of networkidle.
-    const openTable = async (id) => {
-      const route = `/campaigns/${id}`;
-      if (t.app) return t.open(route);
-      await page.goto(`${t.base}${route}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-      await hydrated(page);
-      await settle(page);
-    };
     const layoutCalls = [];
     page.on("request", (request) => {
       const { pathname } = new URL(request.url());
@@ -98,7 +89,7 @@ export default {
       }), { label: "the session renderer filling its viewport without a flat-board transform" });
     };
     if (viewport === "desktop" && !t.app) await installFixture(page);
-    await openTable(ids.campaignId);
+    await t.open(`/campaigns/${ids.campaignId}`);
     await dismissTour(page);
     await clearLayouts(page);
     await eventually(() => page.locator(`${root}.cine-stage`).count(), { timeoutMs: 30_000, label: "the table's stage" });
@@ -294,6 +285,14 @@ export default {
       return Math.abs(notes.width - rowNow.width) <= 2 && Math.abs(notes.height - rowNow.height) <= 2;
     }, { label: "Notes filling the row" });
     check(await slot("table").evaluate((node) => node.hidden), "the table is out of sight, not gone");
+    // The tap leaves the Restore button hovered and focused, and where
+    // tooltips show (a desk, the desktop app) its tooltip opens after a
+    // moment. An open tooltip takes the first Escape, as every open layer
+    // does before the arrangement's own handler, so it is put away first and
+    // this Escape is the arrangement's.
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    await eventually(async () => (await page.locator('[role="tooltip"]').count()) === 0, { label: "the Restore tooltip closing" });
     await page.keyboard.press("Escape");
     await eventually(() => slot("table").evaluate((node) => !node.hidden), { label: "Escape restoring the arrangement" });
     check((await composer.inputValue()) === "Still here after a maximize", "the draft survives a maximize");
@@ -471,25 +470,12 @@ export default {
         const response = await route.fetch();
         await route.fulfill({ response, json: { ...await response.json(), dmStatus: "thinking", dmJob: { id: "layout-job", kind: "turn", stage: "starting", since: Date.now(), startedAt: Date.now(), stopping: false } } });
       });
-      await openTable(ids.campaignId);
+      await t.open(`/campaigns/${ids.campaignId}`);
       const status = page.locator(`${root}.session-compose-entry .session-status`);
       await eventually(() => status.isVisible(), { label: "native DM status in the session layout" });
-      // Visibility can precede the stage's final geometry (hydration, entrance
-      // transitions and the projected status update). Keep the same spatial
-      // assertion, but measure after motion and allow the layout to settle.
-      await untilStill(page);
-      const liveChronicleNode = page.locator(`${root}.cine-fight > .cine-chronicle`);
-      let geometry;
-      try {
-        await eventually(async () => {
-          const [statusBox, liveChronicle] = await Promise.all([boxOf(status), boxOf(liveChronicleNode)]);
-          geometry = { statusBox, liveChronicle };
-          return statusBox && liveChronicle && Math.abs(statusBox.x - liveChronicle.x) < 2 && statusBox.y + statusBox.height <= liveChronicle.y + 1;
-        }, { label: "native DM activity is pinned above Chronicle" });
-      } catch (error) {
-        console.error("native DM activity geometry", JSON.stringify(geometry));
-        throw error;
-      }
+      const statusBox = await boxOf(status);
+      const liveChronicle = await boxOf(page.locator(`${root}.cine-fight > .cine-chronicle`));
+      check(Math.abs(statusBox.x - liveChronicle.x) < 2 && statusBox.y + statusBox.height <= liveChronicle.y + 1, "native DM activity is pinned above Chronicle");
       check((await status.innerText()).includes("GM at work"), "activity uses the native job phrase");
       check(await status.getByRole("button", { name: "Stop the GM" }).count() === 1, "native story authority still controls Stop");
       await page.evaluate(() => { window.__statusNode = document.querySelector(".session-compose-entry .session-status"); });
@@ -499,7 +485,7 @@ export default {
       check(await status.evaluate(node => getComputedStyle(node).position) === "static", "native status placement returns without an addon");
       await page.unroute(`**/api/campaigns/${ids.campaignId}`);
       await t.tap(session);
-      await openTable(ids.quietId);
+      await t.open(`/campaigns/${ids.quietId}`);
       await eventually(() => row.getAttribute("data-presentation").then(v => v === "stage"), { label: "session presentation without a tactical map" });
       const frame = page.frameLocator('iframe[title="Fixture session board view, from Fixture"]');
       await eventually(() => frame.locator("body").getAttribute("data-message").then(v => v === "scene"), { label: "explicit no-map bridge message" });

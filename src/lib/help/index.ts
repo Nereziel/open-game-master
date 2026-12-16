@@ -14,9 +14,6 @@ import glossaryJson from "@/lib/help/glossary.json";
 import srdFeaturesJson from "@/lib/help/srd-features.json";
 import starterSpellsJson from "@/lib/help/starter-spells.json";
 import skillsJson from "@/lib/srd/skills.json";
-import { skillLabel } from "@/lib/srd";
-import { speciesTraitName } from "@/lib/content/names";
-import { damageTypeWord } from "@/lib/dm/damage-logic";
 import { describeBackgroundFeature } from "@/lib/backgrounds";
 import { classFeatureDescription, spellClassFor } from "@/lib/classes";
 import { srdRaceFor } from "@/lib/content/race-options";
@@ -24,14 +21,11 @@ import { normalizeRulesText } from "@/lib/help/rules-text";
 import { textKey } from "@/lib/language/text-logic";
 import { matchResource } from "@/lib/srd/class-resources";
 import { resourceGuidance } from "@/lib/srd/class-resources-fr";
-import type { Locale } from "@/lib/messages-logic";
-import { translate, translatePlural } from "@/lib/i18n/translate";
-import { gameTermWord } from "@/lib/i18n/game-term-labels";
+import { translate, type Locale } from "@/lib/messages-logic";
 import { guidanceFor } from "@/lib/srd/feature-effects";
 import { subclassFeatureDescription } from "@/lib/srd/features";
 import { findOptionByFeatureName } from "@/lib/srd/options";
 import { subclassChoicePickDescription } from "@/lib/srd/subclass-choice-picks";
-import { readsAsRules } from "@/lib/srd/feat-text";
 import { choiceDamageTypeOf } from "@/lib/srd/chosen-element";
 
 export type GlossaryTerm = {
@@ -44,9 +38,6 @@ export type GlossaryTerm = {
   short: string;
   // The French of `short`, present on every entry.
   shortFr?: string;
-  cs?: string;
-  shortCs?: string;
-  longCs?: string;
   long?: string;
   // The French of `long`, present wherever `long` is.
   longFr?: string;
@@ -66,16 +57,6 @@ export function glossaryTerms(): GlossaryTerm[] {
 
 export function glossaryTerm(id: string): GlossaryTerm | null {
   return TERMS_BY_ID.get(id) ?? null;
-}
-
-// Adapt the existing data fields once; consumers do not branch on language.
-export function localizedGlossaryTerm(entry: GlossaryTerm, locale: Locale) {
-  const translations: Partial<Record<Locale, { term?: string; short?: string; long?: string }>> = {
-    fr: { term: entry.fr, short: entry.shortFr, long: entry.longFr },
-    cs: { term: entry.cs, short: entry.shortCs, long: entry.longCs },
-  };
-  const localized = translations[locale];
-  return { label: localized?.term, term: localized?.term ?? entry.term, short: localized?.short ?? entry.short, long: localized?.long ?? entry.long };
 }
 
 // Numbered SRD variants ("Indomitable (2 uses)", "Extra Attack (2)") are
@@ -123,43 +104,34 @@ export function describeFeature(classId: string, subclass: string, name: string,
   // option list, before any of the feature tables are consulted.
   const option = findOptionByFeatureName(name);
   if (option) {
-    const description = translate(locale, option.d);
-    return option.req ? `${description} (${translate(locale, "Requires {req}", { req: translate(locale, option.req) })}.)` : description;
+    return option.req ? `${option.d} (Requires ${option.req}.)` : option.d;
   }
   // A workshop subclass's pick ("Bloodline (Storm)") from the subclasses the
   // page registered (issue #833).
   const pick = subclassChoicePickDescription(name);
   if (pick) {
-    return translate(locale, pick);
+    return pick;
   }
-  // The element's display sentence uses the common catalog. The stored
-  // choice name and damage type are not changed.
+  // Written beside such a pick: the element its option deals in. The
+  // element's sentence stays the engine's English: it quotes the subclass's
+  // own rules text (rulebook prose, not a table word).
   const element = choiceDamageTypeOf(name);
   if (element) {
-    const message = "The element of the {label} chosen: {type}. Elemental Affinity, where the subclass has it, adds to spells of this damage type and resists it.";
-    const displayLocale = translate(locale, message) === message ? "en" : locale;
-    return translate(displayLocale, message, {
-      label: translate(displayLocale, element.label),
-      type: damageTypeWord(element.type, displayLocale),
-    });
+    return `The element of the ${element.label} chosen: ${element.type}. Elemental Affinity, where the subclass has it, adds to spells of this damage type and resists it.`;
   }
   const resource = matchResource(name);
-  const classText = classFeatureDescription(classId, name);
   const found =
     subclassFeatureDescription(classId, subclass, name) ??
-    classText ??
+    classFeatureDescription(classId, name) ??
     exactSrdText(classId, name) ??
     // The background's feature sits on the sheet as "Shelter of the
     // Faithful (Acolyte)"; the bare name finds its text.
-    describeBackgroundFeature(baseName(name), locale) ??
+    describeBackgroundFeature(baseName(name)) ??
     (resource ? resourceGuidance(resource.id, locale) ?? resource.guidance : null) ??
     guidanceFor({ class: classId, features: [], feature: name }) ??
     looseSrdText(classId, name);
-  // Localize the text chosen by the original resolution order, not a less
-  // specific description that happens to have a translation.
-  const localized = found ? translate(locale, found) : found;
-  const stripped = stripLeadingLabel(localized, name);
-  return stripped && locale !== "en" && localized === found ? translate(locale, stripped) : stripped;
+  const stripped = stripLeadingLabel(found, name);
+  return stripped && locale !== "en" ? translate(locale, stripped) : stripped;
 }
 
 // Where a sheet's feature chip finds text the bundled tables do not hold: a
@@ -172,28 +144,21 @@ export function backgroundFeatureReference(
   background: string | null | undefined,
   classId = "",
   subclass = "",
-): { kind: "backgrounds"; slug: string; name: string; exactSlug: true } | null {
+): { kind: "backgrounds"; slug: string; name: string } | null {
   const slug = (background ?? "").trim();
   if (feature.source !== "background" || !slug || describeFeature(classId, subclass, feature.name)) {
     return null;
   }
-  return { kind: "backgrounds", slug, name: baseName(feature.name), exactSlug: true };
+  return { kind: "backgrounds", slug, name: baseName(feature.name) };
 }
 
 // The bundled lineage lines. Racial traits are written to describe themselves
 // ("Darkvision 60 ft", "Powerful Build (count as one size larger for
 // carrying)"), so the trait list IS the description. A pack slug or the
 // pack's "odm-" copy of a bundled race resolves to the same entry.
-export function describeRace(raceId: string, locale: Locale = "en"): string | null {
+export function describeRace(raceId: string): string | null {
   const race = srdRaceFor(raceId);
-  return race ? race.traits.map((trait) => speciesTraitName(raceId, trait, locale)).join(". ") + "." : null;
-}
-
-// The sheet stores the canonical trait line; use the same reader-facing map
-// as its title rather than looking up a class feature with the same name.
-export function describeRaceTrait(raceId: string, name: string, locale: Locale): string | null {
-  const localized = speciesTraitName(raceId, name, locale);
-  return localized !== name ? localized : null;
+  return race ? race.traits.join(". ") + "." : null;
 }
 
 const SKILLS = (skillsJson as { skills: Array<{ id: string; name: string; fr?: string; ability: string }> })
@@ -213,11 +178,11 @@ export function describeSkill(
     return null;
   }
   const ability = glossaryTerm(skill.ability);
-  const skillName = skillLabel(skill.id, locale);
-  const localized = ability ? localizedGlossaryTerm(ability, locale) : undefined;
-  const abilityName = localized?.term ?? skill.ability.toUpperCase();
+  const skillName = locale === "fr" && skill.fr ? skill.fr : skill.name;
+  const abilityName =
+    locale === "fr" && ability?.fr ? ability.fr : ability?.term ?? skill.ability.toUpperCase();
   return `${t("{skill} uses {ability}.", { skill: skillName, ability: abilityName })} ${
-    localized?.short ?? ""
+    (locale === "fr" && ability?.shortFr ? ability.shortFr : ability?.short) ?? ""
   }`.trim();
 }
 
@@ -250,23 +215,14 @@ function textOf(value: unknown): string {
 // `focus` names the part asked about: a background's feature chip on a sheet
 // opens the feature alone, not three paragraphs of the background's story
 // with the feature at their foot.
-export function describeContentEntry(data: Record<string, unknown> | undefined, focus?: string, locale: Locale = "en"): string | null {
+export function describeContentEntry(data: Record<string, unknown> | undefined, focus?: string): string | null {
   if (!data) {
     return null;
   }
-  if (!focus && typeof data.localized_desc === "string" && data.localized_desc.trim()) {
-    return normalizeRulesText(data.localized_desc) || null;
-  }
   const focusFeature = typeof data.feature === "string" ? data.feature.trim() : "";
   const focusText = textOf(data.feature_desc).trim();
-  if (focus && focusFeature && textKey(focus) === textKey(focusFeature) && typeof data.localized_desc === "string" && data.localized_desc.trim()) {
-    // Reviewed expansion backgrounds carry one complete translated display
-    // description, not separately aligned paragraphs. Prefer it to an
-    // English-only feature excerpt; never fabricate a translated excerpt.
-    return normalizeRulesText(data.localized_desc) || null;
-  }
   if (focus && focusFeature && focusText && textKey(focus) === textKey(focusFeature)) {
-    return normalizeRulesText(`**${translate(locale, "Feature")}: ${focusFeature}.** ${focusText}`) || null;
+    return normalizeRulesText(`**Feature: ${focusFeature}.** ${focusText}`) || null;
   }
   const parts: string[] = [];
   for (const key of ["desc", "description", "traits", "benefits"]) {
@@ -276,60 +232,30 @@ export function describeContentEntry(data: Record<string, unknown> | undefined, 
       break;
     }
   }
-  // A prerequisite belongs to the entry even when its benefits are already
-  // in desc. The pack occasionally stores rules in that field instead.
-  const prerequisite = typeof data.prerequisite === "string" ? data.prerequisite.trim().replace(/^[*_]+|[*_]+$/g, "").trim() : "";
-  if (prerequisite && !/^(?:n\/a|none|-)$/i.test(prerequisite)) {
-    if (readsAsRules(prerequisite)) {
-      parts.unshift(prerequisite);
-    } else {
-      const label = translate(locale, prerequisite, { context: "content.featPrerequisite" });
-      parts.push(`*${translate(locale, "Requires {prereq}", { prereq: label })}*`);
-    }
-  }
   // A Level Up feat keeps its flavor line in desc and its rules in
   // effects_desc, one benefit per entry.
   const effects = textOf(data.effects_desc);
   if (effects.trim()) {
-    parts.push(effects.split("\n\n").map((line) => `- ${line}`).join("\n"));
+    const prerequisite = typeof data.prerequisite === "string" && data.prerequisite.trim()
+      ? `*Prerequisite: ${data.prerequisite.trim()}*\n\n`
+      : "";
+    parts.push(
+      `${prerequisite}${effects
+        .split("\n\n")
+        .map((line) => `- ${line}`)
+        .join("\n")}`,
+    );
   }
   // A background's feature is a field of its own.
   const feature = typeof data.feature === "string" ? data.feature.trim() : "";
   const featureText = textOf(data.feature_desc).trim();
   if (feature && featureText) {
-    parts.push(`**${translate(locale, "Feature")}: ${feature}.** ${featureText}`);
+    parts.push(`**Feature: ${feature}.** ${featureText}`);
   } else if (feature) {
-    parts.push(`**${translate(locale, "Feature")}: ${feature}.**`);
+    parts.push(`**Feature: ${feature}.**`);
   }
   const joined = normalizeRulesText(parts.join("\n\n"));
   return joined ? joined : null;
-}
-
-// A source-backed reference is not a request to find another book's
-// same-named entry. Legacy references may have only a guessed slug.
-export type ContentInfoIdentity = { slug: string; source?: string; documentSlug?: string; exactSlug?: boolean };
-
-// A stored slug may follow a deliberate server redirect, but a failed lookup
-// is not permission to find another record by its display name.
-export function contentInfoAllowsNameFallback(reference?: ContentInfoIdentity): boolean {
-  return !reference?.exactSlug && !reference?.source && !reference?.documentSlug;
-}
-
-export function contentInfoDirectMatches(entry: ContentInfoIdentity, reference: ContentInfoIdentity): boolean {
-  if (!reference.source && !reference.documentSlug) return true;
-  return entry.slug === reference.slug
-    && (!reference.source || entry.source === reference.source)
-    && (!reference.documentSlug || entry.documentSlug === reference.documentSlug);
-}
-
-// A missing legacy slug can be recovered from an exact whole-name search
-// only if it returned one unambiguous hit. Do not take the first of a
-// truncated page or use a different document to fill an empty description.
-export function uniqueContentInfoMatch<T extends { name: string }>(results: readonly T[], wanted: string, limit: number): T | undefined {
-  if (results.length >= limit || !wanted) return undefined;
-  const hits = results.filter((entry) => textKey(entry.name) === wanted);
-  const [only] = hits;
-  return hits.length === 1 ? only : undefined;
 }
 
 export type StarterSpells = {
@@ -367,58 +293,25 @@ const flagged = (value: unknown) =>
 // Whether a spell's row says it takes concentration (a pack's "yes", a
 // homebrew row's true): the spell tiles mark it (issue 252).
 export function spellRowConcentrates(data: Record<string, unknown> | undefined): boolean {
-  return Boolean(data && (flagged(data.concentration) || flagged(data.requires_concentration)));
-}
-
-// Translate only complete recognized metadata values, never parse a
-// conditional reaction or a custom range as if it were a simpler rule.
-function spellCastingTimeLabel(value: unknown, locale: Locale): string {
-  const raw = String(value ?? "");
-  if (locale === "en") return raw;
-  const clean = raw.trim().toLowerCase();
-  if (["1 action", "1 bonus action", "1 reaction"].includes(clean)) return translate(locale, clean);
-  const time = /^(\d+)\s+(minute|hour)s?$/.exec(clean);
-  if (time) {
-    const count = Number(time[1]);
-    return time[2] === "minute"
-      ? translatePlural(locale, "{count} minute", "{count} minutes", { count })
-      : translatePlural(locale, "{count} hour", "{count} hours", { count });
-  }
-  return locale === "cs" ? translate(locale, raw.trim()) : raw;
-}
-
-function spellRangeLabel(value: unknown, locale: Locale): string {
-  const raw = String(value ?? "");
-  if (locale === "en") return raw;
-  const clean = raw.trim().toLowerCase();
-  const labels: Record<string, string> = { self: "Self", touch: "Touch", sight: "Sight", unlimited: "Unlimited", special: "Special" };
-  if (Object.hasOwn(labels, clean)) return translate(locale, labels[clean]);
-  const distance = /^(\d+)\s+(?:feet|ft\.?|foot)$/.exec(clean);
-  if (distance) return translate(locale, "{feet} ft", { feet: Number(distance[1]) });
-  return locale === "cs" ? translate(locale, raw.trim()) : raw;
+  return Boolean(data && flagged(data.concentration));
 }
 
 // The one-line summary shown under a spell's name in a picker: level, school
 // and the flags that change how it is cast.
-export function spellSummary(data: Record<string, unknown> | undefined, locale: Locale = "en"): string {
+export function spellSummary(data: Record<string, unknown> | undefined): string {
   if (!data) {
     return "";
   }
-  // Open5e v1 also carries spell_level (numeric); its level can be a
-  // human-readable label. V2 and bundled rows carry numeric level.
-  const level = Number(data.level_int ?? data.spell_level ?? data.level ?? 0);
+  const level = Number(data.level_int ?? data.level ?? 0);
   const school = String(
     (data.school as { name?: string })?.name ?? data.school ?? "",
   ).toLowerCase();
-  const schoolWord = gameTermWord("spellSchool", school, locale).toLowerCase();
   const parts = [
-    level === 0
-      ? (schoolWord ? translate(locale, "{school} cantrip", { school: schoolWord }) : translate(locale, "cantrip"))
-      : (schoolWord ? translate(locale, "level {level} {school}", { level, school: schoolWord }) : translate(locale, "level {level}", { level })),
-    spellCastingTimeLabel(data.casting_time, locale),
-    spellRangeLabel(data.range, locale),
-    spellRowConcentrates(data) ? translate(locale, "concentration") : "",
-    (flagged(data.ritual) || flagged(data.can_be_cast_as_ritual)) ? translate(locale, "ritual") : "",
+    level === 0 ? `${school} cantrip` : `level ${level} ${school}`.trim(),
+    String(data.casting_time ?? ""),
+    String(data.range ?? ""),
+    flagged(data.concentration) ? "concentration" : "",
+    flagged(data.ritual) ? "ritual" : "",
   ].filter(Boolean);
   return parts.join(" · ");
 }

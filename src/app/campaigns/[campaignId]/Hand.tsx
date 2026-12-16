@@ -1,6 +1,6 @@
 "use client";
 
-import { companionReactors, gmTurnCompanion, gmTurnDominated, initiativeCharacter, offTurnReactors, selectedCharacter } from "@/lib/player-characters";
+import { borrowerReactors, companionReactors, gmTurnCompanion, gmTurnDominated, initiativeCharacter, offTurnReactors, selectedCharacter } from "@/lib/player-characters";
 
 import { ChevronDown, CircleHelp, SlidersHorizontal } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -69,6 +69,7 @@ import type { Floor } from "@/lib/db/campaigns";
 import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { turnHeldLine, useTurnHeld } from "@/app/campaigns/[campaignId]/TurnHoldNote";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
+import { prefersReducedMotion } from "@/lib/effects-mode";
 
 // The Hand: on your turn in a fight, your options as cards above the message
 // box (docs/visual-overhaul-plan.md 5.2, 5.3, 5.7). It adds to the composer
@@ -332,6 +333,9 @@ function HandInner({
               t,
               [
                 ...offTurnReactors(sheets, meUserId, sheet.id, multiCharacter),
+                // A character held for another player reacts beside the
+                // person's own hero, and their own beside it (issue 997).
+                ...borrowerReactors(sheets, meUserId, sheet.id, activeSheetId),
                 ...(companionsReact ? companionReactors(sheets, meUserId, sheet.id, runsTable) : []),
               ].map((other) => ({
                 sheet: other,
@@ -1041,7 +1045,7 @@ function HandInner({
               type="button"
               onClick={() => {
                 clearAim();
-                const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                const still = prefersReducedMotion();
                 if (collapsed || still) {
                   writeFlag(COLLAPSED_KEY, !collapsed);
                   return;

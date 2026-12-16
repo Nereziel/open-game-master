@@ -28,7 +28,7 @@ import { isOpenAiHost, narrationModel, ttsBackend, type TtsBackend, type TtsProv
 export type Capabilities = {
   // `model` is the storyteller's name for the title screen's status line
   // ("The DM is awake · qwen3.6-35b"); empty when nothing is configured.
-  story: { configured: boolean; reachable: boolean; model: string };
+  story: { configured: boolean; reachable: boolean; model: string; backendProbe: boolean };
   utility: { configured: boolean };
   // openaiPlace: where the OpenAI-kind image backend sends its requests,
   // "local" or the host's name (see `place` below). needsModel: the backend
@@ -63,6 +63,17 @@ export type Capabilities = {
 // only ever says this server's code has the thing.
 export const SERVER_FEATURES = {
   appearanceThemes: true,
+  // Themes players make in a workshop (src/lib/db/custom-themes.ts).
+  customThemes: true,
+  // Several realms in one campaign (issue 1352): /api/campaigns/[id]/realms,
+  // `?realm=` and `realmId` on /overworld, and the realm fields of its
+  // answer. An older host has one region map, so the realm switcher and the
+  // "New realm" control hide there.
+  realms: true,
+  // Pop scares: story-settings' `popScares`, the Illustrate form's scare
+  // fields and the `scare` event (src/lib/dm/scare-logic.ts). An older host
+  // drops the field unread, so its switch would never stay on.
+  popScares: true,
   // The level-up's "change a choice": PATCH sheet's `levelUpChanges`, which
   // an older host drops unread (Storm Aura's environment, an invocation).
   levelUpChanges: true,
@@ -263,10 +274,22 @@ export const SERVER_FEATURES = {
   // which an older host drops unread and starts the test without them, so
   // the Test fight sheet offers no allies there.
   testFightAllies: true,
+  // The workshop's fight simulator: POST /api/workshops/[id]/fight-sim, a
+  // fight played out a few hundred times for the Test fight sheet, and the
+  // test-fight route's `creature` (a bestiary creature tested alone) and
+  // `condition` (how the party starts). An older host answers the
+  // simulator with a 404 and starts every test fresh, from a prepared fight
+  // only, so the sheet shows none of the three there.
+  fightSimulator: true,
   // "Resolve as played" on a waiting row of the GM console (issue 685):
   // GET and POST /api/campaigns/[id]/dm/resolve-card and the message's
   // `cardResolvedAt`. An older host has neither, so the button stays hidden.
   resolveAsPlayed: true,
+  // The GM's table timer and standby screen: /dm/timer, /dm/curtain, the
+  // snapshot's tableTimer and curtain, and their events
+  // (src/lib/dm/table-timer.ts, table-curtain.ts). An older host has neither
+  // route, so its GM is not offered the buttons.
+  gmTableTools: true,
   // A prepared fight's Events (issue 685): the extras' `events`, which an
   // older host drops while saving the rest of the plan and never runs, so
   // the Events section of the fight's plan stays hidden there.
@@ -359,6 +382,11 @@ export const SERVER_FEATURES = {
   // (issue #833): the species editor's spell rows, which an older host
   // drops unread on save.
   speciesSpells: true,
+  // A workshop species' own faces (issue 1375): its `pictures` and
+  // `appearance`, /api/homebrew/[id]/pictures and the face route a hero of
+  // the species is drawn by. An older host drops the fields unread on save,
+  // so the species editor offers its Pictures section only here.
+  speciesPictures: true,
   // A workshop class's list of its own and a workshop subclass's additions
   // to its class's list (issue #833): the class's `spellList`/`spellStyle`,
   // the subclass's `expanded` and a homebrew spell tagged with a workshop
@@ -405,6 +433,8 @@ export const SERVER_FEATURES = {
   // (issue #984): GET /api/embeddings/language, which an older host answers
   // with a 404, so the screens ask nothing there.
   embeddingLanguage: true,
+  embeddingEnglishAvailability: true,
+  turkishTableLanguage: true,
   // Take back and rewrite the newest move: POST
   // /api/campaigns/[id]/messages/[messageId]/take-back, which an older host
   // answers with a 404, so the screens offer nothing there.
@@ -457,6 +487,42 @@ export const SERVER_FEATURES = {
   // only while bloodied: a host whose block check predates them drops them
   // unread, so the fields stay hidden there.
   monsterAbilityTiming: true,
+  // A player's character played by another player for a while (issue 997,
+  // src/lib/lent-character-logic.ts): the sheet's `playedBy` and PATCH
+  // /api/campaigns/[id]/sheets/[id]/played-by. An older host answers the
+  // route with a 404 and never sends the field, so the picker and the
+  // "playing as" choice are not drawn there.
+  lentCharacters: true,
+  // The "Plan" scope of Ask the GM (issue 1227): the ask route's `plan`
+  // scope and its proposals, and the facts route's `secret`. An older host
+  // refuses the scope and would store an approved secret as a fact the
+  // party reads, so the chip stays hidden there.
+  askPlan: true,
+  // A player leaving a running table for good, or removed from it (issue
+  // 997, src/lib/leave-table-logic.ts): DELETE /api/campaigns/[id]/members/me
+  // and /members/[userId], and the characters of the departed in the Gone
+  // list. An older host answers the routes with a 404 or a 405, so "Leave
+  // this table" and "Remove from the table" are not drawn there.
+  leaveTable: true,
+  // The console's Buy or sell reading what bought goods no list has are and
+  // a scroll's spell (issue 1317): purchase's tags and spell, which an older
+  // host's purchase drops unread, so the fields are not drawn there.
+  purchaseGoods: true,
+  // The chasm, the unseen platform and wall and the two mirrors (docs/
+  // mirror-canyon-audit-2026-12-13.md): brushes an older host refuses as no
+  // brush at all, and a map's drop depth it drops unread, so neither is
+  // drawn there.
+  chasmTerrain: true,
+  // The creators' tools: Adjust on an item or a spell (its data's `adjust`
+  // and `adjustBase`, which an older host's save drops unread, so the picks
+  // could not be taken off again), an entry's earlier versions
+  // (/api/homebrew/[id]/versions), a prepared fight fitted to a party
+  // (/dm/encounter-templates/[id]/fit) and a change described in words
+  // (/dm/describe-change). An older host answers those with a 404.
+  homebrewAdjust: true,
+  homebrewVersions: true,
+  fitEncounter: true,
+  describeChange: true,
 } as const;
 export type ServerFeatures = { [K in keyof typeof SERVER_FEATURES]: boolean };
 
@@ -880,6 +946,8 @@ export async function capabilitiesSnapshot(): Promise<Capabilities> {
     story: {
       configured: storyReady,
       reachable: storyReachable,
+      // The HTTP probe does not test the separate sign-in/agent path.
+      backendProbe: storyReady && (settings.textProvider === "local" || settings.textProvider === "custom"),
       model: storyReady ? storyModelName(configured ? settings : { ...settings, customModel: soleStoryModel, localTextModel: soleStoryModel }) : "",
     },
     utility: { configured: utilityConfigured(settings) },

@@ -25,7 +25,7 @@ test("old campaigns acquire a safe genre default without losing their rules", ()
   assert.equal(settings.mapsEnabled, false);
   assert.equal(campaignAppearance(settings), "gothic");
   assert.equal(campaignAppearance(), "arcane");
-  assert.equal(campaignAppearance({ genre: "horror" }), "gothic");
+  assert.equal(campaignAppearance({ genre: "horror" }), "manor");
 });
 test("campaign identity overrides the genre suggestion; a personal choice overrides both", () => {
   const saved = gameSettingsSchema.parse({ genre: "horror", appearanceTheme: "woodland" });
@@ -113,6 +113,14 @@ test("day artwork replaces only the slots it names, and only in light mode", () 
   assert.deepEqual(modeArt({ artDay: { corner: "/d/corner.webp" } }, "dark"), undefined, "A day-only theme paints nothing at night");
   assert.deepEqual(artSlotStyle(modeArt({ artDay: { corner: "/d/corner.webp" } }, "light")), { ...artSlotStyle(), [THEME_ART_SLOTS.corner]: 'url("/d/corner.webp")' });
   assert.deepEqual(modeArt({ art: night }, "light"), night, "A theme with one set shows it in both modes");
+  // The lower corners: a theme's own lower piece the right way up, or else
+  // its corner piece flipped. Both variables are written for every theme.
+  for (const theme of APPEARANCE_THEME_IDS) for (const mode of ["dark", "light"]) {
+    const style = themeArtStyle(theme, mode), lower = themeArt(theme, mode)?.cornerLower;
+    assert.equal(style["--theme-corner-lower-image"], style[lower ? THEME_ART_SLOTS.cornerLower : THEME_ART_SLOTS.corner], `${theme} ${mode}: lower corner image`);
+    assert.equal(style["--theme-corner-lower-flip"], lower ? "1" : style["--theme-corner-flip"], `${theme} ${mode}: lower corner flip`);
+    assert.equal(style[THEME_ART_SLOTS.cornerLower], lower ? `url(${JSON.stringify(lower)})` : "none", `${theme} ${mode}: lower corner slot`);
+  }
   // The checks that read files walk both sets.
   assert.deepEqual(themeArtAssets(probe).map(entry => entry.asset), [...Object.values(night), "/d/frame.webp", "/d/backdrop.webp"]);
   for (const theme of APPEARANCE_THEME_IDS) {
@@ -246,6 +254,24 @@ try {
     assert.equal(prefs.readAppearanceChoice(), "campaign");
     assert.equal(document.documentElement.dataset.appearance, "arcane");
   });
+  test("a theme a player made on one server is kept for it, and not worn on another", () => {
+    // The apps keep one storage for every server they enter.
+    const look = { id: "t1", name: "Mine", base: "woodland", recolored: false, own: "", version: "1", dark: {}, light: {}, server: "server-a" };
+    prefs.noteThemeServer("server-a");
+    prefs.wearCustomTheme(look);
+    assert.equal(prefs.readAppearanceChoice(), "custom:t1");
+    assert.equal(document.documentElement.dataset.appearance, "woodland");
+    prefs.noteThemeServer("server-b");
+    assert.equal(prefs.readAppearanceChoice(), "campaign", "another server follows its campaign");
+    assert.equal(document.documentElement.dataset.appearance, "arcane");
+    assert.equal(storage.get("odm.appearance"), "custom:t1", "and the theme stays kept for its own server");
+    prefs.noteThemeServer("server-a");
+    assert.equal(prefs.readAppearanceChoice(), "custom:t1");
+    const { server: _made, ...saved } = look;
+    prefs.wearCustomTheme({ ...saved, version: "2" });
+    assert.equal(JSON.parse(storage.get("odm.appearance-look")).server, "server-a", "a look the editor saved keeps its server");
+    prefs.writeAppearanceChoice("campaign");
+  });
   test("blocked storage still permits changing theme, brightness and scale", () => {
     window.localStorage.setItem = () => { throw new Error("Storage blocked"); };
     prefs.writeAppearanceChoice("gothic");
@@ -273,19 +299,6 @@ try {
       assert.notEqual(themeName(fr, entry), entry.name === "Inferno" ? "" : entry.name, `${entry.id} has a French name`);
       assert.notEqual(themeDescription(fr, entry), entry.description, `${entry.id} has a French description`);
     }
-  });
-  await import("../src/lib/i18n/cs-catalog.ts");
-  const cs = (key, vars) => translate("cs", key, vars);
-  test("all appearance names and descriptions have Czech catalog entries", () => {
-    const catalog = JSON.parse(readFileSync(new URL("../src/lib/i18n/cs.json", import.meta.url), "utf8"));
-    for (const entry of APPEARANCE_THEMES) {
-      const name = catalog.contexts[entry.name]?.[`appearance.theme.${entry.id}`];
-      assert.ok(name, `${entry.id} is missing a Czech contextual name`);
-      assert.ok(catalog.messages[entry.description], `${entry.id} is missing a Czech description`);
-      assert.equal(themeName(cs, entry), name);
-      assert.equal(themeDescription(cs, entry), catalog.messages[entry.description]);
-    }
-    assert.equal(translate("cs", "{rider} or {mount}?", { rider: "Mira", mount: "Wolf" }), "Mira, nebo Wolf?");
   });
   test("every line the theme panel and its picker say has its French entry", () => {
     const catalog = JSON.parse(readFileSync(new URL("../src/lib/i18n/fr.json", import.meta.url), "utf8"));

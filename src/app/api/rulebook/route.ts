@@ -1,7 +1,5 @@
 import { currentUser, unauthorized } from "@/lib/auth";
-import { bookLocaleOf } from "@/lib/request-locale";
-import { parseLocale } from "@/lib/i18n/locale";
-import { BOOK_LOCALE_VARY, rulebookContents } from "@/lib/rulebook/book";
+import { BOOK_LOCALE_VARY, bookLocaleOf, rulebookContents } from "@/lib/rulebook/book";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +14,6 @@ export async function GET(request: Request) {
     return unauthorized();
   }
   return Response.json(rulebookContents(bookLocaleOf(request)), {
-    headers: { "Cache-Control": parseLocale(request.headers.get("x-odm-locale")) ? "private, max-age=300" : "private, no-cache", Vary: BOOK_LOCALE_VARY },
+    headers: { "Cache-Control": "private, max-age=300", Vary: BOOK_LOCALE_VARY },
   });
 }

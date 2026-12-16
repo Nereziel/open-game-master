@@ -4,52 +4,24 @@ import { useEffect, useState } from "react";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
-import { useT } from "@/lib/locale";
-import { translate } from "@/lib/i18n/translate";
-import { NARRATOR_DEFAULTS, TTS_VOICES, localizedVoiceLabel, voicesFirstIn } from "@/lib/tts-voices";
+import { NARRATOR_DEFAULTS, voicesFirstIn } from "@/lib/tts-voices";
+import { SHIPPED_VOICES, heldTtsVoices, loadTtsVoices, type VoiceList } from "@/lib/tts-voice-list";
 import { TABLE_LANGUAGE_NAMES, type TableLanguage } from "@/lib/schemas/game-settings-options";
+import { useT } from "@/lib/locale";
 
 // The narrator voice pickers (campaign settings, the campaign creator, the
 // cast editor) offer what this server's speech backend really has, asked of
-// it once per page (issue 89), and always let a voice be typed: many speech
-// servers take blends ("af_heart(30)+af_bella(70)") and described voices that
-// no list could hold. Until the server answers, and on a server older than
-// the endpoint, the list is the shipped Kokoro one, as it always was.
-
-type Voice = { id: string; label: string };
-type VoiceList = { voices: Voice[]; provider: string; defaultVoice: string };
-
-const SHIPPED: VoiceList = {
-  voices: TTS_VOICES.map((voice) => ({ id: voice.id, label: voice.label })),
-  provider: "kokoro",
-  defaultVoice: "af_heart",
-};
-
-let cached: VoiceList | null = null;
-let inflight: Promise<VoiceList> | null = null;
-
-function loadVoices(): Promise<VoiceList> {
-  if (cached) {
-    return Promise.resolve(cached);
-  }
-  inflight ??= fetch("/api/tts/voices", { cache: "no-store" })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data: Partial<VoiceList> | null) => {
-      cached = data && Array.isArray(data.voices) ? { ...SHIPPED, ...data, voices: data.voices } : SHIPPED;
-      return cached;
-    })
-    .catch(() => SHIPPED)
-    .finally(() => {
-      inflight = null;
-    });
-  return inflight;
-}
+// it once per page and host (src/lib/tts-voice-list.ts), and always let a
+// voice be typed: many speech servers take blends
+// ("af_heart(30)+af_bella(70)") and described voices that no list could
+// hold. Until the server answers, and on a server older than the endpoint,
+// the list is the shipped Kokoro one, as it always was.
 
 export function useTtsVoices(): VoiceList {
-  const [list, setList] = useState<VoiceList>(cached ?? SHIPPED);
+  const [list, setList] = useState<VoiceList>(() => heldTtsVoices() ?? SHIPPED_VOICES);
   useEffect(() => {
     let live = true;
-    void loadVoices().then((next) => {
+    void loadTtsVoices().then((next) => {
       if (live) {
         setList(next);
       }
@@ -64,16 +36,12 @@ export function useTtsVoices(): VoiceList {
 // The name a voice goes by in a summary line.
 // A voice as a person reads it. A campaign with no voice of its own uses the
 // server's, and says so: "Heart (warm female) · server default".
-export function voiceLabel(list: VoiceList, voice: string, t: (key: string, vars?: Record<string, string | number>) => string = (key, vars) => translate("en", key, vars)): string {
-  const labelFor = (id: string) => {
-    const entry = list.voices.find((candidate) => candidate.id === id);
-    return entry ? localizedVoiceLabel(t, entry) : id;
-  };
+export function voiceLabel(list: VoiceList, voice: string): string {
   if (!voice.trim()) {
-    const fallback = labelFor(list.defaultVoice);
-    return fallback ? t("{voice} · server default", { voice: fallback }) : t("The server's default voice");
+    const fallback = list.voices.find((entry) => entry.id === list.defaultVoice)?.label ?? list.defaultVoice;
+    return fallback ? `${fallback} · server default` : "The server's default voice";
   }
-  return labelFor(voice);
+  return list.voices.find((entry) => entry.id === voice)?.label ?? voice;
 }
 
 const CUSTOM = "\u0000custom";
@@ -99,7 +67,6 @@ export function VoicePicker({
   noneLabel?: string;
   language?: TableLanguage;
 }) {
-  const t = useT();
   const list = useTtsVoices();
   const listed = list.voices.some((voice) => voice.id === value);
   // Typing is open when asked for, and whenever the saved voice is one the
@@ -116,8 +83,8 @@ export function VoicePicker({
 
   const options: SelectOption<string>[] = [
     ...(noneLabel ? [{ value: "", label: noneLabel }] : []),
-    ...(language ? voicesFirstIn(language, list.voices) : list.voices).map((voice) => ({ value: voice.id, label: localizedVoiceLabel(t, voice) })),
-    { value: CUSTOM, label: t("Custom voice…"), hint: t("Type any voice this server understands") },
+    ...(language ? voicesFirstIn(language, list.voices) : list.voices).map((voice) => ({ value: voice.id, label: voice.label })),
+    { value: CUSTOM, label: "Custom voice…", hint: "Type any voice this server understands" },
   ];
 
   function commit() {
@@ -155,7 +122,7 @@ export function VoicePicker({
             }
           }}
           maxLength={120}
-          aria-label={t("{label}: custom voice", { label })}
+          aria-label={`${label}: custom voice`}
           placeholder={list.provider === "openai" ? "alloy" : "af_heart(30)+af_bella(70)"}
           className={cn(ui.input, "reveal min-w-0 grow basis-40", size === "sm" && "px-2 py-1 text-xs")}
         />
@@ -168,14 +135,14 @@ export function VoicePicker({
 // for: whichever voice is picked reads the story with its own language's
 // sounds. Nothing on an OpenAI backend, whose voices are not by language.
 export function NarratorLanguageNote({ language }: { language: TableLanguage }) {
-  const t = useT();
   const list = useTtsVoices();
+  const t = useT();
   if (list.provider === "openai" || NARRATOR_DEFAULTS[language]) {
     return null;
   }
   return (
     <p className="text-xs text-stone-500">
-      {t("Kokoro has no {language} voice, so the narration is read by a voice of another language.", { language: t(TABLE_LANGUAGE_NAMES[language].english, { context: "table.language" }) })}
+      {t("Kokoro has no {language} voice, so the narration is read by a voice of another language.", { language: t(TABLE_LANGUAGE_NAMES[language].english) })}
     </p>
   );
 }

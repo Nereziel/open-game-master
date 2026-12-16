@@ -1,3 +1,4 @@
+import type { Locale } from "../../../lib/i18n/translate.ts";
 // The quick-build engine: one set of rules that picks for the player when
 // they ask, and only then. The quiz (QuickBuildQuiz.tsx) asks four questions
 // and turns the answers into a class, a species and a background; "Fill
@@ -17,7 +18,6 @@
 // score order (#330, classAbilities.ts), the class skills' "Suggest the
 // rest" (playstyles.ts), the spell step's starter spells, and a companion's
 // improvements and spell ranking (src/lib/srd/companion-build.ts).
-import type { Locale } from "@/lib/i18n/translate";
 import { asiPickAmount } from "@/lib/srd/race-asi";
 import { ALL_SKILLS, STANDARD_LANGUAGES } from "@/lib/content/mechanics";
 import { textKey } from "@/lib/language/text-logic";

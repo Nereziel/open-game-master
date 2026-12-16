@@ -84,6 +84,7 @@ import { spellLevelOf } from "@/lib/srd/spell-lists";
 import AsiFeatEditor from "@/app/characters/builder/AsiFeatEditor";
 import { useFeatDescs } from "@/app/characters/builder/useFeatDescs";
 import { authoredFeatDesc, featAbilityIncrease } from "@/lib/srd/feat-effects";
+import { heldFeatSpellNames } from "@/lib/srd/feat-spells";
 import { featGrantSpec, featOwed, type FeatChoices, type FeatPicks } from "@/lib/srd/feat-grants";
 import { grantsForHeldTraining, subclassGrants } from "@/lib/srd/subclass-training";
 import { expertiseOptionsAfter, sheetSpellbook } from "@/lib/srd/owed-picks-logic";
@@ -102,8 +103,6 @@ import { bundledSwapSpells, originSwapOffer, originSwapRequest } from "@/lib/dm/
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { featChoice, withFeatChoice } from "@/lib/schemas/sheet";
 import { workshopClassList } from "@/lib/classes/workshop-registry";
-import { archetypeDisplayName } from "@/lib/content/names";
-import { fightingStyleDisplayName, optionDisplayName } from "@/lib/content/option-labels";
 import { useLocale, useT, useTp } from "@/lib/locale";
 
 
@@ -185,7 +184,8 @@ export function LevelUpDialog({
   // by feat name; the server applies them (src/lib/srd/feat-grants.ts).
   const [featChoices, setFeatChoices] = useState<FeatChoices>({});
   const featsPicked = asiChoices.flatMap((choice) => (choice?.mode === "feat" ? [choice.feat] : []));
-  const featDescs = useFeatDescs(featsPicked);
+  // The feats already held too, for the spells they teach (grantedFree).
+  const featDescs = useFeatDescs([...(sheet.feats ?? []), ...featsPicked]);
   const featDescOf = (name: string) => featDescs[textKey(name)] ?? authoredFeatDesc(name) ?? "";
   const featSpecOf = (name: string) => featGrantSpec(featDescOf(name));
   // A half-feat with a choice of score raises the first it offers when the
@@ -673,8 +673,12 @@ export function LevelUpDialog({
   // Read with the scores after this level's improvement (U:UB6).
   const allowance = showSpells ? caster.spellCap : null;
   // The subclass's always-prepared spells never count against the allowance,
-  // nor does a chain warlock's find familiar.
+  // nor does a chain warlock's find familiar, nor what the feats already
+  // held teach (Fey Touched's misty step and its pick, Magic Initiate's
+  // cantrips), as the route counts them (level-up-spells.ts freeSpells).
   const learnedKey = spellGrants.learned.join("|");
+  // Joined, so the set below is rebuilt only when the names change.
+  const featSpellKey = heldFeatSpellNames(sheet, featDescOf).join("|");
   const grantedFree = useMemo(
     () =>
       new Set(
@@ -682,9 +686,10 @@ export function LevelUpDialog({
           // With a workshop choice made here: its option's spells (issue #833).
           ...subclassSpellsFor(classChoice, effectiveSubclass, classLevelAfter, undefined, [...sheet.features, ...optionPicks.map((name) => ({ name, source: "choice" as const }))]),
           ...(learnedKey ? learnedKey.split("|") : []),
+          ...(featSpellKey ? featSpellKey.split("|") : []),
         ].map((name) => textKey(name)),
       ),
-    [classChoice, effectiveSubclass, classLevelAfter, sheet.features, learnedKey, optionPicks],
+    [classChoice, effectiveSubclass, classLevelAfter, sheet.features, learnedKey, featSpellKey, optionPicks],
   );
   // A warlock's Mystic Arcanum: one spell of each level from 6th, learned
   // beside the spells known and never counted in them (mystic-arcanum.ts
@@ -779,7 +784,6 @@ export function LevelUpDialog({
             top: maxCastable ?? 0,
             held: [...knownList, ...pendingList, ...cantripList, ...spellPicks, ...cantripPicks],
             candidates: originCandidates,
-            locale,
             spellOf: (name) => originCandidates.find((spell) => textKey(spell.name) === textKey(name)) ?? null,
           },
         );
@@ -844,7 +848,6 @@ export function LevelUpDialog({
       return null;
     }
     const offSchool = thirdCasterPickRefusal({
-      locale,
       classId: classChoice,
       subclass: effectiveSubclass,
       progression,
@@ -1529,11 +1532,11 @@ export function LevelUpDialog({
                     .map((slot) => (
                       <div key={slot.kind}>
                         <p className="mb-1 mt-2 text-xs uppercase tracking-wide text-amber-200/80">
-                          {t("{label}: {chosen}/{total} chosen", { label: t(slot.label), chosen: slot.total - slot.remaining, total: slot.total })}
+                          {t("{label}: {chosen}/{total} chosen", { label: slot.label, chosen: slot.total - slot.remaining, total: slot.total })}
                         </p>
                         {/* A pick of spells says its rule once; each spell's
                             info opens the spell (as on the builder's class step). */}
-                        {optionKindRule(slot.kind) ? <p className="mb-1 text-[11px] text-stone-400">{t(optionKindRule(slot.kind) ?? "")}</p> : null}
+                        {optionKindRule(slot.kind) ? <p className="mb-1 text-[11px] text-stone-400">{optionKindRule(slot.kind)}</p> : null}
                         <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                           {slot.options.map((option) => {
                             const picked = slot.chosen.some(
@@ -1542,7 +1545,6 @@ export function LevelUpDialog({
                             const already =
                               picked &&
                               !optionPicks.includes(optionFeatureName(slot.kind, option.n));
-                            const label = optionDisplayName(option, locale);
                             return (
                               <div
                                 key={option.n}
@@ -1560,22 +1562,22 @@ export function LevelUpDialog({
                                   onClick={() => toggleOption(slot, option.n)}
                                   className="grow text-left"
                                 >
-                                  <span className="block">{label}</span>
+                                  <span className="block">{option.n}</span>
                                   {already || option.req || !optionPicksSpells(slot.kind) ? (
                                     <span className="block text-[11px] text-stone-500">
                                       {already ? t("Already known. ") : ""}
-                                      {option.req ? t("Requires {req}. ", { req: t(option.req) }) : ""}
-                                      {optionPicksSpells(slot.kind) ? "" : t(option.d)}
+                                      {option.req ? t("Requires {req}. ", { req: option.req }) : ""}
+                                      {optionPicksSpells(slot.kind) ? "" : option.d}
                                     </span>
                                   ) : null}
                                 </button>
                                 {optionPicksSpells(slot.kind) ? (
-                                  <InfoButton label={label} note={t(option.d)} reference={{ kind: "spells", slug: contentSlug(option.n), name: option.n }} />
+                                  <InfoButton label={option.n} note={option.d} reference={{ kind: "spells", slug: contentSlug(option.n), name: option.n }} />
                                 ) : (
                                   <InfoButton
-                                    label={label}
-                                    meta={option.req ? t("Requires {req}", { req: t(option.req) }) : undefined}
-                                    text={t(option.d)}
+                                    label={option.n}
+                                    meta={option.req ? t("Requires {req}", { req: option.req }) : undefined}
+                                    text={option.d}
                                   />
                                 )}
                               </div>
@@ -1615,8 +1617,8 @@ export function LevelUpDialog({
                               : "border-stone-700 hover:border-amber-800 hover:bg-stone-900",
                           )}
                         >
-                          <span className="block text-sm">{fightingStyleDisplayName(style, locale)}</span>
-                          <span className="block text-xs text-stone-400">{t(style.description)}</span>
+                          <span className="block text-sm">{style.name}</span>
+                          <span className="block text-xs text-stone-400">{style.description}</span>
                         </button>
                       );
                     })}
@@ -1654,7 +1656,7 @@ export function LevelUpDialog({
                             onClick={() => chooseSubclass(name)}
                             className="flex grow items-center justify-between gap-2 py-2 text-left"
                           >
-                            <span>{archetypeDisplayName(classChoice, name, locale, archetype ? { ...archetype, slug: archetype.id } : undefined)}</span>
+                            <span>{name}</span>
                             {builtInSubclasses.some(
                               (entry) => textKey(entry) === textKey(name),
                             ) ? (
@@ -1668,8 +1670,8 @@ export function LevelUpDialog({
                             )}
                           </button>
                           <InfoButton
-                            label={archetypeDisplayName(classChoice, name, locale, archetype ? { ...archetype, slug: archetype.id } : undefined)}
-                            text={archetype?.localizedDesc || archetype?.desc || subclassBlurb(classChoice, name) || undefined}
+                            label={name}
+                            text={archetype?.desc || subclassBlurb(classChoice, name) || undefined}
                             reference={
                               archetype ? { kind: "archetypes", slug: archetype.id, name } : undefined
                             }
@@ -1804,7 +1806,7 @@ export function LevelUpDialog({
                       </div>
                     </div>
                   ) : null}
-                  {originOffer ? <LevelUpChangePick offer={originOffer} change={originShown} onChange={pickOrigin} bundledOrigin /> : null}
+                  {originOffer ? <LevelUpChangePick offer={originOffer} change={originShown} onChange={pickOrigin} /> : null}
                   <SpellBook
                     tiles={levelUpTiles}
                     maxLevel={maxCastable ?? 0}

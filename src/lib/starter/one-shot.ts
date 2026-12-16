@@ -1,7 +1,6 @@
+import type { Locale } from "../i18n/translate.ts";
 import { createCampaign, getCampaignForUser, setDmOutline, type Campaign } from "@/lib/db/campaigns";
 import { getClock, setClockInstant } from "@/lib/db/clock";
-import type { Locale } from "@/lib/i18n/translate";
-import { serverLanguageOfLocale } from "@/lib/i18n/locale";
 import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@/lib/dm/calendar";
 
 // The starter one-shot: a table that opens in ten minutes for people who
@@ -53,40 +52,33 @@ export const STARTER_ONE_SHOT_FR = {
   ].join("\n\n"),
 };
 
-// The Czech table uses the same adventure and canonical identity.
-const STARTER_ONE_SHOT_CS = {
-  title: "Umlklý zvon v Marrowově Brodě",
-  tagline: "Dobrodružství na jeden večer pro začátečníky s připravenými hrdiny.",
-  description:
-    "Marrowův Brod je vesnice na břehu řeky se čtyřiceti obyvateli. Zvon v její kapli odbíjel hodiny už dvě stě let. Před třemi nocemi umlkl. Kostelníka od té doby nikdo neviděl, přívoz po setmění nejezdí a vesnická rada vyplatí dvacet zlaťáků na osobu tomu, kdo zjistí proč. Přicházíte za soumraku, když se nad řekou zvedá mlha.",
-  theme: "Vesnice u řeky zahalená mlhou, kaple na kopci a krypta pod ní",
+const STARTER_ONE_SHOT_TR = {
+  title: "Marrow Geçidi’nin Sessiz Çanı",
+  tagline: "Yeni başlayanlar için hazır kahramanlarla bir akşamlık macera.",
+  description: "Marrow Geçidi, kırk kişinin yaşadığı bir nehir köyü. Şapelin çanı iki yüz yıldır her saat başı çalardı. Üç gece önce sustu. O günden beri çancı ortalıkta yok, sandal hava karardıktan sonra karşıya geçmiyor. Köy meclisi çanın neden sustuğunu öğrenenlere kişi başı yirmi altın verecek. Sudan sis yükselirken, gün batımında köye varıyorsunuz.",
+  theme: "Sise gömülmüş bir nehir köyü, tepedeki şapel ve altındaki mahzen",
   outline: [
-    "JEDNORÁZOVÉ DOBRODRUŽSTVÍ: tři části, jeden večer. Udržuj scény krátké, každých několik pasáží dej družině možnost rozhodnout se a uzavři příběh ve třetí části. Po celou dobu 1. úroveň; žádný postup na vyšší úroveň.",
-    "Pravda: kostelník Aldo Merrin sám ukradl zvon z kaple, aby splatil dluh u pašeráka. Jeho švagr Tam (převozník) mu pomohl spustit zvon do zatopené krypty pod kaplí. Chtěli ho prodat po proudu řeky. Aldo se následující noc vrátil sám, aby zvon přemístil, vyrušil dávné mrtvé a byl zabit. Nyní se kryptou potuluje jako ghúl. Tam je vyděšený, lže a nese vinu.",
-    "Část 1, vesnice za soumraku: nabídka rady (matka Hesk, rázná a unavená), opuštěná kostelníkova chalupa (účetní kniha s přeškrtnutými dluhy a pašeráckou značkou v podobě rybářského háčku), Tam u přívozu, který se nikomu nedokáže podívat do očí. Úspěšné ověření Přesvědčování nebo Vhledu při jednání s Tamem odhalí dluh; při neúspěchu se družina vydá ke kapli pouze s účetní knihou. Odměňuj zvídavost a nikdy nezablokuj další postup.",
-    "Část 2, kaple a krypta: lano ve zvonici je čistě přeříznuté, stopy po vlečení vedou ke schodům do krypty a v dolní kryptě sahá černá voda po kolena. Hrozby v pořadí: hejno obřích krys v kostnici, smyčková past na schodech (SO 12 při ověření Vnímání k jejímu odhalení, 1k6 zranění při spuštění), nakonec ghúl, jímž se stal Aldo, v místnosti se zvonem vedle samotného zvonu. Čtyři hrdinové na 1. úrovni mohou ghúla porazit; dva nebo tři by měli dostat možnost vlákat ho do vody nebo zatarasit dveře. Aldo stále nosí kostelníkův klíč na šňůrce; předem naznač nebezpečí ghúlovy paralýzy.",
-    "Část 3, zúčtování: zvon je nalezen a hrdinové se rozhodnou, co řeknou. Pokud Tama odhalí, rada ho vyžene a přívoz bude potřebovat nového převozníka. Pokud ho budou krýt, zvon se znovu rozezní a dluh je bude pronásledovat po proudu řeky jako námět na další večer. V obou případech se za úsvitu rozezní zvon. Uzavři příběh zvukem nesoucím se nad vodou a zeptej se každého hráče, co jeho hrdina udělá s dvaceti zlaťáky.",
-    "Atmosféra: mírný gotický horor u řeky, mlha a světlo lamp, bez krvavých detailů. CP: matka Hesk (rada), Tam Rill (převozník), Aldo Merrin (kostelník), vdova Pell (vede hostinec, ví o každém všechno a vyměňuje klepy za pomoc u kamen).",
+    "Tek akşamlık macera, üç aşama. Sahneleri kısa tut, gruba birkaç anlatımda bir karar verdir ve üçüncü aşamada bitir. Karakterler macera boyunca 1. seviyede kalır.",
+    "Gerçek: Çancı Aldo Merrin, kaçakçılara olan borcunu kapatmak için şapelin çanını çaldı. Kayıkçı Tam Rill, akrabası Aldo’ya çanı nehrin aşağısında satmak üzere şapelin altındaki su basmış mahzene indirmesinde yardım etti. Aldo ertesi gece çanı taşımak için tek başına dönünce kadim ölüleri uyandırdı ve öldürüldü. Şimdi mahzende bir Ghoul olarak dolaşıyor. Tam hem suçlu hem korkuyor ve gerçeği saklıyor.",
+    "Birinci aşama, gün batımında köy. Yorgun ve sivri dilli Hesk Ana meclisin teklifini iletir. Çancının boş evindeki defterde üstü çizili borçlar ve balık kancası biçiminde bir kaçakçı işareti vardır. Sandalın başındaki Tam kimseyle göz göze gelmez. Tam’a karşı başarılı bir Persuasion veya Insight testi borcu ortaya çıkarır. Başarısızlıkta grup elindeki defterle şapele gider. Merakı ödüllendir ve yolu kapatma.",
+    "İkinci aşama, şapel ve mahzen. Çan ipi temizce kesilmiş, merdivene kadar sürükleme izleri var. Alt mahzende diz boyu kara su birikmiş. Sırayla kemiklikte dev sıçan sürüsü, merdivende bir kapan (fark etmek için ZS 12 Perception, tetiklenirse 1d6 hasar) ve çan odasında Aldo’dan dönüşen Ghoul bekler. Dört 1. seviye kahraman Ghoul ile baş edebilir. İki veya üç kahramana onu suya çekme veya kapıyı barikatla kapatma fırsatı ver. Aldo çancının anahtarını boynunda taşır. Ghoul’un felç tehlikesini önceden sezdir.",
+    "Üçüncü aşama, hesaplaşma. Kahramanlar çanı bulur ve ne söyleyeceklerine karar verir. Tam’ı ele verirlerse meclis onu sürer ve yeni bir kayıkçı aranır. Onu korurlarsa çan yeniden çalar ve borcun ucu bir sonraki macera için nehrin aşağısına uzanır. Her durumda çan şafakta çalar. Suyun üzerinde yankılanan sesle bitir ve her oyuncuya kahramanının yirmi altınla ne yapacağını sor.",
+    "Ton: nehir kıyısında hafif gotik korku, sis ve lamba ışığı. Kanlı tasvirlerden kaçın. Karakterler: meclisten Hesk Ana, kayıkçı Tam Rill, çancı Aldo Merrin, köyün dedikodularını bilen ve ocakta yardım karşılığında anlatan hancı Dul Pell.",
   ].join("\n\n"),
 };
 
 // The seed the creator reads: the request’s language, English by default,
 // so an English table’s stored premise and spine stay English.
-const STARTER_ONE_SHOT_BY_LOCALE: Partial<Record<Locale, Omit<typeof STARTER_ONE_SHOT, "id">>> = {
-  fr: STARTER_ONE_SHOT_FR,
-  cs: STARTER_ONE_SHOT_CS,
-};
-
 export function starterSeedFor(locale: Locale) {
-  const localized = STARTER_ONE_SHOT_BY_LOCALE[locale];
-  return localized ? { ...STARTER_ONE_SHOT, ...localized } : STARTER_ONE_SHOT;
+  if (locale === "fr") return { ...STARTER_ONE_SHOT, ...STARTER_ONE_SHOT_FR };
+  if (locale === "tr") return { ...STARTER_ONE_SHOT, ...STARTER_ONE_SHOT_TR };
+  return STARTER_ONE_SHOT;
 }
 
 // narration: whether the server can read aloud (narrationAvailable in
 // src/lib/capabilities.ts); unsaid, the table's switch starts on.
 export function createStarterCampaign(userId: string, options: { solo: boolean; narration?: boolean; locale?: Locale }): Campaign {
-  const locale = options.locale ?? "en";
-  const seed = starterSeedFor(locale);
+  const seed = starterSeedFor(options.locale ?? "en");
   const campaign = createCampaign(userId, {
     title: seed.title,
     description: seed.description,
@@ -97,13 +89,13 @@ export function createStarterCampaign(userId: string, options: { solo: boolean; 
     gameSettings: {
       dmMode: "ai",
       genre: "high_fantasy",
-      tableLanguage: serverLanguageOfLocale(locale),
       campaignLength: "short",
+      ...(options.locale === "tr" ? { tableLanguage: "turkish" } : {}),
       ttsEnabled: options.narration ?? true,
       // The outline is written below, before anyone presses Begin, so the
       // setup pass stands aside (src/lib/dm/setup.ts runs only for a table
       // with no outline yet) and the arc planner builds from the outline.
-      // Keep the table language aligned with the localized premise and outline.
+      // The setting stays at its default; it has nothing to do here.
       aiStorySetup: true,
     },
   });

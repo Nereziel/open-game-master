@@ -3,7 +3,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown, FileCode, FileDown, FileText, FileType, type LucideIcon } from "lucide-react";
 import { useT } from "@/lib/locale";
-import type { Locale } from "@/lib/i18n/translate";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
@@ -20,9 +19,9 @@ const OPTIONS: { format: ExportFormat; labelKey: string; hintKey: string; icon: 
   { format: "docx", labelKey: "Word (.docx)", hintKey: "Microsoft Word", icon: FileText },
 ];
 
-export function downloadStory(campaignId: string, format: ExportFormat, locale: Locale) {
+function triggerDownload(campaignId: string, format: ExportFormat) {
   const anchor = document.createElement("a");
-  anchor.href = `/api/campaigns/${campaignId}/export?${new URLSearchParams({ format, locale })}`;
+  anchor.href = `/api/campaigns/${campaignId}/export?format=${format}`;
   anchor.download = "";
   document.body.appendChild(anchor);
   anchor.click();
@@ -71,7 +70,7 @@ export function ExportMenu({
           {OPTIONS.map((option) => (
             <DropdownMenu.Item
               key={option.format}
-              onSelect={() => downloadStory(campaignId, option.format, t.locale)}
+              onSelect={() => triggerDownload(campaignId, option.format)}
               className="session-menu-row"
             >
               <option.icon className="size-4 shrink-0 text-amber-300/80" />

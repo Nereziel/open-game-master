@@ -590,52 +590,6 @@ test("while the guess holds two blades, the Draw card offers no draw that would 
   assert.deepEqual(bow.choice.options.map((option) => option.value), ["Longbow"]);
 });
 
-const { engineRefusalKey, spendActionReason } = await import("../src/lib/dm/player-refusals.ts");
-const { spendAction, CASTING_HELD } = await import("../src/lib/dm/action-budget.ts");
-const { canAct } = await import("../src/lib/dm/can-act.ts");
-for (const locale of ["cs", "fr"]) {
-  installCatalog(locale, JSON.parse(fs.readFileSync(new URL(`../src/lib/i18n/${locale}.json`, import.meta.url), "utf8")));
-}
-test("player refusal display localizes without altering canonical rules or budgets", () => {
-  const hero = sheet({ currentHp: 0 });
-  const snapshot = structuredClone(hero);
-  const verdict = canAct({ sheet: hero, encounter: null, kind: "move" });
-  assert.equal(verdict.ok, false);
-  assert.match(verdict.error, /at 0 HP and cannot move/);
-  const used = budget({ actionUsed: true, interaction: { what: "drawing Old Sword", weapons: 1 } });
-  const before = structuredClone(used);
-  const input = { who: "Kael", what: "drawing New Sword" };
-  const canonical = spendInteraction(used, input);
-  assert.equal(canonical.ok, false);
-  assert.match(canonical.error, /Old Sword/);
-  const action = spendAction(used, "action", "Handling a shield", "Kael");
-  assert.equal(action.ok, false);
-  for (const locale of ["en", "cs", "fr"]) {
-    const t = (key, vars) => translate(locale, key, vars);
-    const displayed = engineRefusalKey(verdict.error, "move", hero.name, "", t);
-    assert.match(displayed, /Kael/);
-    assert.equal(displayed === verdict.error, locale === "en");
-    const refusal = spendInteraction(used, { ...input, displayWhat: t("drawing {item}", { item: "New Sword" }) }, t);
-    assert.equal(refusal.ok, false);
-    assert.equal(refusal.refused, canonical.refused);
-    assert.match(refusal.error, /New Sword/);
-    assert.doesNotMatch(refusal.error, /Old Sword/);
-    const shield = spendActionReason(used, "action", "Handling a shield", "Kael", action.error, t, t("Handling a shield"));
-    assert.match(shield, /Kael/);
-    assert.equal(shield === action.error, locale === "en");
-    const casting = budget({ actionUsed: true, oncePerTurn: [CASTING_HELD] });
-    const cast = spendAction(casting, "action", "Handling a shield", "Kael");
-    assert.equal(cast.ok, false);
-    assert.match(cast.error, /clear_condition/);
-    assert.doesNotMatch(spendActionReason(casting, "action", "Handling a shield", "Kael", cast.error, t), /clear_condition/);
-    assert.equal(engineRefusalKey("Unrecognized refusal.", "free", "Kael", "", t), "Unrecognized refusal.");
-    const free = spendInteraction(budget(), { ...input, displayWhat: t("drawing {item}", { item: "New Sword" }) }, t);
-    assert.deepEqual(free.budget.interaction, { what: input.what, weapons: 0 });
-  }
-  assert.deepEqual(hero, snapshot);
-  assert.deepEqual(used, before);
-});
-
 test("a workshop item that heals and is no potion is a card of its own, and each row says what it heals", () => {
   const bread = { name: "Baker's Bread", qty: 3, tags: ["food"], gear: { tags: ["food"], heals: "5" } };
   const potion = { name: "Potion of Healing", qty: 1 };

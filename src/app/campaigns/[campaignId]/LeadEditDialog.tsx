@@ -22,7 +22,7 @@ import {
   equipmentFrom,
   highestStoredSlot,
   itemRowsOf,
-  useLeadItemReferences,
+  levelMeta,
   spellListOf,
   syncCasterLists,
   type ItemRow,
@@ -30,9 +30,11 @@ import {
 } from "./LeadEditParts";
 import { coinCorrection, coinFields, earnedExpertise, expertiseOverCap, skillLevelsOf, trainingFrom, type SkillLevel } from "./lead-edit-logic";
 import { acBreakdownFor, effectiveAcFor, skillLabel, SRD_SKILLS } from "@/lib/srd";
-import { leadItemName, leadItemMeta, leadSpellMeta } from "./lead-edit-display";
+import { magicItemBonus, rowName } from "@/lib/srd/item-row";
+import { contentName } from "@/lib/content/names";
 import { isCantripName } from "@/lib/srd/spell-lists";
 import { spellStyleFor } from "@/lib/srd/spell-prep";
+import { priceText } from "@/lib/srd/currency";
 import MultiContentPicker from "@/app/characters/builder/MultiContentPicker";
 import { ABILITIES, type Ability, type CharacterSheet, type Proficiencies } from "@/lib/schemas/sheet";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
@@ -85,7 +87,6 @@ export function LeadEditDialog({
   const [conditions, setConditions] = useState(sheet.conditions.join(", "));
   const [items, setItems] = useState<ItemRow[]>(() => itemRowsOf(sheet.equipment));
   const [editingItem, setEditingItem] = useState<number | null>(null);
-  const itemReferences = useLeadItemReferences(campaignId, items.map((row) => row.base), locale);
   const [prepared, setPrepared] = useState<string[]>(sheet.spellcasting?.prepared ?? []);
   const [known, setKnown] = useState<string[]>(sheet.spellcasting?.known ?? []);
   const [cantrips, setCantrips] = useState<string[]>(sheet.spellcasting?.cantrips ?? []);
@@ -151,8 +152,13 @@ export function LeadEditDialog({
   }
 
   function shownItem(row: ItemRow): { text: string; differs: boolean } {
-    const text = leadItemName({ ...row.base, name: row.name }, locale, itemReferences && row.base.slug ? itemReferences.get(row.base.slug) : undefined);
-    return { text, differs: text !== row.name };
+    const { name: stored, base } = row;
+    const { slug } = base;
+    const lookup = rowName({ ...base, name: stored });
+    const mapped = contentName("items", slug ? { slug, name: lookup } : lookup, locale);
+    const bonus = magicItemBonus(stored);
+    const text = bonus ? `${mapped} +${bonus}` : mapped;
+    return { text, differs: text !== stored };
   }
 
   function splitList(raw: string): string[] {
@@ -288,6 +294,8 @@ export function LeadEditDialog({
 
   const field =
     cn(ui.input, "px-2.5 py-1.5");
+  const spellLabel = (name: string) => contentName("spells", name, locale);
+  const featLabel = (name: string) => contentName("feats", name, locale);
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -446,7 +454,7 @@ export function LeadEditDialog({
               <div className="flex items-center gap-2">
                 <GameIcon icon={{ kind: "item", key: row.name, family: "item-gear" }} size="size-6" className="shrink-0" />
                 {row.base.slug ? (
-                  <span className={cn(field, "truncate")} title={shown}>{shown}</span>
+                  <span className={cn(field, "truncate")}>{shown}</span>
                 ) : editingItem !== index && differs ? (
                   <button
                     type="button"
@@ -493,7 +501,9 @@ export function LeadEditDialog({
                     })),
                   ])
                 }
-                renderMeta={(entry) => leadItemMeta(entry, locale)}
+                renderMeta={(entry) =>
+                  [entry.kind, entry.rarity ?? priceText(entry.cost ?? "")].filter(Boolean).join(" · ")
+                }
               />
             </div>
           </div>
@@ -505,7 +515,7 @@ export function LeadEditDialog({
                 <span className="eyebrow text-[10px] text-amber-400/80">{t("Cantrips", { context: "lead.edit.cantrips" })}</span>
                 <ChipList
                   values={cantrips}
-                  kind="spells"
+                  labelFor={spellLabel}
                   onRemove={(value) =>
                     setCantrips((list) => list.filter((entry) => entry !== value))
                   }
@@ -524,7 +534,7 @@ export function LeadEditDialog({
                 <span className="eyebrow text-[10px] text-amber-400/80">{t("Known", { context: "lead.edit.known" })}</span>
                 <ChipList
                   values={known}
-                  kind="spells"
+                  labelFor={spellLabel}
                   onRemove={(value) => setKnown((list) => list.filter((entry) => entry !== value))}
                 />
                 <MultiContentPicker
@@ -536,7 +546,7 @@ export function LeadEditDialog({
                     addCantrips(entries);
                     setKnown((list) => [...list, ...spellNamesOf(entries)]);
                   }}
-                  renderMeta={(entry) => leadSpellMeta(entry, locale)}
+                  renderMeta={(entry) => levelMeta(entry, t)}
                 />
               </div>
               ) : null}
@@ -545,7 +555,7 @@ export function LeadEditDialog({
                   <span className="eyebrow text-[10px] text-amber-400/80">{t("Spellbook")}</span>
                   <ChipList
                     values={spellbook}
-                    kind="spells"
+                    labelFor={spellLabel}
                     onRemove={(value) => {
                       setSpellbook((list) => list.filter((entry) => entry !== value));
                       setPrepared((list) => list.filter((entry) => entry !== value));
@@ -560,7 +570,7 @@ export function LeadEditDialog({
                       addCantrips(entries);
                       setSpellbook((list) => [...list, ...spellNamesOf(entries)]);
                     }}
-                    renderMeta={(entry) => leadSpellMeta(entry, locale)}
+                    renderMeta={(entry) => levelMeta(entry, t)}
                   />
                 </div>
               ) : null}
@@ -569,7 +579,7 @@ export function LeadEditDialog({
                 <span className="eyebrow text-[10px] text-amber-400/80">{t("Prepared")}</span>
                 <ChipList
                   values={prepared}
-                  kind="spells"
+                  labelFor={spellLabel}
                   onRemove={(value) =>
                     setPrepared((list) => list.filter((entry) => entry !== value))
                   }
@@ -588,7 +598,7 @@ export function LeadEditDialog({
                       setSpellbook((list) => [...list, ...names.filter((name) => !list.includes(name))]);
                     }
                   }}
-                  renderMeta={(entry) => leadSpellMeta(entry, locale)}
+                  renderMeta={(entry) => levelMeta(entry, t)}
                 />
               </div>
               ) : null}
@@ -597,7 +607,7 @@ export function LeadEditDialog({
                   <span className="eyebrow text-[10px] text-sky-300/80">{t("Prepared at the next long rest")}</span>
                   <ChipList
                     values={pending}
-                    kind="spells"
+                    labelFor={spellLabel}
                     onRemove={(value) => setPending((list) => list.filter((entry) => entry !== value))}
                   />
                 </div>
@@ -610,7 +620,7 @@ export function LeadEditDialog({
             <SectionHead title={t("Feats")} glyph="rest-level-up" level="h3" aside={feats.length || null} />
             <ChipList
               values={feats}
-              kind="feats"
+              labelFor={featLabel}
               onRemove={(value) => setFeats((list) => list.filter((entry) => entry !== value))}
             />
             <MultiContentPicker

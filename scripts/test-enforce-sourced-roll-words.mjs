@@ -24,7 +24,7 @@
 //     given, and who it is recorded for is who it was before: a character it
 //     lands on, and nobody where it lands on a creature or an object;
 //   - the whole table sees it, and it is on one turn or one line;
-//   - a French table's card reads in French and a Czech one in Czech:
+//   - a French table's card reads in French and a Spanish one in Spanish:
 //     the fall and the GM in front in the reader's language, a trap, a
 //     draught and a GM's own words as they were named, a kind of harm by its
 //     word, and a spell a source throws by its row's name;
@@ -34,7 +34,7 @@
 // Not driven here: a fall into a fissure (src/lib/dm/zone-quake.ts), which
 // scripts/test-enforce-cast-roll-words.mjs drives with the quake that opens
 // it and holds to its fields; and the damage of a cast whose caster has left
-// the table (src/lib/dm/roll-card.ts castersRoll with neither a sheet nor a
+// the table (src/lib/dm/roll-card.ts castersWordedDamage with neither a sheet nor a
 // creature: a curse's later damage, Acid Arrow's second burn, a feature's
 // damage on a creature that comes back), which needs a sheet deleted in the
 // middle of its own spell. Nor the GM's own dice on a character's pet or on
@@ -58,14 +58,14 @@ const { invokeEngine } = await import("../src/lib/dm/invoke.ts");
 const { contentName } = await import("../src/lib/content/names.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
-await import("../src/lib/i18n/cs-catalog.ts");
+await import("../src/lib/i18n/es-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { rollAbility, rollKeepsConcentration, rollResists, rollSkill } = await import("../src/lib/roll-parts.ts");
 const { makesWords, rollSentence, THROWN_WORDS, THROWN_WORDS_VERSION } = await import("../src/lib/roll-words.ts");
 const { hiddenFromSeat } = await import("../src/lib/table-delivery.ts");
 
 const fr = Object.assign((key, vars) => translate("fr", key, vars), { locale: "fr" });
-const cs = Object.assign((key, vars) => translate("cs", key, vars), { locale: "cs" });
+const es = Object.assign((key, vars) => translate("es", key, vars), { locale: "es" });
 
 assert.equal(THROWN_WORDS_VERSION, 10);
 
@@ -136,8 +136,8 @@ const sourced = (made) => made.filter((roll) => (roll.kind === "attack" || roll.
 // for and its card. `before`: the sentence the site wrote by hand. `thrown`:
 // what was thrown, whole. `on`: whom it lands on, each as the roll's own row
 // has them. `source`: its roller. `sheet`: the character it is recorded for;
-// with none it is on no sheet. `french`, `czech`: its words on a card.
-function holds(roll, { kind = "damage", before, thrown, on, source, sheet = null, french, czech }) {
+// with none it is on no sheet. `french`, `spanish`: its words on a card.
+function holds(roll, { kind = "damage", before, thrown, on, source, sheet = null, french, spanish }) {
   assert.ok(roll, `no roll "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, kind, `${what}: its kind`);
@@ -159,7 +159,7 @@ function holds(roll, { kind = "damage", before, thrown, on, source, sheet = null
   assert.equal(homeProblem(roll.id), null, `${what}: it is on one turn or one line`);
   // The source is in front of the card and is not said again in its words.
   assert.equal(rollCardLabel(fr, roll, sheet?.name), card("fr", source, kind, french), `${what}: a French table's card`);
-  assert.equal(rollCardLabel(cs, roll, sheet?.name), card("cs", source, kind, czech), `${what}: a Czech table's card`);
+  assert.equal(rollCardLabel(es, roll, sheet?.name), card("es", source, kind, spanish), `${what}: a Spanish table's card`);
   if (source.hazard !== "fall" && source.hazard !== "gm") {
     assert.equal(roll.detail.includes(source.name), false, `${what}: its words say its source a second time`);
   }
@@ -181,9 +181,9 @@ function sentTo(world, sheet, roll) {
 // throws its d4 twice.
 const DARTS = by("trap", "Poison Darts");
 const DART_DAMAGE = {
-  "1d4": ["piercing", "1d4 perforant", "1d4 bodné"],
-  "1d4+1d4": ["piercing", "1d4+1d4 perforant", "1d4+1d4 bodné"],
-  "2d10": ["poison", "2d10 poison", "2d10 jedové"],
+  "1d4": ["piercing", "1d4 perforant", "1d4 perforante"],
+  "1d4+1d4": ["piercing", "1d4+1d4 perforant", "1d4+1d4 perforante"],
+  "2d10": ["poison", "2d10 poison", "2d10 veneno"],
 };
 function holdsDarts(made, on, name, sheet) {
   const rolls = sourced(made);
@@ -192,12 +192,12 @@ function holdsDarts(made, on, name, sheet) {
   assert.ok(rolls.some((roll) => roll.expression === "2d10"), "no dart's poison was rolled");
   for (const roll of rolls) {
     if (roll.kind === "attack") {
-      holds(roll, { kind: "attack", before: `Attack vs ${name}, AC 12`, thrown: { say: "attack", at: 12 }, on: [on], source: DARTS, sheet, french: `Attaque c/ ${name}, CA 12`, czech: `Útok proti ${name}, OČ 12` });
+      holds(roll, { kind: "attack", before: `Attack vs ${name}, AC 12`, thrown: { say: "attack", at: 12 }, on: [on], source: DARTS, sheet, french: `Attaque c/ ${name}, CA 12`, spanish: `Ataque contra ${name}, CA 12` });
       continue;
     }
-    const [type, french, czech] = DART_DAMAGE[roll.expression] ?? [];
+    const [type, french, spanish] = DART_DAMAGE[roll.expression] ?? [];
     assert.ok(type, `"${roll.detail}": dice the darts do not throw`);
-    holds(roll, { before: `${roll.expression} ${type} on ${name}`, thrown: { say: "plain", dice: roll.expression, type }, on: [on], source: DARTS, sheet, french: `${french} sur ${name}`, czech: `${czech} na ${name}` });
+    holds(roll, { before: `${roll.expression} ${type} on ${name}`, thrown: { say: "plain", dice: roll.expression, type }, on: [on], source: DARTS, sheet, french: `${french} sur ${name}`, spanish: `${spanish} sobre ${name}` });
   }
 }
 
@@ -210,16 +210,16 @@ await test("a trap's attack and what its hit deals (apply_hazard with Poison Dar
   holdsDarts(onGoblin.made, asEnemy(goblin), "Goblin", null);
 });
 
-await test("what a trap's failed save deals (apply_hazard with Fire-Breathing Statue, on a character and on a creature): \"4d10 fire on Aria\", which a French table reads \"4d10 feu sur Aria\" and a Czech one \"4d10 ohnivé na Aria\"", async () => {
+await test("what a trap's failed save deals (apply_hazard with Fire-Breathing Statue, on a character and on a creature): \"4d10 fire on Aria\", which a French table reads \"4d10 feu sur Aria\" and a Spanish one \"4d10 fuego sobre Aria\"", async () => {
   const { world, heroes: [aria], foes: { Goblin: goblin } } = await table([fighter("Aria")], ["Goblin"]);
   const statue = by("trap", "Fire-Breathing Statue");
   // The d20 of the save: a 1 fails it.
   const onAria = await rolled(world, [1], () => world.invoke("apply_hazard", { type: "trap", trap: "Fire-Breathing Statue", characterIds: [aria.id] }));
   assert.equal(sourced(onAria.made).length, 1);
-  holds(sourced(onAria.made)[0], { before: "4d10 fire on Aria", thrown: { say: "plain", dice: "4d10", type: "fire" }, on: [asSheet(aria)], source: statue, sheet: aria, french: "4d10 feu sur Aria", czech: "4d10 ohnivé na Aria" });
+  holds(sourced(onAria.made)[0], { before: "4d10 fire on Aria", thrown: { say: "plain", dice: "4d10", type: "fire" }, on: [asSheet(aria)], source: statue, sheet: aria, french: "4d10 feu sur Aria", spanish: "4d10 fuego sobre Aria" });
   const onGoblin = await rolled(world, [1], () => world.invoke("apply_hazard", { type: "trap", trap: "Fire-Breathing Statue", enemyIds: [goblin.id] }));
   assert.equal(sourced(onGoblin.made).length, 1);
-  holds(sourced(onGoblin.made)[0], { before: "4d10 fire on Goblin", thrown: { say: "plain", dice: "4d10", type: "fire" }, on: [asEnemy(goblin)], source: statue, french: "4d10 feu sur Goblin", czech: "4d10 ohnivé na Goblin" });
+  holds(sourced(onGoblin.made)[0], { before: "4d10 fire on Goblin", thrown: { say: "plain", dice: "4d10", type: "fire" }, on: [asEnemy(goblin)], source: statue, french: "4d10 feu sur Goblin", spanish: "4d10 fuego sobre Goblin" });
 });
 
 // A trap written in the table's workshop, by the table's owner.
@@ -234,7 +234,7 @@ async function brew(world, name, data) {
 
 await test("the jaws that bite whoever a trap holds (apply_hazard with Hunting Trap, then take_action escape): \"1d4 piercing on Aria\" as it springs on a character and on a creature; the bundled trap's bite on a failed check to break free is a number and no dice, and stores no roll", async () => {
   const { world, heroes: [aria], foes: { Goblin: goblin } } = await table([fighter("Aria")], ["Goblin"]);
-  const bite = (trap, name) => ({ before: `1d4 piercing on ${name}`, thrown: { say: "plain", dice: "1d4", type: "piercing" }, source: by("trap", trap), french: `1d4 perforant sur ${name}`, czech: `1d4 bodné na ${name}` });
+  const bite = (trap, name) => ({ before: `1d4 piercing on ${name}`, thrown: { say: "plain", dice: "1d4", type: "piercing" }, source: by("trap", trap), french: `1d4 perforant sur ${name}`, spanish: `1d4 perforante sobre ${name}` });
   // The d20 of the save: a 1 fails it, and the jaws close.
   const sprung = await rolled(world, [1], () => world.invoke("apply_hazard", { type: "trap", trap: "Hunting Trap", characterIds: [aria.id] }));
   assert.equal(sourced(sprung.made).length, 1);
@@ -265,7 +265,7 @@ await test("a trap of the table's own whose jaws bite for dice (a workshop trap,
       summary: "Iron jaws: a DC 13 Dexterity save or 1d4 piercing and held; each failed DC 13 Strength check to break free deals 1d4 piercing.",
     },
   });
-  const bite = (name) => ({ before: `1d4 piercing on ${name}`, thrown: { say: "plain", dice: "1d4", type: "piercing" }, source: by("trap", "Bear Jaws"), french: `1d4 perforant sur ${name}`, czech: `1d4 bodné na ${name}` });
+  const bite = (name) => ({ before: `1d4 piercing on ${name}`, thrown: { say: "plain", dice: "1d4", type: "piercing" }, source: by("trap", "Bear Jaws"), french: `1d4 perforant sur ${name}`, spanish: `1d4 perforante sobre ${name}` });
   // The d20 of the save, then of the check to break free: a 1 fails each.
   const sprung = await rolled(world, [1], () => world.invoke("apply_hazard", { type: "trap", trap: "Bear Jaws", characterIds: [aria.id] }));
   assert.equal(sourced(sprung.made).length, 1);
@@ -287,12 +287,12 @@ await test("a trap of the table's own whose jaws bite for dice (a workshop trap,
 
 await test("a fall (apply_hazard falling on a character and on a creature, and damage_enemy with a height): \"30 ft, 3d6 bludgeoning on Aria\", the fall in front, which a French table reads \"La chute · Dégâts (30 pieds, 3d6 contondant sur Aria)\"", async () => {
   const { world, heroes: [aria], foes: { Goblin: goblin } } = await table([fighter("Aria")], ["Goblin"]);
-  const fall = (feet, dice, name) => ({ before: `${feet} ft, ${dice} bludgeoning on ${name}`, thrown: { say: "fall", at: feet, dice, type: "bludgeoning" }, source: THE_FALL, french: `${feet} pieds, ${dice} contondant sur ${name}`, czech: `${feet} stop, ${dice} drtivé na ${name}` });
+  const fall = (feet, dice, name) => ({ before: `${feet} ft, ${dice} bludgeoning on ${name}`, thrown: { say: "fall", at: feet, dice, type: "bludgeoning" }, source: THE_FALL, french: `${feet} pieds, ${dice} contondant sur ${name}`, spanish: `${feet} pies, ${dice} contundente sobre ${name}` });
   const hers = await rolled(world, [], () => world.invoke("apply_hazard", { type: "falling", feet: 30, characterIds: [aria.id] }));
   assert.equal(sourced(hers.made).length, 1);
   holds(sourced(hers.made)[0], { ...fall(30, "3d6", "Aria"), on: [asSheet(aria)], sheet: aria });
   assert.equal(rollCardLabel(fr, sourced(hers.made)[0], aria.name), "La chute · Dégâts (30 pieds, 3d6 contondant sur Aria)");
-  assert.equal(rollCardLabel(cs, sourced(hers.made)[0], aria.name), "Pád · Zranění (30 stop, 3d6 drtivé na Aria)");
+  assert.equal(rollCardLabel(es, sourced(hers.made)[0], aria.name), "La caída · Daño (30 pies, 3d6 contundente sobre Aria)");
   const its = await rolled(world, [], () => world.invoke("apply_hazard", { type: "falling", feet: 20, enemyIds: [goblin.id] }));
   assert.equal(sourced(its.made).length, 1);
   holds(sourced(its.made)[0], { ...fall(20, "2d6", "Goblin"), on: [asEnemy(goblin)] });
@@ -315,26 +315,26 @@ await test("a fall into a pit and its spikes (apply_hazard with Spiked Pit): a c
     source: THE_FALL,
     sheet: aria,
     french: "10 pieds dans Spiked Pit, 1d6 contondant sur Aria",
-    czech: "10 stop do Spiked Pit, 1d6 drtivé na Aria",
+    spanish: "10 pies en Spiked Pit, 1d6 contundente sobre Aria",
   });
-  holds(spikes, { before: "2d10 piercing on Aria", thrown: { say: "plain", dice: "2d10", type: "piercing" }, on: [asSheet(aria)], source: pit, sheet: aria, french: "2d10 perforant sur Aria", czech: "2d10 bodné na Aria" });
+  holds(spikes, { before: "2d10 piercing on Aria", thrown: { say: "plain", dice: "2d10", type: "piercing" }, on: [asSheet(aria)], source: pit, sheet: aria, french: "2d10 perforant sur Aria", spanish: "2d10 perforante sobre Aria" });
   const its = await rolled(world, [], () => world.invoke("apply_hazard", { type: "trap", trap: "Spiked Pit", enemyIds: [goblin.id] }));
   const [drop, points, ...rest] = sourced(its.made);
   assert.deepEqual(rest, []);
-  holds(drop, { before: "10 ft, 1d6 bludgeoning on Goblin", thrown: { say: "fall", at: 10, dice: "1d6", type: "bludgeoning" }, on: [asEnemy(goblin)], source: THE_FALL, french: "10 pieds, 1d6 contondant sur Goblin", czech: "10 stop, 1d6 drtivé na Goblin" });
-  holds(points, { before: "2d10 piercing on Goblin", thrown: { say: "plain", dice: "2d10", type: "piercing" }, on: [asEnemy(goblin)], source: pit, french: "2d10 perforant sur Goblin", czech: "2d10 bodné na Goblin" });
+  holds(drop, { before: "10 ft, 1d6 bludgeoning on Goblin", thrown: { say: "fall", at: 10, dice: "1d6", type: "bludgeoning" }, on: [asEnemy(goblin)], source: THE_FALL, french: "10 pieds, 1d6 contondant sur Goblin", spanish: "10 pies, 1d6 contundente sobre Goblin" });
+  holds(points, { before: "2d10 piercing on Goblin", thrown: { say: "plain", dice: "2d10", type: "piercing" }, on: [asEnemy(goblin)], source: pit, french: "2d10 perforant sur Goblin", spanish: "2d10 perforante sobre Goblin" });
 });
 
 // ---- a draught ----
 
-await test("a Potion of Poison drunk (use_item): \"3d6 poison on Aria\" as it goes down, then \"turn 1, 3d6 poison on Aria\" turn by turn with its dice falling, the potion in front, which a French table reads \"tour 1, 3d6 poison sur Aria\" and a Czech one \"tah 1, 3d6 jedové na Aria\"", async () => {
+await test("a Potion of Poison drunk (use_item): \"3d6 poison on Aria\" as it goes down, then \"turn 1, 3d6 poison on Aria\" turn by turn with its dice falling, the potion in front, which a French table reads \"tour 1, 3d6 poison sur Aria\" and a Spanish one \"turno 1, 3d6 veneno sobre Aria\"", async () => {
   const { world, heroes: [aria] } = await table([fighter("Aria", { equipment: [{ name: "Potion of Poison", qty: 1 }] })]);
   const potion = by("item", "Potion of Poison");
   // The 3d6 as it goes down, then the d20 of the save: a 1 fails it, and the
   // poison runs its course.
   const { made } = await rolled(world, [3, 3, 3, 1], () => world.invoke("use_item", { characterId: aria.id, item: "Potion of Poison" }));
   const [first, ...turns] = sourced(made);
-  holds(first, { before: "3d6 poison on Aria", thrown: { say: "plain", dice: "3d6", type: "poison" }, on: [asSheet(aria)], source: potion, sheet: aria, french: "3d6 poison sur Aria", czech: "3d6 jedové na Aria" });
+  holds(first, { before: "3d6 poison on Aria", thrown: { say: "plain", dice: "3d6", type: "poison" }, on: [asSheet(aria)], source: potion, sheet: aria, french: "3d6 poison sur Aria", spanish: "3d6 veneno sobre Aria" });
   assert.ok(turns.length >= 3, `the poison ran ${turns.length} turns: it takes three saves to end it`);
   let dice = 3;
   for (const [index, roll] of turns.entries()) {
@@ -350,7 +350,7 @@ await test("a Potion of Poison drunk (use_item): \"3d6 poison on Aria\" as it go
       source: potion,
       sheet: aria,
       french: `tour ${turn}, ${roll.expression} poison sur Aria`,
-      czech: `tah ${turn}, ${roll.expression} jedové na Aria`,
+      spanish: `turno ${turn}, ${roll.expression} veneno sobre Aria`,
     });
   }
   assert.equal(dice, 1, "the poison ended before its dice fell to one");
@@ -368,7 +368,7 @@ await test("a hazard in a GM's own words (apply_hazard generic) and a spell cast
   // The d20 of each save: a 1 fails it.
   const pipe = await rolled(world, [1], () => world.invoke("apply_hazard", { type: "generic", characterIds: [aria.id], ...save, damage: "2d6", damageType: "fire", reason: "a burst pipe" }));
   assert.equal(sourced(pipe.made).length, 1);
-  holds(sourced(pipe.made)[0], { before: "2d6 fire on Aria", thrown: { say: "plain", dice: "2d6", type: "fire" }, on, source: by("named", "a burst pipe"), sheet: aria, french: "2d6 feu sur Aria", czech: "2d6 ohnivé na Aria" });
+  holds(sourced(pipe.made)[0], { before: "2d6 fire on Aria", thrown: { say: "plain", dice: "2d6", type: "fire" }, on, source: by("named", "a burst pipe"), sheet: aria, french: "2d6 feu sur Aria", spanish: "2d6 fuego sobre Aria" });
   assert.equal(rollCardLabel(fr, sourced(pipe.made)[0], aria.name), "a burst pipe · Dégâts (2d6 feu sur Aria)");
 
   const glyph = await rolled(world, [1], () => world.invoke("cast_at_player", { characterId: aria.id, spell: "Burning Hands", source: "a glyph on the door", ...save, damage: "3d6", damageType: "fire" }));
@@ -380,7 +380,7 @@ await test("a hazard in a GM's own words (apply_hazard generic) and a spell cast
     source: by("named", "a glyph on the door"),
     sheet: aria,
     french: `${handsFr}, 3d6 feu sur Aria`,
-    czech: "Hořící ruce, 3d6 ohnivé na Aria",
+    spanish: "Burning Hands, 3d6 fuego sobre Aria",
   });
   const alone = await rolled(world, [1], () => world.invoke("cast_at_player", { characterId: aria.id, spell: "Burning Hands", ...save, damage: "3d6", damageType: "fire" }));
   assert.equal(sourced(alone.made).length, 1);
@@ -401,7 +401,7 @@ await test("a hazard in a GM's own words (apply_hazard generic) and a spell cast
     source: by("trap", "a rune trap"),
     sheet: aria,
     french: `${contentName("spells", "Fireball", "fr")}, 8d6 feu sur Aria`,
-    czech: "Ohnivá koule, 8d6 ohnivé na Aria",
+    spanish: "Fireball, 8d6 fuego sobre Aria",
   });
 });
 
@@ -411,16 +411,16 @@ await test("dice an AI GM sends for harm (apply_damage with dice, at the AI's do
   const { world, kit, heroes: [aria], foes: { Goblin: goblin, Bandit: bandit } } = await table([fighter("Aria")], ["Goblin", "Bandit"]);
   const rubble = await rolled(world, [], () => asAi(world, "apply_damage", { characterId: aria.id, dice: "2d6", type: "bludgeoning", reason: "falling rubble" }));
   assert.equal(sourced(rubble.made).length, 1);
-  holds(sourced(rubble.made)[0], { before: "2d6 bludgeoning on Aria", thrown: { say: "plain", dice: "2d6", type: "bludgeoning" }, on: [asSheet(aria)], source: by("named", "falling rubble"), sheet: aria, french: "2d6 contondant sur Aria", czech: "2d6 drtivé na Aria" });
+  holds(sourced(rubble.made)[0], { before: "2d6 bludgeoning on Aria", thrown: { say: "plain", dice: "2d6", type: "bludgeoning" }, on: [asSheet(aria)], source: by("named", "falling rubble"), sheet: aria, french: "2d6 contondant sur Aria", spanish: "2d6 contundente sobre Aria" });
   // No words for it, and a kind of harm that is none of the thirteen: the
   // GM's own dice, and the kind as the model wrote it.
   const rift = await rolled(world, [], () => asAi(world, "apply_damage", { characterId: aria.id, dice: "2d6+3", type: "eldritch" }));
   assert.equal(sourced(rift.made).length, 1);
-  holds(sourced(rift.made)[0], { before: "2d6+3 eldritch on Aria", thrown: { say: "plain", dice: "2d6+3", type: "eldritch" }, on: [asSheet(aria)], source: by("gm", "the harm"), sheet: aria, french: "2d6+3 eldritch sur Aria", czech: "2d6+3 eldritch na Aria" });
+  holds(sourced(rift.made)[0], { before: "2d6+3 eldritch on Aria", thrown: { say: "plain", dice: "2d6+3", type: "eldritch" }, on: [asSheet(aria)], source: by("gm", "the harm"), sheet: aria, french: "2d6+3 eldritch sur Aria", spanish: "2d6+3 eldritch sobre Aria" });
   assert.equal(rollCardLabel(fr, sourced(rift.made)[0], aria.name), "Le MJ · Dégâts (2d6+3 eldritch sur Aria)");
 
   const ice = { source: "hazard", dice: "1d6", type: "cold", reason: "the ice gives way" };
-  const cold = (name) => ({ thrown: { say: "plain", dice: "1d6", type: "cold" }, source: by("named", "the ice gives way"), french: `1d6 froid sur ${name}`, czech: `1d6 chladné na ${name}` });
+  const cold = (name) => ({ thrown: { say: "plain", dice: "1d6", type: "cold" }, source: by("named", "the ice gives way"), french: `1d6 froid sur ${name}`, spanish: `1d6 frío sobre ${name}` });
   const seen = await rolled(world, [], () => asAi(world, "apply_damage", { enemyId: goblin.id, ...ice }));
   assert.equal(sourced(seen.made).length, 1);
   holds(sourced(seen.made)[0], { ...cold("Goblin"), before: "1d6 cold on Goblin", on: [asEnemy(goblin)] });
@@ -430,7 +430,7 @@ await test("dice an AI GM sends for harm (apply_damage with dice, at the AI's do
   // The one sentence here that is not the old one, word for word: the site
   // wrote "1d6 cold on Someone unseen", with the capital of a name that
   // opens a line, in the middle of its words.
-  holds(sourced(unseen.made)[0], { ...cold("someone unseen"), before: "1d6 cold on someone unseen", on: [{ kind: "unseen" }], french: "1d6 froid sur quelqu’un hors de vue", czech: "1d6 chladné na někdo, koho nevidíš" });
+  holds(sourced(unseen.made)[0], { ...cold("someone unseen"), before: "1d6 cold on someone unseen", on: [{ kind: "unseen" }], french: "1d6 froid sur quelqu’un hors de vue", spanish: "1d6 frío sobre alguien fuera de la vista" });
   const stored = JSON.stringify([sourced(unseen.made)[0].detail, sourced(unseen.made)[0].parts, sourced(unseen.made)[0].attacker]);
   assert.equal(stored.includes(bandit.id) || /Bandit/.test(stored), false, "the roll on record names the hidden creature");
 });
@@ -440,11 +440,11 @@ await test("the GM's dice on an object (damage_object with dice): \"2d6 fire on 
   const door = [{ kind: "object", name: "the oak door" }];
   const fire = await rolled(world, [], () => world.invoke("damage_object", { name: "the oak door", material: "wood", size: "medium", damage: "2d6", damageType: "fire" }));
   assert.equal(sourced(fire.made).length, 1);
-  holds(sourced(fire.made)[0], { before: "2d6 fire on the oak door", thrown: { say: "plain", dice: "2d6", type: "fire" }, on: door, source: by("gm", "the GM"), french: "2d6 feu sur the oak door", czech: "2d6 ohnivé na the oak door" });
+  holds(sourced(fire.made)[0], { before: "2d6 fire on the oak door", thrown: { say: "plain", dice: "2d6", type: "fire" }, on: door, source: by("gm", "the GM"), french: "2d6 feu sur the oak door", spanish: "2d6 fuego sobre the oak door" });
   assert.equal(rollCardLabel(fr, sourced(fire.made)[0], undefined), "Le MJ · Dégâts (2d6 feu sur the oak door)");
   const block = await rolled(world, [], () => world.invoke("damage_object", { name: "the oak door", material: "wood", size: "medium", damage: "3d6", reason: "a falling block" }));
   assert.equal(sourced(block.made).length, 1);
-  holds(sourced(block.made)[0], { before: "3d6 on the oak door", thrown: { say: "plain", dice: "3d6" }, on: door, source: by("named", "a falling block"), french: "3d6 sur the oak door", czech: "3d6 na the oak door" });
+  holds(sourced(block.made)[0], { before: "3d6 on the oak door", thrown: { say: "plain", dice: "3d6" }, on: door, source: by("named", "a falling block"), french: "3d6 sur the oak door", spanish: "3d6 sobre the oak door" });
 });
 
 // ---- an area nobody made ----
@@ -452,7 +452,7 @@ await test("the GM's dice on an object (damage_object with dice): \"2d6 fire on 
 await test("an area with no caster (aoe_damage with dice and no creature behind it): one roll that names everyone it catches, \"2d6 fire on Goblin, Aria\", recorded for no one character; a creature the GM keeps off the board is left out of it, and an area that caught only such creatures names nobody", async () => {
   const { world, kit, heroes: [aria], foes: { Goblin: goblin, Bandit: bandit } } = await table([fighter("Aria")], ["Goblin", "Bandit"]);
   const area = { damage: "2d6", type: "fire", saveAbility: "dex", dc: 25, halfOnSave: true };
-  const fire = (names) => ({ before: `2d6 fire${names ? ` on ${names}` : ""}`, thrown: { say: "plain", dice: "2d6", type: "fire" }, french: `2d6 feu${names ? ` sur ${names}` : ""}`, czech: `2d6 ohnivé${names ? ` na ${names}` : ""}` });
+  const fire = (names) => ({ before: `2d6 fire${names ? ` on ${names}` : ""}`, thrown: { say: "plain", dice: "2d6", type: "fire" }, french: `2d6 feu${names ? ` sur ${names}` : ""}`, spanish: `2d6 fuego${names ? ` sobre ${names}` : ""}` });
   const oil = await rolled(world, [1], () => world.invoke("aoe_damage", { ...area, enemyIds: [goblin.id], characterIds: [aria.id], reason: "a vat of oil catches" }));
   assert.equal(sourced(oil.made).length, 1);
   holds(sourced(oil.made)[0], { ...fire("Goblin, Aria"), on: [asEnemy(goblin), asSheet(aria)], source: by("named", "a vat of oil catches") });
@@ -480,12 +480,12 @@ await test("a creature the GM keeps off the board that falls, or that a trap spr
   const fell = await rolled(world, [], () => world.invoke("damage_enemy", { enemyId: bandit.id, source: "hazard", fallFeet: 20 }));
   const [fall] = sourced(fell.made);
   // The record is the GM's: it names the creature.
-  holds(fall, { before: "20 ft, 2d6 bludgeoning on Bandit", thrown: { say: "fall", at: 20, dice: "2d6", type: "bludgeoning" }, on: [asEnemy(bandit)], source: THE_FALL, french: "20 pieds, 2d6 contondant sur Bandit", czech: "20 stop, 2d6 drtivé na Bandit" });
+  holds(fall, { before: "20 ft, 2d6 bludgeoning on Bandit", thrown: { say: "fall", at: 20, dice: "2d6", type: "bludgeoning" }, on: [asEnemy(bandit)], source: THE_FALL, french: "20 pieds, 2d6 contondant sur Bandit", spanish: "20 pies, 2d6 contundente sobre Bandit" });
   const sentFall = sentTo(world, aria, fall);
   assert.equal(sentFall.detail, "20 ft, 2d6 bludgeoning on someone unseen");
   assert.deepEqual(sentFall.parts, { thrown: { say: "fall", at: 20, dice: "2d6", type: "bludgeoning" }, targets: [{ kind: "unseen" }], aim: "on", worded: THROWN_WORDS_VERSION });
   assert.equal(rollCardLabel(fr, sentFall, undefined), "La chute · Dégâts (20 pieds, 2d6 contondant sur quelqu’un hors de vue)");
-  assert.equal(rollCardLabel(cs, sentFall, undefined), "Pád · Zranění (20 stop, 2d6 drtivé na někdo, koho nevidíš)");
+  assert.equal(rollCardLabel(es, sentFall, undefined), "La caída · Daño (20 pies, 2d6 contundente sobre alguien fuera de la vista)");
   clean(sentFall);
 
   const darts = await rolled(world, [20], () => world.invoke("apply_hazard", { type: "trap", trap: "Poison Darts", enemyIds: [bandit.id] }));
@@ -501,7 +501,7 @@ await test("a creature the GM keeps off the board that falls, or that a trap spr
   }
   const attack = sentTo(world, aria, rolls.find((roll) => roll.kind === "attack"));
   assert.equal(rollCardLabel(fr, attack, undefined), "Poison Darts · Jet d’attaque (Attaque c/ quelqu’un hors de vue, CA 12)");
-  assert.equal(rollCardLabel(cs, attack, undefined), `Poison Darts · ${translate("cs", "Attack roll")} (Útok proti někdo, koho nevidíš, OČ 12)`);
+  assert.equal(rollCardLabel(es, attack, undefined), `Poison Darts · ${translate("es", "Attack roll")} (Ataque contra alguien fuera de la vista, CA 12)`);
 
   // A creature the table sees, whose name holds the hidden one's.
   const seen = await rolled(world, [], () => world.invoke("damage_enemy", { enemyId: captain.id, source: "hazard", fallFeet: 10 }));

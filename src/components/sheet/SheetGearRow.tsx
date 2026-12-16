@@ -8,8 +8,9 @@ import { WIELD_LABEL, changeWears, gearWornState, isAttunable, isWeaponRow, isWo
 import { isHeldFocus } from "@/components/sheet/paperdoll-logic";
 import { armorChangeMinutes } from "@/lib/dm/don-doff";
 import { guessStands, matchArmor } from "@/lib/srd/armor";
-import { oneOfKind, wearConflict, type WearConflict } from "@/lib/srd/wear-slots";
-import { itemDisplayName } from "@/lib/content/item-display";
+import { swapQuestion, wearConflict, type WearConflict } from "@/lib/srd/wear-slots";
+import { findNamed } from "@/lib/language/text-logic";
+import { carriedItemLabel } from "@/lib/content/item-labels";
 import { isTack } from "@/lib/srd/tack";
 import { useLocale } from "@/lib/locale";
 import type { CharacterSheet, EquipmentItem } from "@/lib/schemas/sheet";
@@ -72,10 +73,7 @@ export function SheetGearRow({
   // be put on; only body armor is barred in a fight.
   const t = useT();
   const locale = useLocale();
-  // The row reads in the reader's language (gear, weapons, armor), the magic
-  // bonus riding on the translated base; the row's own key, the icon and
-  // every patch sent stay the stored English name.
-  const shownName = itemDisplayName(item, locale);
+  const shownName = carriedItemLabel(item, locale);
   const isArmor = matchArmor(item) !== null;
   const isShield = matchArmor(item)?.category === "shield";
   // What the fight bars now (sheet-state.ts wearLock): the route refused an
@@ -120,11 +118,7 @@ export function SheetGearRow({
   const question = useRef<HTMLDivElement>(null);
   const asking = conflict?.item ?? hands?.item ?? null;
   // The other rows a question names, in the reader's language as this row is.
-  const listed = (names: readonly string[]) => {
-    const labels = names.map((name) => itemDisplayName(sheet.equipment.find((entry) => entry.name === name) ?? { name }, locale, false));
-    return labels.length > 1 ? `${labels.slice(0, -1).join(", ")}${t(" and ")}${labels.at(-1)}` : labels[0] ?? "";
-  };
-  const off = listed(conflict?.wearing ?? []);
+  const listed = (names: readonly string[]) => names.map((name) => carriedItemLabel(findNamed(sheet.equipment, name, (item) => [item.name]) ?? { name }, locale)).join(t(" and "));
   useEffect(() => {
     if (asking) {
       question.current?.scrollIntoView({ block: "nearest" });
@@ -142,11 +136,11 @@ export function SheetGearRow({
     >
       <GameIcon icon={inventoryItemIcon(item)} size="size-6" className="tone-rim" />
       <span className="min-w-0 grow truncate">
-        <span className="sr-only">{t(ITEM_CATEGORY_LABEL[category])}: </span>
+        <span className="sr-only">{ITEM_CATEGORY_LABEL[category]}: </span>
         {shownName}
       </span>
       {idle ? (
-        <span className="motion-pop shrink-0 rounded-full border border-stone-700 px-1.5 text-[10px] text-stone-400" title={t("Worn, but a character wears {kind} at a time, so its magic does not count.", { kind: t(idle) })}>
+        <span className="motion-pop shrink-0 rounded-full border border-stone-700 px-1.5 text-[10px] text-stone-400" title={t("Worn, but a character wears {kind} at a time, so its magic does not count.", { kind: idle })}>
           {t("not in effect")}
         </span>
       ) : item.layered && worn ? (
@@ -179,27 +173,27 @@ export function SheetGearRow({
         aria-busy={busy}
         aria-label={
           inHand
-            ? t("{name}: {state}. {action}.", { name: shownName, state: wearLabel, action: worn ? t("Pack it away") : t("Take it in hand") })
+            ? `${shownName}: ${wearLabel}. ${worn ? t("Pack it away") : t("Take it in hand")}.`
             : tack
-              ? t("{name}: {state}. {action}.", { name: shownName, state: wearLabel, action: worn ? t("Take it off your mount") : t("Put it on your mount") })
+              ? `${shownName}: ${wearLabel}. ${worn ? t("Take it off your mount") : t("Put it on your mount")}.`
               : undefined
         }
         title={
           dead
             ? t("{name} is dead and cannot change what they wear or are attuned to.", { name: sheet.name })
             : weaponHint
-              ? t(weaponHint)
+              ? weaponHint
               : tack && !inCombat
               ? worn
                 ? t("On your mount, so it weighs nothing for you. Press to pack it, and carry its weight.")
                 : t("In your pack, where it does nothing and you carry its weight. Press to put it on your mount.")
               : !inCombat
               ? // What the route will charge the clock (don-doff.ts), before the press.
-                armorChangeMinutes(sheet.equipment, { [item.name]: { equipped: !worn } }, { locale }).lines.join(" ") || undefined
+                armorChangeMinutes(sheet.equipment, { [item.name]: { equipped: !worn } }).lines.join(" ") || undefined
               : !isArmor
                 ? wornLocked
-                  ? t("Putting something on or taking it off happens on your own turn; it is not your turn.")
-                  : t("Putting something on or taking it off takes your free object interaction, on your own turn.")
+                  ? "Putting something on or taking it off happens on your own turn; it is not your turn."
+                  : "Putting something on or taking it off takes your free object interaction, on your own turn."
                 : isShield
                   ? shieldLocked
                     ? t("A shield takes your action, on your own turn; it is not your turn.")
@@ -230,7 +224,7 @@ export function SheetGearRow({
             : (status.attuneRefusal ??
               // Ending it on purpose moves the clock an hour (don-doff.ts).
               (item.attuned
-                ? armorChangeMinutes(sheet.equipment, { [item.name]: { attuned: false } }, { locale }).lines.join(" ")
+                ? armorChangeMinutes(sheet.equipment, { [item.name]: { attuned: false } }).lines.join(" ")
                 : undefined))
         }
         onClick={() => onGear({ attuned: !(item.attuned || item.attuning) })}
@@ -248,10 +242,10 @@ export function SheetGearRow({
     {status.stored ? <p className="ml-8 text-[11px] text-stone-400">{status.stored}</p> : null}
     {conflict ? (
       <div ref={question} role="group" aria-label={t("Wear {name}?", { name: shownName })} className="reveal ml-8 space-y-1.5 rounded border border-amber-800/60 bg-amber-950/30 px-2 py-1.5 text-[11px] text-amber-100">
-        <p>{t(conflict.wearing.length > 1 ? "{name} goes where {off} are: a character wears {kind} at a time." : "{name} goes where {off} is: a character wears {kind} at a time.", { name: shownName, off, kind: t(oneOfKind(conflict.slot) ?? "one of its kind") })}</p>
+        <p>{swapQuestion(conflict)}</p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" disabled={busy} onClick={onSwap} className={cn(ANSWER, "border-amber-700/70 bg-amber-950/40 text-amber-200")}>
-            {t("Take off {off}, wear {name}", { off, name: shownName })}
+            {t("Take off {off}, wear {name}", { off: conflict.wearing.join(" and "), name: shownName })}
           </button>
           {canLayer ? (
             <button type="button" disabled={busy} onClick={onLayer} title={t("The SRD's exception, the GM's call: a circlet under a helmet, two cloaks layered.")} className={cn(ANSWER, "border-stone-600 text-stone-200")}>

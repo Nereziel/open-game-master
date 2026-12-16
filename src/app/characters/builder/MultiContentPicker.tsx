@@ -42,7 +42,7 @@ export default function MultiContentPicker({
   const locale = useLocale();
   const { query, setQuery, results, setResults, open, setOpen, loading, unavailable, failed, unadmitted } =
     useContentSearch(kind, extraParams);
-  const [pending, setPending] = useState<(MultiPick & { source?: string; documentSlug?: string })[]>([]);
+  const [pending, setPending] = useState<MultiPick[]>([]);
   const container = useRef<HTMLDivElement>(null);
 
   // The browse list opens on focus, so clicking elsewhere must collapse it
@@ -66,7 +66,7 @@ export default function MultiContentPicker({
     setPending((picks) =>
       picks.some((pick) => textKey(pick.name) === key)
         ? picks.filter((pick) => textKey(pick.name) !== key)
-        : [...picks, { name: entry.name, slug: entry.slug, level: entry.level, source: entry.source, documentSlug: entry.documentSlug }],
+        : [...picks, { name: entry.name, slug: entry.slug, level: entry.level }],
     );
   }
 
@@ -75,7 +75,7 @@ export default function MultiContentPicker({
     if (!key || selectedLower.has(key) || pendingLower.has(key)) {
       return;
     }
-    setPending((picks) => [...picks, { name: trimmedQuery, source: "homebrew" }]);
+    setPending((picks) => [...picks, { name: trimmedQuery }]);
     setQuery("");
     setResults([]);
     setOpen(false);
@@ -85,7 +85,7 @@ export default function MultiContentPicker({
     if (!pending.length) {
       return;
     }
-    onAdd(pending.map(({ name, slug, level }) => ({ name, slug, level })));
+    onAdd(pending);
     setPending([]);
     setQuery("");
     setResults([]);
@@ -151,9 +151,9 @@ export default function MultiContentPicker({
                 </button>
                 <InfoButton
                   label={shown}
-                  meta={kind === "spells" ? spellSummary(entry.data, t.locale) : undefined}
-                  text={describeContentEntry(entry.data, undefined, locale)}
-                  reference={entry.source === "homebrew" ? undefined : { kind, slug: entry.slug, source: entry.source, documentSlug: entry.documentSlug }}
+                  meta={kind === "spells" ? spellSummary(entry.data) : undefined}
+                  text={describeContentEntry(entry.data)}
+                  reference={entry.source === "homebrew" ? undefined : { kind, slug: entry.slug }}
                 />
               </li>
             );

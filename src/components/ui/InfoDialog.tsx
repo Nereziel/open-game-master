@@ -1,6 +1,7 @@
 "use client";
 
 import { scopeQuery, useContentCampaign } from "@/lib/content-scope";
+import { MakeItYours, useCopyOffer } from "@/components/MakeItYours";
 import { Info, Loader2 } from "lucide-react";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { GameIcon } from "@/components/ui/GameIcon";
@@ -26,7 +27,7 @@ import { textKey } from "@/lib/language/text-logic";
 // `name` lets the lookup recover when a row's slug is not the plain
 // slugified name (third-party documents pick their own), by falling back to
 // a search.
-export type ContentRef = { kind: string; slug: string; name?: string; source?: string; documentSlug?: string; exactSlug?: boolean };
+export type ContentRef = { kind: string; slug: string; name?: string };
 
 // Content-pack descriptions are markdown-ish: headings, bold, italics, tables.
 // The block structure comes from src/lib/help/rules-text.ts, which knows the
@@ -114,7 +115,7 @@ function ContentBody({ reference }: { reference: ContentRef }) {
     let cancelled = false;
     async function load() {
       try {
-        const { describeContentEntry, contentInfoAllowsNameFallback, contentInfoDirectMatches, uniqueContentInfoMatch } = await import("@/lib/help");
+        const { describeContentEntry } = await import("@/lib/help");
         const { needsNote } = await import("@/lib/content/levelup-logic");
         const headers = { "X-Odm-Locale": t.locale };
         // An entry built on rules this game does not play, or played from
@@ -122,7 +123,7 @@ function ContentBody({ reference }: { reference: ContentRef }) {
         // #570). The note is the reader's words — the keyed "best effort"
         // line, whose English is reading-logic's constant.
         const withNote = (entry: { needs?: Parameters<typeof needsNote>[0]; bestEffort?: boolean } | undefined, text: string | null) => {
-          const notes = [needsNote(entry?.needs ?? [], t), entry?.bestEffort ? t("Best effort: the app read this entry's rules from its text, and nobody has checked that reading yet. If it plays differently from what the text says, the text and the GM win, and a workshop copy can fix it for your table.") : null].filter(Boolean);
+          const notes = [needsNote(entry?.needs ?? []), entry?.bestEffort ? t("Best effort: the app read this entry's rules from its text, and nobody has checked that reading yet. If it plays differently from what the text says, the text and the GM win, and a workshop copy can fix it for your table.") : null].filter(Boolean);
           return text && notes.length ? `${notes.join("\n\n")}\n\n${text}` : text;
         };
         const response = await fetch(
@@ -131,34 +132,28 @@ function ContentBody({ reference }: { reference: ContentRef }) {
         );
         if (response.ok) {
           const data = await response.json();
-          if (data?.entry) {
-            // A background's feature asked by name opens that feature.
-            // Do not substitute another row for a known identity, even
-            // when the selected entry has no description.
-            const text = contentInfoDirectMatches(data.entry, reference)
-              ? withNote(data.entry, describeContentEntry(data.entry.data, reference.kind === "backgrounds" ? reference.name : undefined, t.locale))
-              : null;
-            if (!cancelled) setState({ text, loading: false });
+          // A background's feature asked by name opens that feature.
+          const text = withNote(data?.entry, describeContentEntry(data?.entry?.data, reference.kind === "backgrounds" ? reference.name : undefined));
+          if (text) {
+            if (!cancelled) {
+              setState({ text, loading: false });
+            }
             return;
           }
         }
-        // Only legacy name-only references may fall back to search.
-        if (!contentInfoAllowsNameFallback(reference)) {
-          if (!cancelled) setState({ text: null, loading: false });
-          return;
-        }
+        // The slug guessed from the name missed, or the row it found carries
+        // no text. Search by name and take an exact match.
         const wanted = textKey(reference.name ?? reference.slug);
-        const limit = 20;
         const search = await fetch(
-          `/api/content/${reference.kind}?q=${encodeURIComponent(wanted)}&limit=${limit}&mechanics=1${scopeQuery(campaignId, "&")}`,
+          `/api/content/${reference.kind}?q=${encodeURIComponent(wanted)}&limit=20&mechanics=1${scopeQuery(campaignId, "&")}`,
           { headers },
         );
         const results = search.ok ? ((await search.json()).results ?? []) : [];
-        const hit = uniqueContentInfoMatch<{ name: string; data?: Record<string, unknown>; needs?: Parameters<typeof needsNote>[0]; bestEffort?: boolean }>(
-          Array.isArray(results) ? results : [], wanted, limit,
+        const hit = results.find(
+          (entry: { name: string }) => textKey(entry.name) === wanted,
         );
         if (!cancelled) {
-          setState({ text: withNote(hit, describeContentEntry(hit?.data, reference.kind === "backgrounds" ? reference.name : undefined, t.locale)), loading: false });
+          setState({ text: withNote(hit, describeContentEntry(hit?.data)), loading: false });
         }
       } catch {
         if (!cancelled) {
@@ -170,7 +165,7 @@ function ContentBody({ reference }: { reference: ContentRef }) {
     return () => {
       cancelled = true;
     };
-  }, [reference.kind, reference.slug, reference.name, reference.source, reference.documentSlug, reference.exactSlug, campaignId, t]);
+  }, [reference.kind, reference.slug, reference.name, campaignId, t]);
 
   if (state.loading) {
     return (
@@ -225,7 +220,7 @@ function RuleList({ rows }: { rows: Array<{ label: string; text: string | null }
 
 // The item card: what it is, weight and value always on show, then the
 // armour or weapon stats, then the long text when there is any. The facts
-// come from compatible rows that share the name plus the bundled SRD tables
+// come from every row that shares the name plus the bundled SRD tables
 // (src/lib/help/item-sheet.ts), so a v1 table row with no prose, a v2 gear
 // row with no stats and a genre item the pack lacks all get a full card.
 function ItemBody({ reference }: { reference: ContentRef }) {
@@ -244,14 +239,15 @@ function ItemBody({ reference }: { reference: ContentRef }) {
       const headers = { "X-Odm-Locale": t.locale };
       const readJson = async (response: Response) => (response.ok ? response.json() : null);
       try {
-        const [{ buildItemSheet, itemCardRows }, direct, search] = await Promise.all([
+        const [{ buildItemSheet }, direct, search] = await Promise.all([
           import("@/lib/help/item-sheet"),
           fetch(`/api/content/items/${encodeURIComponent(reference.slug)}${scopeQuery(campaignId)}`, { headers }).then(readJson).catch(() => null),
           fetch(`/api/content/items?q=${encodeURIComponent(wanted)}&limit=20${scopeQuery(campaignId, "&")}`, { headers }).then(readJson).catch(() => null),
         ]);
-        const results = Array.isArray(search?.results) ? search.results : [];
-        const selection = itemCardRows(name, direct?.entry, results, reference);
-        const sheet = selection ? buildItemSheet(name, selection.rows, { t, locale: t.locale, allowBundledFallback: selection.allowBundledFallback }) : null;
+        const hits = ((search?.results ?? []) as Array<{ name: string; data?: Record<string, unknown> }>)
+          .filter((entry) => textKey(entry.name) === wanted)
+          .map((entry) => entry.data);
+        const sheet = buildItemSheet(name, [direct?.entry?.data, ...hits], { t, locale: t.locale });
         if (!cancelled) {
           setState({ sheet, loading: false });
         }
@@ -265,7 +261,7 @@ function ItemBody({ reference }: { reference: ContentRef }) {
     return () => {
       cancelled = true;
     };
-  }, [reference.slug, reference.name, reference.source, reference.documentSlug, reference.exactSlug, campaignId, t]);
+  }, [reference.slug, reference.name, campaignId, t]);
 
   if (state.loading) {
     return (
@@ -564,10 +560,14 @@ export function InfoDialog({
   icon?: IconRef;
   children?: ReactNode;
 }) {
+  // A catalog entry read where a copy of it is worth offering
+  // (src/components/MakeItYours.tsx).
+  const offersCopy = useCopyOffer() && reference !== undefined;
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title} width="w-[min(92vw,32rem)]">
       <InfoBody meta={meta} note={note} text={text} reference={reference} icon={icon}>
         {children}
+        {offersCopy ? <MakeItYours entry={{ kind: reference.kind, slug: reference.slug, name: reference.name ?? title }} newTab /> : null}
       </InfoBody>
     </Dialog>
   );

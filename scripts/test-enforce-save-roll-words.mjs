@@ -78,6 +78,7 @@ import fs from "node:fs";
 import { call } from "./lib/enforce-campaign.mjs";
 import { openWorld } from "./lib/enforce-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
+import { behindFront } from "./lib/roll-front.mjs";
 import { combatKit, DUMMY, TRAINED } from "./lib/enforce-combat.mjs";
 import { settleQueue } from "./lib/enforce-narrator.mjs";
 import { FULL_CASTER_SLOTS, slotsOf } from "./lib/enforce-spells.mjs";
@@ -98,13 +99,14 @@ const { moveToSide } = await import("../src/lib/dm/combat-sides.ts");
 const { skipCurrentTurn } = await import("../src/lib/dm/encounter-tools.ts");
 const { invokeEngine } = await import("../src/lib/dm/invoke.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
-await import("../src/lib/i18n/server-catalogs.ts");
+await import("../src/lib/i18n/fr-catalog.ts");
+await import("../src/lib/i18n/es-catalog.ts");
 const { rollCardLabel } = await import("../src/lib/roll-labels.ts");
 const { ACTION_WORDS_VERSION, CAST_WORDS_VERSION, makesWords, rollSentence, SAVE_WORDS_VERSION, WORDS_VERSION } = await import("../src/lib/roll-words.ts");
 const { hiddenFromSeat, tablePayloadFor } = await import("../src/lib/table-delivery.ts");
 
 const fr = Object.assign((key, vars) => translate("fr", key, vars), { locale: "fr" });
-const cs = Object.assign((key, vars) => translate("cs", key, vars), { locale: "cs" });
+const es = Object.assign((key, vars) => translate("es", key, vars), { locale: "es" });
 
 // The four versions of the words, by their numbers: rows are never
 // rewritten, so a number that moved would strand the ones already stored.
@@ -300,6 +302,8 @@ assert.equal(sayFr("vs", "con", "X"), "jet de sauvegarde de CON contre X");
 assert.equal(sayFr("against", "con", "X"), "jet de sauvegarde de CON contre X");
 assert.equal(sayFr("end", "wis", "X"), "jet de sauvegarde de SAG pour mettre fin à X");
 assert.equal(sayFr("death"), "jet de sauvegarde contre la mort");
+assert.equal(sayEs("vs", "con", "X"), "salvación de CON contra X");
+assert.equal(sayEs("end", "wis", "X"), "salvación de SAB para terminar X");
 assert.equal(actionFr("Bite"), "Morsure");
 
 // One save held to its sentence, its parts, who it is recorded for and its
@@ -310,7 +314,7 @@ assert.equal(actionFr("Bite"), "Morsure");
 // who may see it, where that is not the table for a save on a sheet and the
 // GM alone for any other. `turn`: the turn of the GM's call that made it.
 // `french`, `spanish`: its words on a card, after the roller's name.
-function holdsSave(roll, { before, ability, say, from, of, who, purpose, notes, worded, sheet = null, visibility, turn, french }) {
+function holdsSave(roll, { before, ability, say, from, of, who, purpose, notes, worded, sheet = null, visibility, turn, french, spanish }) {
   assert.ok(roll, `no save "${before}" was stored`);
   const what = `${roll.kind} "${roll.detail}"`;
   assert.equal(roll.kind, "saving_throw", `${what}: its kind`);
@@ -329,8 +333,10 @@ function holdsSave(roll, { before, ability, say, from, of, who, purpose, notes, 
   if (turn) {
     assert.ok(getDmTurn(turn).rollIds.includes(roll.id), `${what}: it is not on the turn of the call that made it`);
   }
-  assert.equal(rollCardLabel(fr, roll, sheet?.name), `${sheet ? `${sheet.name} · ` : ""}${translate("fr", "Saving throw")} (${french})`, `${what}: a French table's card`);
-  assert.equal(typeof rollCardLabel(cs, roll, sheet?.name), "string", `${what}: Czech card is renderable`);
+  assert.equal(rollCardLabel(fr, roll, sheet?.name), `${sheet ? `${sheet.name} · ` : ""}${translate("fr", "Saving throw")} (${behindFront(translate, "fr", french, roll, sheet)})`, `${what}: a French table's card`);
+  if (spanish !== undefined) {
+    assert.equal(rollCardLabel(es, roll, sheet?.name), `${sheet ? `${sheet.name} · ` : ""}${translate("es", "Saving throw")} (${behindFront(translate, "es", spanish, roll, sheet)})`, `${what}: a Spanish table's card`);
+  }
 }
 
 await test("a creature's hit that asks a save of a character: the save names the character in front and says whose attack it is against, the creature by its id and the attack as the stat block names it, in the third version of the words, and stores the sentence the site wrote before", async () => {
@@ -355,7 +361,8 @@ await test("a creature's hit that asks a save of a character: the save names the
     spanish: inFrontEs(aria.name, sayEs("vs", "con", ownedEs(wolf.displayName, "Bite"))),
   });
   assert.equal(made[2].detail, "Aria: CON save vs Wolf's Bite");
-  assert.equal(rollCardLabel(fr, made[2], aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de CON contre Morsure de Wolf)");
+  assert.equal(rollCardLabel(fr, made[2], aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de CON contre Morsure de Wolf)");
+  assert.equal(rollCardLabel(es, made[2], aria.name), "Aria · Tirada de salvación (salvación de CON contra Bite de Wolf)");
 });
 
 await test("a creature's hit that asks a save of another creature of the fight: the save names the creature struck in front and the striker as whose attack it is, both by their ids, and is a GM's row on no sheet", async () => {
@@ -842,6 +849,7 @@ await test("a rider knocked prone: a character's save to stay in the saddle name
     french: "Goblin : jet de sauvegarde de DEX pour rester sur Wolf",
     spanish: inFrontEs(goblin.displayName, sayEs("stay_on", "dex", wolf.displayName)),
   });
+  assert.notEqual(sayEs("stay_on", "dex", "X"), "DEX save to stay on X", "the sentence has no Spanish");
 });
 
 await test("a character's pet in a standing zone as their turn starts, and on ground a spell shakes as it is cast: each save names the pet in front and is \"vs\" the spell by its key, so a French table reads the spell in French", async () => {
@@ -910,6 +918,7 @@ await test("a pet beside its character and the mount under them, caught in an ar
   holdsSave(saveOf(bare.made, "Rex"), petSave("the area", THE_AREA, "la zone"));
   holdsSave(saveOf(bare.made, mount.name), mountSave("area effect", AREA, "effet de zone"));
   assert.equal(saveOf(bare.made, "Rex").detail, "Rex: DEX save vs the area");
+  assert.equal(rollCardLabel(es, saveOf(bare.made, "Rex"), undefined), `Tirada de salvación (${inFrontEs("Rex", sayEs("vs", "dex", "el área"))})`);
 
   // A character's spell: Fireball's 8d6. The pet's save says the spell; the
   // mount's said the GM's words or "area effect" and nothing else.
@@ -1063,7 +1072,7 @@ await test("a creature the GM keeps off the board whose hit asks a character's s
     assert.equal(roll.detail, "Aria: CON save vs someone unseen's Bite", `${where}: the save's sentence`);
     assert.deepEqual(roll.parts.save, { say: "vs", from: action("Bite"), of: { kind: "unseen" }, who: asSheet(aria) }, `${where}: the save's own words`);
     assert.equal(leaks(roll), false, `${where}: the save names the hidden creature`);
-    assert.equal(rollCardLabel(fr, roll, aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de CON contre Morsure de quelqu’un hors de vue)", `${where}: a French table's card`);
+    assert.equal(rollCardLabel(fr, roll, aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de CON contre Morsure de quelqu’un hors de vue)", `${where}: a French table's card`);
   };
   // What the table is sent and the log keeps (src/lib/table-delivery.ts).
   unseen(tablePayloadFor(world.campaignId, "roll_result", { roll: save, source: "digital" }).roll, "the table");
@@ -1090,7 +1099,7 @@ await test("a creature the GM keeps off the board whose hit asks a character's s
   const shown = tablePayloadFor(world.campaignId, "roll_result", { roll: bySeen.made[2], source: "digital" }).roll;
   assert.equal(shown.detail, "Aria: CON save vs Bandit Captain's Bite");
   assert.deepEqual(shown.parts.save.of, asEnemy(captain), "the creature the table sees was taken for the hidden one");
-  assert.equal(rollCardLabel(fr, shown, aria.name), "Aria · Jet de sauvegarde (Aria : jet de sauvegarde de CON contre Morsure de Bandit Captain)");
+  assert.equal(rollCardLabel(fr, shown, aria.name), "Aria · Jet de sauvegarde (jet de sauvegarde de CON contre Morsure de Bandit Captain)");
   const again = saved(hiddenFromSeat(world.campaignId, false, listRollsVisibleTo(world.campaignId, { adjudicates: false, steersStory: false }, [borin.id], 20)));
   assert.deepEqual(again.map((roll) => roll.detail), ["Aria: CON save vs Bandit Captain's Bite"], "a reload renamed the creature the table sees");
 });

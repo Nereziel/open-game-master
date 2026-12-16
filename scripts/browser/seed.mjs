@@ -258,6 +258,33 @@ messages.insertCampaignMessage({
   content: "The ford is quiet. Across the water a lantern swings on the ferryman's hut, and the rope bridge creaks in the wind.",
 });
 
+// A table whose newest passage carries the receipts of two rituals, one the
+// server finished and one the rules refused (PR 1254,
+// src/lib/dm/ritual-outcome.ts): scenario 159 reads the cards by night and
+// by day, on the desk and on a phone.
+const receipts = campaigns.createCampaign(world.owner.id, {
+  title: "Chalk Circle",
+  description: "A sealed vault, and time enough for a ritual.",
+  theme: "high-fantasy",
+  maxPlayers: 6,
+  startingLevel: 5,
+  difficulty: "normal",
+  gameSettings: { ttsEnabled: false },
+});
+campaigns.setCampaignStatus(receipts.id, "active");
+const scribe = sheets.createSheet(receipts.id, world.owner.id, 5, heroInput({ name: "Rowan Ashby", class: "wizard", level: 5 }));
+messages.insertCampaignMessage({
+  campaignId: receipts.id,
+  seq: campaigns.allocateSeq(receipts.id),
+  authorType: "dm",
+  speech: [],
+  content: "Rowan draws the last chalk line, and the dust of the vault begins to glow where old magic lies.",
+  ritualOutcomes: [
+    { kind: "ritual-completed", casterId: scribe.id, caster: scribe.name, spell: "Detect Magic", minutes: 10 },
+    { kind: "ritual-refused", casterId: scribe.id, caster: scribe.name, spell: "Mage Armor" },
+  ],
+});
+
 // A table one person plays with an AI storyteller and a party companion who
 // takes their orders in fights (src/lib/dm/companion-command.ts): the "In
 // fights" picker on the companion's Party card.
@@ -568,6 +595,56 @@ const nameTables = {};
     npcs.markNpcMet(npcs.getNpcByName(run.id, "Sildar Hallwinter").id);
     npcs.upsertNpc({ campaignId: run.id, name: "Iarno Albrek" });
     nameTables[`${viewport}Gm`] = run.id;
+  }
+}
+
+// A table per viewport for the Plan scope of Ask (issue 1227): an AI narrates
+// it and the lead steers it, so the lead holds the story's secrets and plays
+// Kara beside the player's Brann. The arc has a played beat, the beat in
+// play and two still ahead, for a proposal to reword, to skip and to be
+// refused on.
+const planTables = {};
+{
+  const { normalizeStoryArc } = await import("../../src/lib/dm/arc-logic.ts");
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `Plan Table (${viewport})`,
+      description: "A mining town being bled dry.",
+      theme: "high-fantasy",
+      maxPlayers: 6,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false },
+    });
+    const seated = campaigns.joinByInviteCode(player.id, campaigns.getCampaignById(table.id).inviteCode);
+    if (seated.error) {
+      throw new Error(`the player could not join ${table.title}: ${seated.error}`);
+    }
+    campaigns.setCampaignStatus(table.id, "active");
+    sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Kara Venn", class: "fighter", level: 3 }));
+    sheets.createSheet(table.id, player.id, 3, heroInput({ name: "Brann Holt", class: "rogue", level: 3 }));
+    campaigns.setStoryArc(
+      table.id,
+      normalizeStoryArc({
+        premise: "A mining town is being bled dry by its own baron.",
+        antagonist: "Baron Oswin",
+        acts: 2,
+        beats: [
+          { text: "The party arrives in Brackwater.", status: "done", act: 1 },
+          { text: "The party hears of the missing miners.", status: "active", act: 1 },
+          { text: "The party finds the foreman's ledger in the mine.", status: "pending", act: 1 },
+          { text: "The baron's men come for the ledger.", status: "pending", act: 2 },
+        ],
+      }),
+    );
+    messages.insertCampaignMessage({
+      campaignId: table.id,
+      seq: campaigns.allocateSeq(table.id),
+      authorType: "dm",
+      content: "The road into Brackwater is quiet, and the company store is the only lit window.",
+      speech: [],
+    });
+    planTables[viewport] = table.id;
   }
 }
 
@@ -930,6 +1007,154 @@ const regionTables = {};
   }
 }
 
+// Issue 1352: a table that spans three realms. The party stands at home on
+// Saltmarsh Quay, whose ship sails 420 miles to Cinder Harbour in the
+// Ashlands (a continent the players know); from Millbrook a portal the
+// players have not found leads to the Glass Deep, a plane they have never
+// heard of. The player is seated, so the realms scenario can read what a
+// player sees. One table per viewport: the scenario moves the party.
+const REALMS_TITLE = "Realms Table";
+const realmTables = {};
+{
+  const { upsertCurrentLocation, insertKnownLocation, getLocationByName } = await import("../../src/lib/db/locations.ts");
+  const { regenerateOverworld } = await import("../../src/lib/db/overworld.ts");
+  const { createCrossing, createRealm } = await import("../../src/lib/db/realms.ts");
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `${REALMS_TITLE} (${viewport})`,
+      description: "Three lands, one sea route and a hidden portal.",
+      theme: "high-fantasy",
+      maxPlayers: 4,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false },
+    });
+    const joined = campaigns.joinByInviteCode(player.id, campaigns.getCampaignById(table.id).inviteCode);
+    if ("error" in joined) {
+      throw new Error(`could not seat the player at ${REALMS_TITLE}: ${joined.error}`);
+    }
+    campaigns.setCampaignStatus(table.id, "active");
+    sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Wren Hale", class: "ranger", level: 3 }));
+    insertKnownLocation({ campaignId: table.id, name: "Millbrook", layoutDescription: "A mill town up the river.", realmId: "" });
+    upsertCurrentLocation({ campaignId: table.id, name: "Saltmarsh Quay", layoutDescription: "Tarred piers and gulls.", connections: ["Millbrook"], realmId: "" });
+    regenerateOverworld(table.id, { seed: 1352, realmId: "" });
+    const ashlands = createRealm(table.id, { name: "The Ashlands", kind: "continent", discovered: true, danger: 150 });
+    const deep = createRealm(table.id, { name: "The Glass Deep", kind: "plane" });
+    if ("error" in ashlands || "error" in deep) {
+      throw new Error("could not make the realms table's realms");
+    }
+    insertKnownLocation({ campaignId: table.id, name: "Cinder Harbour", layoutDescription: "Black sand and ash-grey sails.", realmId: ashlands.id });
+    insertKnownLocation({ campaignId: table.id, name: "Ember Steps", layoutDescription: "Terraces over a cooling flow.", connections: ["Cinder Harbour"], realmId: ashlands.id });
+    insertKnownLocation({ campaignId: table.id, name: "Glass Spire", layoutDescription: "A tower of clear stone.", realmId: deep.id });
+    regenerateOverworld(table.id, { seed: 1353, realmId: ashlands.id });
+    regenerateOverworld(table.id, { seed: 1354, realmId: deep.id });
+    createCrossing(table.id, { kind: "sea", fromRealm: "", toRealm: ashlands.id, fromPlace: "Saltmarsh Quay", toPlace: "Cinder Harbour", miles: 420, known: true });
+    createCrossing(table.id, { kind: "portal", fromRealm: "", toRealm: deep.id, fromPlace: "Millbrook", toPlace: "Glass Spire", requirement: "a shard of moon glass", known: false });
+    realmTables[viewport] = { id: table.id, ashlands: ashlands.id, deep: deep.id, quay: getLocationByName(table.id, "Saltmarsh Quay").id };
+  }
+}
+
+// A table of three whose third player is away (scenario lent-character,
+// issue 997): the lead's Ilse, the player's Kara, and Dunmore, whose own
+// player never signs in. The lead hands Dunmore to somebody for the night.
+// One per viewport: the scenario changes who plays him.
+const LENT_TITLE = "The Empty Chair";
+const lentTables = {};
+{
+  const away = world.addUser("away");
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `${LENT_TITLE} (${viewport})`,
+      description: "Three at the table, one of them away tonight.",
+      theme: "high-fantasy",
+      maxPlayers: 4,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false },
+    });
+    for (const user of [player, away]) {
+      const seated = campaigns.joinByInviteCode(user.id, campaigns.getCampaignById(table.id).inviteCode);
+      if (seated.error) {
+        throw new Error(`${user.username} could not join ${table.title}: ${seated.error}`);
+      }
+    }
+    campaigns.setCampaignStatus(table.id, "active");
+    const ilse = sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Ilse Marrow", class: "cleric", level: 3 }));
+    const kara = sheets.createSheet(table.id, player.id, 3, heroInput({ name: "Kara Venn", class: "rogue", level: 3 }));
+    const dunmore = sheets.createSheet(table.id, away.id, 3, heroInput({ name: "Dunmore", class: "fighter", level: 3 }));
+    messages.insertCampaignMessage({
+      campaignId: table.id,
+      seq: campaigns.allocateSeq(table.id),
+      authorType: "dm",
+      speech: [],
+      content: "Rain on the shutters of the Gilded Heron. Three chairs at the corner table, and a map nobody has unrolled yet.",
+    });
+    lentTables[viewport] = { id: table.id, ilse: ilse.id, kara: kara.id, dunmore: dunmore.id, away: away.username };
+  }
+}
+
+// Leaving a table for good (scenario leave-table, issue 997). Two tables per
+// viewport. At the first the lead runs an AI table of three and removes
+// Dunmore's player, who signs in to find the door shut and then opened
+// again. The second belongs to the player, with the lead seated as a guest:
+// the only place the scenario's own user can leave from, since the player
+// who started a table cannot go yet.
+const LEAVE_TITLE = "The Parting Road";
+const LEAVE_GUEST_TITLE = "Somebody Else's Hearth";
+const leaveTables = {};
+{
+  const goer = world.addUser("goer");
+  setUserPassword(goer.id, await hashPassword(PASSWORD), false);
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `${LEAVE_TITLE} (${viewport})`,
+      description: "Three on the road, and one of them is not coming back.",
+      theme: "high-fantasy",
+      maxPlayers: 4,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false, midGameJoinOpen: true },
+    });
+    const guestTable = campaigns.createCampaign(player.id, {
+      title: `${LEAVE_GUEST_TITLE} (${viewport})`,
+      description: "The player's own table, with the lead as a guest.",
+      theme: "high-fantasy",
+      maxPlayers: 4,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false, midGameJoinOpen: true },
+    });
+    for (const [seat, users] of [[table, [player, goer]], [guestTable, [world.owner]]]) {
+      for (const user of users) {
+        const seated = campaigns.joinByInviteCode(user.id, campaigns.getCampaignById(seat.id).inviteCode);
+        if (seated.error) {
+          throw new Error(`${user.username} could not join ${seat.title}: ${seated.error}`);
+        }
+      }
+      campaigns.setCampaignStatus(seat.id, "active");
+    }
+    sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Ilse Marrow", class: "cleric", level: 3 }));
+    sheets.createSheet(table.id, player.id, 3, heroInput({ name: "Kara Venn", class: "rogue", level: 3 }));
+    const dunmore = sheets.createSheet(table.id, goer.id, 3, heroInput({ name: "Dunmore", class: "fighter", level: 3 }));
+    sheets.createSheet(guestTable.id, player.id, 3, heroInput({ name: "Kara Venn", class: "rogue", level: 3 }));
+    const wren = sheets.createSheet(guestTable.id, world.owner.id, 3, heroInput({ name: "Wren Alder", class: "ranger", level: 3 }));
+    for (const [seat, content] of [
+      [table, "The road forks at a milestone worn smooth. Three packs lean against it, and the rain has not decided yet."],
+      [guestTable, "A fire, a kettle, and a host who keeps the good chair for visitors."],
+    ]) {
+      messages.insertCampaignMessage({ campaignId: seat.id, seq: campaigns.allocateSeq(seat.id), authorType: "dm", speech: [], content });
+    }
+    leaveTables[viewport] = {
+      id: table.id,
+      code: campaigns.getCampaignById(table.id).inviteCode,
+      dunmore: dunmore.id,
+      goer: goer.username,
+      goerId: goer.id,
+      guest: { id: guestTable.id, code: campaigns.getCampaignById(guestTable.id).inviteCode, wren: wren.id },
+    };
+  }
+}
+
 for (const user of [world.owner, player, ...tourAccounts]) {
   setUserPassword(user.id, await hashPassword(PASSWORD), false);
 }
@@ -1126,6 +1351,42 @@ const directed = {};
       maps.moveToken(token.id, x, 6, 0);
     }
     directed[viewport] = { id: table.id, goblin: goblin.id };
+  }
+}
+
+// A table a person runs, in a fight, for the GM's table tools (the fight
+// tracker, the timer, the standby screen and the TV view's ribbon), per
+// viewport: its own table, so a timer or a lowered standby screen left by a
+// failed run never reaches another scenario's board.
+const gmTools = {};
+{
+  const { invokeEngine } = await import("../../src/lib/dm/invoke.ts");
+  const encounterRows = await import("../../src/lib/db/encounters.ts");
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `GM Tools Table (${viewport})`,
+      description: "A table whose storyteller is a person at the table, mid-fight.",
+      theme: "high-fantasy",
+      maxPlayers: 6,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false, dmMode: "human" },
+    });
+    const seated = campaigns.joinByInviteCode(player.id, campaigns.getCampaignById(table.id).inviteCode);
+    if ("error" in seated) {
+      throw new Error(`could not seat the player at the GM tools table: ${seated.error}`);
+    }
+    campaigns.setCampaignStatus(table.id, "active");
+    const hero = sheets.createSheet(table.id, player.id, 3, heroInput({ name: "Ilse Marr", class: "fighter", level: 3 }));
+    const started = await invokeEngine(campaigns.getCampaignById(table.id), { kind: "human", userId: world.owner.id }, {
+      name: "start_encounter",
+      args: { enemies: [{ monster: "goblin", count: 2 }] },
+    });
+    if (!started.ok) {
+      throw new Error(`the GM tools table's fight did not start: ${started.error}`);
+    }
+    const encounter = encounterRows.getActiveEncounter(table.id);
+    gmTools[viewport] = { id: table.id, hero: hero.id, goblins: encounterRows.listEnemies(encounter.id).map((enemy) => enemy.id) };
   }
 }
 
@@ -5091,10 +5352,91 @@ const creatorAudit = {};
   });
 }
 
+// The mirror canyon (docs/mirror-canyon-audit-2026-12-13.md): a human-GM
+// table on a canyon with rims either side, a zig-zag of unseen platforms
+// across the drop, unseen walls hanging in its air and a goblin standing on
+// one platform mid-air. The Mirror Canyon has a polished cliff face and a
+// still pool, so the party has found every platform the mirrors show; the
+// Blind Canyon is the same ground with plain rock and water, so the party has
+// found only the square the goblin stands on. The player runs both; the lead
+// plays a fighter at the west rim (153-mirror-canyon-look).
+const canyonTables = {};
+{
+  const { invokeEngine } = await import("../../src/lib/dm/invoke.ts");
+  const maps = await import("../../src/lib/db/battle-maps.ts");
+  const encounterRows = await import("../../src/lib/db/encounters.ts");
+  const canyonGround = (width, height, mirrors) => {
+    const tiles = [...".".repeat(width * height)];
+    const set = (x, y, ch) => {
+      if (x > 0 && y > 0 && x < width - 1 && y < height - 1) tiles[y * width + x] = ch;
+    };
+    for (let x = 0; x < width; x += 1) {
+      tiles[x] = "#";
+      tiles[(height - 1) * width + x] = "#";
+    }
+    for (let y = 0; y < height; y += 1) {
+      tiles[y * width] = "#";
+      tiles[y * width + width - 1] = "#";
+    }
+    // The drop, with a ragged rim: the west rim juts out at the top, the east
+    // one at the bottom.
+    for (let y = 1; y < height - 1; y += 1) {
+      const west = y <= 3 ? 6 : 5;
+      const east = y >= height - 4 ? 13 : 14;
+      for (let x = west; x <= east; x += 1) set(x, y, "_");
+    }
+    // A cliff face along the north side of the drop, and a pool on the west rim.
+    for (let x = 7; x <= 12; x += 1) set(x, 1, mirrors ? "%" : "#");
+    for (const [x, y] of [[2, 11], [3, 11], [2, 12], [3, 12]]) set(x, y, mirrors ? ":" : "~");
+    // Rough ground on the rims.
+    for (const [x, y] of [[1, 2], [2, 2], [17, 11], [18, 12], [16, 3]]) set(x, y, ",");
+    // The way across, one hop at a time.
+    for (const [x, y] of [[5, 7], [6, 8], [7, 7], [8, 6], [9, 7], [10, 8], [11, 7], [12, 6], [13, 7], [14, 7]]) set(x, y, "=");
+    // Walls in the air: a flyer cutting across bumps into them.
+    for (const [x, y] of [[9, 10], [9, 11], [10, 11], [11, 3], [12, 3]]) set(x, y, "*");
+    return tiles.join("");
+  };
+  for (const viewport of ["desktop", "phone"]) {
+    canyonTables[viewport] = {};
+    for (const [key, title, mirrors] of [["mirror", "Mirror Canyon", true], ["blind", "Blind Canyon", false]]) {
+      const table = campaigns.createCampaign(player.id, {
+        title: `${title} (${viewport})`,
+        description: "A canyon crossed on footing nobody can see.",
+        theme: "high-fantasy",
+        maxPlayers: 6,
+        startingLevel: 5,
+        difficulty: "normal",
+        gameSettings: { ttsEnabled: false, dmMode: "human" },
+      });
+      const joined = campaigns.joinByInviteCode(world.owner.id, campaigns.getCampaignById(table.id).inviteCode);
+      if ("error" in joined) throw new Error(`could not seat the lead at ${title}: ${joined.error}`);
+      campaigns.setCampaignStatus(table.id, "active");
+      const hero = sheets.createSheet(table.id, world.owner.id, 5, heroInput({ name: "Kael Drummond", class: "fighter", level: 5, maxHp: 44, abilities: { str: 16, dex: 14, con: 14, int: 10, wis: 12, cha: 10 } }));
+      const started = await invokeEngine(campaigns.getCampaignById(table.id), { kind: "human", userId: player.id }, { name: "start_encounter", args: { enemies: [{ monster: "goblin", count: 2 }] } });
+      if (!started.ok) throw new Error(`${title}'s start_encounter failed: ${started.error}`);
+      await keepOpeningRolls(table.id);
+      const encounter = encounterRows.getActiveEncounter(table.id);
+      const board = maps.getBattleMapForEncounter(encounter.id);
+      maps.setBattleMapTerrain(board.id, canyonGround(board.width, board.height, mirrors));
+      getDatabase().prepare("UPDATE battle_maps SET doors_json = '{}', lights_json = '[]', ambient = 'bright' WHERE id = ?").run(board.id);
+      maps.setBattleMapDropFeet(board.id, 300);
+      const [near, far] = encounterRows.listEnemies(encounter.id);
+      maps.moveToken(maps.getTokenByRef(board.id, hero.id).id, 3, 7, 0);
+      maps.moveToken(maps.getTokenByRef(board.id, near.id).id, 10, 8, 0);
+      maps.moveToken(maps.getTokenByRef(board.id, far.id).id, 16, 7, 0);
+      campaigns.setFloor(table.id, { mode: "open" });
+      canyonTables[viewport][key] = { id: table.id, hero: hero.id, mapId: board.id, width: board.width, height: board.height };
+    }
+  }
+}
+
 const ids = {
+  canyonTables,
   creatorAudit,
   fallenTables,
   storySoFarTableId: storySoFarTable.id,
+  lentTables,
+  leaveTables,
   clockTables,
   auditFields,
   audit1116,
@@ -5172,6 +5514,7 @@ const ids = {
   offerId: offer.id,
   offerSummary: offer.summary,
   quietId: quiet.id,
+  receiptsId: receipts.id,
   marketTableId: marketTable.id,
   marketShop: MARKET_SHOP,
   marketHeroId: marketHero.id,
@@ -5193,6 +5536,7 @@ const ids = {
   tackTables,
   spotlightTables,
   directed,
+  gmTools,
   longOpening,
   fightInBuilding,
   enemyTurns,
@@ -5221,10 +5565,13 @@ const ids = {
   knownTables,
   romanceTables,
   nameTables,
+  planTables,
   pacts: pactTables,
   pip: pip.id,
   // Issue 548's made-up world, one table per viewport.
   regionTables,
+  // Issue 1352's three realms, one table per viewport.
+  realmTables,
   // Issue 643's courting companion with a scene due, one per viewport.
   romancePace,
   // Every campaign a scenario opens, by id, for the app's home tiles.
@@ -5250,6 +5597,8 @@ const ids = {
     ...Object.fromEntries(Object.values(weekly).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.entries(fallenTables).map(([viewport, id]) => [id, `The Fallen Watch (${viewport})`])),
     [storySoFarTable.id]: STORY_SO_FAR_TITLE,
+    ...Object.fromEntries(Object.entries(lentTables).map(([viewport, table]) => [table.id, `${LENT_TITLE} (${viewport})`])),
+    ...Object.fromEntries(Object.entries(leaveTables).flatMap(([viewport, table]) => [[table.id, `${LEAVE_TITLE} (${viewport})`], [table.guest.id, `${LEAVE_GUEST_TITLE} (${viewport})`]])),
     ...Object.fromEntries(Object.entries(clockTables).map(([viewport, table]) => [table.id, `Clock Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(auditFields).map(([viewport, table]) => [table.id, `Audit Fields Table (${viewport})`])),
     ...audit1116Titles,
@@ -5294,6 +5643,7 @@ const ids = {
     [quiet.id]: QUIET_TITLE,
     [marketTable.id]: MARKET_TITLE,
     ...Object.fromEntries(Object.entries(regionTables).map(([viewport, id]) => [id, `${REGION_TITLE} (${viewport})`])),
+    ...Object.fromEntries(Object.entries(realmTables).map(([viewport, table]) => [table.id, `${REALMS_TITLE} (${viewport})`])),
     ...Object.fromEntries(Object.entries(romancePace).map(([viewport, table]) => [table.id, `${ROMANCE_PACE_TITLE} (${viewport})`])),
     [prepared.id]: PREP_TITLE,
     [tourTable.id]: TOUR_TITLE,
@@ -5304,12 +5654,14 @@ const ids = {
     ...Object.fromEntries(Object.entries(knownTables).map(([viewport, id]) => [id, `Known Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(romanceTables).map(([viewport, table]) => [table.id, `Romance Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(nameTables).map(([key, id]) => [id, key.endsWith("Gm") ? `Names GM Table (${key.slice(0, -2)})` : `Names Table (${key})`])),
+    ...Object.fromEntries(Object.entries(planTables).map(([viewport, id]) => [id, `Plan Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(stopTables).map(([viewport, id]) => [id, `Stop Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(questTables).map(([viewport, table]) => [table.id, `Quest Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(wardrobe).map(([viewport, id]) => [id, `Wardrobe (${viewport})`])),
     ...Object.fromEntries(Object.entries(tackTables).map(([viewport, id]) => [id, `Tack (${viewport})`])),
     ...Object.fromEntries(Object.entries(spotlightTables).map(([viewport, id]) => [id, `${SPOTLIGHT_TITLE} (${viewport})`])),
     ...Object.fromEntries(Object.entries(directed).map(([viewport, table]) => [table.id, `Directed Table (${viewport})`])),
+    ...Object.fromEntries(Object.entries(gmTools).map(([viewport, table]) => [table.id, `GM Tools Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(enemyTurns).map(([viewport, table]) => [table.id, `Enemy Turn Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(revealTables).map(([viewport, table]) => [table.id, `Reveal Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(castPortraitTables).map(([viewport, table]) => [table.id, `Cast Portrait Table (${viewport})`])),

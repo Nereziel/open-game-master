@@ -31,7 +31,6 @@ import { textKey } from "@/lib/language/text-logic";
 import { speciesLineage } from "@/lib/srd/race-id";
 import { isSwapRecord } from "@/lib/dm/ar-ws-spell-swap-record";
 import { studiedRaise } from "@/lib/srd/studied-books";
-import { translate, translatePlural, type Locale } from "@/lib/messages-logic";
 
 let tableNames: Set<string> | null = null;
 
@@ -112,7 +111,6 @@ export function isChoiceFeature(name: string, extras?: SubclassExtras, optionId?
 }
 
 export type FeatureInput = {
-  locale?: Locale;
   sent: SheetFeature[];
   // Features the stored character holds, on an edit.
   held: SheetFeature[];
@@ -176,7 +174,7 @@ export function judgeFeatures(input: FeatureInput): FeatureVerdict {
       continue;
     }
     problems.push(
-      translate(input.locale ?? "en", "\"{name}\" is a {source} feature, and those are granted in play by whoever runs the table; a character's features come from its class, race and background. Remove it.", { name: feature.name, source: input.locale === "cs" ? translate("cs", feature.source, { context: "legality.featureSource" }) : feature.source }),
+      `"${feature.name}" is a ${feature.source} feature, and those are granted in play by whoever runs the table; a character's features come from its class, race and background. Remove it.`,
     );
   }
   for (const name of input.derived) {
@@ -204,7 +202,6 @@ export function judgeFeatures(input: FeatureInput): FeatureVerdict {
 // ---- feats ----
 
 export type FeatInput = {
-  locale?: Locale;
   sent: string[];
   // Feats taken with an improvement, as the sheet records them.
   recorded: string[];
@@ -339,23 +336,20 @@ function speciesRequirement(part: string): ((who: FeatCandidate) => boolean) | n
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const phrase = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-const orList = (items: string[], locale: Locale) =>
-  items.length < 2 ? (items[0] ?? "") : translate(locale, "{first} or {last}", { first: items.slice(0, -1).join(", "), last: items[items.length - 1] });
-const andList = (items: string[], locale: Locale) => items.reduce((first, last) => translate(locale, "{first} and {last}", { first, last }));
+const orList = (items: string[]) =>
+  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
 
 // One requirement, judged. A requirement of a kind the server cannot check
 // (a prestige rating, a class feature by name) is the table's.
-function requirementCheck(requirement: string, who: FeatCandidate, waiting: FeatWaiting = {}, locale: Locale = "en"): RequirementCheck {
-  const label = translate(locale, sentence(requirement), { context: "content.featPrerequisite" });
-  const abilityName = (ability: Ability) => translate(locale, ABILITY_NAMES[ability]);
+function requirementCheck(requirement: string, who: FeatCandidate, waiting: FeatWaiting = {}): RequirementCheck {
   const verdict = (state: RequirementCheck["state"], note: string): RequirementCheck => ({ requirement, state, note });
-  const unchecked = () => verdict("unchecked", translate(locale, "{requirement}: the table checks this", { requirement: label }));
+  const unchecked = () => verdict("unchecked", `${sentence(requirement)}: the table checks this`);
   const held = (yes: boolean, waits: boolean | undefined, waitsOn: string) =>
     yes
-      ? verdict("met", translate(locale, "{requirement}, you have it", { requirement: label }))
+      ? verdict("met", `${sentence(requirement)}, you have it`)
       : waits
-        ? verdict("waiting", translate(locale, "Waiting on {choice}", { choice: translate(locale, waitsOn) }))
-        : verdict("unmet", translate(locale, "Needs {requirement}", { requirement: locale === "en" ? phrase(requirement) : label }));
+        ? verdict("waiting", `Waiting on ${waitsOn}`)
+        : verdict("unmet", `Needs ${phrase(requirement)}`);
   const part = requirement.toLowerCase().replace(/^(?:the|a|an) /, "").trim();
   const scores = /^(\w+)(?: or (\w+))? (\d+)(?: or higher)?$/.exec(part);
   if (scores) {
@@ -370,20 +364,20 @@ function requirementCheck(requirement: string, who: FeatCandidate, waiting: Feat
     const pending = abilities.filter((ability) => waiting.abilities?.includes(ability));
     const meeting = abilities.find((ability) => !pending.includes(ability) && who.abilities[ability] >= need);
     if (meeting) {
-      return verdict("met", translate(locale, "{ability} {need}, you have {have}", { ability: abilityName(meeting), need, have: who.abilities[meeting] }));
+      return verdict("met", `${ABILITY_NAMES[meeting]} ${need}, you have ${who.abilities[meeting]}`);
     }
     if (pending.length) {
-      return verdict("waiting", translate(locale, "Waiting on {choice}", { choice: orList(pending.map(abilityName), locale) }));
+      return verdict("waiting", `Waiting on ${orList(pending.map((ability) => ABILITY_NAMES[ability]))}`);
     }
     const rising = abilities.find((ability) => who.abilities[ability] + (waiting.abilityRoom?.[ability] ?? 0) >= need);
     if (rising) {
       return verdict(
         "waiting",
-        translate(locale, "{ability} {need}, you have {have}: waiting on your open ability score picks", { ability: abilityName(rising), need, have: who.abilities[rising] }),
+        `${ABILITY_NAMES[rising]} ${need}, you have ${who.abilities[rising]}: waiting on your open ability score picks`,
       );
     }
     const have = abilities.map((ability) => String(who.abilities[ability]));
-    return verdict("unmet", translate(locale, "Needs {abilities} {need}, you have {have}", { abilities: orList(abilities.map(abilityName), locale), need, have: andList(have, locale) }));
+    return verdict("unmet", `Needs ${orList(abilities.map((ability) => ABILITY_NAMES[ability]))} ${need}, you have ${have.join(" and ")}`);
   }
   const armor = /^proficiency with (light|medium|heavy) armor$/.exec(part);
   if (armor) {
@@ -404,8 +398,8 @@ function requirementCheck(requirement: string, who: FeatCandidate, waiting: Feat
       return unchecked();
     }
     return who.level < Number(level[1])
-      ? verdict("unmet", translate(locale, "Needs level {need}, you are level {have}", { need: level[1], have: who.level }))
-      : verdict("met", translate(locale, "Level {need}, you are level {have}", { need: level[1], have: who.level }));
+      ? verdict("unmet", `Needs level ${level[1]}, you are level ${who.level}`)
+      : verdict("met", `Level ${level[1]}, you are level ${who.level}`);
   }
   const trained = /^proficiency (?:in|with) (?:at least )?(?:one of the following skills: )?(.+?)(?: skills?)?$/.exec(part);
   if (!trained) {
@@ -443,9 +437,7 @@ function requirementCheck(requirement: string, who: FeatCandidate, waiting: Feat
 // higher and the Ki class feature", "Proficiency with Survival, 8th level
 // or higher"). The server and the builder's feat pickers both read feats
 // through this, so a feat the picker offers is one the save accepts.
-export function checkPrerequisite(prerequisite: string, who: FeatCandidate, waiting?: FeatWaiting, locale: Locale = "en"): PrerequisiteCheck {
-  // Keep English fallback whole until the reader language has reviewed notes.
-  const noteLocale = locale === "cs" ? locale : "en";
+export function checkPrerequisite(prerequisite: string, who: FeatCandidate, waiting?: FeatWaiting): PrerequisiteCheck {
   const text = prerequisiteText(prerequisite);
   if (!text) {
     return { text: "", state: "none", requirements: [] };
@@ -454,7 +446,7 @@ export function checkPrerequisite(prerequisite: string, who: FeatCandidate, wait
     .split(/\s+and\s+|,\s*(?=(?:proficien|strength|dexterity|constitution|intelligence|wisdom|charisma|the ability|ability)\b|\d)/i)
     .map((entry) => entry.trim())
     .filter(Boolean)
-    .map((requirement) => requirementCheck(requirement, who, waiting, noteLocale));
+    .map((requirement) => requirementCheck(requirement, who, waiting));
   const state = requirements.some((entry) => entry.state === "unmet")
     ? "unmet"
     : requirements.some((entry) => entry.state === "waiting")
@@ -488,16 +480,12 @@ export function judgeFeats(input: FeatInput): FeatVerdict {
   const recorded = new Set(input.recorded.map(textKey));
   const extra = feats.filter((name) => !recorded.has(textKey(name)) && !held.has(textKey(name)));
   const room = input.racialFeats + input.unrecordedSlots;
-  const locale = input.locale ?? "en";
   if (extra.length > room) {
-    const names = extra.join(", ");
-    const count = extra.length;
-    if (room) {
-      const allowance = translatePlural(locale, "This character has room for {count} feat beyond the improvements on record", "This character has room for {count} feats beyond the improvements on record", { count: room });
-      problems.push(translatePlural(locale, "{room}; {names} is too many.", "{room}; {names} are too many.", { count, room: allowance, names }));
-    } else {
-      problems.push(translatePlural(locale, "A feat is taken in place of an Ability Score Improvement; {names} has no improvement behind it.", "A feat is taken in place of an Ability Score Improvement; {names} have no improvement behind them.", { count, names }));
-    }
+    problems.push(
+      room
+        ? `This character has room for ${room} feat${room === 1 ? "" : "s"} beyond the improvements on record; ${extra.join(", ")} ${extra.length === 1 ? "is" : "are"} too many.`
+        : `A feat is taken in place of an Ability Score Improvement; ${extra.join(", ")} ${extra.length === 1 ? "has" : "have"} no improvement behind ${extra.length === 1 ? "it" : "them"}.`,
+    );
   }
   for (const name of feats) {
     if (held.has(textKey(name))) {
@@ -505,12 +493,12 @@ export function judgeFeats(input: FeatInput): FeatVerdict {
     }
     const facts = input.featOf(name);
     if (!facts) {
-      problems.push(translate(locale, "\"{name}\" is not a feat this server knows; pick one from the feat list.", { name }));
+      problems.push(`"${name}" is not a feat this server knows; pick one from the feat list.`);
       continue;
     }
     const unmet = unmetPrerequisite(facts.prerequisite, input.who);
     if (unmet) {
-      problems.push(translate(locale, "{name} requires {prerequisite}, which this character does not have.", { name: facts.name, prerequisite: locale === "cs" ? translate(locale, unmet, { context: "content.featPrerequisite" }) : unmet }));
+      problems.push(`${facts.name} requires ${unmet}, which this character does not have.`);
     }
   }
   // Feats beyond the race's own were paid for with improvements taken in play.

@@ -1,6 +1,6 @@
 import authoredFeatsJson from "@/lib/srd/authored-feats.json";
 import type { ContentEntry } from "@/lib/content";
-import { byName, nameSearch, textKey } from "@/lib/language/text-logic";
+import { byName, searchNamed, textKey } from "@/lib/language/text-logic";
 
 // ODM's own feats (src/lib/srd/authored-feats.json) as picker rows, for the
 // feats the content pack does not serve. The importer copies the list into
@@ -36,10 +36,10 @@ function entryOf(feat: AuthoredFeat): ContentEntry {
   };
 }
 
-// Authored feats matching the search or the reader’s localized name, sorted by name.
-export function authoredFeatEntries(q?: string, matchName?: (row: ContentEntry) => boolean): ContentEntry[] {
-  const found = nameSearch(q ?? "");
-  return FEATS.map(entryOf).filter((row) => found(row.name) !== null || matchName?.(row))
+// The authored feats a search for `q` finds (searchNamed), sorted by name.
+export function authoredFeatEntries(q?: string): ContentEntry[] {
+  return searchNamed(FEATS, q ?? "", (feat) => [feat.name])
+    .map(entryOf)
     .sort(byName);
 }
 
@@ -49,13 +49,13 @@ export function authoredFeatEntries(q?: string, matchName?: (row: ContentEntry) 
 // list meets each feat once.
 export function withAuthoredFeats(
   served: ContentEntry[],
-  options: { q?: string; offset?: number; packNames: string[]; matchName?: (table: string, row: ContentEntry) => boolean },
+  options: { q?: string; offset?: number; packNames: string[] },
 ): ContentEntry[] {
   if ((options.offset ?? 0) > 0) {
     return served;
   }
   const names = new Set(options.packNames.map(textKey));
-  const missing = authoredFeatEntries(options.q, (row) => options.matchName?.("feats", row) ?? false).filter(
+  const missing = authoredFeatEntries(options.q).filter(
     (entry) => !names.has(textKey(entry.name)),
   );
   if (!missing.length) {

@@ -161,7 +161,7 @@ export function PartyOrderBar({
           className="party-order-toggle"
         >
           {arranging ? <Check className="size-3.5" /> : <Rows3 className="size-3.5" />}
-          {arranging ? t("Done", { context: "action.done" }) : t("Arrange")}
+          {arranging ? t("Done") : t("Arrange")}
         </KitButton>
         {arranging && custom ? (
           <KitButton onClick={onReset} title={t("Back to the table's own order")} className="party-order-reset">
@@ -172,7 +172,7 @@ export function PartyOrderBar({
           <span className="reveal text-[11px] text-stone-500">{t("Drag a handle, or use the arrows.")}</span>
         ) : null}
       </div>
-      {error ? <PanelError>{t(error)}</PanelError> : null}
+      {error ? <PanelError>{error}</PanelError> : null}
     </div>
   );
 }

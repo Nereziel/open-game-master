@@ -26,6 +26,29 @@ export type ToolDefLike = {
   function: { name: string; description?: string; parameters?: unknown };
 };
 
+// The scene list is long enough to crowd other tools out of a small
+// window. Offer it once per call, keeping the choices unique to ambience.
+// A tool offered without move_party keeps its own complete list. Leave
+// the original schemas intact for the server's argument checks.
+export function shareSceneChoices(tools: ToolDefLike[]): ToolDefLike[] {
+  type Schema = { properties?: Record<string, { enum?: string[] }> };
+  const move = tools.find((tool) => tool.function.name === "move_party");
+  const scenes = (move?.function.parameters as Schema)?.properties?.scene?.enum;
+  if (!scenes?.length) return tools;
+  return tools.map((tool) => {
+    const { name, parameters } = tool.function;
+    if (name !== "update_location" && name !== "set_ambience") return tool;
+    const key = name === "set_ambience" ? "bed" : "scene";
+    const schema = parameters as Schema;
+    const choices = schema.properties?.[key]?.enum;
+    if (!choices || !scenes.every((scene) => choices.includes(scene))) return tool;
+    const extra = choices.filter((id) => !scenes.includes(id));
+    const description = ["A move_party scene", ...extra].join(", ") + ".";
+    const properties = { ...schema.properties, [key]: { type: "string", description } };
+    return { ...tool, function: { ...tool.function, parameters: { ...schema, properties } } };
+  });
+}
+
 // Offered in every compact call.
 const CORE_ALWAYS = [
   "request_roll",
@@ -378,17 +401,25 @@ export const COMPACT_OMITS: Record<string, string[]> = {
   // The question a check in the dark asks names it, and is heard.
   request_roll: ["seenIn"],
   group_check: ["seenIn"],
+  // What goods no list has are, and a scroll's spell (issue 1317): with them
+  // a shop turn's group no longer fitted the 16K core. A purchase of such
+  // goods is refused by the gate naming both (ai-gate.ts itemFacts), and the
+  // retry that sends them is read.
+  purchase: ["items[].tags", "items[].spell"],
 };
 
-// Arguments only a table with a pet can use (ProfileSignals.pets): a compact
-// call to a table with none leaves them off. heal's petName alone is about 20
-// tokens, and the 16K core had less than that to spare once it came (a shop
-// turn's group no longer fitted beside it).
+// Arguments only a table with a pet can use (ProfileSignals.pets): a call to
+// a table with none leaves them off, on every profile (turn.ts dmTurnTools).
+// heal's petName alone is about 20 tokens, and the 16K core had less than
+// that to spare once it came (a shop turn's group no longer fitted beside
+// it); request_roll's (a pet's own check, issue 1219) left a 48K window under
+// the trimmed set's spare room.
 export const COMPACT_PET_FIELDS: Record<string, string[]> = {
   heal: ["petName"],
+  request_roll: ["petName"],
 };
 
-// `tool` as a table with no pet is offered it in a compact call.
+// `tool` as a table with no pet is offered it.
 export function withoutPetFields<T extends ToolDefLike>(tool: T): T {
   const omit = COMPACT_PET_FIELDS[tool.function.name];
   const schema = tool.function.parameters as { properties?: Record<string, unknown> } | undefined;

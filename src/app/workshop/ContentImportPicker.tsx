@@ -11,12 +11,13 @@ import { translate, type MessageVars } from "@/lib/messages-logic";
 import {
   IMPORT_KINDS,
   WORLD_RECORD_KINDS,
+  IMPORT_KIND_LABELS,
   SINGULAR_KINDS,
+  STORY_NEEDS,
   standingUnsaid,
   type ImportKind,
   type ImportPlan,
 } from "@/lib/workshop/import";
-import { importKindLabel, importWarningText, importResultNotesText, type ImportResultNote } from "@/lib/workshop/import-display";
 import type { ImportSourceSummary } from "@/app/workshop/types";
 import { pluralOf } from "@/lib/messages-logic";
 
@@ -104,19 +105,19 @@ export function ContentImportPicker({
   // importing blind past collisions and overwrites it would have named.
   const [planFailed, setPlanFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ tone: "ok" | "error"; text: string; result?: Record<string, unknown> } | null>(null);
+  const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   // The list of sources could not be read, which is not "nothing to copy".
   const [sourcesFailed, setSourcesFailed] = useState(false);
   // What earlier imports kept as this campaign has it and the author has
   // not settled yet (src/lib/worldforge/import-kept.ts), read from the
   // entries themselves, so it is said again after a reload. The entry's
   // page in the World tab is where the author chooses.
-  const [standing, setStanding] = useState<{ messages: string[]; displays: ImportResultNote[] }>({ messages: [], displays: [] });
+  const [standing, setStanding] = useState<string[]>([]);
   const readStanding = useCallback(() => {
     if (!campaignId) return Promise.resolve();
     return fetch(`/api/campaigns/${campaignId}/import?kept=1`)
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setStanding({ messages: importNames(data?.kept), displays: importDisplays(data?.keptDisplays) }))
+      .then((data) => setStanding(Array.isArray(data?.kept) ? data.kept : []))
       .catch(() => {
         // transient; the next import reads it again
       });
@@ -218,11 +219,13 @@ export function ContentImportPicker({
       return;
     }
     // Everything the source has, ticked. Bringing all of it is the common
-    // case, and unticking is easier than hunting for what exists.
+    // case, and unticking is easier than hunting for what exists. Continuing
+    // its story is the one thing never ticked for you: last year's prep is
+    // often wanted without last year's party (src/lib/db/sequel.ts).
     onChange({
       ...selection,
       sourceId: source.id,
-      select: IMPORT_KINDS.filter((kind) => (source.contents?.[kind] ?? 0) > 0),
+      select: IMPORT_KINDS.filter((kind) => kind !== "story" && (source.contents?.[kind] ?? 0) > 0),
       offersParty: source.kind === "workshop" && Boolean(source.offeredPregens?.length),
     });
   }
@@ -232,7 +235,10 @@ export function ContentImportPicker({
   // deliberate exclusion, and the plan says what it loses.
   function toggle(kind: ImportKind) {
     const on = !selection.select.includes(kind);
-    const brought = on && kind === "world" ? WORLD_RECORD_KINDS.filter((other) => available.includes(other)) : [];
+    // Continuing the story brings the cast, places and region maps it
+    // stands on, the same way.
+    const needs: readonly ImportKind[] = kind === "world" ? WORLD_RECORD_KINDS : kind === "story" ? STORY_NEEDS : [];
+    const brought = on ? needs.filter((other) => available.includes(other)) : [];
     const select = on ? [...new Set([...selection.select, kind, ...brought])] : selection.select.filter((entry) => entry !== kind);
     onChange({ ...selection, select: IMPORT_KINDS.filter((entry) => select.includes(entry)) });
   }
@@ -249,7 +255,7 @@ export function ContentImportPicker({
         setNote({ tone: "error", text: outcome.error });
         return;
       }
-      setNote({ tone: "ok", text: outcome.note, result: outcome.result });
+      setNote({ tone: "ok", text: outcome.note });
       // Clearing the ticks re-runs the plan effect, which clears the plan.
       // Refetching here as well raced it with the old ticks and left the
       // last import's warnings and notes on screen. The table now starts
@@ -282,13 +288,12 @@ export function ContentImportPicker({
   }
 
   // Said beside an import's note too, less what the note already says.
-  const unsaid = standingUnsaid(standing.messages, note?.text, note?.result ? importNames(note.result.worldConflicts) : undefined);
-  const unsaidText = importResultNotesText(unsaid, standing.displays, t);
+  const unsaid = standingUnsaid(standing, note?.text);
   const unsaidLine = unsaid.length ? (
     <p className="flex items-start gap-1.5 text-xs text-amber-300/90" data-testid="import-kept-standing">
       <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        {t("Kept from an earlier import, until you choose on the entry in the World tab: {list}", { list: unsaidText.join(" ") })}
+        {t("Kept from an earlier import, until you choose on the entry in the World tab: {list}", { list: unsaid.join(" ") })}
       </span>
     </p>
   ) : null;
@@ -319,7 +324,7 @@ export function ContentImportPicker({
           role={note.tone === "error" ? "alert" : "status"}
           className={note.tone === "error" ? "motion-shake text-xs text-red-400" : "live-in text-xs text-emerald-400"}
         >
-          {note.result ? importNote(note.result, t) : note.text}
+          {note.text}
         </span>
       ) : null}
     </div>
@@ -360,8 +365,8 @@ export function ContentImportPicker({
             <div className="stagger space-y-1">
               {available.map((kind) => (
                 <div key={kind} className="flex min-h-9 items-center gap-2 text-sm text-stone-300">
-                  <Switch on={selection.select.includes(kind)} onChange={() => toggle(kind)} label={importKindLabel(kind, t)} />
-                  <span>{importKindLabel(kind, t)}</span>
+                  <Switch on={selection.select.includes(kind)} onChange={() => toggle(kind)} label={IMPORT_KIND_LABELS[kind]} />
+                  <span>{IMPORT_KIND_LABELS[kind]}</span>
                   {SINGULAR_KINDS.has(kind) ? null : (
                     <span className="text-xs text-stone-500">({chosen.contents[kind]})</span>
                   )}
@@ -439,7 +444,7 @@ export function ContentImportPicker({
                     className="flex items-start gap-1.5 text-xs text-amber-300/90"
                   >
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    <span>{importWarningText(warning, t, t.locale)}</span>
+                    <span>{warning.message}</span>
                   </li>
                 ))}
               </ul>
@@ -450,7 +455,7 @@ export function ContentImportPicker({
                 {plan.notes.map((note, index) => (
                   <li key={index} className="flex items-start gap-1.5 text-xs text-stone-400">
                     <Info className="mt-0.5 size-3.5 shrink-0 text-sky-300/70" />
-                    <span>{importWarningText(note, t, t.locale)}</span>
+                    <span>{note.message}</span>
                   </li>
                 ))}
               </ul>
@@ -491,20 +496,17 @@ export function ContentImportPicker({
   );
 }
 
-export type ImportOutcome = { ok: true; copied: number; note: string; result: Record<string, unknown> } | { ok: false; error: string };
+export type ImportOutcome = { ok: true; copied: number; note: string } | { ok: false; error: string };
 
 // The words the import's own note is built from; English when no t() is
 // handed in (a caller without a locale to spare).
 type ImportT = (key: string, vars?: MessageVars) => string;
 
-const importNames = (value: unknown): string[] => Array.isArray(value) ? value.map(String) : [];
-const importDisplays = (value: unknown): ImportResultNote[] => Array.isArray(value) ? value : [];
-
 // What an import brought, in one line for the person who asked for it.
 function importNote(data: Record<string, unknown>, t: ImportT): string {
   const tp = pluralOf(t);
   const copied = Number(data.copied) || 0;
-  const names = importNames;
+  const names = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
   const unresolved = names(data.unresolved);
   // The workshop's pregens its players can take here now; a choice that
   // brought only those is not "0 items".
@@ -519,17 +521,16 @@ function importNote(data: Record<string, unknown>, t: ImportT): string {
     unresolved.length
       ? t("No monster here answers to {names}: add them to your bestiary, or point those NPCs and fights at another.", { names: unresolved.join(", ") })
       : "",
-    importResultNotesText(names(data.worldConflicts), importDisplays(data.worldConflictDisplays), t).join(" "),
+    names(data.worldConflicts).join(" "),
     // Roll-table rows whose table, NPC or lore entry stayed behind and that
     // now name this campaign's own of that name, or nothing.
-    importResultNotesText(names(data.referenceNotes), importDisplays(data.referenceNoteDisplays), t).join(" "),
+    names(data.referenceNotes).join(" "),
     // Hand-built monsters and items this table's authors did not have,
     // copied in so what names them still works (WF-07, WF-17).
     names(data.monstersBrought).length ? t("Copied into this table's bestiary: {list}.", { list: names(data.monstersBrought).join(", ") }) : "",
     names(data.monstersReused).length ? t("Already in this table's bestiary: {list}.", { list: names(data.monstersReused).join(", ") }) : "",
     names(data.itemsBrought).length ? t("Copied into this table's Homebrew: {list}.", { list: names(data.itemsBrought).join(", ") }) : "",
     names(data.itemsReused).length ? t("Already in this table's Homebrew: {list}.", { list: names(data.itemsReused).join(", ") }) : "",
-    names(data.spellsBrought).length ? t("Spells copied into this table's Homebrew: {list}.", { list: names(data.spellsBrought).join(", ") }) : "",
     offered.length ? t("Offered to players here: {list}.", { list: offered.join(", ") }) : "",
   ];
   return lines.filter(Boolean).join(" ");
@@ -549,7 +550,7 @@ export async function postContentImport(campaignId: string, selection: ImportSel
     if (!response.ok) {
       return { ok: false, error: typeof data.error === "string" && data.error ? data.error : say("The import was refused.") };
     }
-    return { ok: true, copied: Number(data.copied) || 0, note: importNote(data, say), result: data };
+    return { ok: true, copied: Number(data.copied) || 0, note: importNote(data, say) };
   } catch {
     return { ok: false, error: say("Could not reach the server.") };
   }

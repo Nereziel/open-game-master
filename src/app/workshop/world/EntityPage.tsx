@@ -1,7 +1,5 @@
 "use client";
 
-import { worldLinkLabel, worldFieldLabel, worldFieldOption } from "@/lib/worldforge/display";
-
 import { ArrowLeft, Brush, ExternalLink, EyeOff, Lock, Pencil, Plus, Theater, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -12,6 +10,7 @@ import { mentionSegments } from "@/lib/worldforge/text";
 import { accountOf, olderText } from "@/lib/worldforge/account";
 import { absoluteYear, fieldLines, formatLifespan, formatYear, lifespan, lifespanIssue, sortEvents } from "@/lib/worldforge/time";
 import { folderPath } from "@/lib/worldforge/tree";
+import { entryLinks } from "@/lib/worldforge/web";
 import type { WorldEntity } from "@/lib/db/world-forge";
 import type { WorldApi, WorldState } from "./useWorld";
 import { ImportKept } from "./ImportKept";
@@ -89,12 +88,11 @@ export function EntityPage({
   const type = typeOf(doc, entity);
   const byRef = useMemo(() => new Map(entities.map((entry) => [entry.ref, entry])), [entities]);
   const named = useMemo(() => entities.map((entry) => ({ ref: entry.ref, name: entry.name, aliases: entry.aliases })), [entities]);
-  const outgoing = doc.links.filter((link) => link.from === entity.ref && byRef.has(link.to));
-  const incoming = doc.links.filter((link) => link.to === entity.ref && byRef.has(link.from));
+  const { rows: linkRows, told } = useMemo(() => entryLinks(entity.ref, doc.links, (ref) => byRef.has(ref)), [byRef, doc.links, entity.ref]);
   const events = sortEvents(doc.events.filter((event) => event.refs.includes(entity.ref)), doc.calendars);
   const secrets = doc.secrets.filter((secret) => secret.subject === entity.ref || secret.knownBy.includes(entity.ref));
   const span = lifespan(type, entity.entry, doc.calendars);
-  const lifeLine = formatLifespan(type, entity.entry, doc.calendars, t.locale);
+  const lifeLine = formatLifespan(type, entity.entry, doc.calendars);
   // One account, and each other text under its own name
   // (src/lib/worldforge/account.ts): a place's arrival text beside its
   // article, a lore entry's older article waiting for the author's choice.
@@ -166,24 +164,26 @@ export function EntityPage({
     </span>
   );
 
-  const grouped = (links: WorldLink[], reverse: boolean) => {
+  // This entry's link words, each with its own links and the mirrored ones
+  // added from the other end (src/lib/worldforge/web.ts entryLinks). Those
+  // are edited from the end that holds them, so their chips have no pencil.
+  const ownRows = linkRows.map(({ label, links }) => (
+    <div key={label} className="flex flex-wrap items-center gap-1.5">
+      <span className="w-28 shrink-0 text-xs text-stone-500">{label}</span>
+      {links.map(({ link, other, theirs }) => chip(link, byRef.get(other)!, theirs))}
+    </div>
+  ));
+  // The other ends' links with no mirror read as sentences ending on this
+  // entry: "Mira Fenn, mentor of Ivo Brannock".
+  const toldRows = () => {
     const groups = new Map<string, WorldLink[]>();
-    for (const link of links) groups.set(link.label, [...(groups.get(link.label) ?? []), link]);
-    // Theirs read as sentences ending on this entry: "Mira Fenn, rival of
-    // Ivo Brannock".
-    return [...groups.entries()].map(([label, group]) =>
-      reverse ? (
-        <div key={label} className="flex flex-wrap items-center gap-1.5">
-          {group.map((link) => chip(link, byRef.get(link.from)!, true))}
-          <span className="text-xs text-stone-500">{worldLinkLabel(t, label)} {entity.name}</span>
-        </div>
-      ) : (
-        <div key={label} className="flex flex-wrap items-center gap-1.5">
-          <span className="w-28 shrink-0 text-xs text-stone-500">{worldLinkLabel(t, label)}</span>
-          {group.map((link) => chip(link, byRef.get(link.to)!, false))}
-        </div>
-      ),
-    );
+    for (const link of told) groups.set(link.label, [...(groups.get(link.label) ?? []), link]);
+    return [...groups.entries()].map(([label, group]) => (
+      <div key={label} className="flex flex-wrap items-center gap-1.5">
+        {group.map((link) => chip(link, byRef.get(link.from)!, true))}
+        <span className="text-xs text-stone-500">{label} {entity.name}</span>
+      </div>
+    ));
   };
 
   return (
@@ -285,8 +285,8 @@ export function EntityPage({
         <dl className="grid gap-x-4 gap-y-1 text-sm @lg:grid-cols-2">
           {fieldLines(type, entity.entry, doc.calendars, true).map(({ def, text }) => (
             <div key={def.id} className={cn("flex gap-2", def.authorOnly && "text-red-300")}>
-              <dt className="text-stone-500">{worldFieldLabel(t, type, def)}</dt>
-              <dd>{def.kind === "select" ? worldFieldOption(t, type, def, text) : text}</dd>
+              <dt className="text-stone-500">{def.name}</dt>
+              <dd>{text}</dd>
               {def.authorOnly ? <EyeOff className="size-3.5 self-center" aria-label={t("Author only")} /> : null}
             </div>
           ))}
@@ -312,10 +312,8 @@ export function EntityPage({
             onSave={(link) => saveLinks([...doc.links.filter((entry) => entry.id !== link.id), link])}
           />
         ) : null}
-        {outgoing.length ? grouped(outgoing, false) : linking === null ? <p className="text-xs text-stone-500">{t("No links yet.")}</p> : null}
-        {incoming.filter((link) => !link.oneway).length ? (
-          <div className="mt-1 flex flex-col gap-1.5 border-t border-stone-800/80 pt-2">{grouped(incoming.filter((link) => !link.oneway), true)}</div>
-        ) : null}
+        {linkRows.length ? ownRows : linking === null && !told.length ? <p className="text-xs text-stone-500">{t("No links yet.")}</p> : null}
+        {told.length ? <div className={cn("flex flex-col gap-1.5", linkRows.length && "mt-1 border-t border-stone-800/80 pt-2")}>{toldRows()}</div> : null}
       </section>
       <PlayFields campaignId={campaignId} entity={entity} onChanged={api.refresh} />
 
@@ -324,7 +322,7 @@ export function EntityPage({
           <h4 className="eyebrow text-[10px] text-amber-400/80">{t("On the timeline")}</h4>
           {events.map((event) => {
             const when = formatYear(event.when, doc.calendars).primary;
-            const issue = lifespanIssue(span, absoluteYear(event.when, doc.calendars), t.locale);
+            const issue = lifespanIssue(span, absoluteYear(event.when, doc.calendars));
             return (
               <p key={event.id} className="text-sm text-stone-300">
                 <span className="text-stone-500">{when || t("Undated")}</span> {event.title}
@@ -336,8 +334,8 @@ export function EntityPage({
       ) : null}
 
       {secrets.length ? (
-        <section className="flex flex-col gap-1" aria-label={t("New secret")}>
-          <h4 className="eyebrow text-[10px] text-amber-400/80">{t("New secret")}</h4>
+        <section className="flex flex-col gap-1" aria-label={t("Secrets")}>
+          <h4 className="eyebrow text-[10px] text-amber-400/80">{t("Secrets")}</h4>
           {secrets.map((secret) => (
             <p key={secret.id} className="text-sm text-stone-300">
               <Lock className="mr-1 inline size-3.5 text-red-400" />

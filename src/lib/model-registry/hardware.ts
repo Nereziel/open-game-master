@@ -76,8 +76,7 @@ export function readAmdSysfs(root = "/sys/class/drm"): { vramGb: number; gttGb: 
   let found = false;
   let cards: string[] = [];
   try {
-    // Probe the running host's sysfs, not the build machine's files.
-    cards = fs.readdirSync(/*turbopackIgnore: true*/ root).filter((card) => /^card\d+$/.test(card));
+    cards = fs.readdirSync(root).filter((card) => /^card\d+$/.test(card));
   } catch {
     return null;
   }

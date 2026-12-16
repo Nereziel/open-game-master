@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { requestT } from "@/lib/request-locale";
 import { capsFor, isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { listSheets } from "@/lib/db/sheets";
-import { actingSheetFor } from "@/lib/character-seat";
+import { actingSheetFor, lentRefusal } from "@/lib/character-seat";
+import { borrows } from "@/lib/lent-character-logic";
 import { listRollsVisibleTo } from "@/lib/db/rolls";
 import { hiddenFromSeat } from "@/lib/table-delivery";
 import { rollExpression, type Advantage } from "@/lib/dice";
 import { trayExpressionProblem } from "@/lib/dice/tray-rules";
-import { diceErrorDisplay } from "@/lib/dice/error-display";
 import { findSkill } from "@/lib/srd";
 import { rollExtrasFor, spendRollCarriers } from "@/lib/dm/forced-save";
 import { resolveRollExpression, type RollArgs } from "@/lib/dm/rolls";
@@ -16,6 +15,7 @@ import { recordRoll } from "@/lib/dm/roll-record";
 import type { RollParts, RollSaid } from "@/lib/roll-parts";
 import { refuseDuringBreak } from "@/lib/dm/table-break";
 import { ABILITIES } from "@/lib/schemas/sheet";
+import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,7 +58,9 @@ export async function GET(
   }
   const caps = capsFor(context);
   const ownedCharacterIds = listSheets(campaignId)
-    .filter((sheet) => sheet.userId === context.user.id)
+    // A character this player holds for another rolls in front of them,
+    // behind the screen included (issue 997).
+    .filter((sheet) => sheet.userId === context.user.id || borrows(sheet, context.user.id))
     .map((sheet) => sheet.id);
   return Response.json({
     rolls: hiddenFromSeat(campaignId, caps.fullMap, listRollsVisibleTo(campaignId, caps, ownedCharacterIds, 20)),
@@ -69,12 +71,12 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
-  const t = requestT(request);
   const { campaignId } = await params;
   const context = await requireMember(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
+  const t = requestT(request);
 
   const raw = await request.json().catch(() => ({}));
   const parsed = rollRequestSchema.safeParse(raw);
@@ -86,6 +88,11 @@ export async function POST(
   const sheet = actingSheetFor(campaignId, context.user.id, input.characterId);
   if (input.characterId && !sheet) {
     return Response.json({ error: t("That is not one of your characters.") }, { status: 404 });
+  }
+  // A character somebody plays for its own player rolls from their hands.
+  const lent = lentRefusal(sheet, context.user.id);
+  if (lent) {
+    return Response.json({ error: lent }, { status: 409 });
   }
 
   let expression: string;
@@ -105,7 +112,7 @@ export async function POST(
     // Loose dice are still dice: the log never holds a number a player wrote.
     // Nothing on the sheet rides them either: the tray throws what it was
     // asked to throw.
-    const problem = trayExpressionProblem(input.expression, t);
+    const problem = trayExpressionProblem(input.expression);
     if (problem) {
       return Response.json({ error: problem }, { status: 400 });
     }
@@ -113,25 +120,25 @@ export async function POST(
   } else {
     if (!sheet) {
       return Response.json(
-        { error: t("Create a character before rolling checks.") },
+        { error: "Create a character before rolling checks." },
         { status: 400 },
       );
     }
     if (input.kind === "skill_check" && !(input.skill && findSkill(input.skill))) {
-      return Response.json({ error: t("Unknown skill.") }, { status: 400 });
+      return Response.json({ error: "Unknown skill." }, { status: 400 });
     }
     if (input.kind !== "skill_check" && !input.ability) {
-      return Response.json({ error: t("Missing ability.") }, { status: 400 });
+      return Response.json({ error: "Missing ability." }, { status: 400 });
     }
     // The dead roll nothing: not at the DM's word (src/lib/dm/invoke-roll.ts),
     // and not from their own sheet.
     if (sheet.deathSaves?.dead) {
-      return Response.json({ error: t("{name} is dead and makes no rolls.", { name: sheet.name }) }, { status: 409 });
+      return Response.json({ error: `${sheet.name} is dead and makes no rolls.` }, { status: 409 });
     }
     // A check or a save is play, and it spends what rides it (a held
     // inspiration die, Guidance, a Help): it waits out a table break. Loose
     // dice from the tray are only dice, and go on.
-    const paused = refuseDuringBreak(campaignId, undefined, request);
+    const paused = refuseDuringBreak(campaignId);
     if (paused) {
       return paused;
     }
@@ -160,7 +167,7 @@ export async function POST(
       // Nothing is left to the dice (a paralyzed character's Dexterity save),
       // so none are thrown and nothing is logged; the roller is told why.
       return Response.json(
-        { error: t("{name} automatically fails: {reason}.", { name: sheet.name, reason: resolved.notes.join("; ") }), autoFailed: true },
+        { error: `${sheet.name} automatically fails: ${resolved.notes.join("; ")}.`, autoFailed: true },
         { status: 409 },
       );
     }
@@ -175,7 +182,7 @@ export async function POST(
     result = rollExpression(expression);
   } catch (error) {
     return Response.json(
-      { error: diceErrorDisplay(error instanceof Error ? error.message : "Bad dice expression.", t) },
+      { error: error instanceof Error ? error.message : "Bad dice expression." },
       { status: 400 },
     );
   }

@@ -7,7 +7,7 @@
 // takes the translator from the component that draws it (the agoLabel
 // pattern in home/types.ts), so a language switch rewords the review with
 // the rest of the builder. Pure otherwise: no React, no database.
-import { contentName } from "@/lib/content/names";
+import { carriedItemLabel } from "@/lib/content/item-labels";
 import type { Locale } from "@/lib/messages-logic";
 import { fixedDieValue, type HpMethod } from "@/lib/srd/hit-points";
 import { formatPrice } from "@/lib/srd/currency";
@@ -77,16 +77,23 @@ export function hitPointsLine(t: Translator, input: {
   };
 }
 
-const ABILITY_ABBR = new Set(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
+const ABILITY_CODES: ReadonlySet<string> = new Set(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
 
+// One part of the armor class line ("Chain Mail 16", "DEX +2") in the
+// reader's language. Every catalog carries the six ability codes ("FOR",
+// "ST", "FUE"), and the worn item reads as its sheet row does
+// (carriedItemLabel), so a German or Spanish sheet no longer says "Chain
+// Mail" beside "Kettenpanzer" in its gear list.
 export function localizeAcPart(part: string, t: Translator, locale: Locale): string {
   if (locale === "en") return part;
   const match = /^(.+?)\s+([+-]?\d+)$/.exec(part);
   if (!match) return part;
   const [, rawName, num] = match;
-  if (ABILITY_ABBR.has(rawName)) return `${t(rawName)} ${num}`;
+  if (ABILITY_CODES.has(rawName)) {
+    return `${t(rawName)} ${num}`;
+  }
   const translated = t(rawName);
-  const name = translated !== rawName ? translated : contentName("items", rawName, locale);
+  const name = translated !== rawName ? translated : carriedItemLabel({ name: rawName }, locale);
   return `${name} ${num}`;
 }
 

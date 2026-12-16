@@ -5,8 +5,6 @@ import { flushSync } from "react-dom";
 import { Loader2, Search } from "lucide-react";
 import { BookLine } from "@/components/ui/BookLine";
 import { InfoButton } from "@/components/ui/InfoDialog";
-import { useT } from "@/lib/locale";
-import { pickerName, pickerMeta } from "@/lib/content/picker-display";
 import { cn } from "@/lib/cn";
 import { describeContentEntry, spellSummary } from "@/lib/help";
 import { useContentSearch, type PickerEntry } from "@/app/characters/builder/useContentSearch";
@@ -46,7 +44,6 @@ export function ContentPick({
   // it stands among a form's fields (an item's "Runs as").
   field?: boolean;
 }) {
-  const t = useT();
   const { query, setQuery, results, open, setOpen, loading, unavailable, failed } = useContentSearch(
     kind,
     extraParams ?? {},
@@ -117,17 +114,17 @@ export function ContentPick({
       </div>
       {failed ? (
         <p role="alert" className="reveal mt-1 rounded-lg border border-amber-900/50 bg-amber-950/20 px-3 py-1.5 text-[11px] text-amber-200/80">
-          {t("Could not reach the server to search. Type again to retry.")}
+          Could not reach the server to search. Type again to retry.
         </p>
       ) : open && !results.length && query.trim() && !loading ? (
         <p className="reveal mt-1 rounded-lg border border-stone-800 bg-stone-950/60 px-3 py-1.5 text-[11px] text-stone-500">
-          {t('Nothing matched "{query}". Try fewer letters.', { query: query.trim() })}
+          Nothing matched &quot;{query.trim()}&quot;. Try fewer letters.
         </p>
       ) : null}
       {open && results.length ? (
         <ul className="reveal panel panel-smoke mt-1 max-h-56 w-full overflow-y-auto rounded-lg">
           {results.slice(0, 40).map((entry) => (
-            <li key={`${entry.source}:${entry.documentSlug ?? ""}:${entry.slug}`} className="flex items-center gap-1 pr-2 hover:bg-stone-800">
+            <li key={entry.slug} className="flex items-center gap-1 pr-2 hover:bg-stone-800">
               <button
                 type="button"
                 onKeyDown={onRowKey}
@@ -139,17 +136,17 @@ export function ContentPick({
                 className="flex min-w-0 grow items-center justify-between gap-2 px-3 py-1.5 text-left text-sm"
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className={cn(entry.source === "homebrew" && "text-amber-300")}>{pickerName(kind, entry, t.locale)}</span>
+                  <span className={cn(entry.source === "homebrew" && "text-amber-300")}>{entry.name}</span>
                   <BookLine entry={entry} className="truncate text-[11px]" />
                 </span>
                 <span className="shrink-0 text-[11px] text-stone-500">
-                  {pickerMeta(entry, t.locale)}
+                  {entry.level !== undefined ? `level ${entry.level}` : entry.rarity || entry.kind || ""}
                 </span>
               </button>
               <InfoButton
-                label={pickerName(kind, entry, t.locale)}
-                meta={kind === "spells" ? spellSummary(entry.data, t.locale) : pickerMeta(entry, t.locale) || undefined}
-                text={describeContentEntry(entry.data, undefined, t.locale)}
+                label={entry.name}
+                meta={kind === "spells" ? spellSummary(entry.data) : undefined}
+                text={describeContentEntry(entry.data)}
                 reference={
                   entry.source === "homebrew" ? undefined : { kind, slug: entry.slug, name: entry.name }
                 }

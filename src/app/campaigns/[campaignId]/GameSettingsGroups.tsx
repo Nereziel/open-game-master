@@ -17,6 +17,7 @@ import { NarrationNote } from "@/app/campaigns/[campaignId]/NarrationNote";
 import { CharacterVoices } from "@/app/campaigns/[campaignId]/CharacterVoices";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
 import { SafetyToneFields } from "@/components/SafetyToneFields";
+import { normalizeSafety } from "@/lib/dm/safety-logic";
 import type { GameSettings } from "@/lib/schemas/game-settings";
 import { APPEARANCE_THEMES, themeName } from "@/lib/appearance-themes";
 import { ThemeButton } from "@/components/ThemePanelHost";
@@ -36,6 +37,7 @@ import {
 import { alliesShown, conscienceShown } from "@/app/campaigns/[campaignId]/table-settings-groups";
 import { NarrationStyleRows } from "@/app/campaigns/[campaignId]/NarrationStyleRows";
 import { useT, useTp } from "@/lib/locale";
+import { useThemePanel } from "@/lib/theme-mode";
 
 // The bodies of the table settings' named groups (table-settings-groups.ts
 // names them and says what each holds on its closed face). Every control is
@@ -148,7 +150,7 @@ export function WorldGroup({
           onChange={(tableLanguage) => patch({ tableLanguage })}
           className={selectClass}
         />
-        <span className="text-stone-500">{t("The Game Master writes the story in this language, and the server reads the story and your messages in it. The interface and rulebook follow your separate interface language setting, with English as the fallback for untranslated text.")}</span>
+        <span className="text-stone-500">{t("The Game Master writes the story in this language, and the server reads the story and your messages in it. The app and the rulebook read French, Spanish, German and Simplified Chinese; the rules reference reads French. Any language but English needs a multilingual embedding model on the server (EMBEDDING_MODEL in the README).")}</span>
       </div>
       <EmbeddingLanguageLine languages={[settings.tableLanguage]} />
       {aiNarrates ? (
@@ -301,12 +303,13 @@ export function AtmosphereGroup({
   const capabilities = useCapabilities();
   const t = useT();
   const tableThemeName = APPEARANCE_THEMES.find((theme) => theme.id === settings.appearanceTheme);
+  const { tableLook } = useThemePanel();
   return (
     <>
       {hostOffers(capabilities, "appearanceThemes") ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="pk-rowlabel">{t("Visual theme")}</span>
-          <span className="text-stone-200" data-table-theme="">{tableThemeName ? themeName(t, tableThemeName) : t("Matches the genre")}</span>
+          <span className="text-stone-200" data-table-theme="">{tableLook?.name ?? (tableThemeName ? themeName(t, tableThemeName) : t("Matches the genre"))}</span>
           <ThemeButton />
           <span className="text-stone-500">{t("Opens the theme panel: choose Whole table there. Each player keeps their own brightness and can choose a personal theme.")}</span>
         </div>
@@ -365,7 +368,7 @@ export function SafetyGroup({ settings, patch }: Base) {
       safety={settings.safety}
       gm={settings.gm}
       ttsVoice={settings.ttsVoice}
-      onSafety={(safety) => patch({ safety })}
+      onSafety={(safety) => patch({ safety: normalizeSafety(safety) })}
       onGm={(gm) => patch({ gm })}
       onVoice={(ttsVoice) => patch({ ttsVoice })}
       tableLanguage={settings.tableLanguage}

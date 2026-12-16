@@ -57,7 +57,10 @@ const PART_BLURB: Record<string, string> = {
 
 // The quick links' words (QUICK_LINKS in src/lib/rulebook/book.ts), keyed by
 // the English label, which is the link's own id in the data; an unlisted
-// label falls back to itself. Use the rules context, rather than a book cover.
+// label falls back to itself.
+// They are asked for as the rules' words ("rulebook.quick"): English spells a
+// book's cover and cover from an arrow the same, and Spanish and German do
+// not.
 const QUICK_KEY: Record<string, string> = {
   Conditions: "Conditions",
   "Actions in combat": "Actions in combat",

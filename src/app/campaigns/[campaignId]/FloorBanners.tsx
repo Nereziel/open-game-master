@@ -9,9 +9,9 @@ import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { extraTurnTagT, litOrderRows, orderRowKey } from "@/lib/battlemap/initiative-rows";
 import { floorNoticeKey, liveNotice, type HandNotice } from "@/lib/battlemap/hand-table";
 import { useT } from "@/lib/locale";
-import { spotlightAnsweredBy, spotlightHasAnswers } from "@/lib/dm/spotlight-logic";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { TurnHoldNote, useTurnHeld } from "@/app/campaigns/[campaignId]/TurnHoldNote";
+import { spotlightAnsweredBy, spotlightHasAnswers } from "@/lib/dm/spotlight-logic";
 
 // Spotlight, held-responses, and initiative banners above the composer;
 // the lead gets the release/skip buttons, the current player gets End turn.
@@ -144,7 +144,7 @@ export function FloorBanners({
       {floor.mode === "spotlight" ? (
         <SessionBanner
           glyph="sense-truesight"
-          title={spotlightHasAnswers(floor) ? t("Spotlight, waiting on") : t("Spotlight", { context: "table.floor.banner" })}
+          title={spotlightHasAnswers(floor) ? t("Spotlight, waiting on") : t("Spotlight")}
           lead={
             spotlighted.some((sheet) => sheet.portrait) ? (
               <span className="flex shrink-0 -space-x-2">
@@ -165,8 +165,8 @@ export function FloorBanners({
           }
           actions={
             steersStory ? (
-              <button type="button" onClick={onRelease} className={bannerButtonClass(true)} title={t("Open the floor now; whatever has been answered goes to the GM")}>
-                {t("Release", { context: encounter?.orderReady ? "table.floor.releaseCombat" : "table.floor.release" })}
+              <button type="button" onClick={onRelease} className={bannerButtonClass(true)}>
+                {t("Release")}
               </button>
             ) : null
           }

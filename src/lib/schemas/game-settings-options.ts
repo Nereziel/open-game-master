@@ -90,7 +90,6 @@ export const STARTING_WEALTH_LABELS: Record<StartingWealthSetting, string> = {
 // every one is read the same way; the ids are Snowball's own names.
 export const TABLE_LANGUAGES = [
   "english",
-  "czech",
   "danish",
   "dutch",
   "finnish",
@@ -105,6 +104,7 @@ export const TABLE_LANGUAGES = [
   "russian",
   "spanish",
   "swedish",
+  "turkish",
 ] as const;
 export type TableLanguage = (typeof TABLE_LANGUAGES)[number];
 
@@ -112,7 +112,6 @@ export type TableLanguage = (typeof TABLE_LANGUAGES)[number];
 // who choose it.
 export const TABLE_LANGUAGE_NAMES: Record<TableLanguage, { english: string; native: string }> = {
   english: { english: "English", native: "English" },
-  czech: { english: "Czech", native: "Čeština" },
   danish: { english: "Danish", native: "Dansk" },
   dutch: { english: "Dutch", native: "Nederlands" },
   finnish: { english: "Finnish", native: "Suomi" },
@@ -127,6 +126,7 @@ export const TABLE_LANGUAGE_NAMES: Record<TableLanguage, { english: string; nati
   russian: { english: "Russian", native: "Русский" },
   spanish: { english: "Spanish", native: "Español" },
   swedish: { english: "Swedish", native: "Svenska" },
+  turkish: { english: "Turkish", native: "Türkçe" },
 };
 
 export const TABLE_LANGUAGE_LABELS: Record<TableLanguage, string> = Object.fromEntries(
@@ -138,4 +138,4 @@ export const TABLE_LANGUAGE_LABELS: Record<TableLanguage, string> = Object.fromE
 
 // Shared by the create dialog and the settings panel.
 export const TABLE_LANGUAGE_HELP =
-  "The Game Master writes the story in this language, and the server reads the story and your messages in it. The interface and rulebook follow your separate interface language setting, with English as the fallback for untranslated text.";
+  "The Game Master writes the story in this language, and the server reads the story and your messages in it. The app, the rules and the rulebook stay in English.";

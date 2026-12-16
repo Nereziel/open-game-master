@@ -42,6 +42,12 @@ export const THEME_ARRIVALS: Record<AppearanceTheme, ArrivalId> = {
   neon: "glitch",
   wasteland: "brush",
   gaslight: "drop",
+  galvanic: "glitch",
+  noir: "pour",
+  manor: "pour",
+  ossuary: "burn",
+  mecha: "hex",
+  meltdown: "ink",
 };
 
 // What the incoming page's snapshot is given for this frame.

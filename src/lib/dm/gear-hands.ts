@@ -20,7 +20,6 @@ import { armorOfRow, guessStands, isWorn, wearingIsExplicit } from "@/lib/srd/ar
 import { wearSlotOf } from "@/lib/srd/wear-slots";
 import { matchWeapon, type SrdWeapon } from "@/lib/srd/weapons";
 import { textKey } from "@/lib/language/text-logic";
-import { formatMessage, type MessageVars } from "@/lib/messages-logic";
 
 export type GearKind = "armor" | "shield" | "weapon" | "worn" | "carried";
 
@@ -151,14 +150,11 @@ export function guessedRehand(
 // What the free first change did, in the result's words. Out of a fight
 // every change is free, and saying "the first change costs nothing" there
 // told the reader the next one would cost something (issue 1105).
-export function rehandLine(who: string, putAway: readonly string[], taken: string, inFight = true, t: (key: string, vars?: MessageVars) => string = formatMessage): string {
-  const vars = { who, items: putAway.join(` ${t("and")} `), item: taken };
-  if (!inFight) {
-    return t(putAway.length ? "{who} puts away {items} and takes up {item}." : "{who} takes up {item}.", vars);
-  }
-  return t(putAway.length
-    ? "{who} puts away {items} and takes up {item}, free: nobody had said which weapon was out, so the first change from the game's pick costs nothing."
-    : "{who} takes up {item}, free: nobody had said which weapon was out, so the first change from the game's pick costs nothing.", vars);
+export function rehandLine(who: string, putAway: readonly string[], taken: string, inFight = true): string {
+  const away = putAway.length ? `puts away ${putAway.join(" and ")} and ` : "";
+  return inFight
+    ? `${who} ${away}takes up ${taken}, free: nobody had said which weapon was out, so the first change from the game's pick costs nothing.`
+    : `${who} ${away}takes up ${taken}.`;
 }
 
 // Whether the free first change would have to pick which weapon goes back
@@ -207,35 +203,15 @@ export function handsFullError(
   full: readonly string[],
   verb: "drawn" | "strapped on" = "drawn",
   reader: keyof typeof WAYS_OUT = "storyteller",
-  t: (key: string, vars?: MessageVars) => string = formatMessage,
 ): string {
-  if (reader === "player" || reader === "atEase" || reader === "firstChange") {
-    const problem = t(verb === "drawn"
-      ? "{who}'s hands are full ({items}), so {item} cannot be drawn yet."
-      : "{who}'s hands are full ({items}), so {item} cannot be strapped on yet.",
-      { who, items: full.join(` ${t("and")} `), item: what });
-    return `${problem} ${t(WAYS_OUT[reader])}`;
-  }
   return `${who}'s hands are full (${full.join(" and ")}), so ${what} cannot be ${verb} yet. ${WAYS_OUT[reader]}`;
 }
 
 // A tool's refusal shown to a person rather than the storyteller (a card the
 // GM's seat played resolves through the tools): the hands-full ways out in
 // a player's words.
-export function handsFullForPlayer(text: string, t: (key: string, vars?: MessageVars) => string = formatMessage): string {
-  // Recognize the complete canonical refusal and its three upstream ways out.
-  const match = /^([\s\S]*?)'s hands are full \(([\s\S]*?)\), so ([\s\S]*?) cannot be (drawn|strapped on) yet\. ([\s\S]*)$/.exec(text);
-  if (match) {
-    const pair = FOR_PLAYER.find(([told]) => match[5].startsWith(told));
-    if (pair) {
-      const problem = t(match[4] === "drawn"
-        ? "{who}'s hands are full ({items}), so {item} cannot be drawn yet."
-        : "{who}'s hands are full ({items}), so {item} cannot be strapped on yet.",
-        { who: match[1], items: match[2], item: match[3] });
-      return `${problem} ${t(pair[1])}${match[5].slice(pair[0].length)}`;
-    }
-  }
-  return FOR_PLAYER.reduce((words, [told, read]) => words.split(told).join(t(read)), text);
+export function handsFullForPlayer(text: string): string {
+  return FOR_PLAYER.reduce((words, [told, read]) => words.split(told).join(read), text);
 }
 
 // Takes a weapon in hand: the row marked equipped. A hand must be free for
@@ -300,10 +276,7 @@ export function spendInteraction(
     dualWielder?: boolean;
     fastHands?: boolean;
     withAction?: boolean;
-    // Reader-only labels; what remains canonical in the stored interaction.
-    displayWhat?: string;
   },
-  t?: (key: string, vars?: MessageVars) => string,
 ): SpendResult {
   const used = budget.interaction;
   if (!used) {
@@ -334,13 +307,13 @@ export function spendInteraction(
     }
     return {
       ok: false,
-      error: t ? t("{name}'s free object interaction this turn already went on an object, and {what} would be a second: that takes the Use an Object action, which {name} has already spent. It can wait for their next turn.", { name: input.who, what: input.displayWhat ?? input.what }) : `${second}, and ${input.what} would be a second: that takes the Use an Object action, which ${input.who} has already spent. It can wait for their next turn.`,
+      error: `${second}, and ${input.what} would be a second: that takes the Use an Object action, which ${input.who} has already spent. It can wait for their next turn.`,
       refused: "rules",
     };
   }
   return {
     ok: false,
-    error: t ? t("{name}'s free object interaction this turn already went on an object, and {what} would be a second, which takes the Use an Object action: an attack cannot draw it as well. {name} attacks with what they hold, or draws it on their next turn.", { name: input.who, what: input.displayWhat ?? input.what }) : `${second}, and ${input.what} would be a second, which takes the Use an Object action: an attack cannot draw it as well. ${input.who} attacks with what they hold, or draws it on their next turn.`,
+    error: `${second}, and ${input.what} would be a second, which takes the Use an Object action: an attack cannot draw it as well. ${input.who} attacks with what they hold, or draws it on their next turn.`,
     refused: "rules",
   };
 }

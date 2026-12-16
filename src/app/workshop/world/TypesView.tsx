@@ -1,14 +1,12 @@
 "use client";
 
-import { worldTypeLabel, worldFieldLabel } from "@/lib/worldforge/display";
-
 import { Check, Lock, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
 import { Select } from "@/components/ui/Select";
 import { KitButton } from "@/app/campaigns/[campaignId]/PanelKit";
-import { FIELD_KINDS, FIELD_KIND_LABELS, LORE_CATEGORIES, SHELF_LABELS, SHELVES, TYPE_COLORS, newId, type FieldDef, type WorldType } from "@/lib/worldforge/model";
+import { FIELD_KINDS, FIELD_KIND_LABELS, LORE_CATEGORIES, LORE_CATEGORY_LABELS, SHELF_LABELS, SHELVES, TYPE_COLORS, newId, type FieldDef, type WorldType } from "@/lib/worldforge/model";
 import type { WorldApi, WorldState } from "./useWorld";
 import { tint, typeOf } from "./world-ui";
 import { useT, useTp } from "@/lib/locale";
@@ -57,14 +55,14 @@ export function TypesView({ api, world }: { api: WorldApi; world: WorldState }) 
             <li key={type.id} className="panel wf-rise flex flex-col gap-1.5 rounded-lg p-3" style={{ "--i": index, borderColor: tint(type.color, 0.35) } as React.CSSProperties}>
               <div className="flex items-center gap-2">
                 <span className="size-3 rounded-full" style={{ background: type.color }} />
-                <span className="font-display text-sm" style={{ color: type.color }}>{worldTypeLabel(t, type)}</span>
-                <span className="text-[11px] text-stone-500">{t(SHELF_LABELS[type.shelf])}{type.shelf === "lore" ? `, ${t(type.loreCategory)}` : ""}, {tp("{count} entry", "{count} entries", { count: used(type) })}</span>
+                <span className="font-display text-sm" style={{ color: type.color }}>{t(type.name)}</span>
+                <span className="text-[11px] text-stone-500">{t(SHELF_LABELS[type.shelf])}{type.shelf === "lore" ? `, ${t(LORE_CATEGORY_LABELS[type.loreCategory])}` : ""}, {tp("{count} entry", "{count} entries", { count: used(type) })}</span>
                 <span className="ml-auto flex gap-1">
                   <KitButton tone="small" onClick={() => setEditing(type)}>{t("Edit")}</KitButton>
                   <KitButton
                     tone="iconDanger"
                     always
-                    aria-label={t("Remove the type {name}", { name: worldTypeLabel(t, type) })}
+                    aria-label={t("Remove the type {name}", { name: type.name })}
                     title={used(type) ? t("Entries still use it") : doc.types.filter((other) => other.shelf === type.shelf).length < 2 ? t("Each shelf keeps one type") : t("Remove", { context: "workshop.world.types.removeTitle" })}
                     disabled={used(type) > 0 || doc.types.filter((other) => other.shelf === type.shelf).length < 2}
                     onClick={() => api.patch({ types: doc.types.filter((other) => other.id !== type.id) })}
@@ -77,7 +75,7 @@ export function TypesView({ api, world }: { api: WorldApi; world: WorldState }) 
                 <p className="text-xs text-stone-400">
                   {type.fields.map((field) => (
                     <span key={field.id} className={cn("mr-2 inline-flex items-center gap-0.5", field.authorOnly && "text-red-300")}>
-                      {worldFieldLabel(t, type, field)}
+                      {t(field.name)}
                       <span className="text-stone-600">({t(FIELD_KIND_LABELS[field.kind]).toLowerCase()}{field.role ? `, ${t(field.role)}` : ""})</span>
                       {field.authorOnly ? <Lock className="size-3" /> : null}
                     </span>
@@ -121,7 +119,7 @@ function TypeForm({ type, isNew, onSave, onCancel }: { type: WorldType; isNew: b
           <span className="text-xs text-stone-300">{t("{shelf} (its entries are rows there)", { shelf: t(SHELF_LABELS[draft.shelf]) })}</span>
         )}
         {draft.shelf === "lore" ? (
-          <Select label={t("Lore shelf")} size="sm" value={draft.loreCategory} onChange={(loreCategory) => setDraft({ ...draft, loreCategory })} options={LORE_CATEGORIES.map((category) => ({ value: category, label: t(category) }))} />
+          <Select label={t("Lore shelf")} size="sm" value={draft.loreCategory} onChange={(loreCategory) => setDraft({ ...draft, loreCategory })} options={LORE_CATEGORIES.map((category) => ({ value: category, label: t(LORE_CATEGORY_LABELS[category]) }))} />
         ) : null}
       </div>
       <div className="flex flex-col gap-1.5">

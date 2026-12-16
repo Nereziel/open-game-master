@@ -1,5 +1,4 @@
 import { readiedReleaseFor } from "@/lib/dm/readied-release";
-import type { MessageVars } from "@/lib/messages-logic";
 import { noteRun } from "@/lib/dm/mt-fb-charge";
 import { endShadowInvisibility } from "@/lib/dm/one-with-shadows";
 import { cloakIntoLight } from "@/lib/dm/mt-mr-spends";
@@ -21,7 +20,7 @@ import { pcMoveTraits } from "@/lib/battlemap/passage";
 import { describeDistances } from "@/lib/battlemap/serialize";
 import { tokenFootprint } from "@/lib/dm/board-reach";
 import { standUpTiles } from "@/lib/srd/authored-effects-more";
-import { budgetApplies } from "@/lib/dm/action-budget";
+import { budgetApplies, dashCount } from "@/lib/dm/action-budget";
 import { crossesAnyGround, noteStraightRun } from "@/lib/dm/ar-wbf-feat-turn";
 import { canAct } from "@/lib/dm/can-act";
 import { heldTurnRefusal } from "@/lib/dm/held-turn";
@@ -61,6 +60,23 @@ const TELEPORT_FEET: Record<string, number> = {
   "far step": 60,
   "blink": 10,
 };
+
+// What a walk that ran out of speed is told when the hero still has the
+// action a Dash takes: a player who said "I take the Dash action and run at
+// it" was walked 30 of the 55 feet with move_token alone, the Dash never
+// taken, and told as standing beside a foe 25 feet off (live table of
+// 2026-12-12). Only on their own turn's walk, with the action unspent.
+function dashHint(encounter: Encounter, sheet: CharacterSheet, readied: boolean): string {
+  if (readied) {
+    return "";
+  }
+  const budget = encounter.turnBudget;
+  const fresh = !budgetApplies(budget, sheet.id, encounter.round);
+  if (!fresh && (budget.actionUsed || budget.attacksMade > 0 || dashCount(budget) > 0)) {
+    return "";
+  }
+  return ` Their action is unspent: if their player declared a Dash, call take_action with action "dash" and toward (who or where they run to), which adds their speed again and walks the rest.`;
+}
 
 export function teleportRangeFeet(spell: string): number | null {
   const key = textKey(spell);
@@ -178,10 +194,10 @@ export function stillAt(tokens: BattleToken[], mover: BattleToken): string {
 // that walk carries them (SRD 5.1, Controlling a Mount; issue 1036, rulings
 // 2 and 3). Their own turn keeps their action, and getting down. Null for
 // anyone else, and in a scene, which has no turns to move on.
-export function carriedRefusal(campaignId: string, encounter: Pick<Encounter, "kind">, sheet: Pick<CharacterSheet, "id" | "name">, t?: (key: string, vars?: MessageVars) => string): string | null {
+export function carriedRefusal(campaignId: string, encounter: Pick<Encounter, "kind">, sheet: Pick<CharacterSheet, "id" | "name">): string | null {
   const mount = encounter.kind === "scene" ? null : independentMountOf(campaignId, sheet.id);
   return mount
-    ? t ? t("{name} rides {mount}, an independent mount: it moves on its own turn, as the GM plays it, and carries {name} with it. On their own turn {name} acts, or dismounts, and does not move the pair.", { name: sheet.name, mount: mount.name }) : `${sheet.name} rides ${mount.name}, an independent mount: it moves on its own turn, as the GM plays it, and carries ${sheet.name} with it. On their own turn ${sheet.name} acts, or gets down (dismount), and does not move the pair.`
+    ? `${sheet.name} rides ${mount.name}, an independent mount: it moves on its own turn, as the GM plays it, and carries ${sheet.name} with it. On their own turn ${sheet.name} acts, or gets down (dismount), and does not move the pair.`
     : null;
 }
 
@@ -364,7 +380,7 @@ export function walkCharacter(
           opportunityNote: "The server already rolled and applied these; narrate them.",
         }
       : {}),
-    ...(walk.reachedEnd ? {} : { note: `Speed limited the move: ${sheet.name} stopped at (${walk.at.x},${walk.at.y}).` }),
+    ...(walk.reachedEnd ? {} : { note: `Speed limited the move: ${sheet.name} stopped at (${walk.at.x},${walk.at.y}).${dashHint(encounter, sheet, Boolean(readied))}` }),
     ...(zoneEffects.length ? { zoneEffects } : {}),
     ...(getSheetById(sheet.id)?.currentHp === 0 ? { dropped: `${sheet.name} falls on the way.` } : {}),
   };

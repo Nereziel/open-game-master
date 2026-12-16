@@ -28,14 +28,12 @@ import {
   rowValue,
   settle,
   valueWords,
-  worldEntryConflictNote,
   type ImportSlice,
 } from "@/lib/worldforge/import-merge";
 import { keptAfter } from "@/lib/worldforge/import-kept";
 import { mergeImportedLinks } from "@/lib/db/world-link-merge";
 import { recordMediaFile } from "@/lib/media-access";
 import { textKey } from "@/lib/language/text-logic";
-import type { ImportResultNote } from "@/lib/workshop/import-display";
 
 // A WorldForge file into a workshop, and a workshop out as one. Importing
 // into a workshop that already has a world adds to it: a type or a field of
@@ -194,18 +192,16 @@ function mergeSlices(
   source: string,
   slices: readonly ImportSlice[],
   mapRow: (atlas: WorldDoc["maps"][number]) => WorldDoc["maps"][number] = (atlas) => atlas,
-): { conflicts: string[]; conflictDisplays: ImportResultNote[]; pending: Pending[] } {
+): { conflicts: string[]; pending: Pending[] } {
   const conflicts: string[] = [];
-  const conflictDisplays: ImportResultNote[] = [];
   const pending: Pending[] = [];
   for (const slice of slices) {
     const rows = (slice === "maps" ? moved.maps.map(mapRow) : moved[slice]) as unknown as Array<{ id: string } & Values>;
     const result = mergeSliceRows(doc, slice, rows, (mapped[slice] as Array<{ id: string }>).map((row) => row.id), source);
     conflicts.push(...result.conflicts);
-    conflictDisplays.push(...result.conflictDisplays);
     pending.push(...result.pending);
   }
-  return { conflicts, conflictDisplays, pending };
+  return { conflicts, pending };
 }
 
 export function importWorldForge(campaignId: string, account: UploadAccount, raw: unknown): WorldImportResult {
@@ -496,7 +492,7 @@ export function copyWorldDoc(
   targetId: string,
   resolve: (shelf: "npc" | "location" | "faction" | "lore", id: string) => string | null,
   resolveRecord: (kind: PlaceBindingKind, id: string) => string | null = () => null,
-): { count: number; conflicts: string[]; conflictDisplays: ImportResultNote[]; unbound: number } {
+): { count: number; conflicts: string[]; unbound: number } {
   const source = `campaign:${sourceId}`;
   const sourceDoc = getWorldDoc(sourceId);
   const toCopy = (ref: string) => {
@@ -512,7 +508,7 @@ export function copyWorldDoc(
   const moved = remapIds(mapped, plan);
   const firstRows = mergeSlices(target, moved, mapped, source, FIRST_SLICES);
   const names = new Map(worldEntities(targetId, target).map((entity) => [entity.ref, entity.name]));
-  const conflicts: ImportResultNote[] = [];
+  const conflicts: string[] = [];
   const pending: Pending[] = [];
   let entries = 0;
   let unbound = 0;
@@ -552,7 +548,7 @@ export function copyWorldDoc(
     // import's version beside it for the author (import-kept.ts).
     origins[key] = { from, at: merged.at, ...keptAfter(prior, merged, theirs) };
     merged.pending.forEach((item) => pending.push({ origin: key, ...item }));
-    for (const key of merged.clashes) conflicts.push(worldEntryConflictNote(names.get(ref), key, fieldName(target)));
+    for (const words of new Set(merged.clashes.map((key) => valueWords(key, fieldName(target))))) conflicts.push(`${names.get(ref) ?? "An entry"}: kept your ${words} over the import's.`);
   }
   settle(target, pending, (origin, value) => {
     const own = target.entries[origin.slice("entries/".length)];
@@ -576,11 +572,9 @@ export function copyWorldDoc(
   // yet is said again beside this import's own clashes, in the same words,
   // so a note missed once is not lost (import-kept.ts).
   const standing = standingKept(target, names, source);
-  const entryConflicts = uniqueNotes([...conflicts, ...standing]);
   return {
     count: entries + merged.added + merged.updated + mapped.events.length + mapped.secrets.length,
-    conflicts: [...entryConflicts.map((note) => note.message), ...merged.conflicts, ...firstRows.conflicts, ...rows.conflicts],
-    conflictDisplays: [...entryConflicts, ...merged.conflictDisplays, ...firstRows.conflictDisplays, ...rows.conflictDisplays],
+    conflicts: [...new Set([...conflicts, ...standing]), ...merged.conflicts, ...firstRows.conflicts, ...rows.conflicts],
     unbound,
   };
 }
@@ -590,37 +584,25 @@ export function copyWorldDoc(
 // clash: "Ferryman Osk: kept your article over the import's." Only those an
 // import of `source` kept, when it is given. Gone once the author takes the
 // import's version or keeps theirs.
-function uniqueNotes(notes: ImportResultNote[]): ImportResultNote[] {
-  const seen = new Set<string>();
-  return notes.filter((note) => {
-    if (seen.has(note.message)) return false;
-    seen.add(note.message);
-    return true;
-  });
-}
-
-function standingKept(doc: WorldDoc, names: Map<string, string>, source?: string): ImportResultNote[] {
-  const lines: ImportResultNote[] = [];
+function standingKept(doc: WorldDoc, names: Map<string, string>, source?: string): string[] {
+  const lines: string[] = [];
   for (const [key, origin] of Object.entries(doc.origins ?? {})) {
     if (!origin.kept || !key.startsWith("entries/") || (source !== undefined && !origin.from.startsWith(`${source}|`))) continue;
     const name = names.get(key.slice("entries/".length));
     if (!name) continue;
     for (const [value, kept] of Object.entries(origin.kept)) {
-      if (!kept.taken) lines.push(worldEntryConflictNote(name, value, fieldName(doc)));
+      if (!kept.taken) lines.push(`${name}: kept your ${valueWords(value, fieldName(doc))} over the import's.`);
     }
   }
-  return uniqueNotes(lines);
+  return [...new Set(lines)];
 }
 
 // The same for the whole campaign, for Bring in prep to say after a reload.
 // The DM's: the import route answers it to story authority alone.
-export function keptNotes(campaignId: string): string[];
-export function keptNotes(campaignId: string, structured: true): ImportResultNote[];
-export function keptNotes(campaignId: string, structured?: true): string[] | ImportResultNote[] {
+export function keptNotes(campaignId: string): string[] {
   const doc = getWorldDoc(campaignId);
   if (!Object.values(doc.origins ?? {}).some((origin) => origin.kept)) return [];
-  const notes = standingKept(doc, new Map(worldEntities(campaignId, doc).map((entity) => [entity.ref, entity.name])));
-  return structured ? notes : notes.map((note) => note.message);
+  return standingKept(doc, new Map(worldEntities(campaignId, doc).map((entity) => [entity.ref, entity.name])));
 }
 
 // What the DM ticked in a forge preview (src/lib/worldforge/forge.ts),

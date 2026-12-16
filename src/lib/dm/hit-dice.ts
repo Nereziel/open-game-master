@@ -26,6 +26,7 @@ import { insertSheetAudit } from "@/lib/db/sheet-audit";
 import { recordRoll } from "@/lib/dm/roll-record";
 import { rollEnteredDice, rollExpression, type RollResult } from "@/lib/dice";
 import { rollCharacterDice, type DoorLanding } from "@/lib/dm/character-roll";
+import { dieParts, dieSaid } from "@/lib/roll-parts";
 import { onlineUserIds, publishPersisted } from "@/lib/events";
 import { computeSheetDerived } from "@/lib/srd";
 import { songOfRestDieFor } from "@/lib/srd/feature-effects";
@@ -37,7 +38,6 @@ import type { ToolError } from "@/lib/dm/tool-errors";
 import { sanctuaryDieBonus } from "@/lib/dm/genie-vessel";
 import { WOUND_CLOSURE, wearsWorkingItem } from "@/lib/srd/magic-items";
 import { textKey } from "@/lib/language/text-logic";
-import { translate, type Locale } from "@/lib/messages-logic";
 
 // The day after a Potion of Vitality (src/lib/dm/consumables.ts): "For the
 // next 24 hours, you regain the maximum number of hit points for any Hit
@@ -84,7 +84,6 @@ export function spendHitDice(input: {
   chefDie?: string | null;
   reason: string;
   requestedBy: "dm" | "player";
-  locale?: Locale;
   // The player's own dice, one entry for each die of the roll (hitDiceRoll):
   // a face they rolled, or null for a die the server draws. Left out, the
   // server rolls them all.
@@ -95,32 +94,37 @@ export function spendHitDice(input: {
   mayWait?: boolean;
 }): HitDiceOutcome {
   const { campaign } = input;
-  const locale = input.locale ?? "en";
   const sheet = getSheetById(input.sheetId);
   if (!sheet) {
-    return { error: translate(locale, "Character not found."), retry: true };
+    return { error: "Character not found.", retry: true };
   }
   if (sheet.deathSaves?.dead) {
-    return { error: translate(locale, "{name} is dead and spends no hit dice.", { name: sheet.name }), refused: "rules" };
+    return { error: `${sheet.name} is dead and spends no hit dice.`, refused: "rules" };
   }
   if (sheet.currentHp <= 0) {
     return {
-      error: translate(locale, "{name} is unconscious at 0 hit points; hit dice cannot be spent until they are healed or stable and awake.", { name: sheet.name }),
+      error: `${sheet.name} is unconscious at 0 hit points; hit dice cannot be spent until they are healed or stable and awake.`,
       refused: "rules",
     };
   }
   const ask = hitDiceRoll(sheet, input.requested, input);
   if (!ask) {
-    return { error: translate(locale, "{name} has no hit dice left; they come back with a long rest.", { name: sheet.name }), refused: "rules" };
+    return { error: `${sheet.name} has no hit dice left; they come back with a long rest.`, refused: "rules" };
   }
   const { count, conMod, expression } = ask;
   // Inside a Genie's Sanctuary Vessel each die restores the warlock's
   // proficiency bonus more (genie-vessel.ts): a flat amount, added below,
   // with nothing in it for the player to roll.
   const sanctuary = sanctuaryDieBonus(sheet);
-  const detail = `short rest: ${count} hit ${count === 1 ? "die" : "dice"}${
-    input.songDie ? ` + Song of Rest ${input.songDie}` : ""
-  }${input.chefDie ? ` + Chef ${input.chefDie}` : ""}${sanctuary ? ` + Sanctuary Vessel ${sanctuary.bonus} a die` : ""}`;
+  // What the card says: how many hit dice, then what a bard's song, a
+  // chef's meal and the vessel add to them, in fields
+  // (src/lib/roll-words.ts GM_DICE, PLUS_DICE).
+  const parts = dieParts(
+    dieSaid(count === 1 ? "short_rest_die" : "short_rest_dice", {
+      at: count,
+      plus: [input.songDie ? { say: "song_of_rest", dice: input.songDie } : null, input.chefDie ? { say: "chef", dice: input.chefDie } : null, sanctuary ? { say: "sanctuary_vessel", at: sanctuary.bonus } : null],
+    }),
+  );
   let outcome: RollResult;
   // How dice the player rolled came in; null for the server's own.
   let landing: DoorLanding | null = null;
@@ -136,7 +140,7 @@ export function spendHitDice(input: {
     // none was.
     landing = typed ? { physical: typed === input.faces.length, source: "physical" } : null;
   } else if (input.mayWait) {
-    ({ outcome, landing } = rollCharacterDice(campaign, sheet, { kind: "custom", expression, detail }));
+    ({ outcome, landing } = rollCharacterDice(campaign, sheet, { kind: "custom", expression, parts }));
   } else {
     outcome = rollExpression(expression);
   }
@@ -147,7 +151,7 @@ export function spendHitDice(input: {
     characterId: sheet.id,
     requestedBy: input.requestedBy,
     kind: "custom",
-    detail,
+    parts,
     result: outcome,
     turnId: input.turnId,
     landing,
