@@ -2615,7 +2615,7 @@
     "Name it and pick a challenge rating for a baseline block, or search for a catalogue monster to start from and change what you like.": "Pojmenuj příšeru a vyber její stupeň nebezpečnosti pro vytvoření základního bloku statistik. Nebo vyhledej příšeru v katalogu, použij ji jako výchozí a uprav podle potřeby.",
     "Tap one to open the full stat block: abilities, attacks, traits, senses, spells, and a kit that assembles it from ancestry, class and gear. The rating is derived for you and shows its working. Give it a World entry to tie it to your setting, and add it to a fight in Encounters. Monsters belong to your account and follow you into every workshop; a campaign that brings in prep using one gets its own copy, and the workshop's bundle carries it to other servers.": "Otevři příšeru a zobraz její úplné statistiky: vlastnosti, útoky, schopnosti, smysly, kouzla i sestavení podle původu, povolání a vybavení. Stupeň nebezpečnosti se počítá automaticky a výpočet si můžeš prohlédnout. Propoj příšeru se záznamem světa a přidej ji do souboje v nástroji Střetnutí. Vlastní příšery patří k tvému účtu a jsou dostupné ve všech dílnách. Kampaň, která je převezme s přípravou, dostane vlastní kopii, a balíček dílny je může přenést na jiný server.",
     "What kind": "Druh vlastního obsahu",
-    "Items, spells, feats, backgrounds, species, classes, subclasses and hazards. Each kind writes the fields the character builder and the engine already read.": "Předměty, kouzla, odbornosti, minulosti, druhy, povolání, podpovolání a nebezpečí. Pro každý druh vyplníš údaje, které už používá tvůrce postav a herní systém.",
+    "Items, spells, feats, backgrounds, species, classes, subclasses and hazards. Each kind writes the fields the character builder and the engine already read.": "Předměty, kouzla, odbornosti, zázemí, druhy, povolání, podpovolání a nebezpečí. U každé kategorie vyplníš údaje, které používá tvůrce postav a herní systém.",
     "Find one of yours": "Najít vlastní záznam",
     "By name, within the kind you have open.": "Vyhledávej podle názvu v právě otevřené kategorii.",
     "Make one": "Vytvořit nový záznam",
@@ -3219,7 +3219,7 @@
     "Fixed value each level (the average, rounded up)": "Pevná hodnota na každé úrovni (průměr zaokrouhlený nahoru)",
     "Rolled each level (the server rolls the hit die)": "Hod na každé úrovni (kostkou hází server)",
     "Maximum each level": "Maximum na každé úrovni",
-    "Class and background gear, plus the background's coin": "Výbava povolání a minulosti plus počáteční mince",
+    "Class and background gear, plus the background's coin": "Výbava z povolání a zázemí plus počáteční peníze ze zázemí",
     "Rolled wealth by class (the server rolls), spent on gear": "Počáteční bohatství podle povolání (hází server) utracené za výbavu",
     "Unlink it": "Odpojit",
     ". Nothing is made yet.": ". Zatím nic nebylo vytvořeno.",
@@ -4072,7 +4072,7 @@
     "The item": "Předmět",
     "The spell": "Kouzlo",
     "The feat": "Odbornost",
-    "The background": "Minulost",
+    "The background": "Zázemí",
     "The species": "Druh",
     "The class": "Povolání",
     "The subclass": "Podpovolání",
@@ -4080,7 +4080,7 @@
     "item": "předmět",
     "spell": "kouzlo",
     "feat": "odbornost",
-    "background": "minulost",
+    "background": "zázemí",
     "species": "druh",
     "subclass": "podpovolání",
     "hazard": "nebezpečí",
@@ -4094,7 +4094,7 @@
     "New item": "Nový předmět",
     "New spell": "Nové kouzlo",
     "New feat": "Nová odbornost",
-    "New background": "Nová minulost",
+    "New background": "Nové zázemí",
     "New species": "Nový druh",
     "New class": "Nové povolání",
     "New subclass": "Nové podpovolání",
@@ -4541,9 +4541,9 @@
     "People": "Lidé",
     "Cover": "Kryt",
     "Species": "Druh",
-    "Background": "Minulost",
+    "Background": "Zázemí",
     "Replace": "Nahradit",
-    "Backgrounds": "Minulosti",
+    "Backgrounds": "Zázemí",
     "Features": "Schopnosti",
     "That could not be built.": "Tuto položku se nepodařilo vytvořit.",
     "Start blank": "Začít od nuly",
@@ -4959,7 +4959,7 @@
     "Add a species to rename": "Přidat druh k přejmenování",
     "Callings": "Povolání",
     "Add a class to rename": "Přidat povolání k přejmenování",
-    "Add a background to rename": "Přidat minulost k přejmenování",
+    "Add a background to rename": "Přidat zázemí k přejmenování",
     "Where a character comes from, in this world's words.": "Odkud postava pochází, slovy tohoto světa.",
     "Its spells are called": "Jejich kouzla se nazývají",
     "Casting label": "Označení sesílání kouzel",
@@ -5922,7 +5922,7 @@
     "Chosen below": "Vybráno níže",
     "Chosen above": "Vybráno výše",
     "Primal Champion: +4 Strength and Constitution (to 24)": "Prvotní šampion: +4 k Síle a Odolnosti (až na 24)",
-    "Background skills": "Dovednosti z minulosti",
+    "Background skills": "Dovednosti ze zázemí",
     "Race": "Druh postavy",
     "Ability bonus": "Bonus k vlastnosti",
     "Race skills": "Dovednosti druhu postavy",
@@ -5939,7 +5939,7 @@
     "Class options": "Možnosti povolání",
     "Ability score improvement": "Zvýšení hodnot vlastností",
     "Give your character a name.": "Pojmenuj svou postavu.",
-    "Choose what your hero did before adventuring (background).": "Vyber, čím byl tvůj hrdina před dobrodružstvím (minulost).",
+    "Choose what your hero did before adventuring (background).": "Vyber zázemí svého hrdiny – čemu se věnoval, než se vydal za dobrodružstvím.",
     "Pick the skills your {past} past trained (skill proficiencies).": "Vyber dovednosti získané minulostí {past} (zdatnosti).",
     "Choose where your hero comes from (race).": "Vyber původ svého hrdiny (druh).",
     "Pick your {species}'s {choice}.": "Vyber možnost {choice} pro {species}.",
@@ -6008,12 +6008,12 @@
     "plus {count} of {from}": "plus {count} ze seznamu {from}",
     "plus": "plus",
     "{join} {count} of your choice": "{join} {count} podle vlastního výběru",
-    "and {langs} from your {background} background": "a {langs} díky minulosti {background}",
-    "{join} {count} more from your {background} background": "{join} dalších {count} díky minulosti {background}",
+    "and {langs} from your {background} background": "a {langs} díky zázemí {background}",
+    "{join} {count} more from your {background} background": "{join} dalších {count} díky zázemí {background}",
     "Raises": "Zvyšuje",
     "Good for": "Hodí se pro",
     "Book": "Kniha",
-    "Loading the races, classes and backgrounds this server offers…": "Načítání druhů, povolání a minulostí dostupných na tomto serveru…",
+    "Loading the races, classes and backgrounds this server offers…": "Načítání druhů, povolání a zázemí dostupných na tomto serveru…",
     "Content pack not installed; showing SRD 5.1 basics only. Run": "Balíček obsahu není nainstalován; zobrazuje se jen základ SRD 5.1. Spusť",
     "on the server for the full Open5e catalog.": "na serveru, abys získal celý katalog Open5e.",
     "{level} (campaign)": "{level} (kampaň)",
@@ -8119,7 +8119,7 @@
     "How far ahead the GM plans the secret story: how many acts the arc spans, and how many villains and threads it seeds at the start.\n\n**Short**: three acts, one focused adventure. A handful of sessions.\n\n**Standard**: four or five acts. The default shape of a campaign.\n\n**Epic**: six to eight acts, several threads running at once.\n\nNo length ever cuts you off. Play past the finale and a sequel saga picks up where the last one ended": "Jak daleko dopředu si Pán jeskyně připraví tajný příběh: kolik dějství má osnova a kolik padouchů a zápletek se objeví na začátku.\n\n**Krátká**: tři dějství, jedno soustředěné dobrodružství. Několik sezení.\n\n**Standardní**: čtyři nebo pět dějství. Obvyklá podoba kampaně.\n\n**Epická**: šest až osm dějství, několik souběžných zápletek.\n\nŽádná délka hru neukončí. Pokud pokračujete po finále, naváže na něj další sága.",
     "For 4d6 ability scores rolled here: whether a player may throw the six again. The server rolls them either way. Following the server, a player's six here are the ones from their library; a rule of the table's own gives each player a separate six here.": "Pro vlastnosti určované hodem 4k6: zda hráč smí znovu hodit všech šest hodnot. Kostky vždy hází server. Při převzetí serverového nastavení se použijí hodnoty z hráčovy knihovny; vlastní pravidlo stolu vytvoří pro každého hráče novou sadu šesti hodnot.",
     "How far the GM plans the story ahead. Any length keeps going if you play past the finale: a sequel saga picks up where the last one ended.": "Jak daleko dopředu Pán jeskyně plánuje příběh. Při jakékoli délce může hra po finále pokračovat navazující ságou.",
-    "The setting decides how the world sounds, what the maps and portraits look like, and which classes and backgrounds the character builder floats to the top. It changes no rule: every setting plays 5e.\n\n{list}": "Prostředí určuje tón světa, podobu map a portrétů a která povolání a minulosti budou v tvůrci postav přednostně nabídnuty. Pravidla se nemění: všechna prostředí používají 5e.\n\n{list}",
+    "The setting decides how the world sounds, what the maps and portraits look like, and which classes and backgrounds the character builder floats to the top. It changes no rule: every setting plays 5e.\n\n{list}": "Herní prostředí určuje atmosféru světa, podobu map a portrétů a také to, která povolání a zázemí se ve tvůrci postav nabízejí přednostně. Pravidla se nemění: všechna prostředí používají 5e.\n\n{list}",
     "Custom writes nothing for you. The theme and premise boxes stay yours, and what you describe here goes to the GM in place of a preset tone.": "Vlastní prostředí nic nepředvyplní. Téma a námět určuješ ty; zdejší popis dostane Pán jeskyně místo přednastaveného tónu.",
     "Starting from the app's defaults. Like this table? Save it as your usual one on the last step.": "Používá se výchozí nastavení aplikace. Vyhovuje ti? V posledním kroku si ho ulož jako obvyklé.",
     "Your saved defaults could not be read ({error}). This campaign starts from the app's defaults.": "Nepodařilo se načíst tvá uložená výchozí nastavení ({error}). Kampaň začne s výchozím nastavením aplikace.",
@@ -8171,7 +8171,7 @@
     "{ability}, {list} spells, a third of a full caster's slots, and spells mostly from {schoolA} and {schoolB}.": "{ability}, kouzla ze seznamu {list}, třetinový postup pozic kouzel a převážně školy {schoolA} a {schoolB}.",
     "A {class} casts nothing of its own; its subclass can cast as a third caster, from the wizard, cleric or druid list.": "Povolání {class} samo nekouzlí; jeho podpovolání však může kouzlit jako třetinový sesilatel ze seznamu kouzelníka, klerika nebo druida.",
     "Granted by name when a character takes this subclass. A borrowed feature keeps its name so the engine runs it; renaming it makes it words for the GM.": "Uděleno podle názvu při získání tohoto podpovolání. Přejatá schopnost si musí zachovat název, aby ji herní systém vyhodnocoval; přejmenování z ní udělá pouze popis pro Pána jeskyně.",
-    "No content pack on this server: your own homebrew, ODM's feats and backgrounds, and the bundled SRD's spells, magic items, species and subclasses are what you can start from.": "Na serveru není balíček obsahu. Začít můžeš s vlastním obsahem, odbornostmi a minulostmi ODM a kouzly, magickými předměty, druhy i podpovoláními z přibaleného SRD.",
+    "No content pack on this server: your own homebrew, ODM's feats and backgrounds, and the bundled SRD's spells, magic items, species and subclasses are what you can start from.": "Na serveru není žádný balíček obsahu. K dispozici máš vlastní obsah, odbornosti a zázemí z ODM a kouzla, magické předměty, druhy a podpovolání z přibaleného SRD.",
     "Borrow a feature from any class: extra attack, sneak attack, wild shape...": "Převezmi schopnost z libovolného povolání: útok navíc, zákeřný útok, divoká podoba...",
     "Granted by name as the character reaches each level. A borrowed feature keeps its name so the engine runs it; renaming it makes it words for the GM. Ability Score Improvements are counted by name, so keep them where the class should take them.": "Schopnosti se udělují podle názvu při dosažení příslušné úrovně. Přejatá schopnost si musí ponechat název, aby ji herní systém vyhodnocoval; přejmenováním z ní bude jen popis pro Pána jeskyně. Zvýšení hodnot vlastností se počítají podle názvu, proto je ponech tam, kde je má povolání získat.",
     "Weapon training holds {count}, the most a class keeps ({max}): tick simple or martial instead of naming each.": "Výcvik se zbraněmi obsahuje {count} položek, nejvýše však {max}. Místo jednotlivých zbraní zaškrtni jednoduché nebo vojenské zbraně.",
@@ -8368,7 +8368,7 @@
     "A new class starts at level 1 with SOME of its training: no saving throws, and only the proficiencies the multiclass rules grant.": "Nové povolání začíná na 1. úrovni jen s ČÁSTÍ výcviku: bez záchranných hodů, se zdatnostmi podle pravidel kombinování povolání.",
     "{name} is owed an ability score improvement by {class} level {level}: two points, or a feat, each.": "{name} má díky povolání {class} na úrovni {level} nárok na zlepšení: dva body vlastností nebo odbornost.",
     "{name} is owed {count} ability score improvements by {class} level {level}: two points, or a feat, each.": "{name} má díky povolání {class} na úrovni {level} nárok na {count} zlepšení: vždy dva body nebo odbornost.",
-    "Expertise: pick {count} of {name}'s proficient skills to DOUBLE their proficiency bonus in:": "Mistrovství: vyber {count} zdatných dovedností postavy {name} a ZDVOJNÁSOB jejich bonus:",
+    "Expertise: pick {count} of {name}'s proficient skills to DOUBLE their proficiency bonus in:": "Kvalifikace: vyber {count} dovedností, ve kterých má postava {name} zdatnost. Její zdatnostní bonus se v nich zdvojnásobí:",
     "New abilities for {name} to choose. These are real powers, not flavour, so read them before picking.": "Nové schopnosti pro {name}. Mají skutečný herní účinek; před výběrem je pročti.",
     "Fighting Style: pick {count} for {name}. The server applies it to every attack from here on.": "Bojový styl: vyber {count} pro {name}. Server jej uplatní při všech dalších útocích.",
     "At level {level}, every {class} chooses a specialization. Pick one for {name}:": "Na úrovni {level} si každá postava povolání {class} volí specializaci. Vyber ji pro {name}:",
@@ -8395,7 +8395,7 @@
     "The coin this character already carries; gear added now is paid from it.{spent}": "Stávající mince postavy; novou výbavu zaplatí z nich.{spent}",
     "This table rolls a {className}'s starting wealth in place of the class kit, and every item is bought from it.{spent}": "Stůl místo výbavy hází počáteční bohatství povolání {className}; vše se kupuje z něj.{spent}",
     "This table rolls a {className}'s starting wealth ({dice}) in place of the class kit. Roll it, then buy your gear.": "Stůl místo výbavy hází počáteční bohatství povolání {className} ({dice}). Hoď a nakup.",
-    "The {background} background's purse of {amount} gp. The class and background kit is free; anything more is bought from the purse.{spent}": "Měšec minulosti {background} má {amount} zl. Výbava povolání a minulosti je zdarma; ostatní se kupuje z něj.{spent}",
+    "The {background} background's purse of {amount} gp. The class and background kit is free; anything more is bought from the purse.{spent}": "Počáteční peníze ze zázemí {background}: {amount} zl. Výbava z povolání a zázemí je zdarma; další vybavení si koupíš z těchto peněz.{spent}",
     "One improvement is still to choose. Pick for me adds the points to {scores} main scores, never a feat.": "Zbývá jedno zvýšení vlastností. Vybrat za mě přidá body k hlavním vlastnostem {scores}, nikdy odbornost.",
     "{count} improvements are still to choose. Pick for me adds the points to {scores} main scores, never a feat.": "Zbývá {count} zvýšení vlastností. Vybrat za mě přidá body k hlavním vlastnostem {scores}, nikdy odbornost.",
     "Who were they before the adventure, and whom do they serve: a god, a patron, a cause? The party can read this, and the GM reads all of it and weaves it into the story.": "Kým byli a komu slouží: bohu, patronovi či ideálu? Družina to čte a Pán jeskyně vše vplétá do děje.",
@@ -8407,13 +8407,13 @@
     "This character was made with the 2024 rules’ {race}. This server plays the 2014 rules, so they now have the 2014 {race}’s traits, and their ability scores stay as they were. Save to keep it, or choose another lineage.": "Postava vznikla podle pravidel z roku 2024 pro {race}. Server používá pravidla 2014, proto nyní má vlastnosti druhu {race} z roku 2014, původní hodnoty vlastností zůstaly. Ulož nebo vyber jiný původ.",
     "This character was made with the 2024 rules’ {species}. This server plays the 2014 rules and offers no 2014 {species} here, so choose a lineage below; their ability scores stay as they were.": "Postava vznikla podle pravidel 2024 pro {species}. Server používá 2014 a druh {species} zde nemá; vyber původ níže. Hodnoty vlastností zůstanou.",
     "A language you know is one you can speak, read and write. It decides who your character can talk to without help, and it comes up more than new players expect: half the trouble in a dungeon is written on a wall.\n\nCommon is the trade tongue everyone shares. The rest are the tongues of particular peoples: Dwarvish, Elvish, Orc, Draconic and so on. Pick whatever fits where your character grew up, or whoever you expect to be negotiating with.": "Jazyk, který znáš, umíš mluvit, číst i psát. Určuje, s kým se domluvíš bez pomoci, a hodí se častěji, než noví hráči čekají: polovina potíží v podzemí je napsaná na zdech.\n\nObecná řeč je společný obchodní jazyk. Ostatní patří různým národům: trpasličtina, elfština, orkština, dračtina a další. Vyber podle místa, odkud postava pochází, nebo s kým chce jednat.",
-    "This server uses the basic rules set (SRD 5.1), so some races, classes and backgrounds from other books are not offered.": "Server používá základní pravidla SRD 5.1, takže některé druhy, povolání a minulosti z jiných knih nejsou dostupné.",
+    "This server uses the basic rules set (SRD 5.1), so some races, classes and backgrounds from other books are not offered.": "Server používá základní pravidla (SRD 5.1), takže některé druhy, povolání a zázemí z jiných knih nejsou dostupné.",
     "Names only. Every race, class, spell and item below plays by the same 5e rules.": "Pouze názvy. Všechny druhy, povolání, kouzla a předměty níže používají stejná pravidla 5e.",
     "Improvements taken in play are in their scores, so they stay level {level} or higher.": "Zlepšení získaná ve hře jsou zahrnuta do vlastností; zůstanou na úrovni {level} nebo vyšší.",
     "Your subclass is the biggest choice about how this character plays. Tap the info icon next to any option to read what it does before choosing.": "Podpovolání výrazně ovlivňuje herní styl. Před výběrem si můžeš klepnutím na ⓘ přečíst jeho popis.",
     "A {class} chooses a subclass at level {level}; there is nothing to pick at {at} {then}. The choice comes with that level-up, and subclasses made in the Workshop wait for that level too.": "Povolání {class} vybírá podpovolání na úrovni {level}; na {at} zatím není co vybírat {then}. Volba přijde při zvýšení úrovně, stejně jako podpovolání z Dílny.",
     "Tap any name to read what it does. Racial traits and background perks are added on top when the character is saved.": "Klepnutím na název zobrazíš popis. Rysy druhu a výhody zázemí se přidají při uložení postavy.",
-    " to rolls that use it. Tap any ⓘ to see which ability a skill leans on. A greyed skill is already yours from your race or background, so a class pick on it would be wasted.": " k hodům, které ji používají. Klepnutím na ⓘ zjistíš vlastnost související s dovedností. Zašedlé dovednosti už máš díky druhu či minulosti a výběr z povolání by byl zbytečný.",
+    " to rolls that use it. Tap any ⓘ to see which ability a skill leans on. A greyed skill is already yours from your race or background, so a class pick on it would be wasted.": " k hodům, při kterých ji využíváš. Klepnutím na ⓘ zjistíš, ke které vlastnosti dovednost patří. V zašedlých dovednostech už máš zdatnost díky druhu nebo zázemí, takže bys výběrem z povolání zbytečně promarnil jednu volbu.",
     "{name} is already yours: your {source} grants it{via}, so it is not offered as a class pick here.": "{name} už máš: získáváš ji z {source}{via}, proto ji zde povolání znovu nenabízí.",
     "Your proficiency bonus is doubled for ability checks you make with thieves' tools.": "Tvůj zdatnostní bonus se zdvojnásobí při ověřeních vlastností, v nichž používáš zlodějské náčiní.",
     " still to choose. A fighting style is a permanent edge with one kind of weapon or armour; read each card before picking.": " zbývá vybrat. Bojový styl trvale zvýhodňuje určitý druh zbraní nebo zbroje; před volbou si přečti karty.",
@@ -8589,7 +8589,7 @@
     "Name it and pick a starting CR, or start from a rulebook monster. From its stat block, give it a World entry; from that entry, add it to a fight.": "Zadej název a vyber počáteční nebezpečnost nebo vyjdi z nestvůry pravidel. Ze statistik přidej položku světa a odtud ji zařaď do boje.",
     "A new item on your Homebrew shelf, or a copy of a rulebook one. Shops and inventories can offer it.": "Nový předmět ve vlastní knihovně nebo kopie z pravidel. Nabízej jej v obchodech a inventářích.",
     "Name the shop, where it stands and who keeps it, then stock its shelf from the content pack or line by line.": "Zadej název, umístění a obchodníka. Zboží přidej z balíčku obsahu nebo ručně po položkách.",
-    "Starts on feats; the editor's kind picker has backgrounds, species and subclasses.": "Začíná u odborností; přepínač typu nabízí také minulosti, druhy a podpovolání.",
+    "Starts on feats; the editor's kind picker has backgrounds, species and subclasses.": "Otevře se seznam odborností; v nabídce kategorií najdeš také zázemí, druhy a podpovolání.",
     "Each rider meets its own resistance: a fire rider on a bite is halved by fire resistance, not by piercing.": "Odolnost se u každé složky zranění posuzuje zvlášť. Dodatečné ohnivé zranění při kousnutí půlí odolnost vůči ohnivému zranění, nikoli odolnost vůči bodnému zranění.",
     "The blow it deals instead once it is down to half its hit points, as a swarm's bite weakens. Leave empty for the same blow throughout.": "Slabší útok, který používá při poklesu pod polovinu životů, například slábnoucí kousnutí hejna. Prázdné znamená stejný útok po celý boj.",
     "DC": "SO",
@@ -11279,7 +11279,7 @@
     "One fewer {name}": "O jeden {name} méně",
     "{feat} spell {n}": "{feat}: kouzlo {n}",
     "Search {kind}...": "Hledat {kind}...",
-    ", with expertise": ", s mistrovstvím",
+    ", with expertise": ", s kvalifikací",
     "{feat} armor {n}": "{feat}: zbroj {n}",
     "Gender: {gender}": "Pohlaví: {gender}",
     "No spells chosen": "Nevybrána žádná kouzla",
@@ -12475,7 +12475,7 @@
     "No tables yet. Paste one in below.": "Zatím žádné tabulky. Vlož nějakou níže.",
     "GM double-counted the goblin's hit": "PJ započítal zásah goblina dvakrát",
     "and is deciding what to do with it": "a rozhoduje, co s tím udělat",
-    "Expertise ({count} of your skills)": "Mistrovství ({count} tvých dovedností)",
+    "Expertise ({count} of your skills)": "Kvalifikace (počet dovedností: {count})",
     "Choose what {role} is painted with": "Vyber, čím se kreslí {role}",
     "Add an adventure PDF to this world": "Přidat PDF dobrodružství do tohoto světa",
     "Your Favored by the Gods is spent.": "Tvoje Přízeň bohů je vyčerpána.",
@@ -17589,7 +17589,7 @@
       "workshop.homebrew.hazard.no": "ne"
     },
     "background": {
-      "builder.calling.sourceBackground": "minulost"
+      "builder.calling.sourceBackground": "zázemí"
     },
     "species": {
       "builder.scope.noun.species": "druh"
@@ -17689,7 +17689,7 @@
       "workshop.plugin.publish.replaceAction": "Nahradit"
     },
     "Backgrounds": {
-      "docs.ref.tab.backgrounds": "Minulosti"
+      "docs.ref.tab.backgrounds": "Zázemí"
     },
     "Features": {
       "builder.levels.features": "Schopnosti"
@@ -20325,9 +20325,9 @@
       "other": "{names}: nepovolené zbraně pro rasu {race}{choices}."
     },
     "Expertise doubles a proficiency the character has; {skills} is not among their skills.\u0000Expertise doubles a proficiency the character has; {skills} are not among their skills.": {
-      "one": "Kvalifikace zdvojnásobuje zdatnost, kterou postava má; {skills} mezi její dovednosti nepatří.",
-      "few": "Kvalifikace zdvojnásobuje zdatnost, kterou postava má; {skills} mezi její dovednosti nepatří.",
-      "other": "Kvalifikace zdvojnásobuje zdatnost, kterou postava má; {skills} mezi její dovednosti nepatří."
+      "one": "Kvalifikace zdvojnásobuje zdatnostní bonus. Postava nemá zdatnost v dovednosti {skills}.",
+      "few": "Kvalifikace zdvojnásobuje zdatnostní bonus. Postava nemá zdatnost v těchto dovednostech: {skills}.",
+      "other": "Kvalifikace zdvojnásobuje zdatnostní bonus. Postava nemá zdatnost v těchto dovednostech: {skills}."
     },
     "A {label} knows {count} cantrip; that list has {actual}.\u0000A {label} knows {count} cantrips; that list has {actual}.": {
       "one": "Povolání {label} zná {count} trik; seznam obsahuje {actual}.",
@@ -21190,9 +21190,9 @@
       "other": "Vyber ještě {count} {more}triků, které může {species} sesílat dle libosti."
     },
     "Your race and background both give the same skill; pick another skill in its place.\u0000Your race and background both give the same skill; pick {count} other skills in its place.": {
-      "one": "Druh a minulost poskytují stejnou dovednost. Vyber místo ní jinou.",
-      "few": "Druh a minulost poskytují stejnou dovednost. Vyber místo ní {count} jiné dovednosti.",
-      "other": "Druh a minulost poskytují stejnou dovednost. Vyber místo ní {count} jiných dovedností."
+      "one": "Druh i zázemí ti dávají zdatnost ve stejné dovednosti. Vyber místo ní jinou.",
+      "few": "Druh i zázemí ti dávají zdatnost ve stejných dovednostech. Vyber místo nich {count} jiné dovednosti.",
+      "other": "Druh i zázemí ti dávají zdatnost ve stejných dovednostech. Vyber místo nich {count} jiných dovedností."
     },
     "Pick {count} more skill your training taught you (class skills).\u0000Pick {count} more skills your training taught you (class skills).": {
       "one": "Vyber ještě {count} dovednost získanou výcvikem povolání.",
@@ -21205,9 +21205,9 @@
       "other": "Vyber {count} bojových stylů."
     },
     "Pick {count} more skill you are especially good at (expertise).\u0000Pick {count} more skills you are especially good at (expertise).": {
-      "one": "Vyber ještě {count} dovednost, ve které vynikáš (odbornost).",
-      "few": "Vyber ještě {count} dovednosti, ve kterých vynikáš (odbornost).",
-      "other": "Vyber ještě {count} dovedností, ve kterých vynikáš (odbornost)."
+      "one": "Vyber ještě {count} dovednost, ve které získáš kvalifikaci.",
+      "few": "Vyber ještě {count} dovednosti, ve kterých získáš kvalifikaci.",
+      "other": "Vyber ještě {count} dovedností, ve kterých získáš kvalifikaci."
     },
     "Pick the skill your {klass} levels taught you (skill proficiency).\u0000Pick the {count} skills your {klass} levels taught you (skill proficiency).": {
       "one": "Vyber dovednost, kterou ti přinesly úrovně povolání {klass} (zdatnost).",
@@ -21555,9 +21555,9 @@
       "other": "Změna {because} vyřadila {named}, protože už nevyhovují."
     },
     "This background adds {count} more language to your bonus languages, picked below{wait}.\u0000This background adds {count} more languages to your bonus languages, picked below{wait}.": {
-      "one": "Tato minulost přidává {count} bonusový jazyk, který vybereš níže{wait}.",
-      "few": "Tato minulost přidává {count} bonusové jazyky, které vybereš níže{wait}.",
-      "other": "Tato minulost přidává {count} bonusových jazyků, které vybereš níže{wait}."
+      "one": "Toto zázemí ti dává {count} další jazyk, který si vybereš níže{wait}.",
+      "few": "Toto zázemí ti dává {count} další jazyky, které si vybereš níže{wait}.",
+      "other": "Toto zázemí ti dává {count} dalších jazyků, které si vybereš níže{wait}."
     },
     "These are your base scores, the same at every level. Your level has earned {count} ability score improvement on top of them; pick those in the section below, and each Final here counts them.\u0000These are your base scores, the same at every level. Your level has earned {count} ability score improvements on top of them; pick those in the section below, and each Final here counts them.": {
       "one": "To jsou základní hodnoty pro všechny úrovně. Získal(a) jsi {count} zvýšení vlastností; vyber ho níže, aby se započítalo do konečných hodnot.",
