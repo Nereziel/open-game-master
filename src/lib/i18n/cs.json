@@ -1,5 +1,51 @@
 {
   "messages": {
+    "The GM ran into a problem: {reason}": "PJ narazil na problém: {reason}",
+    "GM halted, context preserved": "PJ zastaven, kontext zachován",
+    "Retry the turn": "Zopakovat tah",
+    "Picking the thread back up...": "Navazuji na předchozí děj...",
+    "Send the GM back into this turn with everything it already had": "Vrátit PJ do tohoto tahu se všemi dosavadními informacemi",
+    "The party lead can send the GM back in from here.": "Vůdce družiny odsud může nechat PJ pokračovat.",
+    "Could not restart that turn.": "Tah se nepodařilo restartovat.",
+    "The model began repeating the same long passage, so generation was stopped. Retry the turn.": "Model začal opakovat stejnou dlouhou pasáž, proto bylo generování zastaveno. Zopakuj tah.",
+    "The Game Master repeated an earlier passage instead of narrating this turn, so it was stopped. Retry the turn.": "Pán jeskyně místo vyprávění tohoto tahu zopakoval dřívější pasáž, proto byl zastaven. Zopakuj tah.",
+    "The model repeated its narration and this turn was stopped.": "Model opakoval vyprávění a tento tah byl zastaven.",
+    "the lead stopped this turn. Retry it, or send a new action.": "vůdce zastavil tento tah. Zopakuj jej nebo pošli novou akci.",
+    "the story was rewound while this turn was running.": "během tohoto tahu byl příběh vrácen zpět.",
+    "the turn stopped answering.": "tah přestal odpovídat.",
+    "the turn was stopped.": "tah byl zastaven.",
+    "the narrator's server is not answering yet (it may still be loading). Press Retry once it is up.": "server vypravěče zatím neodpovídá (možná se ještě načítá). Jakmile bude dostupný, stiskni Zopakovat.",
+    "The Game Master hit an internal error and had to stop this turn.": "Pán jeskyně narazil na vnitřní chybu a musel tento tah zastavit.",
+    "The server restarted while the Game Master was working on this turn.": "Server se restartoval, zatímco Pán jeskyně zpracovával tento tah.",
+    "The Game Master could not reach the model backend.": "Pán jeskyně se nemohl spojit se serverem modelu.",
+    "it went {time} without progress while {stage}, so the turn was stopped. Retry it, or send a new action.": "po dobu {time} nedošlo k žádnému pokroku při fázi {stage}, proto byl tah zastaven. Zopakuj jej nebo pošli novou akci.",
+    "an internal error stopped the turn while {stage}, before the model was asked. Retry it, or send a new action.": "vnitřní chyba zastavila tah ve fázi {stage}, ještě před oslovením modelu. Zopakuj jej nebo pošli novou akci.",
+    "Backend request failed ({status}).": "Požadavek na server modelu selhal ({status}).",
+    "OpenRouter request failed ({status}).": "Požadavek na OpenRouter selhal ({status}).",
+    "Local model request failed ({status}).": "Požadavek na místní model selhal ({status}).",
+    "Backend request failed.": "Požadavek na server modelu selhal.",
+    "Backend request timed out after {time}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.": "Požadavek na server modelu překročil časový limit {time}. Server možná stále generuje na pozadí; chvíli počkej a poté požadavek zopakuj nebo sniž nastavení kontextu a výstupu modelu.",
+    "OpenRouter request timed out after {time}. The server may still be generating in the background; wait a moment, then retry or lower that backend's context/output settings.": "Požadavek na OpenRouter překročil časový limit {time}. Server možná stále generuje na pozadí; chvíli počkej a poté požadavek zopakuj nebo sniž nastavení kontextu a výstupu modelu.",
+    "Backend stream stalled for {time}. Retry, or lower that backend's context/output settings.": "Datový proud modelu se na {time} zastavil. Zkus to znovu nebo sniž nastavení kontextu a výstupu modelu.",
+    "OpenRouter stream stalled for {time}. Retry, or lower that backend's context/output settings.": "Datový proud OpenRouteru se na {time} zastavil. Zkus to znovu nebo sniž nastavení kontextu a výstupu modelu.",
+    "The backend stream was interrupted. Check the server and retry.": "Datový proud modelu byl přerušen. Zkontroluj server a zkus to znovu.",
+    "The OpenRouter stream was interrupted. Check the server and retry.": "Datový proud OpenRouteru byl přerušen. Zkontroluj server a zkus to znovu.",
+    "The local model stream was interrupted. Check that Ollama is still running and retry.": "Datový proud místního modelu byl přerušen. Zkontroluj, zda Ollama stále běží, a zkus to znovu.",
+    "Backend stream failed.": "Datový proud modelu selhal.",
+    "OpenRouter stream failed.": "Datový proud OpenRouteru selhal.",
+    "Local model stream failed.": "Datový proud místního modelu selhal.",
+    "The backend returned an unreadable response.": "Server modelu vrátil nečitelnou odpověď.",
+    "Could not reach the backend at {endpoint}. Check the URL and that your server is running.": "Se serverem modelu na {endpoint} se nepodařilo spojit. Zkontroluj adresu URL a zda server běží.",
+    "Could not reach the backend at {endpoint}. {reason} Check the URL and that your server is running.": "Se serverem modelu na {endpoint} se nepodařilo spojit. {reason} Zkontroluj adresu URL a zda server běží.",
+    "Could not reach the backend at {endpoint} to list its models. Check the URL and that your server is running.": "Ze serveru modelu na {endpoint} se nepodařilo načíst seznam modelů. Zkontroluj adresu URL a zda server běží.",
+    "Nothing is listening at that address (connection refused).": "Na této adrese nic nenaslouchá (spojení odmítnuto).",
+    "The host name could not be resolved (DNS).": "Název hostitele se nepodařilo přeložit (DNS).",
+    "The connection attempt timed out before the server answered.": "Pokus o připojení překročil časový limit, než server odpověděl.",
+    "The connection was closed before the server answered.": "Spojení bylo uzavřeno, než server odpověděl.",
+    "The network route to that host is down.": "Síťová cesta k hostiteli je nedostupná.",
+    "The TLS certificate or handshake was rejected.": "Certifikát TLS nebo navázání zabezpečeného spojení bylo odmítnuto.",
+    "The URL is not valid.": "Adresa URL je neplatná.",
+    "This world has no AI storyteller configured.": "Tento svět nemá nastaveného AI vypravěče.",
     "Unlink it": "Odpojit",
     "Made {made} of {total}. One was not made: each can be retried on its own below.": "Vytvořeno {made} z {total}. Jednu položku se nepodařilo vytvořit; každou lze níže zopakovat samostatně.",
     ". Nothing is made yet.": ". Zatím nic nebylo vytvořeno.",
@@ -137,6 +183,8 @@
     "Terms of service": "Podmínky použití",
     "Privacy policy": "Ochrana soukromí",
     "Star on GitHub": "Dát hvězdičku na GitHubu",
+    "Join us on Discord": "Připoj se k nám na Discordu",
+    "Open Game Master on GitHub": "Open Game Master na GitHubu",
     "Licenses and attribution": "Licence a autoři",
     "Kept on this device. The board and its canvases draw at their own size whatever the scale.": "Ukládá se v tomto zařízení. Herní plán i jeho plátna se vykreslují ve vlastní velikosti bez ohledu na měřítko.",
     "Theme": "Motiv",
@@ -2422,7 +2470,8 @@
     "In full (the wiki's article)": "Úplný text (článek na wiki)",
     "Article": "Článek",
     "The wiki's full account, shown above the arrival text. Leave it empty and the wiki shows the arrival text alone.": "Úplný článek wiki nad úvodním textem. Prázdné pole zobrazí jen úvod.",
-    "The wiki's full account. Names of other entries link themselves.": "Úplný článek wiki. Názvy ostatních záznamů se automaticky propojí.",
+    "Who they are now, what they look like and the past people know. The GM reads the opening lines while they are in play, so put the essentials first. Secrets go in Hidden truth below. Name another entry, such as a History entry for their backstory, and it links itself.": "Kdo je nyní, jak vypadá a co lidé vědí o jeho minulosti. PJ při hře čte úvodní řádky, proto uveď to nejdůležitější na začátku. Tajemství patří níže do Skryté pravdy. Zmínka o jiném záznamu, například o historii postavy, automaticky vytvoří odkaz.",
+    "What the group is, what it wants now and the past people know. The GM reads the opening lines while it is in play, so put the essentials first. Secrets go in Hidden truth below. Names of other entries link themselves.": "Co je skupina zač, o co nyní usiluje a co lidé vědí o její minulosti. PJ při hře čte úvodní řádky, proto uveď to nejdůležitější na začátku. Tajemství patří níže do Skryté pravdy. Názvy jiných záznamů automaticky vytvoří odkazy.",
     "An older text from an import": "Starší text z importu",
     "Use this one instead": "Použít tento místo něj",
     "Remove it": "Odebrat",
@@ -2955,6 +3004,7 @@
     "No spell matches.": "Žádné odpovídající kouzlo.",
     "No spells yet.": "Zatím žádná kouzla.",
     "Concentration: casting another concentration spell ends this one": "Soustředění: jiné kouzlo se soustředěním ukončí toto kouzlo",
+    "Ritual: can be cast without a spell slot, taking 10 minutes longer": "Rituál: lze seslat bez spotřeby pozice kouzel, sesílání trvá o 10 minut déle",
     "Suggested": "Doporučeno",
     "suggested": "doporučeno",
     "homebrew · ": "vlastní obsah · ",
@@ -5055,7 +5105,6 @@
     "Someone the party can meet, with a voice, wants and secrets.": "Někdo, koho družina může potkat, s vlastním hlasem, přáními a tajemstvími.",
     "Cast, with a World entry of their own": "Postava v obsazení s vlastním záznamem světa",
     "Open the NPC editor": "Otevřít editor NPC",
-    "A new person in the Cast. Generate in the editor drafts one from a line.": "Nová postava v obsazení. Generování v editoru ji navrhne podle jedné věty.",
     "A town, a ruin or a room the party can go to.": "Město, zřícenina nebo místnost, kam může družina zamířit.",
     "Region's places, with a World entry": "Místa regionu s vlastním záznamem světa",
     "Name a new place": "Pojmenovat nové místo",
@@ -5078,7 +5127,6 @@
     "A merchant with a shelf, prices and a keeper the party can trade with.": "Obchod se zbožím, cenami a obchodníkem, se kterým může družina jednat.",
     "Lore, in the Market below its entries": "Informace o světě, sekce Tržiště pod záznamy",
     "Open a shop": "Otevřít obchod",
-    "Name the shop, where it stands and who keeps it, then stock its shelf from the content pack or line by line.": "Zadej název, umístění a obchodníka. Zboží přidej z balíčku obsahu nebo ručně po položkách.",
     "A spell with its level, school, range and effect.": "Kouzlo s úrovní, školou, dosahem a účinkem.",
     "Open the spell editor": "Otevřít editor kouzel",
     "A new spell on your Homebrew shelf, or a copy of a rulebook one.": "Nové kouzlo mezi vlastním obsahem nebo kopie kouzla z pravidel.",
@@ -5094,11 +5142,9 @@
     "Roll one, start blank, or bring in a drawing.": "Vygenerovat, začít prázdnou mapou nebo nahrát kresbu.",
     "A fight of real monsters, budgeted against the party.": "Boj se skutečnými nestvůrami, vyvážený pro družinu.",
     "Open the encounter editor": "Otevřít editor střetnutí",
-    "Pick monsters from your Bestiary or the rulebook, and a map to fight on.": "Vyber nestvůry z bestiáře nebo pravidel a mapu pro boj.",
     "Roll table": "Tabulka hodů",
     "Rumours, loot or wandering monsters to roll on.": "Pověsti, kořist nebo potulné nestvůry určené hodem.",
     "Open the table editor": "Otevřít editor tabulek",
-    "Write the rows, or have them drafted from a line.": "Napiš řádky nebo si je nech navrhnout podle jedné věty.",
     "Illustration": "Ilustrace",
     "A picture belongs to what it shows: there is no shelf of loose pictures.": "Obrázek patří k tomu, co zobrazuje; samostatná knihovna obrázků neexistuje.",
     "On the record it shows": "U záznamu, který zobrazuje",
@@ -5124,6 +5170,86 @@
     "New lore entry": "Nový záznam historie světa",
     "New shop": "Nový obchod",
     "New roll table": "Nová tabulka hodů",
+    "The frame is missing a side. All four sides have to be painted, around an empty middle.": "Rámečku chybí strana. Všechny čtyři strany musí být vyplněné a střed prázdný.",
+    "That file could not be read as a picture. Use a PNG, JPEG or WebP.": "Soubor se nepodařilo načíst jako obrázek. Použij PNG, JPEG nebo WebP.",
+    "This picture has see-through parts. A surface or scene has to fill its whole square or banner.": "Tento obrázek má průhledné části. Povrch nebo scéna musí vyplňovat celý čtverec či široký formát.",
+    "The background could not be removed. Ask for one flat, pure green or magenta background with no shadow, or upload a see-through PNG.": "Pozadí se nepodařilo odstranit. Použij jednolité čistě zelené nebo purpurové pozadí bez stínů, případně nahraj průhledné PNG.",
+    "There is not enough painted here to use. Check that the art is not the same colour as its background.": "Obrázek neobsahuje dostatek kresby. Zkontroluj, zda nemá stejnou barvu jako pozadí.",
+    "The frame has to be close to square. Ask for a square picture with the frame nearly filling it.": "Rámeček musí být téměř čtvercový. Požádej o čtvercový obrázek, který rámeček téměř celý vyplňuje.",
+    "The frame reaches too far into the middle, which has to stay empty. Ask for narrower rails and smaller corners.": "Rámeček zasahuje příliš hluboko do středu, který musí zůstat prázdný. Použij užší okraje a menší rohy.",
+    "The corner piece covers the lower right, which has to stay empty. Ask for only the top left corner, as an L.": "Rohový díl zakrývá pravý dolní roh, který musí zůstat prázdný. Požádej pouze o levý horní roh ve tvaru L.",
+    "Could not reach the server. The picture was not kept; try again.": "Server je nedostupný. Obrázek nebyl uložen; zkus to znovu.",
+    "Upload a picture: {name}": "Nahrát obrázek: {name}",
+    "Copy a prompt: {name}": "Zkopírovat zadání: {name}",
+    "Copied. Paste it into any image generator and fill in the [brackets].": "Zkopírováno. Vlož text do libovolného generátoru obrázků a doplň údaje v hranatých závorkách.",
+    "Copy a prompt": "Zkopírovat zadání",
+    "No picture: {name}": "Bez obrázku: {name}",
+    "No picture": "Bez obrázku",
+    "Back to the original: {name}": "Obnovit původní: {name}",
+    "Back to the original": "Obnovit původní",
+    "Picture file: {name}": "Soubor obrázku: {name}",
+    "The original’s corner pieces came off, because they were made for its own frame. Your frame’s painted corners show instead.": "Původní rohové díly byly odstraněny, protože byly vytvořeny pro původní rámeček. Místo nich se zobrazí nakreslené rohy tvého rámečku.",
+    "The theme was not saved.": "Motiv nebyl uložen.",
+    "Saved. Put it on from the theme panel.": "Uloženo. Aktivuj jej v panelu motivů.",
+    "Your changes to this theme are not saved yet.": "Změny tohoto motivu ještě nejsou uložené.",
+    "Leave without saving?": "Odejít bez uložení?",
+    "Sits under text, behind panels, buttons and the page. A calm, even, square pattern.": "Podklad textu, panelů, tlačítek a stránky. Klidný, rovnoměrný čtvercový vzor.",
+    "Runs around the table. A square frame with an empty middle, on flat green or see-through.": "Obklopuje herní stůl. Čtvercový rámeček s prázdným středem na jednolitém zeleném nebo průhledném pozadí.",
+    "Behind the lobby and the table when a campaign has no art of its own. A wide picture, calm on the left.": "Pozadí lobby a herního stolu, pokud kampaň nemá vlastní obrázek. Široký obrázek s klidnou levou částí.",
+    "Copied from {theme}. Anything you do not change stays as it is there.": "Zkopírováno z motivu {theme}. Vše, co nezměníš, zůstane jako v původním motivu.",
+    "Surface colour": "Barva povrchu",
+    "Panels, page and text take their tint from it.": "Určuje odstín panelů, stránky a textu.",
+    "Accent colour": "Barva zvýraznění",
+    "Buttons, titles and edges.": "Tlačítka, nadpisy a okraje.",
+    "Every other shade is worked out from these two, for day and night, and kept readable.": "Všechny ostatní odstíny se odvodí z těchto dvou pro denní i noční režim tak, aby zůstaly čitelné.",
+    "This accent is close to the app’s danger red. Main buttons may look like warnings.": "Tato barva je podobná červené barvě varování. Hlavní tlačítka mohou působit jako varování.",
+    "This accent is close to the app’s green for health and success. Main buttons may look like a good result.": "Tato barva je podobná zelené barvě zdraví a úspěchu. Hlavní tlačítka mohou působit jako potvrzení úspěchu.",
+    "Use the colours of your last picture": "Použít barvy posledního obrázku",
+    "Back to the original colours": "Obnovit původní barvy",
+    "How to make the art": "Jak vytvořit grafiku",
+    "More pictures: corners and daytime": "Další obrázky: rohy a denní režim",
+    "Corner piece": "Rohový díl",
+    "The top left corner only, as an L. It is mirrored into the other three. Skip it if your frame has corners you like.": "Pouze levý horní roh ve tvaru L. Zrcadlí se do zbývajících tří rohů. Pokud ti vyhovují rohy rámečku, přeskoč jej.",
+    "Daytime surface": "Denní povrch",
+    "Daytime scene": "Denní scéna",
+    "Shown instead of “{name}” while the app is in its light mode.": "Ve světlém režimu aplikace se zobrazí namísto „{name}“.",
+    "Day": "Den",
+    "Themes": "Motivy",
+    "Screen size": "Velikost obrazovky",
+    "Desktop": "Počítač",
+    "Phone": "Telefon",
+    "Save theme": "Uložit motiv",
+    "Theme panel": "Panel motivů",
+    "A sample table wearing {name}": "Ukázkový herní stůl s motivem {name}",
+    "The door gives way. Cold air rolls up the stairs, and something below stops moving.": "Dveře povolí. Ze schodů stoupá studený vzduch a cosi dole se přestane hýbat.",
+    "What do you do?": "Co uděláš?",
+    "The themes": "Motivy",
+    "The theme was not made.": "Motiv se nepodařilo vytvořit.",
+    "My {theme}": "Můj motiv {theme}",
+    "A table already wearing it keeps its own copy.": "Stůl, který ho již používá, si ponechá vlastní kopii.",
+    "The theme was not deleted.": "Motiv se nepodařilo odstranit.",
+    "This server does not have custom themes yet. They arrive when it is updated.": "Tento server zatím nepodporuje vlastní motivy. Budou dostupné po aktualizaci.",
+    "Loading the themes": "Načítání motivů",
+    "New theme": "Nový motiv",
+    "Make the app look like your world. Start from any theme, then change its colours, its pictures, or both.": "Přizpůsob vzhled aplikace svému světu. Vyber libovolný motiv a změň jeho barvy, obrázky nebo obojí.",
+    "From {theme}": "Z motivu {theme}",
+    "No themes of your own yet.": "Zatím nemáš žádné vlastní motivy.",
+    "Two colours are enough for a first one.": "Na první motiv stačí dvě barvy.",
+    "Start from which theme?": "Který motiv použít jako základ?",
+    "Your own themes. Pick one again after editing it to bring the table up to date.": "Tvé vlastní motivy. Po úpravě motiv znovu vyber, aby se změny projevily u stolu.",
+    "Your own themes.": "Tvé vlastní motivy.",
+    "Your own themes": "Tvé vlastní motivy",
+    "From your workshop {title}": "Z tvé dílny {title}",
+    "Kept by this table. From {theme}.": "Uloženo u tohoto stolu. Z motivu {theme}.",
+    "Make a theme of your own in any workshop, under Themes.": "Vytvoř vlastní motiv v libovolné dílně v sekci Motivy.",
+    "Open your workshops": "Otevřít vlastní dílny",
+    "Colours & pictures": "Barvy a obrázky",
+    "New visual theme": "Nový vizuální motiv",
+    "Visual themes": "Vizuální motivy",
+    "Give the theme a name and a built-in theme to start from.": "Pojmenuj motiv a vyber vestavěný motiv jako základ.",
+    "A workshop holds {count} themes at most. Delete one first.": "Dílna pojme nejvýše {count} motivů. Nejdříve jeden odstraň.",
+    "That picture was not uploaded here. Upload it again.": "Tento obrázek sem nebyl nahrán. Nahraj jej znovu.",
+    "That theme is no longer here. Open the theme panel again.": "Tento motiv zde již není. Znovu otevři panel motivů.",
     "Open the world pack wizard": "Otevřít průvodce balíčkem světa",
     "Kind": "Druh",
     "Unstated": "Neuvedeno",
@@ -5218,13 +5344,11 @@
     "d{die} hit die: at least {hp} hit points, {saves} saves at +{pb} or better.": "Kostka životů k{die}: alespoň {hp} životů, {saves} záchranných hodů s +{pb} nebo více.",
     "CON": "ODL",
     "Dragon half": "Dračí polovina",
-    "Half-dragon template": "Šablona polodraka",
     "(click to add)": "(klikni pro přidání)",
     "(trait list full)": "(seznam rysů je plný)",
     "Its abilities at that level": "Jeho schopnosti na dané úrovni",
     "Gained at level {n}": "Získáno na úrovni {n}",
     "Everything these add is an ordinary line on the block below: rename it, retune the numbers, or delete it. Mix as many classes as you like.": "Všechno se přidá jako běžný řádek statistik níže: přejmenuj, uprav hodnoty nebo smaž. Kombinuj libovolný počet povolání.",
-    "Make it a half-dragon": "Udělat z něj polodraka",
     "None available": "Žádné dostupné",
     "Pick one": "Vyber jednu možnost",
     "Set the armour class": "Nastavit obranné číslo",
@@ -5518,7 +5642,7 @@
     "Could not save. Try again.": "Nepodařilo se uložit. Zkus to znovu.",
     "Choose who tells the story.": "Vyber, kdo bude vyprávět příběh.",
     "Pick a model server and a model.": "Vyber server a model.",
-    "Paste the key, check it, and pick a model.": "Vlož klíč, ověř ho a vyber model.",
+    "Paste the key and pick a model.": "Vlož klíč a vyber model.",
     "Choose a program.": "Vyber program.",
     "Type where Kokoro runs, or choose another answer.": "Zadej, kde běží Kokoro, nebo vyber jinou možnost.",
     "Paste an OpenAI key, or choose another answer.": "Vlož klíč OpenAI nebo vyber jinou možnost.",
@@ -5587,9 +5711,9 @@
     "The server did not answer.": "Server neodpověděl.",
     "Could not reach this server.": "Nepodařilo se spojit s tímto serverem.",
     "Provider": "Poskytovatel",
-    "That looks like an {provider} key, so {provider} is chosen.": "Klíč zřejmě patří poskytovateli {provider}. Automaticky byl vybrán {provider}.",
+    "That looks like a {provider} key, so {provider} is chosen.": "Vypadá to jako klíč služby {provider}, proto byla vybrána služba {provider}.",
     "The provider's OpenAI-compatible address": "Adresa poskytovatele kompatibilní s OpenAI",
-    "Get a {provider} key": "Získat klíč {provider}",
+    "Get a key from {provider}": "Získat klíč od {provider}",
     "Check the key": "Ověřit klíč",
     "Saved on this server and never shown again, to anyone. Every table on the server narrates on it, so the Players step can keep strangers out.": "Uloženo na tomto serveru a už nikdy nikomu nezobrazeno. Všechny stoly používají klíč k vyprávění, proto v kroku Hráči můžeš omezit přístup cizích lidí.",
     "One OpenAI key also paints the pictures, reads the story aloud and takes dictation. The next two steps can use it with nothing more to paste.": "Jediný klíč OpenAI také generuje obrázky, předčítá příběh a přepisuje řeč. V dalších dvou krocích jej můžeš použít bez dalšího zadávání.",
@@ -6813,6 +6937,9 @@
     "Repeat": "Opakovat",
     "on repeat": "opakovaně",
     "Keep playing this song until the music changes. Next picks another, which then repeats.": "Přehrávej tuto skladbu stále dokola, dokud se hudba nezmění. Tlačítko Další vybere jinou, která se pak bude opakovat.",
+    "Keep playing this room sound until the room changes. Next picks another, which then repeats.": "Přehrávej tento zvuk prostředí stále dokola, dokud se prostředí nezmění. Další vybere jiný zvuk, který se pak bude opakovat.",
+    "Repeat the room sound": "Opakovat zvuk prostředí",
+    "Repeat the song": "Opakovat skladbu",
     "What to change": "Co změnit",
     "Hold the {layer} here": "Ponechat {layer} zde",
     "The scene will leave this alone until you change it.": "Scéna to ponechá beze změny, dokud to nezměníš.",
@@ -10761,25 +10888,27 @@
     "Pick a theme to use it everywhere on this device. Brightness always stays your choice.": "Vyber motiv pro celé zařízení. Světlý či tmavý režim zůstává na tobě.",
     "Matches the genre": "Odpovídá žánru",
     "Opens the theme panel: choose Whole table there. Each player keeps their own brightness and can choose a personal theme.": "Otevře panel motivů: zvol Celý herní stůl. Každý hráč si ponechá vlastní světlý či tmavý režim a může zvolit vlastní motiv.",
-    "Indigo stone, celestial brass, and amethyst fittings.": "Indigový kámen, nebeská mosaz a ametystové ozdoby.",
-    "Carved oak, living ivy, and silver leaf fittings.": "Vyřezávaný dub, živý břečťan a stříbrné listové ozdoby.",
+    "Observatory stone, celestial brass, and amethyst fittings.": "Kámen observatoře, nebeská mosaz a ametystové ozdoby.",
+    "Carved oak, living ivy, and moonflowers among autumn leaves.": "Vyřezávaný dub, živý břečťan a měsíční květy mezi podzimním listím.",
     "Cathedral stone, silver tracery, and garnet glass.": "Katedrální kámen, stříbrná kružba a granátové sklo.",
     "Warm parchment, crafted oak, and welcoming amber lamplight.": "Teplý pergamen, opracovaný dub a vlídné jantarové světlo lamp.",
-    "Ivory vellum, royal blue, and illuminated heraldry.": "Slonovinový pergamen, královská modř a zdobená heraldika.",
-    "Sea-glass teal, pale driftwood, and verdigris bronze.": "Mořská zeleň skla, světlé naplavené dřevo a bronz s měděnkou.",
+    "Ivory vellum and gilt heraldry by day; royal blue damask by candlelight at night.": "Slonovinový pergamen a zlacená heraldika ve dne; královsky modrý damašek při svíčkách v noci.",
+    "Sea-glass teal and pale driftwood by day; soaked timber and a moonlit shrine at night.": "Tyrkys mořského skla a světlé naplavené dřevo ve dne; promočené trámy a svatyně v měsíčním svitu v noci.",
     "Dark basalt, hammered bronze, and ember light.": "Tmavý čedič, tepaný bronz a záře uhlíků.",
     "A case file gone wrong by day; what it found, coiled in drowned stone, by night.": "Ve dne spis z případu, který se zvrtl; v noci jeho nález svinutý v zatopeném kameni.",
     "Blue-white ice, pale steel, and aurora light.": "Modrobílý led, světlá ocel a záře polární oblohy.",
-    "Obsidian, black iron chain, and a crimson glow.": "Obsidián, černé železné řetězy a rudá záře.",
+    "Obsidian, black iron chain, and a crimson glow at night; an ash-white waste under a red sun by day.": "Obsidián, černé železné řetězy a karmínová záře v noci; popelavě bílá pustina pod rudým sluncem ve dne.",
     "Dusk rose, gossamer thread, and pearl silverwork.": "Soumračná růžová, pavučinová vlákna a perleťové stříbro.",
     "Brass pipework and meshed gears, oxblood leather, and green gauge glass.": "Mosazné potrubí, ozubená kola, temně rudá kůže a zelené sklo měřidel.",
     "Black glass, magenta and cyan tube signs, and brushed steel.": "Černé sklo, purpurové a azurové neonové nápisy a kartáčovaná ocel.",
     "Roll-cage tube, tyre tread and chain: the desert road by day, the convoy's fires by night.": "Trubky ochranného rámu, vzorky pneumatik a řetězy: ve dne pouštní silnice, v noci ohně konvoje.",
-    "Dark walnut, polished brass, and green baize by gaslight.": "Tmavé ořechové dřevo, leštěná mosaz a zelené sukno ve světle plynových lamp.",
+    "Black iron railings, wet slate, and gas lamps burning gold in the fog.": "Černé železné zábradlí, mokrá břidlice a zlatě zářící plynové lampy v mlze.",
     "Lightning bottled in glass, between coils of copper wire.": "Blesk uvězněný ve skle mezi cívkami měděného drátu.",
     "Black lacquer and nickel, light through the blinds, and one red rose.": "Černý lak a nikl, světlo procházející žaluziemi a jediná rudá růže.",
     "Dark house timber crowded with bloodshot eyes, faces screaming through nailed black cloth, and faded rose wallpaper.": "Tmavé dřevěné trámy domu plné krví podlitých očí, tváře křičící skrz přibitou černou látku a vybledlé tapety s růžemi.",
     "Black cloth, tallow candles, and a rope of dead arms clutching screaming skulls with sickly green fire in their eyes.": "Černá látka, lojové svíce a spleť mrtvých paží svírajících křičící lebky s chorobně zeleným ohněm v očích.",
+    "Gunmetal pistons with chrome rods, a line of orange light along each, and a visor burning at every corner.": "Ocelově šedé písty s chromovanými tyčemi, pruh oranžového světla podél každého a zářící průzor v každém rohu.",
+    "Shelter pipes splitting under peeling paint, with the reactor's green glow in every crack.": "Potrubí krytu praskající pod odlupující se barvou, zelená záře reaktoru v každé trhlině.",
     "Rolls {expression}": "Hází {expression}",
     "{duration} passes:": "Uplynulo {duration}:",
     "{duration} passes.": "Uplynulo {duration}.",
@@ -11856,10 +11985,181 @@
     "Necromancy": "Nekromancie",
     "Transmutation": "Proměny",
     "Slots": "Pozice kouzel",
+    "Invalid test request.": "Neplatný požadavek na zkoušku.",
+    "Narration is switched off, so there is nothing to test.": "Vyprávění je vypnuté, není tedy co zkoušet.",
+    "This server did not list any voices. Type a default voice it knows, then test again.": "Server neposkytl seznam hlasů. Zadej výchozí hlas, který zná, a zkus to znovu.",
+    "Invalid upload.": "Neplatný nahraný soubor.",
+    "PDF is empty or larger than 25MB.": "PDF je prázdné nebo větší než 25 MB.",
+    "That is not a PDF.": "Toto není PDF.",
+    "That PDF is password protected.": "Toto PDF je chráněno heslem.",
+    "Image is empty or larger than 8MB.": "Obrázek je prázdný nebo větší než 8 MB.",
+    "That picture is too large. Keep it under 64 megapixels (8,000 by 8,000).": "Obrázek je příliš velký. Musí mít méně než 64 megapixelů (8 000 × 8 000).",
+    "More: limits, follow-ups and immunity": "Další: omezení, navazující účinky a imunita",
+    "Limit": "Omezení",
+    "How often it can be used": "Jak často lze schopnost použít",
+    "No limit": "Bez omezení",
+    "Once a turn": "Jednou za tah",
+    "Once a round": "Jednou za kolo",
+    "Shares its uses with": "Sdílí použití s",
+    "An ability whose recharge or uses this one shares": "Schopnost, s níž tato schopnost sdílí obnovení nebo počet použití",
+    "A second save of": "Druhý záchranný hod schopnosti",
+    "The ability this save comes with, on the same use": "Schopnost, ke které tento záchranný hod patří při stejném použití",
+    "Immune after a success": "Imunita po úspěchu",
+    "How long a creature that saves is immune": "Jak dlouho je bytost po úspěšném záchranném hodu imunní",
+    "Fails by": "Neúspěch o",
+    "A save failed by this much or more lays a worse condition": "Záchranný hod neúspěšný o tuto hodnotu nebo více způsobí závažnější stav",
+    "Then also": "Poté také",
+    "The condition a save failed by that much lays": "Stav způsobený záchranným hodem neúspěšným o tuto hodnotu",
+    "Also lays": "Způsobí také",
+    "Damage ends it": "Zranění ukončuje účinek",
+    "The condition ends when the target takes damage": "Stav končí, když cíl utrpí zranění",
+    "It uses this as its bonus action, beside its action": "Používá tuto schopnost jako bonusovou akci vedle své běžné akce",
+    "Regenerates only while it has half its hit points or fewer": "Regeneruje pouze při polovině životů nebo méně",
+    "Only while it has half its hit points or fewer": "Pouze při polovině životů nebo méně",
+    "A number of rounds": "Počet kol",
+    "Until the start of its next turn": "Do začátku příštího tahu",
+    "Until the end of its next turn": "Do konce příštího tahu",
+    "Until the start of the target's next turn": "Do začátku příštího tahu cíle",
+    "Until the end of the target's next turn": "Do konce příštího tahu cíle",
+    "Until the target finishes a long rest": "Dokud cíl nedokončí dlouhý odpočinek",
+    "Lasts": "Trvá",
+    "How long the condition lasts": "Jak dlouho stav trvá",
+    "Event {event}: nothing in this world is called \"{name}\", so nobody arrives.": "Událost {event}: v tomto světě se nic nejmenuje „{name}“, takže nikdo nedorazí.",
+    "Event {event}: with everyone still standing that is {count} creatures, and a fight takes 8; nobody arrives.": "Událost {event}: se všemi dosud bojujícími by to bylo {count} bytostí, ale boj jich pojme 8; nikdo nedorazí.",
+    "Event {event}: with everyone still standing that is {xp} XP against a {ceiling} ceiling; nobody arrives.": "Událost {event}: se všemi dosud bojujícími by to bylo {xp} ZK při limitu {ceiling}; nikdo nedorazí.",
+    "Always on": "Trvale aktivní",
+    "none: words for the GM": "žádný: text pro PJ",
+    "The engine applies these while the character has this feature, from the level it is gained. No attunement.": "Herní engine tyto účinky uplatňuje, dokud má postava tuto schopnost, od úrovně, na které ji získala. Bez sladění.",
+    "A short or long rest": "Krátký nebo dlouhý odpočinek",
+    "A long rest": "Dlouhý odpočinek",
+    "An action": "Akce",
+    "A bonus action": "Bonusová akce",
+    "A reaction": "Reakce",
+    "No action": "Bez akce",
+    "The GM reads its words": "PJ se řídí popisem",
+    "Heals its user": "Léčí uživatele",
+    "Heals a creature it touches": "Léčí bytost, které se dotkne",
+    "Temporary hit points": "Dočasné životy",
+    "Damage, a save for half": "Zranění, při úspěšném záchranném hodu poloviční",
+    "A condition on a failed save": "Stav při neúspěšném záchranném hodu",
+    "{count} a {rest} rest": "{count} za odpočinek typu {rest}",
+    "Limited use": "Omezené použití",
+    "Has limited uses": "Má omezený počet použití",
+    "A card in a fight, its uses counted and given back on a rest.": "Karta v boji, jejíž použití se počítají a obnovují při odpočinku.",
+    "Comes back after": "Obnovuje se po",
+    "Takes": "Vyžaduje",
+    "Effect when used": "Účinek při použití",
+    "Counted and dealt as a card; the GM resolves it from the feature's words.": "Použití se počítá a schopnost se zobrazí jako karta; PJ ji vyhodnotí podle popisu.",
+    "Die": "Kostka",
+    "For a minute.": "Na jednu minutu.",
+    "For the GM's narration: the GM springs it when this happens.": "Pro vyprávění PJ: PJ past spustí, když toto nastane.",
+    "A note for the GM: the table finds a trap by Perception or Investigation only, so an Arcana check is the GM's to call.": "Poznámka pro PJ: herní stůl odhaluje pasti pouze pomocí Vnímání nebo Pátrání, ověření Mystiky tedy vyžaduje PJ.",
+    "A note for the GM, who asks for the check: the table rolls no disarm by itself.": "Poznámka pro PJ, který vyžádá ověření: herní stůl sám nehází na zneškodnění.",
+    "Damage nobody saves against holds four kinds: remove one before taking the save away.": "Zranění bez záchranného hodu může mít čtyři typy: před odstraněním záchranného hodu jeden odeber.",
+    "Everyone it catches already has four conditions: remove one before taking the save away.": "Všichni zasažení již mají čtyři stavy: před odstraněním záchranného hodu jeden odeber.",
+    "What a creature it holds rolls to break free on its turn; a falling net is DC 10 STR.": "Na co hází zadržená bytost ve svém tahu při pokusu o osvobození; padající síť má SO 10 na Sílu.",
+    "10 rounds a minute; empty until they break free.": "10 kol za minutu; prázdné znamená do osvobození.",
+    "10 rounds a minute; a failure's condition lasts 1 minute unless you set another time.": "10 kol za minutu; stav po neúspěchu trvá 1 minutu, pokud nenastavíš jinou dobu.",
+    "A note for the GM: no shop stocks it and nothing charges it.": "Poznámka pro PJ: žádný obchod tento předmět nenabízí a nic jej nenabíjí.",
+    "Shots past the range and up to this are at disadvantage. Empty: twice the range.": "Útoky za běžným dostřelem až do této vzdálenosti mají nevýhodu. Prázdné: dvojnásobek dostřelu.",
+    "Save on a hit, or a condition": "Záchranný hod při zásahu, jinak stav",
+    "Remove this save": "Odebrat tento záchranný hod",
+    "Save on a hit": "Záchranný hod při zásahu",
+    "DC {dc} or {condition}": "SO {dc}, jinak {condition}",
+    "Used up when cast": "Spotřebuje se při seslání",
+    "Cast as a bonus action": "Seslat jako bonusovou akci",
+    "These take effect only when the item requires attunement: tick \"Requires attunement\" above.": "Tyto účinky platí pouze u předmětu vyžadujícího sladění: výše zaškrtni „Vyžaduje sladění“.",
+    "Heals when used": "Léčí při použití",
+    "A number or dice. Eaten, drunk or used, it is used up and heals that much; in a fight it is a card in the Hand. Leave empty if it heals nothing.": "Číslo nebo kostky. Při snědení, vypití či použití se spotřebuje a obnoví tolik životů; v boji je kartou v ruce. Nech prázdné, pokud neléčí.",
+    "The spell it holds": "Kouzlo, které obsahuje",
+    "Find the spell the scroll holds": "Najít kouzlo obsažené ve svitku",
+    "Pick the spell it holds...": "Vyber obsažené kouzlo...",
+    "Read as a spell scroll: only a class with the spell on its list can read it, and one above the reader's level needs a check.": "Funguje jako svitek kouzla: může jej přečíst pouze postava s kouzlem v seznamu svého povolání; kouzlo nad její úrovní vyžaduje ověření.",
+    "Find the published item it runs as": "Najít publikovaný předmět, jehož pravidla používá",
+    "Pick a published item...": "Vyber publikovaný předmět...",
+    "The engine uses that item's rules for this one, under this item's name: what a potion does when drunk, a flask when thrown, a poison when it coats a blade. Leave empty for an item of its own.": "Engine použije pravidla vybraného předmětu pod názvem tohoto předmětu: účinek vypití lektvaru, hození lahvičky nebo nanesení jedu na čepel. Pro samostatný předmět nech prázdné.",
+    "{count} weapons of the player's choice, from {list}": "Počet zbraní dle výběru hráče: {count}, ze seznamu {list}",
+    "{count} skills or tools of the player's choice": "Počet dovedností nebo nástrojů dle výběru hráče: {count}",
+    "Expertise in {count} of its skills, the player's choice": "Expertíza v dovednostech dle výběru hráče, počet: {count}",
+    "A living origin: the player picks the people it was in life": "Živý původ: hráč vybere lid, ke kterému postava za života patřila",
+    "Also asks the player, from the species it was copied from": "Také se hráče zeptá podle druhu, z něhož byla postava odvozena",
+    "flies": "létá",
+    "swims": "plave",
+    "climbs": "šplhá",
+    "Moves at the table: walks, and {list}.": "Pohyb u stolu: chodí a {list}.",
+    "Only walks at the table.": "U stolu se pohybuje pouze chůzí.",
+    "Add a speed": "Přidat rychlost pohybu",
+    "Flying": "Létání",
+    "Swimming": "Plavání",
+    "Climbing": "Šplhání",
+    "A trait with limited uses is a card in a fight; the rest are words for the GM and the rules the table reads.": "Schopnost s omezeným použitím je kartou v boji; ostatní slouží jako popis pro PJ a pravidla pro hráče.",
+    "Area shape": "Tvar oblasti",
+    "from the description": "podle popisu",
+    "sphere": "koule",
+    "cube": "krychle",
+    "cone, from the caster": "kužel od sesilatele",
+    "line, from the caster": "linie od sesilatele",
+    "cylinder": "válec",
+    "With the size, lays the area on the board and on the card.": "Spolu s velikostí určuje oblast na mapě i na kartě.",
+    "Leave empty to read them from the description. A cantrip rolls them twice at 5th level, three times at 11th and four times at 17th, as Fire Bolt's 1d10 becomes 2d10, 3d10 and 4d10.": "Nech prázdné, aby se údaje četly z popisu. Trik hází dvakrát na 5. úrovni, třikrát na 11. a čtyřikrát na 17.; například Ohnivá střela přechází z 1k10 na 2k10, 3k10 a 4k10.",
+    "Temp HP per slot level": "Dočasné životy za úroveň pozice kouzel",
+    "Added for each slot level above the spell's own.": "Přidává se za každou úroveň pozice nad úrovní kouzla.",
+    "What it ends": "Co ukončuje",
+    "When used": "Při použití",
+    "Nothing the rules run": "Žádný účinek řízený pravidly",
+    "What drinking, eating or using it does, as the potions do. It is used up.": "Účinek vypití, snědení či použití jako u lektvarů. Předmět se spotřebuje.",
+    "Lasts (minutes)": "Trvání (minuty)",
+    "Strength score": "Hodnota Síly",
+    "A hill giant's is 21, a storm giant's 29.": "Kopcovitý obr má 21, bouřný obr 29.",
+    "Use a healing item": "Použít léčivý předmět",
+    "An action, for you or an ally within reach: it is used up, and heals what it says.": "Akce pro tebe nebo spojence v dosahu: předmět se spotřebuje a obnoví uvedený počet životů.",
+    "I use my {item} on {who}.": "Používám {item} na {who}.",
+    "I use my {item}.": "Používám {item}.",
+    "The line arrived, but the browser would not play sound yet. Click anywhere on the page, then test again.": "Hlasová ukázka dorazila, ale prohlížeč zatím nepovolil přehrávání zvuku. Klikni kamkoli na stránku a zkus to znovu.",
+    "The line arrived, but it could not be played here: this device cannot play the audio the speech server sent.": "Hlasová ukázka dorazila, ale nelze ji přehrát: zařízení nepodporuje zvuk odeslaný hlasovým serverem.",
+    "thieves' tools": "zlodějské náčiní",
+    "5 or 2d4+2": "5 nebo 2k4+2",
+    "Cast through a melee weapon, and you carry none.": "K seslání je nutná zbraň na blízko, ale žádnou nemáš.",
+    "Cast through a ranged weapon, and you carry none.": "K seslání je nutná zbraň na dálku, ale žádnou nemáš.",
+    "Cast through your {weapon}.": "Seslat prostřednictvím zbraně {weapon}.",
+    "No active battle map.": "Žádná aktivní bojová mapa.",
+    "You have no token on this map.": "Na této mapě nemáš žeton.",
+    "That move stands: something has happened since it was made, so it cannot be taken back.": "Tento pohyb platí: od jeho provedení se již něco stalo, proto jej nelze vrátit.",
+    "This server has no image model to paint with. Upload a portrait instead.": "Server nemá model pro tvorbu obrázků. Nahraj místo toho portrét.",
+    "Invalid roll request.": "Neplatný požadavek na hod.",
+    "remove": "odebrat",
     "Women": "Ženy",
     "Men": "Muži",
     "Nonbinary people": "Nebinární osoby",
-    ", ": ", ",
+    "Leaves the party": "Opouští družinu",
+    "Still cares for": "Stále mu záleží na",
+    "Invalid question.": "Neplatná otázka.",
+    "Invalid proposal.": "Neplatný návrh.",
+    "Proposal not found.": "Návrh nebyl nalezen.",
+    "That is not a companion at this table.": "Toto není společník u tohoto stolu.",
+    "Say which character.": "Urči postavu.",
+    "Romance is off at this table, so there is no Romance cue.": "Romantika je u tohoto stolu vypnutá, proto není k dispozici romantický podnět.",
+    "Already settled.": "Již rozhodnuto.",
+    "That dispute is already settled.": "Tento spor je již vyřešen.",
+    "Only whoever raised it can withdraw it.": "Stáhnout jej může pouze ten, kdo jej vznesl.",
+    "There is no vote open on that dispute.": "O tomto sporu právě neprobíhá hlasování.",
+    "Say uphold or overrule.": "Zadej uphold nebo overrule.",
+    "You have no vote on this one.": "V tomto hlasování nemáš hlas.",
+    "Only whoever steers the story can rule on that.": "Rozhodnout může pouze ten, kdo vede příběh.",
+    "There is no vote to count.": "Není žádné hlasování, které by šlo vyhodnotit.",
+    "Invalid fact.": "Neplatný fakt.",
+    "Unknown table language.": "Neznámý jazyk herního stolu.",
+    "Pack it away": "Uložit do batohu",
+    "Take it in hand": "Vzít do ruky",
+    "Take it off your mount": "Sundat z jezdeckého zvířete",
+    "Put it on your mount": "Připevnit na jezdecké zvíře",
+    "Nothing to arm.": "Není co připravit.",
+    "Dispute not found.": "Spor nenalezen.",
+    "The vote is already open.": "Hlasování již probíhá.",
+    "Invalid message.": "Neplatná zpráva.",
+    "That is not one of your characters at this table.": "Toto není žádná z tvých postav u tohoto stolu.",
+    "You need a character to whisper to the GM.": "K soukromé zprávě PJ potřebuješ postavu.",
+    "The GM has not answered your last private messages yet.": "PJ ještě neodpověděl na tvé poslední soukromé zprávy.",
     "The GM replied in English, so that narration is not shown. Rolls and changes from this turn still stand.": "PJ odpověděl anglicky, proto se toto vyprávění nezobrazuje. Hody a změny z tohoto tahu zůstávají v platnosti.",
     "A GM personality also sets the narrator's voice, except at a table in another language Kokoro has voices of its own for{tail}. Lines and veils are separated by commas.": "Osobnost Pána jeskyně také určuje hlas vypravěče, kromě stolů v jiném jazyce, pro které má Kokoro vlastní hlasy{tail}. Hranice a vynechaná témata odděluj čárkami.",
     "Share online and friends anywhere can join with the link below.": "Zapni online sdílení a přátelé se mohou připojit odkudkoli pomocí odkazu níže.",
@@ -11899,7 +12199,6 @@
     "Short rest": "Krátký odpočinek",
     "Long rest": "Důkladný odpočinek",
     "Rest": "Odpočinek",
-    "Temporary hit points": "Dočasné životy",
     "Maximum hit points": "Maximum životů",
     "Armour class": "Obranné číslo",
     "Armor Class": "Obranné číslo",
@@ -11952,28 +12251,400 @@
     "My dice: {label}": "Moje kostky: {label}",
     "Natural 1!": "Přirozená jednička!",
     "contest": "střet",
-    "Lay on Hands": "Přikládání rukou",
-    "Lay on Hands (HP pool)": "Přikládání rukou (zásoba životů)",
-    "Great Weapon Fighting": "Boj s obouruční zbraní",
-    "Female": "Žena",
-    "Male": "Muž",
-    "Nonbinary": "Nebinární",
-    "Artificer": "Artificér",
-    "from the {className} table at level {level}": "z tabulky povolání {className} na úrovni {level}",
     "{className} level {level}": "{className}, úroveň {level}",
     "halved ({count})": "sníženo na polovinu ({count})",
-    "{count} at level 1": "{count} na 1. úrovni",
-    "6 at level 1 + 2 a level after = {count}": "6 na 1. úrovni + 2 za každou další úroveň = {count}",
-    "You prepare a small list and cast with Intelligence, using your tools as a focus. Your infusions matter as much as your spells.": "Připravuješ si krátký seznam kouzel a sesíláš je pomocí Inteligence, přičemž jako ohniskový předmět používáš své nástroje. Tvé infuze jsou stejně důležité jako kouzla.",
-    "Magical Tinkering": "Magické kutilství",
+    "from the {className} table at level {level}": "z tabulky povolání {className} na úrovni {level}",
     "Personality (optional)": "Osobnost (volitelné)",
     "Pick from the {background}'s suggestions or write your own.": "Vyber z možností zázemí {background} nebo napiš vlastní.",
     "Pick from the suggestions or write your own.": "Vyber z navržených možností nebo napiš vlastní.",
-    "Leave any of them blank. The party can read these, and you can change them later from your character sheet.": "Kteroukoli položku můžeš nechat prázdnou. Družina je může číst a později je můžeš změnit v deníku postavy."
+    "Leave any of them blank. The party can read these, and you can change them later from your character sheet.": "Kteroukoli položku můžeš nechat prázdnou. Družina je může číst a později je můžeš změnit v deníku postavy.",
+    "Lay on Hands": "Přikládání rukou",
+    "Lay on Hands (HP pool)": "Přikládání rukou (zásoba životů)",
+    "Great Weapon Fighting": "Boj s obouruční zbraní",
+    "Artificer": "Artificér",
+    "You prepare a small list and cast with Intelligence, using your tools as a focus. Your infusions matter as much as your spells.": "Připravuješ si krátký seznam kouzel a sesíláš je pomocí Inteligence, přičemž jako ohniskový předmět používáš své nástroje. Tvé infuze jsou stejně důležité jako kouzla.",
+    "Magical Tinkering": "Magické kutilství",
+    "Kept on this device: the theme, text size, motion and reading font.": "V tomto zařízení se ukládá motiv, velikost textu, animace a písmo pro čtení.",
+    "Text size": "Velikost textu",
+    "The page grows with the text. Maps and the board keep their own size.": "Stránka se zvětšuje spolu s textem. Mapy a herní plocha si zachovávají vlastní velikost.",
+    "Motion": "Animace",
+    "Reading font": "Písmo pro čtení",
+    "Your device asks for less motion, so the app stays still until that setting is off. Hits, numbers and turns still show.": "Zařízení požaduje omezení animací, takže aplikace zůstane bez pohybu, dokud toto nastavení nevypneš. Zásahy, čísla a tahy se stále zobrazují.",
+    "Nothing slides, spins or flies: changes appear at once or with a short fade, and dice show their result without the throw. Hits, numbers and turns still show.": "Nic se neposouvá, neotáčí ani nelétá: změny se zobrazí ihned nebo krátkým prolnutím a kostky ukážou výsledek bez animace hodu. Zásahy, čísla a tahy se stále zobrazují.",
+    "Lighter on this device, which reports little memory: the board's particles, weather and breathing auras are off. Hits, numbers and rings still play.": "Úsporný režim pro zařízení s malou pamětí: částice, počasí a pulzující aury na mapě jsou vypnuté. Zásahy, čísla a kruhy zůstávají animované.",
+    "The board's particles, weather and breathing auras are off, which is easier on an old phone. Hits, numbers and rings still play.": "Částice, počasí a pulzující aury na mapě jsou vypnuté, což šetří výkon starších telefonů. Zásahy, čísla a kruhy zůstávají animované.",
+    "Full on this device: the board's weather and auras, and the page's own movement.": "Plný režim na tomto zařízení: počasí a aury na mapě i animace samotné stránky.",
+    "Everything moves: the board's weather and auras, and the page's own movement.": "Vše se animuje: počasí a aury na mapě i samotná stránka.",
+    "Titles and the story use the plain letters of the rest of the app.": "Nadpisy a příběh používají stejné jednoduché písmo jako zbytek aplikace.",
+    "Engraved capitals for titles and a book face for the story. Plain uses simpler letters everywhere.": "Zdobené verzálky pro nadpisy a knižní písmo pro příběh. Jednoduchý režim používá všude prostší písmo.",
+    "Undead": "Nemrtvý",
+    "Immune to poison, sees in the dark, and can get back up at 1 hit point.": "Imunní vůči jedu, vidí ve tmě a může znovu vstát s 1 životem.",
+    "Fiendish": "Běsovský",
+    "Resists cold, fire and lightning, and saves better against magic.": "Odolává chladu, ohni a bleskům a má lepší záchranné hody proti magii.",
+    "Resists radiant damage, cannot be charmed or frightened, and saves better against magic.": "Odolává zářivému zranění, nelze jej zmámit ani vystrašit a má lepší záchranné hody proti magii.",
+    "Construct": "Výtvor",
+    "Immune to poison, psychic damage and most conditions.": "Imunní vůči jedu, psychickému zranění a většině stavů.",
+    "Swarm": "Hejno",
+    "Many small bodies: resists weapons, is hard to pin down, and hits half as hard once bloodied.": "Mnoho malých těl: odolává zbraním, obtížně se zadržuje a při polovině životů či méně zasahuje s poloviční silou.",
+    "Half-dragon": "Polodrak",
+    "A dragon's breath weapon, senses and resistance.": "Dračí dechová zbraň, smysly a odolání.",
+    "A quarter of the hit points, a bit less damage, and 1 less to hit and to its AC. For a crowd.": "Čtvrtina životů, o něco nižší zranění a o 1 nižší bonus k útoku a OČ. Pro početné skupiny.",
+    "Twice the hit points, a bit more damage, and 1 more to hit. For one that stands out.": "Dvojnásobek životů, o něco vyšší zranění a o 1 vyšší bonus k útoku. Pro výrazného protivníka.",
+    "Two and a half times the hit points, a bit more damage, and 1 more to hit and to its AC. It keeps its own legendary actions.": "Dvaapůlnásobek životů, o něco vyšší zranění a o 1 vyšší bonus k útoku a OČ. Zachovává vlastní legendární akce.",
+    "Two and a half times the hit points, a bit more damage, 1 more to hit and to its AC, Legendary Resistance, and two extra attacks a round outside its turn. For a fight on its own.": "Dvaapůlnásobek životů, o něco vyšší zranění, o 1 vyšší bonus k útoku a OČ, legendární odolnost a dva útoky navíc za kolo mimo vlastní tah. Pro samostatného protivníka.",
+    "As it stands.": "Beze změny.",
+    "How tough": "Síla protivníka",
+    "Moves its hit points, damage, AC, attack bonus and save DCs together.": "Společně upravuje životy, zranění, OČ, bonus k útoku a SO záchranných hodů.",
+    "Weaker": "Slabší",
+    "Follows the other changes": "Přizpůsobí se ostatním změnám",
+    "Tougher": "Silnější",
+    "Its part in the fight": "Role v boji",
+    "Minion": "Pěšák",
+    "Elite": "Elitní protivník",
+    "Boss": "Boss",
+    "Its attacks and abilities deal the new type, and take its name where they had the old one.": "Útoky a schopnosti způsobují nový typ zranění a nahrazují název původního typu.",
+    "Damage it deals now": "Současný typ zranění",
+    "Damage it should deal": "Požadovaný typ zranění",
+    "Unchanged": "Beze změny",
+    "Lays another kind of creature over this one.": "Přidává této bytosti vlastnosti jiného typu bytosti.",
+    "Only for a beast, humanoid, giant or monstrosity.": "Pouze pro zvíře, humanoida, obra nebo nestvůru.",
+    "Damage a round": "Zranění za kolo",
+    "Gains: {list}.": "Získává: {list}.",
+    "Its spells keep their own damage; their save DC and attack bonus move.": "Kouzla si zachovávají vlastní zranění; mění se jejich SO a bonus k útoku.",
+    "Clear these": "Vymazat tyto položky",
+    "Immune to conditions": "Imunita vůči stavům",
+    "Multiattack": "Vícenásobný útok",
+    "Legendary attacks": "Legendární útoky",
+    "Lair actions": "Akce doupěte",
+    "Habitat": "Prostředí výskytu",
+    "{name} was {value}. Put it back.": "{name} mělo hodnotu {value}. Obnov ji.",
+    "was {value}": "původně {value}",
+    "Every number, attack and line goes back to how it was. The name stays, and nothing is saved until you save.": "Všechny hodnoty, útoky a texty se vrátí do původního stavu. Název zůstane a nic se neuloží, dokud změny neuložíš.",
+    "Put everything back?": "Obnovit vše?",
+    "Put everything back": "Obnovit vše",
+    "Adjusted from how you built it.": "Upraveno oproti původnímu návrhu.",
+    "Copied from your own {name}.": "Zkopírováno z tvého vlastního záznamu {name}.",
+    "Make it tougher, turn it into a boss, or give it a new theme.": "Zesil protivníka, udělej z něj bosse nebo mu dej nový motiv.",
+    "What changed ({count})": "Co se změnilo ({count})",
+    "What changed": "Co se změnilo",
+    "added": "přidáno",
+    "removed": "odebráno",
+    "now": "nyní",
+    "Put {name} back": "Obnovit {name}",
+    "Put back": "Obnovit",
+    "Not in your bestiary until you keep it.": "Do bestiáře se přidá až po uložení.",
+    "The book's lines, with the numbers your adjustments gave them.": "Text z příručky s hodnotami podle tvých úprav.",
+    "Make it yours": "Vytvořit vlastní verzi",
+    "Make a workshop first": "Nejdřív vytvoř dílnu",
+    "Opens a copy in your workshop to change as you like. The original stays as it is.": "Otevře kopii v tvé dílně, kde ji můžeš libovolně upravit. Originál zůstane beze změny.",
+    "Your own versions of things live in a workshop.": "Vlastní verze obsahu se ukládají do dílny.",
+    "Could not reach the catalog for {title}. Try again from where you read it.": "Katalog {title} je nedostupný. Zkus to znovu tam, kde jsi jej otevřel.",
+    "{name} is kept beside the first.": "{name} je uloženo vedle původního záznamu.",
+    "A personality, wants and a way of talking. The name and the place are yours to give.": "Osobnost, přání a způsob mluvy. Jméno a místo určíš ty.",
+    "Eight rows each, written to fit any world. Change, add or cut rows before you save.": "Každá tabulka má osm řádků použitelných v libovolném světě. Před uložením je uprav, přidej nebo odeber.",
+    "A name and a shelf with prices. Say where it stands and who keeps it.": "Název a nabídka s cenami. Urči, kde obchod stojí a kdo jej vede.",
+    "On its shelf: {items}.": "V nabídce: {items}.",
+    "Make a variant": "Vytvořit variantu",
+    "Each is a fair fight for four heroes of the level it names. Change anything before you prepare it.": "Každý boj je vyvážený pro čtyři hrdiny uvedené úrovně. Před přípravou můžeš cokoli změnit.",
+    "Level {level}: {who}": "Úroveň {level}: {who}",
+    "Fit to a party": "Přizpůsobit družině",
+    "Change its damage type, its level or its shape.": "Změň typ zranění, úroveň nebo podobu.",
+    "changed": "změněno",
+    "A species' faces": "Podoby druhu",
+    "Open the species on the Homebrew shelf, then Faces: upload or paint one for each look.": "Otevři druh v sekci Vlastní tvorba a potom Podoby: pro každý vzhled nahraj nebo vytvoř obrázek.",
+    "A new person in the Cast, or a ready-made one to name and change.": "Nová osoba mezi postavami světa nebo připravená osoba k pojmenování a úpravě.",
+    "Name the shop, where it stands and who keeps it, then stock its shelf from the content pack or line by line, or open a ready-made one.": "Pojmenuj obchod, urči jeho umístění a obchodníka, potom doplň nabídku z balíčku obsahu nebo po jednotlivých položkách, případně otevři hotový obchod.",
+    "Pick monsters from your Bestiary or the rulebook and a map to fight on, or start from a ready-made fight.": "Vyber nestvůry z bestiáře či příručky a bojovou mapu nebo začni připraveným bojem.",
+    "Write the rows, have them drafted from a line, or start from a ready-made table.": "Napiš řádky, nech je navrhnout podle zadání nebo začni hotovou tabulkou.",
+    "That could not be suggested. Try again.": "Návrh se nepodařilo vytvořit. Zkus to znovu.",
+    "Could not reach the server. Try again.": "Server je nedostupný. Zkus to znovu.",
+    "{from} to {to}": "{from} → {to}",
+    "New trait": "Nová vlastnost",
+    "Or say it in your own words": "Nebo to popiš vlastními slovy",
+    "Suggested changes": "Navrhované změny",
+    "The earlier versions could not be read.": "Předchozí verze se nepodařilo načíst.",
+    "Earlier versions": "Předchozí verze",
+    "Opening one fills in the form. Nothing is saved until you save.": "Otevřením verze se vyplní formulář. Nic se neuloží, dokud změny neuložíš.",
+    "Open {name} as it was on {date}": "Otevřít {name} ve stavu z {date}",
+    "None yet. Each save from now on keeps what it replaced.": "Zatím žádné. Každé další uložení zachová předchozí verzi.",
+    "Start from a ready-made one": "Začít z připravené předlohy",
+    "Filled in from {name}.": "Vyplněno podle {name}.",
+    "The ready-made ones could not be opened. Try again.": "Připravené předlohy se nepodařilo otevřít. Zkus to znovu.",
+    "Variants of {name}": "Varianty {name}",
+    "variant of {name}": "varianta {name}",
+    "{from} damage becomes {to}": "Zranění typu {from} se změní na {to}",
+    "Make this a swamp version": "Vytvoř bažinnou variantu",
+    "Fit {name} to a party": "Přizpůsobit {name} družině",
+    "That fight could not be fitted.": "Boj se nepodařilo přizpůsobit.",
+    "{name}, level {level}": "{name}, úroveň {level}",
+    "That copy could not be made.": "Kopii se nepodařilo vytvořit.",
+    "Their level": "Jejich úroveň",
+    "How hard": "Obtížnost",
+    "{xp} adjusted XP for {size} heroes at level {level}.": "Upravená hodnota {xp} ZK pro družinu o {size} hrdinech na úrovni {level}.",
+    "This is the closest these creatures come: {xp} adjusted XP.": "Nejbližší dosažitelná hodnota pro tyto bytosti: {xp} upravených ZK.",
+    "Creatures whose rating changes are added to your bestiary. The originals stay as they are.": "Bytosti se změněnou nebezpečností se přidají do bestiáře. Originály zůstanou beze změny.",
+    "Working out the roster...": "Sestavuji skupinu protivníků...",
+    "It already fits that party as it is.": "Boj již této družině odpovídá.",
+    "Keep as a copy": "Uložit jako kopii",
+    "1d6 more on every hit, of a type you pick.": "O 1k6 zranění více při každém zásahu, typ dle výběru.",
+    "Bane of a creature": "Zhouba určitého typu bytostí",
+    "2d6 more against one kind of creature.": "O 2k6 zranění více proti jednomu typu bytostí.",
+    "Halves one type of damage while it is worn.": "Při nošení snižuje jeden typ zranění na polovinu.",
+    "Turns critical hits": "Odvrací kritické zásahy",
+    "A critical hit against the wearer becomes a normal one.": "Kritický zásah proti nositeli se změní na běžný zásah.",
+    "Light and quiet": "Lehká a tichá",
+    "No Strength needed, and no disadvantage on Stealth.": "Nevyžaduje Sílu a nezpůsobuje nevýhodu k Nenápadnosti.",
+    "cone": "kužel",
+    "line": "linie",
+    "Magic bonus +{bonus}": "Magický bonus +{bonus}",
+    "{feet}-foot {shape}": "{shape} o velikosti {feet} stop",
+    "Magic bonus": "Magický bonus",
+    "Added to its attack and damage rolls.": "Přičítá se k hodům na útok a zranění.",
+    "Added to its AC.": "Přičítá se k OČ.",
+    "Added to AC and every saving throw while it is worn.": "Při nošení se přičítá k OČ a všem záchranným hodům.",
+    "Property": "Vlastnost",
+    "Of which kind": "Jakého typu",
+    "The spell deals the new type, and its words say so.": "Kouzlo způsobuje nový typ zranění, což se promítne i do jeho popisu.",
+    "Its dice move by what a higher slot gives it.": "Kostky se upraví podle účinku vyšší pozice kouzel.",
+    "One level lower": "O jednu úroveň nižší",
+    "One level higher": "O jednu úroveň vyšší",
+    "A new shape starts at a size that covers about the same ground.": "Nový tvar má zpočátku velikost pokrývající přibližně stejnou plochu.",
+    "ft": "stop",
+    "A blade the marsh folk would carry": "Čepel, kterou by nosili obyvatelé bažin",
+    "The same spell, as a druid of the ice would cast it": "Stejné kouzlo, jaké by seslal ledový druid",
+    "Attunement": "Sladění",
+    "{word} {item}": "{word} {item}",
+    "{creature}bane {item}": "{item} – zhouba bytostí typu {creature}",
+    "{item} of {damage} Warding": "{item} s ochranou proti zranění typu {damage}",
+    "Unyielding {item}": "Nezdolný předmět: {item}",
+    "Featherlight {item}": "Lehký jako pírko: {item}",
+    "You have a +{bonus} bonus to attack and damage rolls made with this weapon.": "Při útocích touto zbraní máš bonus +{bonus} k hodům na útok a zranění.",
+    "It deals an extra 1d6 {type} damage on a hit.": "Při zásahu způsobí dodatečné zranění 1k6 typu {type}.",
+    "Against a creature of this type, it deals an extra 2d6 damage on a hit: {type}.": "Při zásahu bytosti tohoto typu způsobí dodatečné zranění 2k6: {type}.",
+    "You have a +{bonus} bonus to AC while wearing or holding it.": "Při nošení nebo držení tohoto předmětu máš bonus +{bonus} k OČ.",
+    "While you wear it, any critical hit against you becomes a normal hit.": "Při nošení se každý kritický zásah proti tobě změní na běžný zásah.",
+    "It asks for no Strength score and gives no disadvantage on Stealth checks.": "Nevyžaduje žádnou hodnotu Síly a nezpůsobuje nevýhodu k ověřením Nenápadnosti.",
+    "You have a +{bonus} bonus to AC and saving throws while you wear it.": "Při nošení máš bonus +{bonus} k OČ a záchranným hodům.",
+    "You have resistance to {type} damage while you wear it.": "Při nošení máš odolání zranění typu {type}.",
+    "Add a magic bonus or a property, and the rules and the rarity follow.": "Přidej magický bonus nebo vlastnost a pravidla i vzácnost se automaticky upraví.",
+    "One thing it does besides. Fills in the rules and the rarity.": "Jedna další vlastnost. Doplní pravidla a vzácnost.",
+    " to visit your sanctuary.": " k návštěvě tvého útočiště.",
+    "This sanctuary is only open to its keeper's friends.": "Toto útočiště je přístupné pouze přátelům jeho správce.",
+    "Sanctuary": "Útočiště",
+    "{name}'s sanctuary": "Útočiště hráče {name}",
+    "Where your familiars, companions and mounts rest between adventures.": "Místo, kde mezi dobrodružstvími odpočívají tvoji familiáři, společníci a jezdecká zvířata.",
+    "You are visiting. Say hello to their creatures.": "Jsi na návštěvě. Pozdrav zdejší tvory.",
+    "Your sanctuary": "Tvé útočiště",
+    "Residents": "Obyvatelé",
+    "The vale": "Údolí",
+    "No one lives here yet.": "Zatím tu nikdo nežije.",
+    "{name}'s sanctuary is quiet for now.": "V útočišti hráče {name} je zatím klid.",
+    "When one of your characters gains a familiar, an animal companion, a drake or a mount at the table, it comes here to rest between adventures.": "Když některá z tvých postav získá u stolu familiára, zvířecího společníka, draka nebo jezdecké zvíře, bude zde odpočívat mezi dobrodružstvími.",
+    "Painting…": "Vytváření obrázku…",
+    "Favourite": "Oblíbený",
+    "{character}'s": "Patří postavě {character}",
+    "Residents in the vale": "Obyvatelé údolí",
+    "Visit {name}, {kind}": "Navštívit {name} ({kind})",
+    "On the road with {character}": "Na cestách s postavou {character}",
+    "Resting in the sanctuary": "Odpočívá v útočišti",
+    "Pet {name}": "Pohladit {name}",
+    "Your bond deepened: {level}": "Vaše pouto zesílilo: {level}",
+    "Stroke {name}, or choose something to do below.": "Pohlaď {name} nebo si níže vyber jinou činnost.",
+    "Things to do with {name}": "Co můžeš dělat s {name}",
+    "Pet": "Pohladit",
+    "Give {name} a treat": "Dát {name} pamlsek",
+    "Treat": "Pamlsek",
+    "Groom {name}": "Vyčesat {name}",
+    "Groom": "Vyčesat",
+    "Play with {name}": "Hrát si s {name}",
+    "A bond grows with every adventure you share, and a little with care each day. It never fades.": "Pouto roste s každým společným dobrodružstvím i trochu s každodenní péčí. Nikdy neslábne.",
+    "About the bond": "O poutu",
+    "Bond with {name}": "Pouto s {name}",
+    "Care today still deepens your bond.": "Dnešní péče ještě může prohloubit vaše pouto.",
+    "{name} has had plenty of fuss today. Your bond grows again tomorrow, so play as much as you like.": "{name} už dnes dostalo dost pozornosti. Vaše pouto opět poroste zítra, hrát si ale můžeš dál.",
+    "{owner} will see that you stopped by.": "{owner} uvidí, že jsi se zastavil na návštěvě.",
+    "Make a favourite": "Přidat mezi oblíbené",
+    "Save a postcard": "Uložit pohlednici",
+    "Fights shared": "Společné boje",
+    "Foes brought down": "Poražení protivníci",
+    "Days on the road": "Dny na cestách",
+    "Joined {character} in {campaign}.": "Připojení k postavě {character} v kampani {campaign}.",
+    "Joined {character}.": "Připojení k postavě {character}.",
+    "Fought beside {character} for the first time.": "První společný boj s postavou {character}.",
+    "Brought down {foe}.": "Poražení protivníka {foe}.",
+    "a foe": "protivník",
+    "Fell in battle beside {character}.": "Padnutí v boji po boku postavy {character}.",
+    "Carried {character} down the road for the first time.": "První cesta s postavou {character} v sedle.",
+    "Memories": "Vzpomínky",
+    "Together since {date}": "Spolu od {date}",
+    "Remembering…": "Načítání vzpomínek…",
+    "Its story is still ahead of it. Every adventure you share adds a memory here.": "Celý příběh má ještě před sebou. Každé společné dobrodružství zde zanechá vzpomínku.",
+    "Visitors": "Návštěvníci",
+    "{friend} stopped by and gave {name} a scratch.": "{friend} přišel na návštěvu a podrbal {name}.",
+    "{friend} stopped by with a treat for {name}.": "{friend} přišel na návštěvu s pamlskem pro {name}.",
+    "{friend} stopped by and brushed {name}.": "{friend} přišel na návštěvu a vyčesal {name}.",
+    "{friend} stopped by to play with {name}.": "{friend} přišel na návštěvu a hrál si s {name}.",
+    "Painting {name}. The portrait appears here when it is done.": "Vytváří se obrázek {name}. Hotový portrét se zobrazí zde.",
+    "That picture could not be uploaded.": "Obrázek se nepodařilo nahrát.",
+    "Let {name} go from your sanctuary? It will not come back here, even if a table still has it.": "Propustit {name} z útočiště? Už se sem nevrátí, ani pokud zůstává u herního stolu.",
+    "Let go": "Propustit",
+    "Upload a picture": "Nahrát obrázek",
+    "Use the plate": "Použít ilustraci",
+    "Let {name} go": "Propustit {name}",
+    "A postcard from {name}": "Pohlednice od {name}",
+    "Mounts": "Jezdecká zvířata",
+    "Familiars": "Familiáři",
+    "Pets": "Domácí mazlíčci",
+    "Visit their sanctuary": "Navštívit jejich útočiště",
+    "Visit {name}'s sanctuary": "Navštívit útočiště hráče {name}",
+    "{name} leans into your hand and lets out a long, contented snort.": "{name} se přitiskne k tvé ruce a dlouze, spokojeně odfrkne.",
+    "{name} tosses its mane and nickers, nudging you for more.": "{name} pohodí hřívou, tiše zařehtá a šťouchne do tebe, abys pokračoval.",
+    "{name} crunches the apple and nuzzles your pocket for another.": "{name} schroupá jablko a čenichem hledá v tvé kapse další.",
+    "{name} takes the apple with soft lips, gentle as can be.": "{name} si velmi jemně vezme jablko měkkými pysky.",
+    "You brush {name}'s coat until it gleams. It stands perfectly still, eyes half closed.": "Kartáčuješ srst tvora {name}, dokud se neleskne. Stojí zcela klidně s napůl zavřenýma očima.",
+    "{name} sighs as you work the burrs out of its mane.": "{name} spokojeně vzdychne, když z hřívy vyčesáváš bodláky.",
+    "{name} trots a lively circle around you, tail held high.": "{name} vesele kluše kolem tebe se vztyčeným ocasem.",
+    "{name} kicks up its heels and canters to the fence and back.": "{name} vyhodí zadníma nohama a odcválá k plotu a zpět.",
+    "{name} whinnies from across the meadow and trots over to meet you.": "{name} zařehtá z druhého konce louky a přikluše tě přivítat.",
+    "{name} rolls onto its back and thumps its tail against the grass.": "{name} se převalí na záda a buší ocasem do trávy.",
+    "{name} wriggles with joy and licks your hand.": "{name} se vrtí radostí a olizuje ti ruku.",
+    "{name} catches the bone in midair and trots off, very proud.": "{name} chytí kost ve vzduchu a hrdě odkluše.",
+    "{name} sits perfectly, waits, then wolfs down the bone.": "{name} vzorně sedí, počká a pak hltavě sní kost.",
+    "You comb out {name}'s fur. It leans its whole weight against your legs.": "Vyčesáváš srst tvora {name}, který se celou vahou opírá o tvé nohy.",
+    "{name} shakes out its freshly brushed coat and grins at you.": "{name} se otřepe po vyčesání a spokojeně se na tebe dívá.",
+    "You throw a stick. {name} bounds after it and brings it straight back.": "Hodíš klacek. {name} za ním vyrazí a hned ho přinese zpět.",
+    "{name} bows low, bounces sideways and dares you to chase it.": "{name} se přikrčí, odskočí stranou a vybízí tě k honičce.",
+    "{name} spots you and comes bounding over, tail going wild.": "{name} tě zahlédne a přiběhne s divoce vrtícím ocasem.",
+    "{name} purrs, eyes slowly closing, and kneads the grass.": "{name} přede, pomalu zavírá oči a přešlapuje tlapkami v trávě.",
+    "{name} bats at your hand, then rubs its cheek against your fingers.": "{name} plácne tlapkou po tvé ruce a pak si otře tvář o tvé prsty.",
+    "{name} accepts the fish with great dignity and a pleased little trill.": "{name} důstojně přijme rybu a spokojeně zavrní.",
+    "{name} eats the fish, then washes its whiskers with care.": "{name} sní rybu a pak si pečlivě očistí vousky.",
+    "{name} puts up with the brush, then decides it loves it and leans in.": "{name} nejprve snáší kartáčování, pak se mu zalíbí a přitiskne se blíž.",
+    "You smooth {name}'s fur. It answers with a slow blink.": "Hladíš srst tvora {name}, který ti odpoví pomalým mrknutím.",
+    "You trail a ribbon through the grass. {name} wiggles, then pounces.": "Táhneš stužku trávou. {name} se zavrtí a pak skočí.",
+    "{name} chases a dancing leaf and pretends it meant to miss.": "{name} honí poletující list a předstírá, že ho minulo schválně.",
+    "{name} strolls over as if by accident and winds around your ankles.": "{name} se jakoby náhodou přiblíží a otře se ti o kotníky.",
+    "{name} fluffs up its feathers and chirrs softly.": "{name} načechrá peří a tiše zašvitoří.",
+    "{name} hops along your arm and nibbles your sleeve.": "{name} poskakuje po tvé paži a oždibuje ti rukáv.",
+    "{name} picks the seeds from your palm one by one.": "{name} vybírá semínka z tvé dlaně jedno po druhém.",
+    "{name} gulps the seeds and chirps for more.": "{name} zhltne semínka a zašvitoří, že chce další.",
+    "You smooth a ruffled feather. {name} preens beside you in reply.": "Uhladíš rozcuchané pírko. {name} si vedle tebe začne čistit peří.",
+    "{name} bows its head so you can scratch behind its crest.": "{name} skloní hlavu, abys je mohl podrbat za chocholkou.",
+    "{name} swoops a wide loop over the pond and lands on your shoulder.": "{name} obletí rybník širokým obloukem a přistane ti na rameni.",
+    "You toss a pine cone. {name} snatches it out of the air.": "Hodíš šišku. {name} ji chytí ve vzduchu.",
+    "{name} calls out and glides down to land beside you.": "{name} se ozve a snese se vedle tebe.",
+    "{name} rumbles warmly and a curl of smoke drifts from its nostrils.": "{name} spokojeně zabručí a z nozder mu vyklouzne obláček kouře.",
+    "{name} flicks its tail and chirps, scales warm under your hand.": "{name} švihne ocasem a zašvitoří, šupiny pod tvou rukou jsou teplé.",
+    "{name} seizes the roast and crunches it, bones and all.": "{name} popadne pečeni a schroupe ji i s kostmi.",
+    "{name} warms the roast with a little breath of fire before eating.": "{name} si pečeni před jídlem ohřeje malým závanem ohně.",
+    "You polish {name}'s scales until they shine like new coins.": "Leštíš šupiny tvora {name}, dokud se nelesknou jako nové mince.",
+    "{name} stretches its wings so you can reach the dusty bits.": "{name} roztáhne křídla, abys dosáhl i na zaprášená místa.",
+    "{name} chases its own tail in a tight circle, then flops over.": "{name} se honí za vlastním ocasem v malém kruhu a pak sebou plácne na zem.",
+    "You toss a pebble. {name} snaps it out of the air and looks very pleased.": "Hodíš oblázek. {name} jej chytí ve vzduchu a tváří se velmi spokojeně.",
+    "{name} puffs a happy smoke ring and waddles over to greet you.": "{name} vyfoukne veselý kroužek kouře a přikolébá se tě přivítat.",
+    "{name} basks under your hand, perfectly still and very content.": "{name} se vyhřívá pod tvou rukou, zcela nehybně a spokojeně.",
+    "{name} flicks its tongue at you, curious.": "{name} k tobě zvědavě vyplázne jazyk.",
+    "{name} snaps up the beetle in one quick gulp.": "{name} jediným rychlým pohybem spolkne brouka.",
+    "{name} eyes the beetle, then makes it vanish.": "{name} si brouka prohlédne a pak ho nechá zmizet v tlamě.",
+    "You brush the dust from {name}'s scales. It turns to show you the other side.": "Setřeš prach ze šupin tvora {name}, který se otočí a nastaví ti druhý bok.",
+    "{name} closes its eyes as you rub the ridge above them.": "{name} zavře oči, když ho hladíš po hřebínku nad nimi.",
+    "{name} scuttles a quick lap around the warm rocks.": "{name} rychle oběhne vyhřáté kameny.",
+    "{name} chases a sunbeam across the stones.": "{name} honí sluneční paprsek po kamenech.",
+    "{name} lifts its head from the warm stones and blinks at you.": "{name} zvedne hlavu z teplých kamenů a zamrká na tebe.",
+    "{name} curls up in your palm, whiskers twitching.": "{name} se schoulí v tvé dlani a zavrtí vousky.",
+    "{name} scampers up your arm and peeks out from your collar.": "{name} ti vyběhne po paži a vykoukne zpod límce.",
+    "{name} nibbles the cheese with tiny, serious bites.": "{name} vážně ukusuje drobná sousta sýra.",
+    "{name} stuffs its cheeks with cheese and squeaks its thanks.": "{name} si naplní tváře sýrem a vděčně zapíská.",
+    "You smooth {name}'s fur with one finger. It washes its face to match.": "Jedním prstem uhladíš srst tvora {name}, který si na oplátku umyje čumáček.",
+    "{name} sits up tall so you can brush its tummy.": "{name} se vztyčí, abys mu mohl vykartáčovat bříško.",
+    "{name} darts through the grass, then pops up right beside you.": "{name} proběhne trávou a pak se vynoří přímo vedle tebe.",
+    "{name} rolls a hazelnut back and forth with you.": "{name} si s tebou kutálí lískový oříšek sem a tam.",
+    "{name} pops out of the grass and scurries straight to you.": "{name} vyskočí z trávy a zamíří rovnou k tobě.",
+    "{name} glimmers softly, and the air smells faintly of rain.": "{name} jemně zazáří a vzduch slabě zavoní deštěm.",
+    "{name} giggles, flickers out, and reappears on your other side.": "{name} se zahihňá, zmizí a znovu se objeví po tvém druhém boku.",
+    "{name} licks the honey from your fingertip and glows a little brighter.": "{name} ti olízne med z konečku prstu a zazáří o něco jasněji.",
+    "{name} hums a tiny tune as it savours the honey.": "{name} si pobrukuje tichou melodii a vychutnává med.",
+    "You smooth the shimmer around {name}. It settles like a contented cat.": "Uhladíš třpyt kolem tvora {name}, který se uklidní jako spokojená kočka.",
+    "{name} spins slowly so you can tidy every sparkle.": "{name} se pomalu otáčí, abys mohl upravit každou jiskřičku.",
+    "{name} leads you on a dance between the standing stones.": "{name} tě vede v tanci mezi vztyčenými kameny.",
+    "{name} hides behind a mushroom and dares you to find it.": "{name} se schová za houbu a vyzývá tě, abys ho našel.",
+    "{name} brightens like a lantern when it sees you.": "{name} při pohledu na tebe zazáří jako lucerna.",
+    "{name} bobs up for a gentle scratch and blows a happy bubble.": "{name} se vynoří pro jemné podrbání a spokojeně vypustí bublinku.",
+    "{name} splashes you, delighted with itself.": "{name} tě postříká vodou a má ze sebe radost.",
+    "{name} snaps up the minnow with a flick of water.": "{name} chňapne po střevli a voda vystříkne.",
+    "{name} circles the minnow once, then gulps it down.": "{name} jednou obeplave střevli a pak ji spolkne.",
+    "You rinse the pond weed from {name}. It wriggles happily.": "Opláchneš z tvora {name} vodní rostliny a on se spokojeně zavrtí.",
+    "{name} floats on its back while you tidy it up.": "{name} plave na zádech, zatímco ho čistíš.",
+    "{name} zips around the lily pads and leaps clear of the water.": "{name} prokličkuje mezi lekníny a vyskočí nad hladinu.",
+    "You trail your hand in the pond. {name} races it from end to end.": "Táhneš ruku vodou. {name} ji závodně sleduje z jednoho konce rybníka na druhý.",
+    "{name} surfaces with a splash, glad to see you.": "{name} se s cáknutím vynoří, potěšeno tvou návštěvou.",
+    "{name} huffs, slumps against you and very nearly falls asleep.": "{name} odfrkne, opře se o tebe a málem usne.",
+    "{name} rolls onto its back, paws waving, asking for more scratches.": "{name} se převalí na záda, mává tlapami a dožaduje se dalšího drbání.",
+    "{name} buries its nose in the honeycomb, delighted.": "{name} nadšeně zaboří čenich do medového plástu.",
+    "{name} licks honey from its paws for a long, sticky while.": "{name} si dlouho olizuje lepkavý med z tlap.",
+    "You brush {name}'s thick coat. It rumbles like distant thunder.": "Kartáčuješ hustou srst tvora {name}, který bručí jako vzdálené hřmění.",
+    "{name} leans into the brush so hard you both nearly topple.": "{name} se opře do kartáče tak silně, že oba málem upadnete.",
+    "{name} wrestles a log, then brings you the finest stick it can find.": "{name} zápasí s kládou a pak ti přinese ten nejlepší klacek, jaký najde.",
+    "{name} rears up, waves its paws and flops down, proud of the show.": "{name} se vztyčí, zamává tlapami a svalí se na zem, hrdé na své představení.",
+    "{name} ambles over and gives you a gentle, enormous nudge.": "{name} se přikolébá a jemně do tebe šťouchne svou mohutnou hlavou.",
+    "{name} leans into your hand and lets out a contented sigh.": "{name} se přitiskne k tvé ruce a spokojeně vzdychne.",
+    "{name} nudges your hand for more, eyes bright.": "{name} do tvé ruky šťouchne a s rozzářenýma očima žádá další pozornost.",
+    "{name} gobbles the treat and looks hopefully for another.": "{name} zhltne pamlsek a nadějně se rozhlíží po dalším.",
+    "{name} takes the treat gently and settles down to enjoy it.": "{name} si jemně vezme pamlsek a uvelebí se, aby si ho vychutnalo.",
+    "You brush {name} until it shines. It looks very proud of itself.": "Kartáčuješ {name}, dokud se neleskne. Tváří se velmi hrdě.",
+    "{name} sighs happily as you work out a tangle.": "{name} spokojeně vzdychne, když rozčešeš zacuchané místo.",
+    "{name} bounds around you in happy circles.": "{name} kolem tebe radostně poskakuje v kruzích.",
+    "{name} chases its shadow across the grass and comes back beaming.": "{name} honí svůj stín po trávě a vrátí se celé rozzářené.",
+    "{name} perks up and hurries over to greet you.": "{name} zbystří a pospíchá tě přivítat.",
+    "New friend": "Nový přítel",
+    "Curious": "Zvědavost",
+    "Trusting": "Důvěra",
+    "Fond": "Náklonnost",
+    "Inseparable": "Nerozluční",
+    "Kindred spirits": "Spřízněné duše",
+    "Apple": "Jablko",
+    "Bone": "Kost",
+    "Fish": "Ryba",
+    "Seeds": "Semínka",
+    "Roast": "Pečeně",
+    "Beetle": "Brouk",
+    "Cheese": "Sýr",
+    "Honey": "Med",
+    "Minnow": "Střevle",
+    "Honeycomb": "Medový plást",
+    "Familiar": "Familiár",
+    "Animal companion": "Zvířecí společník",
+    "Drake companion": "Dračí společník",
+    "a druidic focus": "druidské ohnisko",
+    "a holy symbol": "svatý symbol",
+    "Crystal": "Krystal",
+    "Orb": "Sféra",
+    "Amulet": "Amulet",
+    "Emblem": "Znak",
+    "Reliquary": "Relikviář",
+    "Sprig of mistletoe or totem": "Snítka jmelí nebo totem",
+    "Wooden staff": "Dřevěná hůl",
+    "Yew wand": "Tisová hůlka",
+    ", ": ", ",
+    "Female": "Žena",
+    "Male": "Muž",
+    "Nonbinary": "Nebinární",
+    "{count} at level 1": "{count} na 1. úrovni",
+    "6 at level 1 + 2 a level after = {count}": "6 na 1. úrovni + 2 za každou další úroveň = {count}"
   },
   "contexts": {
+    "Surface": {
+      "workshop.themes.slot": "Povrch"
+    },
+    "Frame": {
+      "workshop.themes.slot": "Rámeček"
+    },
+    "All themes": {
+      "workshop.themes.back": "Všechny motivy"
+    },
     "Arcane": {
-      "appearance.theme.arcane": "Arkánní"
+      "appearance.theme.arcane": "Arkánní",
+      "workshop.adjust.element": "Tajemná magie"
     },
     "Ancient Woodland": {
       "appearance.theme.woodland": "Prastarý les"
@@ -12028,6 +12699,12 @@
     },
     "Ossuary": {
       "appearance.theme.ossuary": "Kostnice"
+    },
+    "Mecha": {
+      "appearance.theme.mecha": "Mecha"
+    },
+    "Meltdown": {
+      "appearance.theme.meltdown": "Havárie reaktoru"
     },
     "Light": {
       "appearance.brightness.light": "Světlý"
@@ -13128,735 +13805,6 @@
     "Add your ability modifier to the damage of your off-hand attack.": {
       "builder.fightingStyle.description": "Přičti svou opravu vlastnosti ke zranění útoku druhou zbraní."
     },
-    "Common": {
-      "sheet.training.language": "Obecná řeč"
-    },
-    "Dwarvish": {
-      "sheet.training.language": "Trpasličtina"
-    },
-    "Elvish": {
-      "sheet.training.language": "Elfština"
-    },
-    "Giant": {
-      "sheet.training.language": "Obr"
-    },
-    "Gnomish": {
-      "sheet.training.language": "Gnómština"
-    },
-    "Goblin": {
-      "sheet.training.language": "Goblinština"
-    },
-    "Halfling": {
-      "sheet.training.language": "Půlčíkština"
-    },
-    "Orc": {
-      "sheet.training.language": "Skřet"
-    },
-    "Abyssal": {
-      "sheet.training.language": "Abyssalština"
-    },
-    "Celestial": {
-      "sheet.training.language": "Nebeská řeč"
-    },
-    "Draconic": {
-      "sheet.training.language": "Dračtina"
-    },
-    "Deep Speech": {
-      "sheet.training.language": "Hlubinná řeč"
-    },
-    "Infernal": {
-      "sheet.training.language": "Pekelná řeč"
-    },
-    "Primordial": {
-      "sheet.training.language": "Prvotní řeč"
-    },
-    "Sylvan": {
-      "sheet.training.language": "Sylvánština"
-    },
-    "Undercommon": {
-      "sheet.training.language": "Podtemná obecná řeč"
-    },
-    "Auran": {
-      "sheet.training.language": "Auranština"
-    },
-    "Aquan": {
-      "sheet.training.language": "Akvanština"
-    },
-    "Ignan": {
-      "sheet.training.language": "Ignanština"
-    },
-    "Terran": {
-      "sheet.training.language": "Terranština"
-    },
-    "Darkvision 60 ft": {
-      "builder.lineage.trait": "Vidění ve tmě 60 stop"
-    },
-    "Dwarven Resilience (adv. vs poison)": {
-      "builder.lineage.trait": "Trpasličí odolnost (výhoda proti jedu)"
-    },
-    "Dwarven Combat Training (battleaxe, handaxe, light hammer, warhammer)": {
-      "builder.lineage.trait": "Trpasličí bojový výcvik (válečná sekera, ruční sekera, lehké kladivo, válečné kladivo)"
-    },
-    "Stonecunning": {
-      "builder.lineage.trait": "Znalost kamene"
-    },
-    "+1 HP per level (Dwarven Toughness)": {
-      "builder.lineage.trait": "+1 život za úroveň (trpasličí houževnatost)"
-    },
-    "Dwarven Armor Training (light and medium armor)": {
-      "builder.lineage.trait": "Trpasličí výcvik ve zbroji (lehká a střední zbroj)"
-    },
-    "Superior Darkvision 120 ft": {
-      "builder.lineage.trait": "Vylepšené vidění ve tmě na 120 stop"
-    },
-    "Duergar Resilience (adv. vs illusions, charmed and paralyzed)": {
-      "builder.lineage.trait": "Odolnost duergarů (výhoda proti iluzím, zmámení a ochromení)"
-    },
-    "Duergar Magic (enlarge on yourself from 3rd level, invisibility on yourself from 5th, 1/long rest each, no material components)": {
-      "builder.lineage.trait": "Magie duergarů (zvětšení sebe sama od 3. úrovně, zneviditelnění sebe sama od 5. úrovně, každé jednou za dlouhý odpočinek, bez materiálních složek)"
-    },
-    "Sunlight Sensitivity (disadvantage on attacks and sight-based Perception in direct sunlight)": {
-      "builder.lineage.trait": "Citlivost na sluneční světlo (nevýhoda k útokům a ověřením Vnímání založeným na zraku na přímém slunci)"
-    },
-    "Fey Ancestry (adv. vs charm, immune to magical sleep)": {
-      "builder.lineage.trait": "Vílí původ (výhoda proti zmámení, imunita vůči magickému spánku)"
-    },
-    "Trance": {
-      "builder.lineage.trait": "Trans"
-    },
-    "Elf Weapon Training (longsword, shortsword, shortbow, longbow)": {
-      "builder.lineage.trait": "Elfí výcvik se zbraněmi (dlouhý meč, krátký meč, krátký luk, dlouhý luk)"
-    },
-    "One wizard cantrip": {
-      "builder.lineage.trait": "Jeden kouzelnický trik"
-    },
-    "Perception proficiency (Keen Senses)": {
-      "builder.lineage.trait": "Zdatnost ve Vnímání (bystré smysly)"
-    },
-    "Fleet of Foot (35 ft speed)": {
-      "builder.lineage.trait": "Hbitý krok (rychlost 35 stop)"
-    },
-    "Mask of the Wild (hide when lightly obscured by nature)": {
-      "builder.lineage.trait": "Maska divočiny (můžeš se schovat, i když tě příroda zakrývá jen částečně)"
-    },
-    "Drow Magic (dancing lights cantrip)": {
-      "builder.lineage.trait": "Drowí magie (trik Tančící světla)"
-    },
-    "Fey Step (misty step, 1/short rest)": {
-      "builder.lineage.trait": "Vílí krok (Mlžný krok, jednou za krátký odpočinek)"
-    },
-    "Sea Elf Training (spear, trident, light crossbow, net)": {
-      "builder.lineage.trait": "Výcvik mořských elfů (kopí, trojzubec, lehká kuše, síť)"
-    },
-    "30 ft swim speed": {
-      "builder.lineage.trait": "Rychlost plavání 30 stop"
-    },
-    "Amphibious (breathe air and water)": {
-      "builder.lineage.trait": "Obojživelnost (dýchání vzduchu i vody)"
-    },
-    "Friend of the Sea (share simple ideas with beasts that have a swimming speed)": {
-      "builder.lineage.trait": "Přítel moře (sdělování jednoduchých myšlenek zvířatům s rychlostí plavání)"
-    },
-    "Lucky (reroll nat 1 on d20)": {
-      "builder.lineage.trait": "Štěstí (opakovaný hod při přirozené jedničce na k20)"
-    },
-    "Brave (adv. vs frightened)": {
-      "builder.lineage.trait": "Statečnost (výhoda proti vystrašení)"
-    },
-    "Halfling Nimbleness": {
-      "builder.lineage.trait": "Půlčická hbitost"
-    },
-    "Naturally Stealthy": {
-      "builder.lineage.trait": "Přirozená nenápadnost"
-    },
-    "Stout Resilience (adv. vs poison, resistance to poison damage)": {
-      "builder.lineage.trait": "Odolnost statných půlčíků (výhoda proti jedu, odolání jedovému zranění)"
-    },
-    "One extra language": {
-      "builder.lineage.trait": "Jeden jazyk navíc"
-    },
-    "One feat of your choice (pick it in the feats section)": {
-      "builder.lineage.trait": "Jedna odbornost dle výběru (vyber ji v sekci odborností)"
-    },
-    "One skill proficiency of your choice": {
-      "builder.lineage.trait": "Zdatnost v jedné dovednosti dle výběru"
-    },
-    "Draconic Ancestry": {
-      "builder.lineage.trait": "Dračí původ"
-    },
-    "Breath Weapon (2d6, DC 8 + CON mod + PB)": {
-      "builder.lineage.trait": "Dechová zbraň (2k6, SO 8 + oprava Odolnosti + zdatnostní bonus)"
-    },
-    "Damage Resistance (ancestry type)": {
-      "builder.lineage.trait": "Odolání zranění (podle typu původu)"
-    },
-    "Gnome Cunning (adv. on INT/WIS/CHA saves vs magic)": {
-      "builder.lineage.trait": "Gnómská mazanost (výhoda k záchranným hodům na Inteligenci, Moudrost a Charisma proti magii)"
-    },
-    "Artificer's Lore": {
-      "builder.lineage.trait": "Znalost magických výtvorů"
-    },
-    "Tinker": {
-      "builder.lineage.trait": "Kutilství"
-    },
-    "Natural Illusionist (minor illusion cantrip)": {
-      "builder.lineage.trait": "Přirozený iluzionista (trik Drobná iluze)"
-    },
-    "Speak with Small Beasts": {
-      "builder.lineage.trait": "Mluvení s malými zvířaty"
-    },
-    "Stone Camouflage (adv. on Stealth in rocky terrain)": {
-      "builder.lineage.trait": "Kamenné maskování (výhoda k Nenápadnosti ve skalnatém terénu)"
-    },
-    "Fey Ancestry": {
-      "builder.lineage.trait": "Vílí původ"
-    },
-    "Two skill proficiencies of your choice (Skill Versatility)": {
-      "builder.lineage.trait": "Zdatnost ve dvou dovednostech dle výběru (všestrannost)"
-    },
-    "Intimidation proficiency (Menacing)": {
-      "builder.lineage.trait": "Zdatnost v Zastrašování (hrozivý vzhled)"
-    },
-    "Relentless Endurance": {
-      "builder.lineage.trait": "Nezdolná výdrž"
-    },
-    "Savage Attacks": {
-      "builder.lineage.trait": "Divoké útoky"
-    },
-    "Hellish Resistance (fire)": {
-      "builder.lineage.trait": "Pekelná odolnost (oheň)"
-    },
-    "Infernal Legacy (thaumaturgy cantrip)": {
-      "builder.lineage.trait": "Pekelné dědictví (trik Thaumaturgie)"
-    },
-    "Celestial Resistance (necrotic and radiant)": {
-      "builder.lineage.trait": "Nebeská odolnost (nekrotické a zářivé zranění)"
-    },
-    "Healing Hands (an action: a touched creature regains a number of d4s equal to your proficiency bonus, 1/long rest)": {
-      "builder.lineage.trait": "Léčivé ruce (akcí se dotkneš bytosti, která obnoví počet k4 životů rovný tvému zdatnostnímu bonusu, jednou za dlouhý odpočinek)"
-    },
-    "Light Bearer (the light cantrip)": {
-      "builder.lineage.trait": "Světlonoš (trik Světlo)"
-    },
-    "Celestial Revelation (from 3rd level, a bonus action: Heavenly Wings, Inner Radiance or Necrotic Shroud for a minute, with extra damage equal to your proficiency bonus once a turn, 1/long rest)": {
-      "builder.lineage.trait": "Nebeské zjevení (od 3. úrovně bonusová akce: Nebeská křídla, Vnitřní záře nebo Nekrotický závoj na jednu minutu, jednou za tah dodatečné zranění ve výši zdatnostního bonusu, jednou za dlouhý odpočinek)"
-    },
-    "Stone's Endurance (reduce damage by 1d12 + CON, 1/short rest)": {
-      "builder.lineage.trait": "Výdrž kamene (snížení zranění o 1k12 + oprava Odolnosti, jednou za krátký odpočinek)"
-    },
-    "Powerful Build (count as one size larger for carrying)": {
-      "builder.lineage.trait": "Mohutná stavba (pro nosnost se počítáš jako o jednu velikost větší)"
-    },
-    "Mountain Born (cold and altitude adapted)": {
-      "builder.lineage.trait": "Zrozen v horách (přizpůsobení chladu a vysoké nadmořské výšce)"
-    },
-    "Athletics proficiency (Natural Athlete)": {
-      "builder.lineage.trait": "Zdatnost v Atletice (přirozený atlet)"
-    },
-    "Firbolg Magic (detect magic and disguise self, 1/short rest each)": {
-      "builder.lineage.trait": "Firbolží magie (Odhal magii a Přestrojení, každé jednou za krátký odpočinek)"
-    },
-    "Hidden Step (turn invisible until your next turn as a bonus action, 1/short rest)": {
-      "builder.lineage.trait": "Skrytý krok (bonusovou akcí se zneviditelníš do svého příštího tahu, jednou za krátký odpočinek)"
-    },
-    "Speech of Beast and Leaf (beasts and plants understand you)": {
-      "builder.lineage.trait": "Řeč zvířat a rostlin (zvířata a rostliny ti rozumějí)"
-    },
-    "Feline Agility (double your speed for a turn, refreshed by not moving)": {
-      "builder.lineage.trait": "Kočičí hbitost (zdvojnásobení rychlosti na jeden tah, obnoví se po tahu bez pohybu)"
-    },
-    "Cat's Claws (20 ft climb speed, 1d4 slashing unarmed strike)": {
-      "builder.lineage.trait": "Kočičí drápy (rychlost šplhání 20 stop, neozbrojený úder za 1k4 sečného zranění)"
-    },
-    "Perception proficiency (Cat's Talent)": {
-      "builder.lineage.trait": "Zdatnost ve Vnímání (kočičí talent)"
-    },
-    "Stealth proficiency (Cat's Talent)": {
-      "builder.lineage.trait": "Zdatnost v Nenápadnosti (kočičí talent)"
-    },
-    "Expert Forgery (advantage on checks to duplicate writing and craftwork)": {
-      "builder.lineage.trait": "Mistr padělatel (výhoda k ověřením při napodobování písma a řemeslných výrobků)"
-    },
-    "Mimicry (reproduce any sound you have heard)": {
-      "builder.lineage.trait": "Napodobování (dokážeš zopakovat jakýkoli zvuk, který jsi slyšel)"
-    },
-    "Kenku Training (two skills from Acrobatics, Deception, Sleight of Hand, Stealth)": {
-      "builder.lineage.trait": "Výcvik kenku (dvě dovednosti z Akrobacie, Klamání, Čachrů a Nenápadnosti)"
-    },
-    "Natural Armor (AC 17, unmodified by Dexterity)": {
-      "builder.lineage.trait": "Přirozená zbroj (OČ 17, bez úpravy Obratností)"
-    },
-    "Shell Defense (withdraw for +4 AC and save advantage, at the cost of movement and actions)": {
-      "builder.lineage.trait": "Obrana krunýřem (schování do krunýře: +4 k OČ a výhoda k záchranným hodům, za cenu pohybu a akcí)"
-    },
-    "Hold Breath (up to 1 hour)": {
-      "builder.lineage.trait": "Zadržení dechu (až na 1 hodinu)"
-    },
-    "Claws (1d4 slashing unarmed strike)": {
-      "builder.lineage.trait": "Drápy (neozbrojený úder za 1k4 sečného zranění)"
-    },
-    "Survival proficiency (Tortle Instinct)": {
-      "builder.lineage.trait": "Zdatnost v Přežití (želví instinkt)"
-    },
-    "Fire Resistance": {
-      "builder.lineage.trait": "Odolání ohni"
-    },
-    "Reach to the Blaze (produce flame, then burning hands 1/long rest from 3rd level)": {
-      "builder.lineage.trait": "Dosah plamene (Vytvoř plamen, od 3. úrovně Hořící ruce jednou za dlouhý odpočinek)"
-    },
-    "Acid Resistance": {
-      "builder.lineage.trait": "Odolání kyselině"
-    },
-    "Call to the Wave (shape water, then create or destroy water 1/long rest from 3rd level)": {
-      "builder.lineage.trait": "Volání vlny (Tvaruj vodu, od 3. úrovně Stvoř nebo znič vodu jednou za dlouhý odpočinek)"
-    },
-    "Lightning Resistance": {
-      "builder.lineage.trait": "Odolání bleskovému zranění"
-    },
-    "Unending Breath (hold your breath indefinitely)": {
-      "builder.lineage.trait": "Nekonečný dech (můžeš zadržet dech neomezeně dlouho)"
-    },
-    "Mingle with the Wind (levitate 1/long rest from 3rd level)": {
-      "builder.lineage.trait": "Splynutí s větrem (Levitace od 3. úrovně jednou za dlouhý odpočinek)"
-    },
-    "Earth Walk (difficult terrain of earth or stone costs no extra movement)": {
-      "builder.lineage.trait": "Chůze po zemi (obtížný terén z hlíny či kamene nestojí pohyb navíc)"
-    },
-    "Merge with Stone (pass without trace 1/long rest from 3rd level)": {
-      "builder.lineage.trait": "Splynutí s kamenem (Projdi beze stop od 3. úrovně jednou za dlouhý odpočinek)"
-    },
-    "Shapechanger (alter your appearance as an action, no action economy cost to revert)": {
-      "builder.lineage.trait": "Měňavec (změna vzhledu za akci, návrat k původní podobě bez spotřeby akce)"
-    },
-    "Changeling Instincts (two skills from Deception, Insight, Intimidation, Persuasion)": {
-      "builder.lineage.trait": "Instinkty měňavce (dvě dovednosti z Klamání, Vhledu, Zastrašování a Přesvědčování)"
-    },
-    "Constructed Resilience (no need to eat, drink or sleep; immune to disease, poison and magical sleep)": {
-      "builder.lineage.trait": "Odolnost konstruktu (nemusíš jíst, pít ani spát; imunita vůči nemocem, jedu a magickému spánku)"
-    },
-    "Integrated Protection (+1 AC)": {
-      "builder.lineage.trait": "Vestavěná ochrana (+1 k OČ)"
-    },
-    "Sentry's Rest (6 hours of inactive alertness in place of sleep)": {
-      "builder.lineage.trait": "Strážní odpočinek (6 hodin nehybné bdělosti místo spánku)"
-    },
-    "One skill and one tool of your choice (Specialized Design)": {
-      "builder.lineage.trait": "Jedna dovednost a jedny nástroje dle výběru (specializovaná konstrukce)"
-    },
-    "Fury of the Small (extra damage equal to your level once per short rest against a larger creature)": {
-      "builder.lineage.trait": "Zuřivost malých (dodatečné zranění rovné tvé úrovni jednou za krátký odpočinek proti větší bytosti)"
-    },
-    "Nimble Escape (Disengage or Hide as a bonus action)": {
-      "builder.lineage.trait": "Hbitý únik (Odpoutání nebo Schování jako bonusová akce)"
-    },
-    "Long-Limbed (5 extra feet of reach on melee attacks on your turn)": {
-      "builder.lineage.trait": "Dlouhé končetiny (dosah útoků na blízko ve vlastním tahu větší o 5 stop)"
-    },
-    "Surprise Attack (2d6 extra damage on a surprised creature in the first round)": {
-      "builder.lineage.trait": "Překvapivý útok (dodatečné zranění 2k6 proti překvapené bytosti v prvním kole)"
-    },
-    "Stealth proficiency (Sneaky)": {
-      "builder.lineage.trait": "Zdatnost v Nenápadnosti (plížení)"
-    },
-    "Natural Armor (AC 13 + DEX)": {
-      "builder.lineage.trait": "Přirozená zbroj (OČ 13 + oprava Obratnosti)"
-    },
-    "Bite (1d6 piercing unarmed strike)": {
-      "builder.lineage.trait": "Kousnutí (neozbrojený úder za 1k6 bodného zranění)"
-    },
-    "Hold Breath (up to 15 minutes)": {
-      "builder.lineage.trait": "Zadržení dechu (až na 15 minut)"
-    },
-    "Hungry Jaws (a bonus-action bite granting temporary hit points, 1/short rest)": {
-      "builder.lineage.trait": "Hladové čelisti (kousnutí bonusovou akcí, které poskytuje dočasné životy, jednou za krátký odpočinek)"
-    },
-    "Hunter's Lore (two skills from Animal Handling, Nature, Perception, Stealth, Survival)": {
-      "builder.lineage.trait": "Znalosti lovce (dvě dovednosti ze Zacházení se zvířaty, Přírody, Vnímání, Nenápadnosti a Přežití)"
-    },
-    "Cunning Artisan (on a short rest, shape a shield, a club, a javelin or darts from the bone and hide of a slain creature)": {
-      "builder.lineage.trait": "Zručný řemeslník (během krátkého odpočinku vyrobíš štít, kyj, oštěp nebo šipky z kostí a kůže zabité bytosti)"
-    },
-    "Aggressive (bonus action: move up to your speed toward a hostile creature you can see)": {
-      "builder.lineage.trait": "Agresivita (bonusová akce: pohyb až do výše tvé rychlosti směrem k nepřátelské bytosti, kterou vidíš)"
-    },
-    "Primal Intuition (two skills from Animal Handling, Insight, Intimidation, Medicine, Nature, Perception, Survival)": {
-      "builder.lineage.trait": "Prvotní intuice (dvě dovednosti ze Zacházení se zvířaty, Vhledu, Zastrašování, Lékařství, Přírody, Vnímání a Přežití)"
-    },
-    "Cold Resistance": {
-      "builder.lineage.trait": "Odolání chladu"
-    },
-    "Control Air and Water (fog cloud, then gust of wind from 3rd level and wall of water from 5th, 1/long rest each)": {
-      "builder.lineage.trait": "Ovládání vzduchu a vody (Oblak mlhy, od 3. úrovně Poryv větru a od 5. úrovně Vodní zeď, každé jednou za dlouhý odpočinek)"
-    },
-    "Emissary of the Sea (share simple ideas with beasts that breathe water)": {
-      "builder.lineage.trait": "Vyslanec moře (sdělování jednoduchých myšlenek zvířatům dýchajícím vodu)"
-    },
-    "Magic Resistance (adv. on saves against spells and other magic)": {
-      "builder.lineage.trait": "Magická odolnost (výhoda k záchranným hodům proti kouzlům a jiné magii)"
-    },
-    "Poison Immunity (immune to poison damage and the poisoned condition)": {
-      "builder.lineage.trait": "Imunita vůči jedu (imunita vůči jedovému zranění a stavu Otrávený)"
-    },
-    "Serpent Magic (poison spray cantrip and animal friendship at will on snakes only, then suggestion from 3rd level, 1/long rest)": {
-      "builder.lineage.trait": "Hadí magie (trik Jedovatá sprška a Přátelství zvířat libovolně, pouze na hady; od 3. úrovně Sugesce jednou za dlouhý odpočinek)"
-    },
-    "Grovel, Cower, and Beg (an action: until the end of your next turn, allies' attacks on foes within 10 ft of you have advantage, 1/short rest)": {
-      "builder.lineage.trait": "Plazení, krčení a žebrání (akcí poskytneš spojencům výhodu k útokům na nepřátele do 10 stop od tebe až do konce tvého příštího tahu, jednou za krátký odpočinek)"
-    },
-    "Pack Tactics (advantage on an attack against a creature an ally stands within 5 feet of)": {
-      "builder.lineage.trait": "Taktika smečky (výhoda k útoku na bytost, pokud do 5 stop od ní stojí tvůj spojenec)"
-    },
-    "Flight (flying speed of 50 ft, not while wearing medium or heavy armor)": {
-      "builder.lineage.trait": "Let (rychlost létání 50 stop, nelze ve střední nebo těžké zbroji)"
-    },
-    "Talons (1d4 slashing unarmed strike)": {
-      "builder.lineage.trait": "Pařáty (neozbrojený úder za 1k4 sečného zranění)"
-    },
-    "Martial Training (light armor and two martial weapons of your choice)": {
-      "builder.lineage.trait": "Bojový výcvik (lehká zbroj a dvě vojenské zbraně dle výběru)"
-    },
-    "Saving Face (once a short rest, after a miss or a failed check or save, +1 to the roll for each ally you see within 30 feet, up to +5)": {
-      "builder.lineage.trait": "Zachování tváře (jednou za krátký odpočinek po minutí či neúspěšném ověření nebo záchranném hodu přičti +1 k hodu za každého spojence, kterého vidíš do 30 stop, nejvýše +5)"
-    },
-    "Fey (your creature type is fey, not humanoid)": {
-      "builder.lineage.trait": "Víla (tvůj typ bytosti je víla, nikoli humanoid)"
-    },
-    "Ram (1d4 bludgeoning unarmed strike)": {
-      "builder.lineage.trait": "Trknutí (neozbrojený úder za 1k4 drtivého zranění)"
-    },
-    "Reveler (Performance and Persuasion proficiency, and one musical instrument of your choice)": {
-      "builder.lineage.trait": "Milovník oslav (zdatnost ve Vystupování a Přesvědčování a v jednom hudebním nástroji dle výběru)"
-    },
-    "Mirthful Leaps (roll a d8 and add that many feet to each long or high jump)": {
-      "builder.lineage.trait": "Veselé skoky (hoď k8 a přičti tolik stop ke každému skoku do dálky nebo výšky)"
-    },
-    "Flight (flying speed equal to your walking speed, not while wearing medium or heavy armor)": {
-      "builder.lineage.trait": "Let (rychlost létání rovná rychlosti chůze, nelze ve střední nebo těžké zbroji)"
-    },
-    "Fairy Magic (druidcraft cantrip, then faerie fire from 3rd level and enlarge/reduce from 5th, each free once a long rest or cast with your spell slots, using Intelligence, Wisdom or Charisma as you pick)": {
-      "builder.lineage.trait": "Vílí magie (trik Druidské umění, od 3. úrovně Vílí oheň a od 5. úrovně Zvětšení/zmenšení; každé zdarma jednou za dlouhý odpočinek nebo za pozici kouzel, sesíláš pomocí Inteligence, Moudrosti či Charismatu dle výběru)"
-    },
-    "Stealth proficiency (Silent Feathers)": {
-      "builder.lineage.trait": "Zdatnost v Nenápadnosti (tiché peří)"
-    },
-    "Hooves (1d4 bludgeoning unarmed strike)": {
-      "builder.lineage.trait": "Kopyta (neozbrojený úder za 1k4 drtivého zranění)"
-    },
-    "Charge (after a 30-foot run straight at a creature and a melee weapon hit on it, a Hooves attack on it as a bonus action)": {
-      "builder.lineage.trait": "Výpad (po přímém rozběhu alespoň 30 stop proti bytosti a zásahu zbraní na blízko můžeš proti ní provést útok kopyty jako bonusovou akci)"
-    },
-    "Equine Build (count as one size larger for carrying and for the weight you can push or drag, and each foot of climbing costs 4 extra feet)": {
-      "builder.lineage.trait": "Koňská stavba (pro nosnost a tlačení či tažení se počítáš jako o jednu velikost větší; každá stopa šplhání stojí 4 stopy pohybu navíc)"
-    },
-    "Survivor (one skill from Animal Handling, Medicine, Nature, Survival)": {
-      "builder.lineage.trait": "Přeživší (jedna dovednost ze Zacházení se zvířaty, Lékařství, Přírody a Přežití)"
-    },
-    "Hare-Trigger (add your proficiency bonus to initiative)": {
-      "builder.lineage.trait": "Zaječí pohotovost (přičti zdatnostní bonus k iniciativě)"
-    },
-    "Perception proficiency (Leporine Senses)": {
-      "builder.lineage.trait": "Zdatnost ve Vnímání (zaječí smysly)"
-    },
-    "Rabbit Hop (a bonus-action leap of 5 feet times your proficiency bonus, as many times a long rest as your proficiency bonus)": {
-      "builder.lineage.trait": "Králičí skok (bonusovou akcí skočíš vzdálenost 5 stop krát tvůj zdatnostní bonus; počet použití za dlouhý odpočinek je roven tomuto bonusu)"
-    },
-    "Lucky Footwork (on a failed Dexterity save, use your reaction to add 1d4; not while prone or at speed 0)": {
-      "builder.lineage.trait": "Šťastný úkrok (při neúspěšném záchranném hodu na Obratnost použij reakci k přičtení 1k4; nelze vleže ani při nulové rychlosti)"
-    },
-    "Shifting (a bonus action for 1 minute of temporary hit points equal to your level plus your Constitution modifier, once a short rest)": {
-      "builder.lineage.trait": "Proměna (bonusovou akcí získáš na 1 minutu dočasné životy ve výši své úrovně plus oprava Odolnosti, jednou za krátký odpočinek)"
-    },
-    "Dwarven Resilience": {
-      "builder.lineage.trait": "Trpasličí odolnost"
-    },
-    "Dwarven Combat Training": {
-      "builder.lineage.trait": "Trpasličí bojový výcvik"
-    },
-    "+1 HP per level": {
-      "builder.lineage.trait": "+1 život za úroveň"
-    },
-    "Dwarven Armor Training": {
-      "builder.lineage.trait": "Trpasličí výcvik ve zbroji"
-    },
-    "Duergar Resilience": {
-      "builder.lineage.trait": "Odolnost duergarů"
-    },
-    "Duergar Magic": {
-      "builder.lineage.trait": "Magie duergarů"
-    },
-    "Sunlight Sensitivity": {
-      "builder.lineage.trait": "Citlivost na sluneční světlo"
-    },
-    "Elf Weapon Training": {
-      "builder.lineage.trait": "Elfí výcvik se zbraněmi"
-    },
-    "Perception proficiency": {
-      "builder.lineage.trait": "Zdatnost ve Vnímání"
-    },
-    "Fleet of Foot": {
-      "builder.lineage.trait": "Hbitý krok"
-    },
-    "Mask of the Wild": {
-      "builder.lineage.trait": "Maska divočiny"
-    },
-    "Drow Magic": {
-      "builder.lineage.trait": "Drowí magie"
-    },
-    "Fey Step": {
-      "builder.lineage.trait": "Vílí krok"
-    },
-    "Sea Elf Training": {
-      "builder.lineage.trait": "Výcvik mořských elfů"
-    },
-    "Amphibious": {
-      "builder.lineage.trait": "Obojživelnost"
-    },
-    "Friend of the Sea": {
-      "builder.lineage.trait": "Přítel moře"
-    },
-    "Lucky": {
-      "builder.lineage.trait": "Štěstí"
-    },
-    "Brave": {
-      "builder.lineage.trait": "Statečnost"
-    },
-    "Stout Resilience": {
-      "builder.lineage.trait": "Odolnost statných půlčíků"
-    },
-    "One feat of your choice": {
-      "builder.lineage.trait": "Jedna odbornost dle výběru"
-    },
-    "Breath Weapon": {
-      "builder.lineage.trait": "Dechová zbraň"
-    },
-    "Damage Resistance": {
-      "builder.lineage.trait": "Odolání zranění"
-    },
-    "Gnome Cunning": {
-      "builder.lineage.trait": "Gnómská mazanost"
-    },
-    "Natural Illusionist": {
-      "builder.lineage.trait": "Přirozený iluzionista"
-    },
-    "Stone Camouflage": {
-      "builder.lineage.trait": "Kamenné maskování"
-    },
-    "Two skill proficiencies of your choice": {
-      "builder.lineage.trait": "Zdatnost ve dvou dovednostech dle výběru"
-    },
-    "Intimidation proficiency": {
-      "builder.lineage.trait": "Zdatnost v Zastrašování"
-    },
-    "Hellish Resistance": {
-      "builder.lineage.trait": "Pekelná odolnost"
-    },
-    "Infernal Legacy": {
-      "builder.lineage.trait": "Pekelné dědictví"
-    },
-    "Celestial Resistance": {
-      "builder.lineage.trait": "Nebeská odolnost"
-    },
-    "Healing Hands": {
-      "builder.lineage.trait": "Léčivé ruce"
-    },
-    "Light Bearer": {
-      "builder.lineage.trait": "Světlonoš"
-    },
-    "Celestial Revelation": {
-      "builder.lineage.trait": "Nebeské zjevení"
-    },
-    "Stone's Endurance": {
-      "builder.lineage.trait": "Výdrž kamene"
-    },
-    "Powerful Build": {
-      "builder.lineage.trait": "Mohutná stavba"
-    },
-    "Mountain Born": {
-      "builder.lineage.trait": "Zrozen v horách"
-    },
-    "Athletics proficiency": {
-      "builder.lineage.trait": "Zdatnost v Atletice"
-    },
-    "Firbolg Magic": {
-      "builder.lineage.trait": "Firbolží magie"
-    },
-    "Hidden Step": {
-      "builder.lineage.trait": "Skrytý krok"
-    },
-    "Speech of Beast and Leaf": {
-      "builder.lineage.trait": "Řeč zvířat a rostlin"
-    },
-    "Feline Agility": {
-      "builder.lineage.trait": "Kočičí hbitost"
-    },
-    "Cat's Claws": {
-      "builder.lineage.trait": "Kočičí drápy"
-    },
-    "Stealth proficiency": {
-      "builder.lineage.trait": "Zdatnost v Nenápadnosti"
-    },
-    "Expert Forgery": {
-      "builder.lineage.trait": "Mistr padělatel"
-    },
-    "Mimicry": {
-      "builder.lineage.trait": "Napodobování"
-    },
-    "Kenku Training": {
-      "builder.lineage.trait": "Výcvik kenku"
-    },
-    "Natural Armor": {
-      "builder.lineage.trait": "Přirozené brnění"
-    },
-    "Shell Defense": {
-      "builder.lineage.trait": "Obrana krunýřem"
-    },
-    "Hold Breath": {
-      "builder.lineage.trait": "Zadržení dechu"
-    },
-    "Claws": {
-      "builder.lineage.trait": "Drápy"
-    },
-    "Survival proficiency": {
-      "builder.lineage.trait": "Zdatnost v Přežití"
-    },
-    "Reach to the Blaze": {
-      "builder.lineage.trait": "Dosah plamene"
-    },
-    "Call to the Wave": {
-      "builder.lineage.trait": "Volání vlny"
-    },
-    "Unending Breath": {
-      "builder.lineage.trait": "Nekonečný dech"
-    },
-    "Mingle with the Wind": {
-      "builder.lineage.trait": "Splynutí s větrem"
-    },
-    "Earth Walk": {
-      "builder.lineage.trait": "Chůze po zemi"
-    },
-    "Merge with Stone": {
-      "builder.lineage.trait": "Splynutí s kamenem"
-    },
-    "Shapechanger": {
-      "builder.lineage.trait": "Měňavec"
-    },
-    "Changeling Instincts": {
-      "builder.lineage.trait": "Instinkty měňavce"
-    },
-    "Constructed Resilience": {
-      "builder.lineage.trait": "Odolnost konstruktu"
-    },
-    "Integrated Protection": {
-      "builder.lineage.trait": "Vestavěná ochrana"
-    },
-    "Sentry's Rest": {
-      "builder.lineage.trait": "Strážní odpočinek"
-    },
-    "One skill and one tool of your choice": {
-      "builder.lineage.trait": "Jedna dovednost a jedny nástroje dle výběru"
-    },
-    "Fury of the Small": {
-      "builder.lineage.trait": "Zuřivost malých"
-    },
-    "Nimble Escape": {
-      "builder.lineage.trait": "Hbitý únik"
-    },
-    "Long-Limbed": {
-      "builder.lineage.trait": "Dlouhé končetiny"
-    },
-    "Surprise Attack": {
-      "builder.lineage.trait": "Překvapivý útok"
-    },
-    "Bite": {
-      "builder.lineage.trait": "Kousnutí"
-    },
-    "Hungry Jaws": {
-      "builder.lineage.trait": "Hladové čelisti"
-    },
-    "Hunter's Lore": {
-      "builder.lineage.trait": "Znalosti lovce"
-    },
-    "Cunning Artisan": {
-      "builder.lineage.trait": "Zručný řemeslník"
-    },
-    "Aggressive": {
-      "builder.lineage.trait": "Agresivita"
-    },
-    "Primal Intuition": {
-      "builder.lineage.trait": "Prvotní intuice"
-    },
-    "Control Air and Water": {
-      "builder.lineage.trait": "Ovládání vzduchu a vody"
-    },
-    "Emissary of the Sea": {
-      "builder.lineage.trait": "Vyslanec moře"
-    },
-    "Magic Resistance": {
-      "builder.lineage.trait": "Magická odolnost"
-    },
-    "Poison Immunity": {
-      "builder.lineage.trait": "Imunita vůči jedu"
-    },
-    "Serpent Magic": {
-      "builder.lineage.trait": "Hadí magie"
-    },
-    "Grovel, Cower, and Beg": {
-      "builder.lineage.trait": "Plazení, krčení a žebrání"
-    },
-    "Pack Tactics": {
-      "builder.lineage.trait": "Taktika smečky"
-    },
-    "Flight": {
-      "builder.lineage.trait": "Let"
-    },
-    "Talons": {
-      "builder.lineage.trait": "Pařáty"
-    },
-    "Martial Training": {
-      "builder.lineage.trait": "Bojový výcvik"
-    },
-    "Saving Face": {
-      "builder.lineage.trait": "Zachování tváře"
-    },
-    "Fey": {
-      "builder.lineage.trait": "Víla"
-    },
-    "Ram": {
-      "builder.lineage.trait": "Trknutí"
-    },
-    "Reveler": {
-      "builder.lineage.trait": "Milovník oslav"
-    },
-    "Mirthful Leaps": {
-      "builder.lineage.trait": "Veselé skoky"
-    },
-    "Fairy Magic": {
-      "builder.lineage.trait": "Vílí magie"
-    },
-    "Hooves": {
-      "builder.lineage.trait": "Kopyta"
-    },
-    "Charge": {
-      "builder.lineage.trait": "Výpad"
-    },
-    "Equine Build": {
-      "builder.lineage.trait": "Koňská stavba"
-    },
-    "Survivor": {
-      "builder.lineage.trait": "Přeživší"
-    },
-    "Hare-Trigger": {
-      "builder.lineage.trait": "Zaječí pohotovost"
-    },
-    "Rabbit Hop": {
-      "builder.lineage.trait": "Králičí skok"
-    },
-    "Lucky Footwork": {
-      "builder.lineage.trait": "Šťastný úkrok"
-    },
-    "Shifting": {
-      "builder.lineage.trait": "Proměna"
-    },
     "I find a lesson from scripture in almost everything that happens.": {
       "builder.persona.suggestion": "Skoro v každé události dokážu najít poučení z posvátných textů."
     },
@@ -14558,9 +14506,823 @@
     },
     "Greed gets the better of me when there is treasure in sight.": {
       "builder.persona.suggestion": "Když zahlédnu poklad, chamtivost mě přemůže."
+    },
+    "Full": {
+      "display.motion.full": "Plné"
+    },
+    "Lighter": {
+      "display.motion.lighter": "Úsporné"
+    },
+    "Still": {
+      "display.motion.still": "Bez animací"
+    },
+    "Book": {
+      "display.lettering.book": "Kniha"
+    },
+    "Plain": {
+      "display.lettering.plain": "Jednoduchý"
+    },
+    "Theme": {
+      "workshop.bestiary.adjust.theme": "Motiv"
+    },
+    "Corrosive": {
+      "workshop.adjust.element": "Žíravý"
+    },
+    "Frost": {
+      "workshop.adjust.element": "Mrazivý"
+    },
+    "Flaming": {
+      "workshop.adjust.element": "Ohnivý"
+    },
+    "Storm": {
+      "workshop.adjust.element": "Bouře"
+    },
+    "Withering": {
+      "workshop.adjust.element": "Vadnoucí"
+    },
+    "Venomous": {
+      "workshop.adjust.element": "Jedovatý"
+    },
+    "Maddening": {
+      "workshop.adjust.element": "Šílenství působící"
+    },
+    "Radiant": {
+      "workshop.adjust.element": "Zářivé"
+    },
+    "Thundering": {
+      "workshop.adjust.element": "Hromový"
+    },
+    "Aberration": {
+      "workshop.adjust.creature": "Aberace"
+    },
+    "Beast": {
+      "workshop.adjust.creature": "Zvíře"
+    },
+    "Celestial": {
+      "workshop.adjust.creature": "Nebeská řeč",
+      "sheet.training.language": "Nebeská řeč"
+    },
+    "Construct": {
+      "workshop.adjust.creature": "Výtvor"
+    },
+    "Dragon": {
+      "workshop.adjust.creature": "Drak"
+    },
+    "Elemental": {
+      "workshop.adjust.creature": "Elementál"
+    },
+    "Fey": {
+      "workshop.adjust.creature": "Víla",
+      "builder.lineage.trait": "Víla"
+    },
+    "Fiend": {
+      "workshop.adjust.creature": "Běs"
+    },
+    "Giant": {
+      "workshop.adjust.creature": "Obr",
+      "sheet.training.language": "Obr"
+    },
+    "Humanoid": {
+      "workshop.adjust.creature": "Humanoid"
+    },
+    "Monstrosity": {
+      "workshop.adjust.creature": "Nestvůra"
+    },
+    "Ooze": {
+      "workshop.adjust.creature": "Sliz"
+    },
+    "Plant": {
+      "workshop.adjust.creature": "Rostlina"
+    },
+    "Undead": {
+      "workshop.adjust.creature": "Nemrtvý"
+    },
+    "Common": {
+      "sheet.training.language": "Obecná řeč"
+    },
+    "Dwarvish": {
+      "sheet.training.language": "Trpasličtina"
+    },
+    "Elvish": {
+      "sheet.training.language": "Elfština"
+    },
+    "Gnomish": {
+      "sheet.training.language": "Gnómština"
+    },
+    "Goblin": {
+      "sheet.training.language": "Goblinština"
+    },
+    "Halfling": {
+      "sheet.training.language": "Půlčíkština"
+    },
+    "Orc": {
+      "sheet.training.language": "Skřet"
+    },
+    "Abyssal": {
+      "sheet.training.language": "Abyssalština"
+    },
+    "Draconic": {
+      "sheet.training.language": "Dračtina"
+    },
+    "Deep Speech": {
+      "sheet.training.language": "Hlubinná řeč"
+    },
+    "Infernal": {
+      "sheet.training.language": "Pekelná řeč"
+    },
+    "Primordial": {
+      "sheet.training.language": "Prvotní řeč"
+    },
+    "Sylvan": {
+      "sheet.training.language": "Sylvánština"
+    },
+    "Undercommon": {
+      "sheet.training.language": "Podtemná obecná řeč"
+    },
+    "Auran": {
+      "sheet.training.language": "Auranština"
+    },
+    "Aquan": {
+      "sheet.training.language": "Akvanština"
+    },
+    "Ignan": {
+      "sheet.training.language": "Ignanština"
+    },
+    "Terran": {
+      "sheet.training.language": "Terranština"
+    },
+    "Darkvision 60 ft": {
+      "builder.lineage.trait": "Vidění ve tmě 60 stop"
+    },
+    "Dwarven Resilience (adv. vs poison)": {
+      "builder.lineage.trait": "Trpasličí odolnost (výhoda proti jedu)"
+    },
+    "Dwarven Combat Training (battleaxe, handaxe, light hammer, warhammer)": {
+      "builder.lineage.trait": "Trpasličí bojový výcvik (válečná sekera, ruční sekera, lehké kladivo, válečné kladivo)"
+    },
+    "Stonecunning": {
+      "builder.lineage.trait": "Znalost kamene"
+    },
+    "+1 HP per level (Dwarven Toughness)": {
+      "builder.lineage.trait": "+1 život za úroveň (trpasličí houževnatost)"
+    },
+    "Dwarven Armor Training (light and medium armor)": {
+      "builder.lineage.trait": "Trpasličí výcvik ve zbroji (lehká a střední zbroj)"
+    },
+    "Superior Darkvision 120 ft": {
+      "builder.lineage.trait": "Vylepšené vidění ve tmě na 120 stop"
+    },
+    "Duergar Resilience (adv. vs illusions, charmed and paralyzed)": {
+      "builder.lineage.trait": "Odolnost duergarů (výhoda proti iluzím, zmámení a ochromení)"
+    },
+    "Duergar Magic (enlarge on yourself from 3rd level, invisibility on yourself from 5th, 1/long rest each, no material components)": {
+      "builder.lineage.trait": "Magie duergarů (zvětšení sebe sama od 3. úrovně, zneviditelnění sebe sama od 5. úrovně, každé jednou za dlouhý odpočinek, bez materiálních složek)"
+    },
+    "Sunlight Sensitivity (disadvantage on attacks and sight-based Perception in direct sunlight)": {
+      "builder.lineage.trait": "Citlivost na sluneční světlo (nevýhoda k útokům a ověřením Vnímání založeným na zraku na přímém slunci)"
+    },
+    "Fey Ancestry (adv. vs charm, immune to magical sleep)": {
+      "builder.lineage.trait": "Vílí původ (výhoda proti zmámení, imunita vůči magickému spánku)"
+    },
+    "Trance": {
+      "builder.lineage.trait": "Trans"
+    },
+    "Elf Weapon Training (longsword, shortsword, shortbow, longbow)": {
+      "builder.lineage.trait": "Elfí výcvik se zbraněmi (dlouhý meč, krátký meč, krátký luk, dlouhý luk)"
+    },
+    "One wizard cantrip": {
+      "builder.lineage.trait": "Jeden kouzelnický trik"
+    },
+    "Perception proficiency (Keen Senses)": {
+      "builder.lineage.trait": "Zdatnost ve Vnímání (bystré smysly)"
+    },
+    "Fleet of Foot (35 ft speed)": {
+      "builder.lineage.trait": "Hbitý krok (rychlost 35 stop)"
+    },
+    "Mask of the Wild (hide when lightly obscured by nature)": {
+      "builder.lineage.trait": "Maska divočiny (můžeš se schovat, i když tě příroda zakrývá jen částečně)"
+    },
+    "Drow Magic (dancing lights cantrip)": {
+      "builder.lineage.trait": "Drowí magie (trik Tančící světla)"
+    },
+    "Fey Step (misty step, 1/short rest)": {
+      "builder.lineage.trait": "Vílí krok (Mlžný krok, jednou za krátký odpočinek)"
+    },
+    "Sea Elf Training (spear, trident, light crossbow, net)": {
+      "builder.lineage.trait": "Výcvik mořských elfů (kopí, trojzubec, lehká kuše, síť)"
+    },
+    "30 ft swim speed": {
+      "builder.lineage.trait": "Rychlost plavání 30 stop"
+    },
+    "Amphibious (breathe air and water)": {
+      "builder.lineage.trait": "Obojživelnost (dýchání vzduchu i vody)"
+    },
+    "Friend of the Sea (share simple ideas with beasts that have a swimming speed)": {
+      "builder.lineage.trait": "Přítel moře (sdělování jednoduchých myšlenek zvířatům s rychlostí plavání)"
+    },
+    "Lucky (reroll nat 1 on d20)": {
+      "builder.lineage.trait": "Štěstí (opakovaný hod při přirozené jedničce na k20)"
+    },
+    "Brave (adv. vs frightened)": {
+      "builder.lineage.trait": "Statečnost (výhoda proti vystrašení)"
+    },
+    "Halfling Nimbleness": {
+      "builder.lineage.trait": "Půlčická hbitost"
+    },
+    "Naturally Stealthy": {
+      "builder.lineage.trait": "Přirozená nenápadnost"
+    },
+    "Stout Resilience (adv. vs poison, resistance to poison damage)": {
+      "builder.lineage.trait": "Odolnost statných půlčíků (výhoda proti jedu, odolání jedovému zranění)"
+    },
+    "One extra language": {
+      "builder.lineage.trait": "Jeden jazyk navíc"
+    },
+    "One feat of your choice (pick it in the feats section)": {
+      "builder.lineage.trait": "Jedna odbornost dle výběru (vyber ji v sekci odborností)"
+    },
+    "One skill proficiency of your choice": {
+      "builder.lineage.trait": "Zdatnost v jedné dovednosti dle výběru"
+    },
+    "Draconic Ancestry": {
+      "builder.lineage.trait": "Dračí původ"
+    },
+    "Breath Weapon (2d6, DC 8 + CON mod + PB)": {
+      "builder.lineage.trait": "Dechová zbraň (2k6, SO 8 + oprava Odolnosti + zdatnostní bonus)"
+    },
+    "Damage Resistance (ancestry type)": {
+      "builder.lineage.trait": "Odolání zranění (podle typu původu)"
+    },
+    "Gnome Cunning (adv. on INT/WIS/CHA saves vs magic)": {
+      "builder.lineage.trait": "Gnómská mazanost (výhoda k záchranným hodům na Inteligenci, Moudrost a Charisma proti magii)"
+    },
+    "Artificer's Lore": {
+      "builder.lineage.trait": "Znalost magických výtvorů"
+    },
+    "Tinker": {
+      "builder.lineage.trait": "Kutilství"
+    },
+    "Natural Illusionist (minor illusion cantrip)": {
+      "builder.lineage.trait": "Přirozený iluzionista (trik Drobná iluze)"
+    },
+    "Speak with Small Beasts": {
+      "builder.lineage.trait": "Mluvení s malými zvířaty"
+    },
+    "Stone Camouflage (adv. on Stealth in rocky terrain)": {
+      "builder.lineage.trait": "Kamenné maskování (výhoda k Nenápadnosti ve skalnatém terénu)"
+    },
+    "Fey Ancestry": {
+      "builder.lineage.trait": "Vílí původ"
+    },
+    "Two skill proficiencies of your choice (Skill Versatility)": {
+      "builder.lineage.trait": "Zdatnost ve dvou dovednostech dle výběru (všestrannost)"
+    },
+    "Intimidation proficiency (Menacing)": {
+      "builder.lineage.trait": "Zdatnost v Zastrašování (hrozivý vzhled)"
+    },
+    "Relentless Endurance": {
+      "builder.lineage.trait": "Nezdolná výdrž"
+    },
+    "Savage Attacks": {
+      "builder.lineage.trait": "Divoké útoky"
+    },
+    "Hellish Resistance (fire)": {
+      "builder.lineage.trait": "Pekelná odolnost (oheň)"
+    },
+    "Infernal Legacy (thaumaturgy cantrip)": {
+      "builder.lineage.trait": "Pekelné dědictví (trik Thaumaturgie)"
+    },
+    "Celestial Resistance (necrotic and radiant)": {
+      "builder.lineage.trait": "Nebeská odolnost (nekrotické a zářivé zranění)"
+    },
+    "Healing Hands (an action: a touched creature regains a number of d4s equal to your proficiency bonus, 1/long rest)": {
+      "builder.lineage.trait": "Léčivé ruce (akcí se dotkneš bytosti, která obnoví počet k4 životů rovný tvému zdatnostnímu bonusu, jednou za dlouhý odpočinek)"
+    },
+    "Light Bearer (the light cantrip)": {
+      "builder.lineage.trait": "Světlonoš (trik Světlo)"
+    },
+    "Celestial Revelation (from 3rd level, a bonus action: Heavenly Wings, Inner Radiance or Necrotic Shroud for a minute, with extra damage equal to your proficiency bonus once a turn, 1/long rest)": {
+      "builder.lineage.trait": "Nebeské zjevení (od 3. úrovně bonusová akce: Nebeská křídla, Vnitřní záře nebo Nekrotický závoj na jednu minutu, jednou za tah dodatečné zranění ve výši zdatnostního bonusu, jednou za dlouhý odpočinek)"
+    },
+    "Stone's Endurance (reduce damage by 1d12 + CON, 1/short rest)": {
+      "builder.lineage.trait": "Výdrž kamene (snížení zranění o 1k12 + oprava Odolnosti, jednou za krátký odpočinek)"
+    },
+    "Powerful Build (count as one size larger for carrying)": {
+      "builder.lineage.trait": "Mohutná stavba (pro nosnost se počítáš jako o jednu velikost větší)"
+    },
+    "Mountain Born (cold and altitude adapted)": {
+      "builder.lineage.trait": "Zrozen v horách (přizpůsobení chladu a vysoké nadmořské výšce)"
+    },
+    "Athletics proficiency (Natural Athlete)": {
+      "builder.lineage.trait": "Zdatnost v Atletice (přirozený atlet)"
+    },
+    "Firbolg Magic (detect magic and disguise self, 1/short rest each)": {
+      "builder.lineage.trait": "Firbolží magie (Odhal magii a Přestrojení, každé jednou za krátký odpočinek)"
+    },
+    "Hidden Step (turn invisible until your next turn as a bonus action, 1/short rest)": {
+      "builder.lineage.trait": "Skrytý krok (bonusovou akcí se zneviditelníš do svého příštího tahu, jednou za krátký odpočinek)"
+    },
+    "Speech of Beast and Leaf (beasts and plants understand you)": {
+      "builder.lineage.trait": "Řeč zvířat a rostlin (zvířata a rostliny ti rozumějí)"
+    },
+    "Feline Agility (double your speed for a turn, refreshed by not moving)": {
+      "builder.lineage.trait": "Kočičí hbitost (zdvojnásobení rychlosti na jeden tah, obnoví se po tahu bez pohybu)"
+    },
+    "Cat's Claws (20 ft climb speed, 1d4 slashing unarmed strike)": {
+      "builder.lineage.trait": "Kočičí drápy (rychlost šplhání 20 stop, neozbrojený úder za 1k4 sečného zranění)"
+    },
+    "Perception proficiency (Cat's Talent)": {
+      "builder.lineage.trait": "Zdatnost ve Vnímání (kočičí talent)"
+    },
+    "Stealth proficiency (Cat's Talent)": {
+      "builder.lineage.trait": "Zdatnost v Nenápadnosti (kočičí talent)"
+    },
+    "Expert Forgery (advantage on checks to duplicate writing and craftwork)": {
+      "builder.lineage.trait": "Mistr padělatel (výhoda k ověřením při napodobování písma a řemeslných výrobků)"
+    },
+    "Mimicry (reproduce any sound you have heard)": {
+      "builder.lineage.trait": "Napodobování (dokážeš zopakovat jakýkoli zvuk, který jsi slyšel)"
+    },
+    "Kenku Training (two skills from Acrobatics, Deception, Sleight of Hand, Stealth)": {
+      "builder.lineage.trait": "Výcvik kenku (dvě dovednosti z Akrobacie, Klamání, Čachrů a Nenápadnosti)"
+    },
+    "Natural Armor (AC 17, unmodified by Dexterity)": {
+      "builder.lineage.trait": "Přirozená zbroj (OČ 17, bez úpravy Obratností)"
+    },
+    "Shell Defense (withdraw for +4 AC and save advantage, at the cost of movement and actions)": {
+      "builder.lineage.trait": "Obrana krunýřem (schování do krunýře: +4 k OČ a výhoda k záchranným hodům, za cenu pohybu a akcí)"
+    },
+    "Hold Breath (up to 1 hour)": {
+      "builder.lineage.trait": "Zadržení dechu (až na 1 hodinu)"
+    },
+    "Claws (1d4 slashing unarmed strike)": {
+      "builder.lineage.trait": "Drápy (neozbrojený úder za 1k4 sečného zranění)"
+    },
+    "Survival proficiency (Tortle Instinct)": {
+      "builder.lineage.trait": "Zdatnost v Přežití (želví instinkt)"
+    },
+    "Fire Resistance": {
+      "builder.lineage.trait": "Odolání ohni"
+    },
+    "Reach to the Blaze (produce flame, then burning hands 1/long rest from 3rd level)": {
+      "builder.lineage.trait": "Dosah plamene (Vytvoř plamen, od 3. úrovně Hořící ruce jednou za dlouhý odpočinek)"
+    },
+    "Acid Resistance": {
+      "builder.lineage.trait": "Odolání kyselině"
+    },
+    "Call to the Wave (shape water, then create or destroy water 1/long rest from 3rd level)": {
+      "builder.lineage.trait": "Volání vlny (Tvaruj vodu, od 3. úrovně Stvoř nebo znič vodu jednou za dlouhý odpočinek)"
+    },
+    "Lightning Resistance": {
+      "builder.lineage.trait": "Odolání bleskovému zranění"
+    },
+    "Unending Breath (hold your breath indefinitely)": {
+      "builder.lineage.trait": "Nekonečný dech (můžeš zadržet dech neomezeně dlouho)"
+    },
+    "Mingle with the Wind (levitate 1/long rest from 3rd level)": {
+      "builder.lineage.trait": "Splynutí s větrem (Levitace od 3. úrovně jednou za dlouhý odpočinek)"
+    },
+    "Earth Walk (difficult terrain of earth or stone costs no extra movement)": {
+      "builder.lineage.trait": "Chůze po zemi (obtížný terén z hlíny či kamene nestojí pohyb navíc)"
+    },
+    "Merge with Stone (pass without trace 1/long rest from 3rd level)": {
+      "builder.lineage.trait": "Splynutí s kamenem (Projdi beze stop od 3. úrovně jednou za dlouhý odpočinek)"
+    },
+    "Shapechanger (alter your appearance as an action, no action economy cost to revert)": {
+      "builder.lineage.trait": "Měňavec (změna vzhledu za akci, návrat k původní podobě bez spotřeby akce)"
+    },
+    "Changeling Instincts (two skills from Deception, Insight, Intimidation, Persuasion)": {
+      "builder.lineage.trait": "Instinkty měňavce (dvě dovednosti z Klamání, Vhledu, Zastrašování a Přesvědčování)"
+    },
+    "Constructed Resilience (no need to eat, drink or sleep; immune to disease, poison and magical sleep)": {
+      "builder.lineage.trait": "Odolnost konstruktu (nemusíš jíst, pít ani spát; imunita vůči nemocem, jedu a magickému spánku)"
+    },
+    "Integrated Protection (+1 AC)": {
+      "builder.lineage.trait": "Vestavěná ochrana (+1 k OČ)"
+    },
+    "Sentry's Rest (6 hours of inactive alertness in place of sleep)": {
+      "builder.lineage.trait": "Strážní odpočinek (6 hodin nehybné bdělosti místo spánku)"
+    },
+    "One skill and one tool of your choice (Specialized Design)": {
+      "builder.lineage.trait": "Jedna dovednost a jedny nástroje dle výběru (specializovaná konstrukce)"
+    },
+    "Fury of the Small (extra damage equal to your level once per short rest against a larger creature)": {
+      "builder.lineage.trait": "Zuřivost malých (dodatečné zranění rovné tvé úrovni jednou za krátký odpočinek proti větší bytosti)"
+    },
+    "Nimble Escape (Disengage or Hide as a bonus action)": {
+      "builder.lineage.trait": "Hbitý únik (Odpoutání nebo Schování jako bonusová akce)"
+    },
+    "Long-Limbed (5 extra feet of reach on melee attacks on your turn)": {
+      "builder.lineage.trait": "Dlouhé končetiny (dosah útoků na blízko ve vlastním tahu větší o 5 stop)"
+    },
+    "Surprise Attack (2d6 extra damage on a surprised creature in the first round)": {
+      "builder.lineage.trait": "Překvapivý útok (dodatečné zranění 2k6 proti překvapené bytosti v prvním kole)"
+    },
+    "Stealth proficiency (Sneaky)": {
+      "builder.lineage.trait": "Zdatnost v Nenápadnosti (plížení)"
+    },
+    "Natural Armor (AC 13 + DEX)": {
+      "builder.lineage.trait": "Přirozená zbroj (OČ 13 + oprava Obratnosti)"
+    },
+    "Bite (1d6 piercing unarmed strike)": {
+      "builder.lineage.trait": "Kousnutí (neozbrojený úder za 1k6 bodného zranění)"
+    },
+    "Hold Breath (up to 15 minutes)": {
+      "builder.lineage.trait": "Zadržení dechu (až na 15 minut)"
+    },
+    "Hungry Jaws (a bonus-action bite granting temporary hit points, 1/short rest)": {
+      "builder.lineage.trait": "Hladové čelisti (kousnutí bonusovou akcí, které poskytuje dočasné životy, jednou za krátký odpočinek)"
+    },
+    "Hunter's Lore (two skills from Animal Handling, Nature, Perception, Stealth, Survival)": {
+      "builder.lineage.trait": "Znalosti lovce (dvě dovednosti ze Zacházení se zvířaty, Přírody, Vnímání, Nenápadnosti a Přežití)"
+    },
+    "Cunning Artisan (on a short rest, shape a shield, a club, a javelin or darts from the bone and hide of a slain creature)": {
+      "builder.lineage.trait": "Zručný řemeslník (během krátkého odpočinku vyrobíš štít, kyj, oštěp nebo šipky z kostí a kůže zabité bytosti)"
+    },
+    "Aggressive (bonus action: move up to your speed toward a hostile creature you can see)": {
+      "builder.lineage.trait": "Agresivita (bonusová akce: pohyb až do výše tvé rychlosti směrem k nepřátelské bytosti, kterou vidíš)"
+    },
+    "Primal Intuition (two skills from Animal Handling, Insight, Intimidation, Medicine, Nature, Perception, Survival)": {
+      "builder.lineage.trait": "Prvotní intuice (dvě dovednosti ze Zacházení se zvířaty, Vhledu, Zastrašování, Lékařství, Přírody, Vnímání a Přežití)"
+    },
+    "Cold Resistance": {
+      "builder.lineage.trait": "Odolání chladu"
+    },
+    "Control Air and Water (fog cloud, then gust of wind from 3rd level and wall of water from 5th, 1/long rest each)": {
+      "builder.lineage.trait": "Ovládání vzduchu a vody (Oblak mlhy, od 3. úrovně Poryv větru a od 5. úrovně Vodní zeď, každé jednou za dlouhý odpočinek)"
+    },
+    "Emissary of the Sea (share simple ideas with beasts that breathe water)": {
+      "builder.lineage.trait": "Vyslanec moře (sdělování jednoduchých myšlenek zvířatům dýchajícím vodu)"
+    },
+    "Magic Resistance (adv. on saves against spells and other magic)": {
+      "builder.lineage.trait": "Magická odolnost (výhoda k záchranným hodům proti kouzlům a jiné magii)"
+    },
+    "Poison Immunity (immune to poison damage and the poisoned condition)": {
+      "builder.lineage.trait": "Imunita vůči jedu (imunita vůči jedovému zranění a stavu Otrávený)"
+    },
+    "Serpent Magic (poison spray cantrip and animal friendship at will on snakes only, then suggestion from 3rd level, 1/long rest)": {
+      "builder.lineage.trait": "Hadí magie (trik Jedovatá sprška a Přátelství zvířat libovolně, pouze na hady; od 3. úrovně Sugesce jednou za dlouhý odpočinek)"
+    },
+    "Grovel, Cower, and Beg (an action: until the end of your next turn, allies' attacks on foes within 10 ft of you have advantage, 1/short rest)": {
+      "builder.lineage.trait": "Plazení, krčení a žebrání (akcí poskytneš spojencům výhodu k útokům na nepřátele do 10 stop od tebe až do konce tvého příštího tahu, jednou za krátký odpočinek)"
+    },
+    "Pack Tactics (advantage on an attack against a creature an ally stands within 5 feet of)": {
+      "builder.lineage.trait": "Taktika smečky (výhoda k útoku na bytost, pokud do 5 stop od ní stojí tvůj spojenec)"
+    },
+    "Flight (flying speed of 50 ft, not while wearing medium or heavy armor)": {
+      "builder.lineage.trait": "Let (rychlost létání 50 stop, nelze ve střední nebo těžké zbroji)"
+    },
+    "Talons (1d4 slashing unarmed strike)": {
+      "builder.lineage.trait": "Pařáty (neozbrojený úder za 1k4 sečného zranění)"
+    },
+    "Martial Training (light armor and two martial weapons of your choice)": {
+      "builder.lineage.trait": "Bojový výcvik (lehká zbroj a dvě vojenské zbraně dle výběru)"
+    },
+    "Saving Face (once a short rest, after a miss or a failed check or save, +1 to the roll for each ally you see within 30 feet, up to +5)": {
+      "builder.lineage.trait": "Zachování tváře (jednou za krátký odpočinek po minutí či neúspěšném ověření nebo záchranném hodu přičti +1 k hodu za každého spojence, kterého vidíš do 30 stop, nejvýše +5)"
+    },
+    "Fey (your creature type is fey, not humanoid)": {
+      "builder.lineage.trait": "Víla (tvůj typ bytosti je víla, nikoli humanoid)"
+    },
+    "Ram (1d4 bludgeoning unarmed strike)": {
+      "builder.lineage.trait": "Trknutí (neozbrojený úder za 1k4 drtivého zranění)"
+    },
+    "Reveler (Performance and Persuasion proficiency, and one musical instrument of your choice)": {
+      "builder.lineage.trait": "Milovník oslav (zdatnost ve Vystupování a Přesvědčování a v jednom hudebním nástroji dle výběru)"
+    },
+    "Mirthful Leaps (roll a d8 and add that many feet to each long or high jump)": {
+      "builder.lineage.trait": "Veselé skoky (hoď k8 a přičti tolik stop ke každému skoku do dálky nebo výšky)"
+    },
+    "Flight (flying speed equal to your walking speed, not while wearing medium or heavy armor)": {
+      "builder.lineage.trait": "Let (rychlost létání rovná rychlosti chůze, nelze ve střední nebo těžké zbroji)"
+    },
+    "Fairy Magic (druidcraft cantrip, then faerie fire from 3rd level and enlarge/reduce from 5th, each free once a long rest or cast with your spell slots, using Intelligence, Wisdom or Charisma as you pick)": {
+      "builder.lineage.trait": "Vílí magie (trik Druidské umění, od 3. úrovně Vílí oheň a od 5. úrovně Zvětšení/zmenšení; každé zdarma jednou za dlouhý odpočinek nebo za pozici kouzel, sesíláš pomocí Inteligence, Moudrosti či Charismatu dle výběru)"
+    },
+    "Stealth proficiency (Silent Feathers)": {
+      "builder.lineage.trait": "Zdatnost v Nenápadnosti (tiché peří)"
+    },
+    "Hooves (1d4 bludgeoning unarmed strike)": {
+      "builder.lineage.trait": "Kopyta (neozbrojený úder za 1k4 drtivého zranění)"
+    },
+    "Charge (after a 30-foot run straight at a creature and a melee weapon hit on it, a Hooves attack on it as a bonus action)": {
+      "builder.lineage.trait": "Výpad (po přímém rozběhu alespoň 30 stop proti bytosti a zásahu zbraní na blízko můžeš proti ní provést útok kopyty jako bonusovou akci)"
+    },
+    "Equine Build (count as one size larger for carrying and for the weight you can push or drag, and each foot of climbing costs 4 extra feet)": {
+      "builder.lineage.trait": "Koňská stavba (pro nosnost a tlačení či tažení se počítáš jako o jednu velikost větší; každá stopa šplhání stojí 4 stopy pohybu navíc)"
+    },
+    "Survivor (one skill from Animal Handling, Medicine, Nature, Survival)": {
+      "builder.lineage.trait": "Přeživší (jedna dovednost ze Zacházení se zvířaty, Lékařství, Přírody a Přežití)"
+    },
+    "Hare-Trigger (add your proficiency bonus to initiative)": {
+      "builder.lineage.trait": "Zaječí pohotovost (přičti zdatnostní bonus k iniciativě)"
+    },
+    "Perception proficiency (Leporine Senses)": {
+      "builder.lineage.trait": "Zdatnost ve Vnímání (zaječí smysly)"
+    },
+    "Rabbit Hop (a bonus-action leap of 5 feet times your proficiency bonus, as many times a long rest as your proficiency bonus)": {
+      "builder.lineage.trait": "Králičí skok (bonusovou akcí skočíš vzdálenost 5 stop krát tvůj zdatnostní bonus; počet použití za dlouhý odpočinek je roven tomuto bonusu)"
+    },
+    "Lucky Footwork (on a failed Dexterity save, use your reaction to add 1d4; not while prone or at speed 0)": {
+      "builder.lineage.trait": "Šťastný úkrok (při neúspěšném záchranném hodu na Obratnost použij reakci k přičtení 1k4; nelze vleže ani při nulové rychlosti)"
+    },
+    "Shifting (a bonus action for 1 minute of temporary hit points equal to your level plus your Constitution modifier, once a short rest)": {
+      "builder.lineage.trait": "Proměna (bonusovou akcí získáš na 1 minutu dočasné životy ve výši své úrovně plus oprava Odolnosti, jednou za krátký odpočinek)"
+    },
+    "Dwarven Resilience": {
+      "builder.lineage.trait": "Trpasličí odolnost"
+    },
+    "Dwarven Combat Training": {
+      "builder.lineage.trait": "Trpasličí bojový výcvik"
+    },
+    "+1 HP per level": {
+      "builder.lineage.trait": "+1 život za úroveň"
+    },
+    "Dwarven Armor Training": {
+      "builder.lineage.trait": "Trpasličí výcvik ve zbroji"
+    },
+    "Duergar Resilience": {
+      "builder.lineage.trait": "Odolnost duergarů"
+    },
+    "Duergar Magic": {
+      "builder.lineage.trait": "Magie duergarů"
+    },
+    "Sunlight Sensitivity": {
+      "builder.lineage.trait": "Citlivost na sluneční světlo"
+    },
+    "Elf Weapon Training": {
+      "builder.lineage.trait": "Elfí výcvik se zbraněmi"
+    },
+    "Perception proficiency": {
+      "builder.lineage.trait": "Zdatnost ve Vnímání"
+    },
+    "Fleet of Foot": {
+      "builder.lineage.trait": "Hbitý krok"
+    },
+    "Mask of the Wild": {
+      "builder.lineage.trait": "Maska divočiny"
+    },
+    "Drow Magic": {
+      "builder.lineage.trait": "Drowí magie"
+    },
+    "Fey Step": {
+      "builder.lineage.trait": "Vílí krok"
+    },
+    "Sea Elf Training": {
+      "builder.lineage.trait": "Výcvik mořských elfů"
+    },
+    "Amphibious": {
+      "builder.lineage.trait": "Obojživelnost"
+    },
+    "Friend of the Sea": {
+      "builder.lineage.trait": "Přítel moře"
+    },
+    "Lucky": {
+      "builder.lineage.trait": "Štěstí"
+    },
+    "Brave": {
+      "builder.lineage.trait": "Statečnost"
+    },
+    "Stout Resilience": {
+      "builder.lineage.trait": "Odolnost statných půlčíků"
+    },
+    "One feat of your choice": {
+      "builder.lineage.trait": "Jedna odbornost dle výběru"
+    },
+    "Breath Weapon": {
+      "builder.lineage.trait": "Dechová zbraň"
+    },
+    "Damage Resistance": {
+      "builder.lineage.trait": "Odolání zranění"
+    },
+    "Gnome Cunning": {
+      "builder.lineage.trait": "Gnómská mazanost"
+    },
+    "Natural Illusionist": {
+      "builder.lineage.trait": "Přirozený iluzionista"
+    },
+    "Stone Camouflage": {
+      "builder.lineage.trait": "Kamenné maskování"
+    },
+    "Two skill proficiencies of your choice": {
+      "builder.lineage.trait": "Zdatnost ve dvou dovednostech dle výběru"
+    },
+    "Intimidation proficiency": {
+      "builder.lineage.trait": "Zdatnost v Zastrašování"
+    },
+    "Hellish Resistance": {
+      "builder.lineage.trait": "Pekelná odolnost"
+    },
+    "Infernal Legacy": {
+      "builder.lineage.trait": "Pekelné dědictví"
+    },
+    "Celestial Resistance": {
+      "builder.lineage.trait": "Nebeská odolnost"
+    },
+    "Healing Hands": {
+      "builder.lineage.trait": "Léčivé ruce"
+    },
+    "Light Bearer": {
+      "builder.lineage.trait": "Světlonoš"
+    },
+    "Celestial Revelation": {
+      "builder.lineage.trait": "Nebeské zjevení"
+    },
+    "Stone's Endurance": {
+      "builder.lineage.trait": "Výdrž kamene"
+    },
+    "Powerful Build": {
+      "builder.lineage.trait": "Mohutná stavba"
+    },
+    "Mountain Born": {
+      "builder.lineage.trait": "Zrozen v horách"
+    },
+    "Athletics proficiency": {
+      "builder.lineage.trait": "Zdatnost v Atletice"
+    },
+    "Firbolg Magic": {
+      "builder.lineage.trait": "Firbolží magie"
+    },
+    "Hidden Step": {
+      "builder.lineage.trait": "Skrytý krok"
+    },
+    "Speech of Beast and Leaf": {
+      "builder.lineage.trait": "Řeč zvířat a rostlin"
+    },
+    "Feline Agility": {
+      "builder.lineage.trait": "Kočičí hbitost"
+    },
+    "Cat's Claws": {
+      "builder.lineage.trait": "Kočičí drápy"
+    },
+    "Stealth proficiency": {
+      "builder.lineage.trait": "Zdatnost v Nenápadnosti"
+    },
+    "Expert Forgery": {
+      "builder.lineage.trait": "Mistr padělatel"
+    },
+    "Mimicry": {
+      "builder.lineage.trait": "Napodobování"
+    },
+    "Kenku Training": {
+      "builder.lineage.trait": "Výcvik kenku"
+    },
+    "Natural Armor": {
+      "builder.lineage.trait": "Přirozené brnění"
+    },
+    "Shell Defense": {
+      "builder.lineage.trait": "Obrana krunýřem"
+    },
+    "Hold Breath": {
+      "builder.lineage.trait": "Zadržení dechu"
+    },
+    "Claws": {
+      "builder.lineage.trait": "Drápy"
+    },
+    "Survival proficiency": {
+      "builder.lineage.trait": "Zdatnost v Přežití"
+    },
+    "Reach to the Blaze": {
+      "builder.lineage.trait": "Dosah plamene"
+    },
+    "Call to the Wave": {
+      "builder.lineage.trait": "Volání vlny"
+    },
+    "Unending Breath": {
+      "builder.lineage.trait": "Nekonečný dech"
+    },
+    "Mingle with the Wind": {
+      "builder.lineage.trait": "Splynutí s větrem"
+    },
+    "Earth Walk": {
+      "builder.lineage.trait": "Chůze po zemi"
+    },
+    "Merge with Stone": {
+      "builder.lineage.trait": "Splynutí s kamenem"
+    },
+    "Shapechanger": {
+      "builder.lineage.trait": "Měňavec"
+    },
+    "Changeling Instincts": {
+      "builder.lineage.trait": "Instinkty měňavce"
+    },
+    "Constructed Resilience": {
+      "builder.lineage.trait": "Odolnost konstruktu"
+    },
+    "Integrated Protection": {
+      "builder.lineage.trait": "Vestavěná ochrana"
+    },
+    "Sentry's Rest": {
+      "builder.lineage.trait": "Strážní odpočinek"
+    },
+    "One skill and one tool of your choice": {
+      "builder.lineage.trait": "Jedna dovednost a jedny nástroje dle výběru"
+    },
+    "Fury of the Small": {
+      "builder.lineage.trait": "Zuřivost malých"
+    },
+    "Nimble Escape": {
+      "builder.lineage.trait": "Hbitý únik"
+    },
+    "Long-Limbed": {
+      "builder.lineage.trait": "Dlouhé končetiny"
+    },
+    "Surprise Attack": {
+      "builder.lineage.trait": "Překvapivý útok"
+    },
+    "Bite": {
+      "builder.lineage.trait": "Kousnutí"
+    },
+    "Hungry Jaws": {
+      "builder.lineage.trait": "Hladové čelisti"
+    },
+    "Hunter's Lore": {
+      "builder.lineage.trait": "Znalosti lovce"
+    },
+    "Cunning Artisan": {
+      "builder.lineage.trait": "Zručný řemeslník"
+    },
+    "Aggressive": {
+      "builder.lineage.trait": "Agresivita"
+    },
+    "Primal Intuition": {
+      "builder.lineage.trait": "Prvotní intuice"
+    },
+    "Control Air and Water": {
+      "builder.lineage.trait": "Ovládání vzduchu a vody"
+    },
+    "Emissary of the Sea": {
+      "builder.lineage.trait": "Vyslanec moře"
+    },
+    "Magic Resistance": {
+      "builder.lineage.trait": "Magická odolnost"
+    },
+    "Poison Immunity": {
+      "builder.lineage.trait": "Imunita vůči jedu"
+    },
+    "Serpent Magic": {
+      "builder.lineage.trait": "Hadí magie"
+    },
+    "Grovel, Cower, and Beg": {
+      "builder.lineage.trait": "Plazení, krčení a žebrání"
+    },
+    "Pack Tactics": {
+      "builder.lineage.trait": "Taktika smečky"
+    },
+    "Flight": {
+      "builder.lineage.trait": "Let"
+    },
+    "Talons": {
+      "builder.lineage.trait": "Pařáty"
+    },
+    "Martial Training": {
+      "builder.lineage.trait": "Bojový výcvik"
+    },
+    "Saving Face": {
+      "builder.lineage.trait": "Zachování tváře"
+    },
+    "Ram": {
+      "builder.lineage.trait": "Trknutí"
+    },
+    "Reveler": {
+      "builder.lineage.trait": "Milovník oslav"
+    },
+    "Mirthful Leaps": {
+      "builder.lineage.trait": "Veselé skoky"
+    },
+    "Fairy Magic": {
+      "builder.lineage.trait": "Vílí magie"
+    },
+    "Hooves": {
+      "builder.lineage.trait": "Kopyta"
+    },
+    "Charge": {
+      "builder.lineage.trait": "Výpad"
+    },
+    "Equine Build": {
+      "builder.lineage.trait": "Koňská stavba"
+    },
+    "Survivor": {
+      "builder.lineage.trait": "Přeživší"
+    },
+    "Hare-Trigger": {
+      "builder.lineage.trait": "Zaječí pohotovost"
+    },
+    "Rabbit Hop": {
+      "builder.lineage.trait": "Králičí skok"
+    },
+    "Lucky Footwork": {
+      "builder.lineage.trait": "Šťastný úkrok"
+    },
+    "Shifting": {
+      "builder.lineage.trait": "Proměna"
     }
   },
   "plurals": {
+    "{count} theme\u0000{count} themes": [
+      "{count} motiv",
+      "Počet motivů: {count}"
+    ],
     "{count} place\u0000{count} places": [
       "{count} místo",
       "{count} míst"

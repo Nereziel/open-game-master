@@ -87,6 +87,10 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   player_webhook_deliveries: "a player's agent hook-up",
   player_webhook_writes: "a player's agent hook-up",
   agent_grants: "a player's agent hook-up",
+  agent_call_receipts: "a player's agent hook-up",
+  agent_oauth_clients: "a player's agent hook-up",
+  agent_oauth_grants: "a player's agent hook-up",
+  agent_oauth_tokens: "a player's agent hook-up",
   world_paint_jobs: "art queued for a world",
   world_pack_drafts: "the world pack editor",
   world_forge: "the WorldForge editor",
@@ -103,6 +107,8 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   ask_briefs: "a player's question to the GM",
   campaign_asks: "a player's question to the GM",
   chapters: "a chapter's close is taken back by the chapter rewind, from its snapshot",
+  sanctuary_care: "a player's care for a creature in their sanctuary",
+  sanctuary_visits: "a friend's visit to a player's sanctuary",
 };
 
 // Columns no row image keeps, and whose writes alone keep nothing: the

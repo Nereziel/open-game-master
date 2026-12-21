@@ -56,9 +56,11 @@ const REGISTRY = {
   // of Souls, Form of the Beast's bite and the hoards a turn paid were here;
   // the database keeps their marks now (src/lib/dm/turn-marks.ts). ----
   // ---- game state, the loss written down in the file ----
+  "ai-gate.ts:sharesAsked": { kind: "ruling", what: "\"A restart forgets them, and the question is asked once more, which costs the turn one call.\"" },
   "feature-teleport.ts:credits": { kind: "ruling", what: "\"A restart forgets them; the move is then refused as an unpaid teleport, and nothing was moved for free.\"" },
   "hands-full-ask.ts:asked": { kind: "ruling", what: "\"A restart forgets which characters' full hands wait on their player; the storyteller turn it was noted in ends with the restart, so nothing waits on it.\"" },
   "manual-ticks.ts:ticks": { kind: "ruling", what: "\"A restart forgets them, which costs only the old behaviour (the cast spends).\"" },
+  "world-tools.ts:marchesAsked": { kind: "ruling", what: "\"A restart forgets the question, and it is asked once more.\"" },
   // ---- plumbing ----
   "call-tracker.ts:__odmUtilityCalls": { kind: PLUMBING, what: "model calls in flight" },
   "cast.ts:__odmCastSent": { kind: PLUMBING, what: "digests of the cast last sent: empty, the next write sends it again" },
@@ -112,6 +114,7 @@ const REGISTRY = {
   "tool-cost.ts:__odmToolCostProbes": { kind: PLUMBING, what: "the counts being asked for right now, so two turns ask once" },
   "tool-cost.ts:__odmToolBaselines": { kind: PLUMBING, what: "what a llama-server counts for a request with no tools, taken off each count: empty, it is counted again" },
   "tool-profiles.ts:GROUPED": { kind: PLUMBING, what: "built at load" },
+  "suggest.ts:__odmSuggestSeats": { kind: PLUMBING, what: "Suggest: each player's last answer, the ask under way and their recent asks; a restart costs one repeated ask" },
   "turn-warmup.ts:__odmTurnHeads": { kind: PLUMBING, what: "prompt warm-ups" },
   "turn-warmup.ts:__odmTurnWarmups": { kind: PLUMBING, what: "prompt warm-ups" },
   "turn-warmup.ts:__odmTurnHeadChecks": { kind: PLUMBING, what: "prompt warm-ups: the check waiting after a change between turns" },
