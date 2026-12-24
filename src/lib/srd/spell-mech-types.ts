@@ -71,6 +71,9 @@ export type SpellCondition = {
 export type SpellSaveRiders = {
   // Pushed this many feet straight away from the caster, on a battle map.
   pushFeet?: number;
+  // Pulled this many feet straight toward the caster: a workshop feature's
+  // action that pulls (src/lib/srd/feature-actions.ts).
+  pullFeet?: number;
   // The damage cannot take the creature below 1 hit point (Harm).
   hpFloor?: number;
   // A failed save shrinks the hit point maximum by the damage taken (Harm).
@@ -184,6 +187,9 @@ export type SpellMech = {
   // Dice the prose cannot be read for (a garbled upcast line): the base
   // expression at `baseLevel` and what each slot level above it adds.
   dice?: { base: string; perSlotLevel?: string; baseLevel: number };
+  // Dice added when the spell is cast outdoors in a storm, and kept by its
+  // later bolts (Call Lightning: 1d10).
+  stormDice?: string;
   // Magic Missile: so many darts, one more for each slot level above the
   // spell's own, each dealing `each`. They hit without a roll.
   darts?: { count: number; perSlotLevel: number; each: string };

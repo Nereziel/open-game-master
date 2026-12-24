@@ -9,8 +9,16 @@
 // the move route asks), and the ruler reads that: what it promises is what
 // the route charges. Pure, tested by scripts/test-enforce-zones-ui.mjs.
 import { findPath } from "@/lib/battlemap/movement";
-import { chebyshev, moveCost, tileAt, tileIndex, TILE_FEET, type XY } from "@/lib/battlemap/types";
+import { chebyshev, stepCost, tileAt, tileIndex, TILE_FEET, type XY } from "@/lib/battlemap/types";
 import { jumpLine } from "@/lib/srd/jump";
+import { jumpNoteLine, type JumpReport } from "@/lib/battlemap/move-note-words";
+import { translate } from "@/lib/messages-logic";
+
+// The board's caller passes its reader's t; the English line otherwise. The
+// figures go through it so a reader who counts in metres reads metres
+// (src/lib/i18n/distance.ts, issue 1493).
+type T = (key: string, vars?: Record<string, string | number>) => string;
+const enT: T = (key, vars) => translate("en", key, vars);
 
 export type Ruler = { path: XY[]; label: string; overBudget: boolean };
 
@@ -60,11 +68,17 @@ function descend(costs: Map<number, number>, width: number, height: number, from
   return null;
 }
 
+// What the terrain alone asks for a walk from `from`.
+function groundPrice(view: RulerView, from: XY, walked: XY[]): number {
+  const ground = (at: XY) => tileAt(view.terrain, view.width, at.x, at.y);
+  return walked.reduce((total, step, index) => total + stepCost(ground(index ? walked[index - 1] : from), ground(step)), 0);
+}
+
 // The ruler from a token to the square under the pointer. `spends` is true
 // for a player measuring their own walk (the DM moves pieces for free);
 // `factor` is 2 while dragging a grappled creature that costs double
 // (PlayerMapView.moves.drag), as the move route charges it.
-export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boolean, factor: 1 | 2 = 1): Ruler | null {
+export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boolean, factor: 1 | 2 = 1, t: T = enT): Ruler | null {
   const from = view.tokens.find((token) => token.id === fromId);
   if (!from || (from.x === hover.x && from.y === hover.y)) return null;
   const occupied = new Set(
@@ -82,7 +96,8 @@ export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boo
         return walked ? [{ x: from.x, y: from.y }, ...walked] : [{ x: from.x, y: from.y }, hover];
       })();
       const spend = cost * factor;
-      return { path, label: `${spend * TILE_FEET} ft${factor > 1 ? " dragging" : ""}`, overBudget: spend > view.budgetLeft };
+      const feet = spend * TILE_FEET;
+      return { path, label: factor > 1 ? t("{feet} ft dragging", { feet }) : t("{feet} ft", { feet }), overBudget: spend > view.budgetLeft };
     }
     // Not lit: out of this turn's reach, by the server's count. The line
     // still shows the way; the terrain's price is a floor, so a square the
@@ -90,19 +105,19 @@ export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boo
     // the server would not honour.
     const walked = drawn();
     if (!walked?.length) return null;
-    const floor = walked.reduce((total, step) => total + moveCost(tileAt(view.terrain, view.width, step.x, step.y)), 0);
+    const floor = groundPrice(view, from, walked);
     return {
       path: [{ x: from.x, y: from.y }, ...walked],
-      label: floor > view.budgetLeft ? `${floor * TILE_FEET} ft` : "out of reach",
+      label: floor > view.budgetLeft ? t("{feet} ft", { feet: floor * TILE_FEET }) : t("out of reach"),
       overBudget: true,
     };
   }
   const walked = drawn();
   if (!walked?.length) return null;
-  const cost = walked.reduce((total, step) => total + moveCost(tileAt(view.terrain, view.width, step.x, step.y)), 0);
+  const cost = groundPrice(view, from, walked);
   return {
     path: [{ x: from.x, y: from.y }, ...walked],
-    label: `${cost * TILE_FEET} ft`,
+    label: t("{feet} ft", { feet: cost * TILE_FEET }),
     overBudget: spends && cost > view.budgetLeft,
   };
 }
@@ -145,31 +160,37 @@ export function dragReach<T extends RulerView>(view: T, factor: 1 | 2): T {
 // over, its length, and whether it is past the jumper's reach this turn or
 // the movement left (each foot jumped costs a foot of movement). The move
 // route plans the jump itself and refuses in its own words; this only draws.
-export function jumpRulerFor(view: RulerView, fromId: string, hover: XY, jumpFeet: number): Ruler | null {
+export function jumpRulerFor(view: RulerView, fromId: string, hover: XY, jumpFeet: number, t: T = enT): Ruler | null {
   const from = view.tokens.find((token) => token.id === fromId);
   if (!from || (from.x === hover.x && from.y === hover.y)) return null;
   const feet = chebyshev(from.x, from.y, hover.x, hover.y) * TILE_FEET;
   return {
     path: [{ x: from.x, y: from.y }, ...jumpLine(from, hover)],
-    label: `${feet} ft jump`,
+    label: t("{feet} ft jump", { feet }),
     overBudget: feet > jumpFeet || feet > view.budgetLeft * TILE_FEET,
   };
 }
 
-export type MoveNote = { text: string; tone: "struck" | "ground" | "move" };
+export type MoveNote = { text: string; tone: "struck" | "ground" | "move"; jump?: JumpReport };
 
 // What the move route said happened on the way: an enemy's opportunity
-// attack, a spell area's spikes or hold. The engine's own lines, unchanged.
+// attack, a spell area's spikes or hold. The engine's own lines, unchanged;
+// the board translates them as it shows them (move-note-words.ts). A jump
+// keeps its facts too, so its sentence is written in the reader's language.
 export function moveNotesFrom(body: unknown): MoveNote[] {
   const source = (body ?? {}) as { opportunityAttacks?: unknown; zoneEffects?: unknown; jump?: unknown };
   const jump = (source.jump ?? null) as { feet?: unknown; landed?: unknown; highJumpFeet?: unknown; highJumpDie?: unknown } | null;
-  // A jump die (Mirthful Leaps) is added to a high jump too.
-  const die = jump && typeof jump.highJumpDie === "number" ? `, plus 1d${jump.highJumpDie} for a high jump of its own` : "";
-  const high = jump && typeof jump.highJumpFeet === "number" ? ` A high jump reaches ${jump.highJumpFeet} feet${die}.` : "";
-  const leapt =
+  const report: JumpReport | null =
     jump && typeof jump.feet === "number"
-      ? [{ text: `Jumped ${jump.feet} feet and landed ${typeof jump.landed === "string" ? jump.landed : "on their feet"}.${high}`, tone: "move" as const }]
-      : [];
+      ? {
+          feet: jump.feet,
+          landed: typeof jump.landed === "string" ? jump.landed : "on their feet",
+          ...(typeof jump.highJumpFeet === "number" ? { highJumpFeet: jump.highJumpFeet } : {}),
+          // A jump die (Mirthful Leaps) is added to a high jump too.
+          ...(typeof jump.highJumpFeet === "number" && typeof jump.highJumpDie === "number" ? { highJumpDie: jump.highJumpDie } : {}),
+        }
+      : null;
+  const leapt = report ? [{ text: jumpNoteLine(enT, report), tone: "move" as const, jump: report }] : [];
   const lines = (raw: unknown) =>
     Array.isArray(raw) ? raw.filter((line): line is string => typeof line === "string" && line.trim() !== "") : [];
   return [

@@ -13,7 +13,7 @@ const timers = await import("../src/lib/dm/table-timer-logic.ts");
 const { readTimer, editTimer, timerFrom, timerShown, timerFace, formatTimer, timerTurnOf, DONE_SHOWN_MS } = timers;
 const tracker = await import("../src/lib/dm/gm-tracker-logic.ts");
 const { trackerRows, damageCall, healCall, conditionCall, readyForm, releaseForm, hpTone } = tracker;
-const { tableEncounter, tableTokens } = await import("../src/lib/battlemap/tv-projection.ts");
+const { tableEncounter, tableFx, tableTokens } = await import("../src/lib/battlemap/tv-projection.ts");
 
 let failed = 0;
 function test(name, run) {
@@ -178,6 +178,14 @@ test("a row for everyone in the order, with what the GM needs of each", () => {
   assert.equal(slot.hp, null, "a slot of the GM's own has no stat block");
 });
 
+test("a creature whose nerve broke is marked while it stands, and only when the server says so", () => {
+  const withNerve = (over) => trackerRows({ ...encounter, enemies: [{ ...encounter.enemies[0], ...over }] }, [sheet()])[1];
+  assert.equal(withNerve({ broken: true }).broken, true);
+  assert.equal(withNerve({}).broken, undefined);
+  assert.equal(withNerve({ broken: true, status: "dead" }).broken, undefined, "the fallen have no nerve to steady");
+  assert.equal(trackerRows(encounter, [sheet()])[0].broken, undefined);
+});
+
 test("death saves show while a character is at 0, and not once they are dead", () => {
   const dying = trackerRows(encounter, [sheet({ currentHp: 0, deathSaves: { successes: 1, failures: 2, stable: false, dead: false } })])[0];
   assert.deepEqual(dying.dying, { successes: 1, failures: 2, stable: false });
@@ -250,6 +258,38 @@ test("the TV shows the table's view of a GM's encounter: no hidden creature, no 
   assert.equal(tv.enemiesDue, undefined);
   assert.equal(tableEncounter(null), null);
   assert.deepEqual(tableTokens([{ id: "a", hidden: true }, { id: "b", hidden: false }]).map((token) => token.id), ["b"]);
+});
+
+test("the TV leaves out of an area effect whoever the GM hides, and keeps its lists in step", () => {
+  const area = {
+    id: "fx1", kind: "template", numbers: "dm", at: 1, spell: "Lightning Bolt",
+    from: { x: 1, y: 1 }, fromTokenId: "witch",
+    to: [{ x: 2, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 1 }], toTokenId: ["ann", "lurker", "bo"],
+    outcomes: ["fail", "save", "half"], amounts: [9, 0, 4], landings: [true, false, true],
+  };
+  const [lurker] = tableFx([{ ...area, tableHides: ["lurker"] }]);
+  assert.deepEqual([lurker.toTokenId, lurker.outcomes, lurker.amounts, lurker.landings], [["ann", "bo"], ["fail", "half"], [9, 4], [true, true]]);
+  assert.deepEqual(lurker.to, [{ x: 2, y: 1 }, { x: 4, y: 1 }]);
+  assert.equal(lurker.spell, "Lightning Bolt", "a caster in sight keeps its spell");
+  assert.ok(!JSON.stringify(lurker).includes("lurker"));
+  const [witch] = tableFx([{ ...area, tableHides: ["witch"] }]);
+  assert.deepEqual([witch.from, witch.fromTokenId, witch.spell], [undefined, undefined, undefined]);
+  assert.equal(witch.to.length, 3);
+  assert.equal(tableFx([area])[0], area, "nothing hidden: the event itself");
+});
+
+// Issue 1544: the roster counted everyone alive as standing, and a creature
+// knocked out is alive at 0 hit points, so two senseless raiders read
+// "2 of 2 standing".
+test("a mob's standing count leaves out the knocked out as well as the dead and fled", () => {
+  const { enemyStanding } = tracker;
+  const count = (members) => members.filter(enemyStanding).length;
+  const up = { status: "alive" };
+  const out = { status: "alive", knockedOut: true };
+  assert.equal(count([out, out]), 0, "two knocked out: none standing");
+  assert.equal(count([up, out]), 1, "one up, one knocked out");
+  assert.equal(count([up, { status: "dead" }, { status: "fled" }, out]), 1);
+  assert.equal(count([up, up]), 2);
 });
 
 if (failed) {

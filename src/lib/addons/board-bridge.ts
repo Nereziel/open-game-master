@@ -1,8 +1,11 @@
 import { normalizeOptionValues, type OptionValues } from "@/lib/addons/contracts";
+import { pcStyleChoice, showsStyle, stylesFor, type StyleChoice, type StyleOffer, type StyleView } from "@/lib/addons/pc-style-logic";
 import type { OptionField } from "@/lib/addons/manifest";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import type { TokenIntent } from "@/lib/battlemap/intent";
 import type { PlayerMapView } from "@/lib/battlemap/view-types";
+import { partKnown } from "@/lib/battlemap/part-state";
+import type { ViewPart } from "@/lib/battlemap/view-parts";
 import type { Gender } from "@/lib/gender";
 import { storedSex, type Sex } from "@/lib/actor-sex-logic";
 import type { Ruler } from "@/lib/battlemap/board-move";
@@ -55,6 +58,7 @@ export type BoardSnapshotToken = {
   // Null when it is neither (a prop, a bystander the DM put down by hand).
   creature: { type: string; slug: string; cr: number } | null;
   character: { race: string; class: string; gender?: Gender } | null;
+  pcStyle?: string;
   // An enemy's or an NPC's Female or Male, the same gender its flat face
   // reads (src/lib/actor-sex-logic.ts); absent otherwise and from older hosts.
   sex?: Sex;
@@ -91,6 +95,7 @@ export type BoardSnapshot = {
   turn: { tokenId: string; round: number } | null;
   board: "fight" | "scene";
   myTokenId: string | null;
+  pcStyleOffer?: StyleOffer;
   reachable: number[];
   // Remaining movement in squares; absent from older hosts.
   budgetLeft?: number;
@@ -136,6 +141,7 @@ const LEGEND = {
   "+": "door",
   "|": "lowwall",
   "^": "climb",
+  "&": "pit",
   // The mirror canyon (src/lib/battlemap/unseen.ts). A player's board shows an
   // unseen platform or wall only once the party has found it.
   _: "chasm",
@@ -146,6 +152,20 @@ const LEGEND = {
   " ": "unexplored",
 };
 
+// Where the levers, plates and ways this viewer knows of lie, as labels: a
+// view that has no art for them still says what is there. Squares side by side
+// carry one label between them. The GM's hidden ones are labelled for the GM.
+function partLabels(view: PlayerMapView, nameOf: (part: ViewPart) => string): BoardSnapshot["labels"] {
+  const at = (pads: ReadonlyArray<BoardPoint>, text: string, dmOnly: boolean) =>
+    pads
+      .filter((pad) => !pads.some((other) => (other.x === pad.x - 1 && other.y === pad.y) || (other.x === pad.x && other.y === pad.y - 1)))
+      .map((pad) => ({ x: pad.x, y: pad.y, text, dmOnly }));
+  return [
+    ...(view.moving?.parts ?? []).filter((part) => part.mark !== "ground").flatMap((part) => at(part.pads, nameOf(part), false)),
+    ...(view.movingParts ?? []).filter((part) => !partKnown(part)).flatMap((part) => at(part.pads, part.name, true)),
+  ];
+}
+
 export function boardSnapshot(
   view: PlayerMapView,
   addonId: string,
@@ -154,6 +174,7 @@ export function boardSnapshot(
     genre?: string | null;
     appearance: BoardSnapshot["appearance"];
     looks?: Map<string, BoardLook>;
+    boardView?: StyleView;
     intents?: TokenIntent[] | null;
     moveAim?: { x: number; y: number } | null;
     scenery?: SceneryPlacement[];
@@ -161,8 +182,11 @@ export function boardSnapshot(
     parts?: string[];
     // The view's option fields and what this device chose for them.
     viewOptions?: { fields: OptionField[]; values: unknown };
+    // What this viewer calls a moving part, in their language.
+    partName?: (part: ViewPart) => string;
   },
 ): BoardSnapshot {
+  const styles = options.boardView?.addonId === addonId ? stylesFor(view, options.boardView) : undefined;
   const own = view.addonView && view.addonView.addonId === addonId ? view.addonView : null;
   const shown = new Set(view.tokens.map((token) => token.id));
   return {
@@ -199,12 +223,15 @@ export function boardSnapshot(
       stamp: token.stamp,
       creature: options.looks?.get(token.refId)?.creature ?? null,
       character: options.looks?.get(token.refId)?.character ?? null,
+      ...(styles?.tokens[token.id] && showsStyle(view, token) ? { pcStyle: styles.tokens[token.id] } : {}),
       auras: (view.tokenAuras[token.id] ?? []).map((aura) => ({ radiusFeet: aura.radiusFeet, tone: aura.tone })),
     })),
     lights: view.lights,
     turn: view.turn,
     board: view.board,
     myTokenId: view.myTokenId,
+    ...(styles?.offer && view.tokens.some((token) => token.mine && token.id === styles.offer?.tokenId && showsStyle(view, token))
+      ? { pcStyleOffer: styles.offer } : {}),
     reachable: view.reachable,
     budgetLeft: view.budgetLeft,
     moveAim: options.moveAim ?? null,
@@ -229,7 +256,10 @@ export function boardSnapshot(
       label: zone.label,
       untilRound: zone.untilRound,
     })),
-    labels: view.labels.map((label) => ({ x: label.x, y: label.y, text: label.text, dmOnly: label.dmOnly })),
+    labels: [
+      ...view.labels.map((label) => ({ x: label.x, y: label.y, text: label.text, dmOnly: label.dmOnly })),
+      ...(options.partName ? partLabels(view, options.partName) : []),
+    ],
     marks: view.drawings.map((mark) => ({ id: mark.id, kind: mark.kind, tone: mark.tone, points: mark.points.map((point) => ({ x: point.x, y: point.y })) })),
     // Only about figures this viewer can see, like the flat board's layer.
     intents: (options.intents ?? view.intents ?? [])
@@ -253,13 +283,14 @@ export function boardSnapshot(
 // An effect as a board view gets it: what happened, where, to whom, and the
 // number when this viewer may see it (the projection already took it out
 // when not). The sound cue stays with the page, which plays it.
-export type BoardFx = Omit<FxEvent, "sting" | "numbers">;
+export type BoardFx = Omit<FxEvent, "sting" | "numbers" | "tableHides">;
 
 export function boardFx(events: FxEvent[]): BoardFx[] {
   return events.map((event) => {
     const rest: Partial<FxEvent> = { ...event };
     delete rest.sting;
     delete rest.numbers;
+    delete rest.tableHides;
     return rest as BoardFx;
   });
 }
@@ -279,7 +310,7 @@ export type ViewCameraState = { x: number; y: number; zoom: number };
 // Host-owned presentation only; callbacks and gameplay rules never cross the bridge.
 export type BoardActionMenu = { tokenId: string; hint?: string; actions: Array<{ id: string; label: string; disabled: string | null }> };
 export const BOARD_VALUE_CONTROLS = ["prompt-submit", "move-mode", "view", "play-as", "tool", "place-kind", "place-name", "measure-shape", "measure-size", "draw-kind", "draw-tone", "hand-card", "hand-target", "hand-option", "hand-rider", "hand-choice", "hand-count", "hand-mix", "hand-share", "hand-trigger", "order-entry", "order-name", "order-score"] as const;
-export const BOARD_CONTROL_IDS = ["end-turn", "undo-move", "zoom-in", "zoom-out", "fit", "follow-turn", "camera-pull", "camera-lock", "camera-free", "camera-release", "cancel", "prompt-cancel", "order", "panel-close", "tools", "enlarge", "point", "draw", "draw-ttl", "draw-erase", "measure-clear", "measure-copy", "hand-back", "hand-play", "hand-edit", "hand-area-clear", "hand-confirm", "hand-keep", "order-up", "order-down", "order-delay", "order-remove", "order-take", "order-back", "order-forward", "order-reset", "order-insert", "order-enemies-play", "order-enemies-pass", "order-companion", "confirm", ...BOARD_VALUE_CONTROLS] as const;
+export const BOARD_CONTROL_IDS = ["end-turn", "undo-move", "zoom-in", "zoom-out", "fit", "follow-turn", "camera-pull", "camera-lock", "camera-free", "camera-release", "cancel", "prompt-cancel", "order", "panel-close", "tools", "enlarge", "point", "draw", "draw-ttl", "draw-erase", "place-hidden", "measure-clear", "measure-copy", "hand-back", "hand-play", "hand-edit", "hand-area-clear", "hand-confirm", "hand-keep", "order-up", "order-down", "order-delay", "order-remove", "order-take", "order-back", "order-forward", "order-reset", "order-insert", "order-enemies-play", "order-enemies-pass", "order-companion", "confirm", ...BOARD_VALUE_CONTROLS] as const;
 export type BoardControlId = typeof BOARD_CONTROL_IDS[number];
 export type BoardControl = { id: BoardControlId; label: string; disabled: string | null; value?: string; options?: Array<{ value: string; label: string; disabled: string | null }>; input?: { value: string; numeric?: boolean } };
 export type BoardPanel = { title: string; lines: string[]; controls: BoardControl[]; boardInput?: boolean };
@@ -327,6 +358,7 @@ export function offeredBoardControl(hud: Pick<BoardHud, "controls" | "panel" | "
   ) ?? null;
 }
 export type HostMessage =
+  | { odm: number; type: "pc-style-result"; revision: string; ok: boolean }
   | { odm: number; type: "battlefield-ui"; mapId: string; revision: number; hud: BoardHud }
   | { odm: number; type: "action-menu"; revision: number; menu: BoardActionMenu | null }
   | { odm: number; type: "rendering"; active: boolean }
@@ -345,6 +377,7 @@ export type HostMessageBody = HostMessage extends infer T ? (T extends unknown ?
 
 // What the frame may send the page.
 export type ViewMessage =
+  | ({ type: "pc-style" } & StyleChoice)
   | { type: "ready"; nativeOnly?: boolean; actions?: boolean; battlefieldUi?: boolean; battlefieldTools?: boolean }
   | { type: "board-control"; revision: number; mapId: string; actionId: BoardControlId; value?: string }
   | { type: "board-draw"; revision: number; mapId: string; points: BoardPoint[] }
@@ -432,6 +465,13 @@ export function readViewMessage(raw: unknown): ViewMessage | null {
   if (message.odm !== BOARD_BRIDGE_VERSION) return null;
   const int = (value: unknown) => (typeof value === "number" && Number.isInteger(value) ? value : null);
   switch (message.type) {
+    case "pc-style": {
+      const input = { ...message };
+      delete input.odm;
+      delete input.type;
+      const choice = pcStyleChoice.safeParse(input);
+      return choice.success ? { type: message.type, ...choice.data } : null;
+    }
     case "ready":
       if (message.battlefieldTools !== undefined && typeof message.battlefieldTools !== "boolean") return null;
       if (message.battlefieldUi !== undefined && typeof message.battlefieldUi !== "boolean") return null;

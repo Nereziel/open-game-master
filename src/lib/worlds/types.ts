@@ -40,6 +40,15 @@ import { PACK_REALMS_MAX, packClimateSchema, packRealmSchema } from "@/lib/world
 // client-safe, so the editor that writes a pack can measure against it.
 export const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
 
+// The one-shots a creature of the pack is heard by, as cue ids. Held to their
+// shape alone here: the character builder and the campaign page load this
+// module, and checking the ids would hand both the whole sound catalog. The
+// ones this server knows are kept where they are read (bestiary/index.ts), so
+// a pack from a newer host still plays with one of its sounds unknown.
+const sting = z.string().trim().regex(/^[a-z][a-z0-9_]{0,39}$/).optional().catch(undefined);
+export const monsterSoundsSchema = z.object({ appearance: sting, threat: sting, movement: sting });
+export type MonsterSounds = z.infer<typeof monsterSoundsSchema>;
+
 // A reskin of something addressed by id (races, classes, backgrounds). The id
 // is canonical and never rewritten; only `name` changes what is displayed.
 const idReskin = z.object({
@@ -124,6 +133,7 @@ export const worldPackSchema = z.object({
         // type at overlay time when this is left empty.
         type: z.string().max(20).default(""),
         blurb: z.string().max(200).default(""),
+        sounds: monsterSoundsSchema.optional(),
       }),
     )
     .default([]),
@@ -199,10 +209,40 @@ export {
 // rule as a download.
 const registryThumbnailSchema = z.string().url().startsWith("https://").max(500).optional();
 
+// What a browser shows to choose by, all optional and all forgiving: an
+// index written before these fields, or one with a field this server cannot
+// read, still lists every entry, and the field reads as absent
+// (docs/worlds.md, "Browsing details"). Tags are short words to filter by;
+// the licence names the terms the work is shared under ("CC-BY-4.0", "own");
+// size is the download's bytes; description is the longer text the detail
+// view shows; updated is when it last changed.
+const registryDetails = {
+  tags: z
+    .array(z.unknown())
+    .transform((tags) => [...new Set(tags.flatMap((tag) => (typeof tag === "string" && tag.trim() ? [tag.replace(/\s+/g, " ").trim().toLowerCase().slice(0, 30)] : [])))].slice(0, 12))
+    .catch([])
+    .default([]),
+  licence: z.string().trim().max(60).catch("").default(""),
+  size: z.number().int().min(0).max(17_179_869_184).optional().catch(undefined),
+  description: z.string().trim().max(2000).catch("").default(""),
+  updated: z.string().trim().max(40).catch("").default(""),
+};
+
+// "license", the American spelling, is read as "licence": an index author
+// writes the one they know.
+function withLicence(raw: unknown): unknown {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const entry = raw as Record<string, unknown>;
+    if (entry.licence === undefined && entry.license !== undefined) return { ...entry, licence: entry.license };
+  }
+  return raw;
+}
+
 // One entry in a remote registry index. It is deliberately NOT the pack: a
 // browser listing must be cheap, and the manifest is only downloaded when
 // somebody installs it.
-export const registryEntrySchema = z.object({
+export const registryEntrySchema = z.preprocess(withLicence, z.object({
+  ...registryDetails,
   id: z.string().regex(/^[a-z][a-z0-9_]{2,49}$/),
   name: z.string().min(1).max(70),
   blurb: z.string().min(1).max(200),
@@ -220,12 +260,13 @@ export const registryEntrySchema = z.object({
   // never trusted to downgrade the transport.
   downloadUrl: z.string().url().startsWith("https://").max(500),
   thumbnail: registryThumbnailSchema,
-});
+}));
 
 // A prepared world (docs/vtt-parity-implementation-plan.md 12.3): a
 // workshop bundle the registry points at. Installing one creates a
 // workshop for the installing user, under the same notice a pack gets.
-export const registryBundleSchema = z.object({
+export const registryBundleSchema = z.preprocess(withLicence, z.object({
+  ...registryDetails,
   id: z.string().regex(/^[a-z][a-z0-9_]{2,49}$/),
   name: z.string().min(1).max(70),
   blurb: z.string().min(1).max(200),
@@ -235,7 +276,7 @@ export const registryBundleSchema = z.object({
   rightsHolder: z.string().trim().max(120).default(""),
   downloadUrl: z.string().url().startsWith("https://").max(500),
   thumbnail: registryThumbnailSchema,
-});
+}));
 export type RegistryBundle = z.infer<typeof registryBundleSchema>;
 
 export const registryIndexSchema = z.object({

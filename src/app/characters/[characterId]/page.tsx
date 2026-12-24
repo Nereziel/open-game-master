@@ -12,15 +12,19 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
-import { downloadCharacterSheetPdf } from "@/lib/pdf/download";
+import { characterSheetPdfBlob, downloadCharacterSheetPdf } from "@/lib/pdf/download";
+import { useShare } from "@/components/share/useShare";
+import { characterCard } from "@/lib/share/specs-logic";
+import { characterPlaceholder } from "@/lib/placeholders";
 import { useLocale, useT } from "@/lib/locale";
-import { contentName } from "@/lib/content/names";
+import { contentName, subclassName } from "@/lib/content/names";
 import type { CreateSheetInput } from "@/lib/schemas/sheet";
 import { CharacterPortrait, ui } from "@/lib/ui";
-import { offersImages, useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import { OfferCopies } from "@/components/MakeItYours";
 import { SheetSections, StorySoFar, type CharacterEvent } from "./SheetSections";
 import { currentQuery, navigateTo, workshopReturnPath } from "@/lib/navigation";
+import { ExtraFeatsDialog } from "./ExtraFeatsDialog";
 import { UseInCampaignDialog } from "./UseInCampaignDialog";
 import { slugOf } from "@/lib/language/text-logic";
 import { registerWorkshopClasses, workshopClassName } from "@/lib/classes/workshop-registry";
@@ -28,7 +32,7 @@ import { registerPackClasses, type PackClassTable } from "@/lib/classes/pack-cla
 import { registerBrowserSpecies } from "@/lib/srd/race-id";
 import { CharacterLoadProblem } from "./CharacterLoadProblem";
 import { loadCharacterAnswer, type CharacterLoadFailure } from "./edit/load-character";
-import { classWordsAfterLevel } from "@/lib/characters/class-words";
+import { classAndSubclassWords, isSplit } from "@/lib/characters/class-words";
 import type { WorkshopClass } from "@/lib/homebrew/class-data";
 
 // Where this character is playing; see src/lib/db/characters.ts.
@@ -97,11 +101,15 @@ export default function CharacterDetailPage({
   const [exportNote, setExportNote] = useState("");
   const [cropping, setCropping] = useState(false);
   const [seating, setSeating] = useState(false);
+  const [gifting, setGifting] = useState(false);
   const [painting, setPainting] = useState(false);
   const [portraitError, setPortraitError] = useState("");
   // "Paint one" only where the server has an image model to paint with.
-  const canPaint = offersImages(useCapabilities());
+  const capabilities = useCapabilities();
+  const canPaint = offersImages(capabilities);
+  const givesFeats = hostOffers(capabilities, "extraFeats");
   const pollCount = useRef(0);
+  const { share, dialog: shareDialog } = useShare();
 
   async function handleDownloadPdf() {
     if (!character) {
@@ -297,11 +305,69 @@ export default function CharacterDetailPage({
   }
 
   const sheet = character.sheet;
+  // Each class with its own subclass, and on a split its own levels.
+  const calling = classAndSubclassWords(
+    { ...character, classes: sheet?.classes },
+    (id) => workshopClassName(id) ?? contentName("classes", titleCase(id), locale),
+    (classId, subclass) => subclassName(classId, subclass, locale),
+  );
+  // The level-up sheet asks a character of several classes which one takes
+  // the level (issue 1589). A host older than a split made in the library
+  // is not asked to save one.
+  const levelsUp = character.level < 20 && (!isSplit({ classes: sheet?.classes }) || hostOffers(capabilities, "builderMulticlass"));
 
   // Everything but the primary action, once, for the kebab and for the
   // right-click or long press on the header. Each hint is the sentence the
   // old button carried as its tooltip.
+  const shareCard = () => {
+    // A character with no portrait shows the plate the page shows for them.
+    const portraitUrl = sheet.portrait?.url || characterPlaceholder({ race: character.race, class: character.class, gender: sheet.gender });
+    share({
+      kind: "card",
+      label: character.name,
+      spec: characterCard({
+        t,
+        character: {
+          name: character.name,
+          level: character.level,
+          species: contentName("species", character.raceLabel ?? titleCase(character.race), locale),
+          className: calling,
+          background: character.background ? contentName("backgrounds", character.backgroundLabel ?? titleCase(character.background), locale) : undefined,
+          portraitUrl,
+          hook: sheet.persona?.trait || sheet.backstory || "",
+          ac: sheet.ac,
+          maxHp: sheet.maxHp,
+          abilities: sheet.abilities,
+        },
+      }),
+      sources: portraitUrl ? { portrait: portraitUrl } : {},
+    });
+  };
   const actions: KebabItem[] = [
+    {
+      id: "share",
+      label: t("Share"),
+      hint: t("Make a picture of this character to post or send"),
+      glyph: "system-share",
+      onSelect: shareCard,
+    },
+    {
+      id: "share-pdf",
+      label: t("Share PDF"),
+      hint: t("Send this character sheet's PDF to another app"),
+      glyph: "system-share",
+      onSelect: () => {
+        share({
+          kind: "file",
+          label: character.name,
+          extension: "pdf",
+          make: async () => {
+            const { libraryToPdfCharacter } = await import("@/lib/pdf/character-sheet-pdf");
+            return characterSheetPdfBlob(libraryToPdfCharacter(character));
+          },
+        });
+      },
+    },
     {
       id: "pdf",
       label: pdfBusy ? t("Preparing...") : t("Download PDF", { context: "characters.action.pdf" }),
@@ -380,6 +446,7 @@ export default function CharacterDetailPage({
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-4 sm:p-6">
       <AppHeader />
+      {shareDialog}
       <ContextMenu items={actions} label={character.name} className={cn(ui.card, "ornate texture-noise mb-4 p-4 sm:p-5")}>
         <Link href={backTo ?? "/characters"} className="-my-1 inline-flex min-h-10 items-center gap-1.5 text-sm text-stone-400 hover:text-amber-200">
           <ArrowLeft className="size-4" /> {backTo ? t("Back to the workshop") : t("Back to your characters")}
@@ -425,10 +492,7 @@ export default function CharacterDetailPage({
                 {t("Level {level}", { level: character.level })}
               </span>
               {contentName("species", character.raceLabel ?? titleCase(character.race), locale)}{" "}
-              {classWordsAfterLevel({ ...character, classes: character.sheet?.classes }, (id) =>
-                workshopClassName(id) ?? contentName("classes", titleCase(id), locale),
-              )}
-              {character.subclass ? ` (${character.subclass})` : ""}
+              {calling}
               {character.background
                 ? ` · ${contentName("backgrounds", character.backgroundLabel ?? titleCase(character.background), locale)}`
                 : ""}
@@ -475,10 +539,8 @@ export default function CharacterDetailPage({
           </button>
           {/* Levelling is the change made most often; it opens the level-up
               sheet (backlog F7), only what the next level brings, instead of
-              making the player find the level field.
-              A multiclass split levels at a table, where the class is
-              chosen. */}
-          {character.level < 20 && (character.sheet?.classes ?? []).length <= 1 ? (
+              making the player find the level field. */}
+          {levelsUp ? (
             <Link
               href={`/characters/${characterId}/edit?levelUp=1`}
               className={cn(ui.btnSecondary, "order-3 min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:order-none sm:flex-none sm:basis-auto")}
@@ -515,7 +577,7 @@ export default function CharacterDetailPage({
       </ContextMenu>
 
       <OfferCopies>
-        <SheetSections sheet={sheet} level={character.level} />
+        <SheetSections sheet={sheet} level={character.level} onExtraFeats={givesFeats ? () => setGifting(true) : undefined} />
       </OfferCopies>
       <div className="mt-4">
         <StorySoFar events={events} />
@@ -529,6 +591,16 @@ export default function CharacterDetailPage({
           role={character.role}
           seatedIn={(character.campaigns ?? []).map((assignment) => assignment.campaignId)}
           onClose={() => setSeating(false)}
+        />
+      ) : null}
+
+      {gifting ? (
+        <ExtraFeatsDialog<LibraryCharacter>
+          characterId={characterId}
+          sheet={sheet}
+          level={character.level}
+          onSaved={setCharacter}
+          onClose={() => setGifting(false)}
         />
       ) : null}
 

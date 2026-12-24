@@ -6,6 +6,63 @@ import { CHARGED_RUN, type CatalogEntry } from "@/lib/dm/catalog-types";
 import { REASON_FIELD as REASON } from "@/lib/dm/catalog-vocab";
 
 export const BOARD_ADJUDICATIONS: CatalogEntry[] = [
+  // The AI GM's hand on what the players see of the board (board-secrets.ts).
+  // A person has the token HUD, the fight tracker and the map studio for the
+  // same flags; this is the one call that does all three, by name.
+  {
+    name: "hide_or_reveal",
+    label: "Hide or reveal on the map",
+    category: "combat",
+    summary: "Keeps a creature, a marker or a secret door off the players' map, or shows it to them.",
+    // The console's fight is its board; out of one, the map studio and the
+    // token's own Hide and Reveal hold the same flags.
+    needsEncounter: true,
+    fields: [
+      {
+        name: "target",
+        label: "What",
+        kind: "text",
+        required: true,
+        placeholder: "Goblin 2",
+        help: "A creature's name as the board shows it, a marker's words, or door. New words with a square below put a new marker there.",
+      },
+      { name: "hidden", label: "Hide it", kind: "boolean", help: "Off: show it to the players. On: keep it from them." },
+      { name: "x", label: "Column", kind: "number", min: 0, max: 200, help: "A door's square, or where a new marker goes, counted from 0 at the left." },
+      { name: "y", label: "Row", kind: "number", min: 0, max: 200, help: "Counted from 0 at the top." },
+    ],
+  },
+  // The same hand on the ground itself (shift-ground.ts). A person draws a
+  // moving part with its squares in the map panel; this is the quick one.
+  {
+    name: "shift_ground",
+    label: "Change the ground",
+    category: "combat",
+    summary: "Opens a pit, floods a room, raises a wall or drops a bridge on the map, or works one of its moving parts.",
+    needsEncounter: true,
+    fields: [
+      { name: "part", label: "Moving part", kind: "text", placeholder: "Drawbridge", help: "One already on this map, by its name. Empty: change the squares below." },
+      { name: "undo", label: "Put it back", kind: "boolean", help: "With a part named: the way it was before." },
+      {
+        name: "to",
+        label: "Squares become",
+        kind: "select",
+        options: [
+          { value: "pit", label: "A pit" },
+          { value: "chasm", label: "A chasm" },
+          { value: "water", label: "Water" },
+          { value: "wall", label: "Wall" },
+          { value: "difficult", label: "Rough ground" },
+          { value: "floor", label: "Clear floor" },
+        ],
+      },
+      { name: "x", label: "Column", kind: "number", min: 0, max: 200, help: "One corner of the squares, counted from 0 at the left." },
+      { name: "y", label: "Row", kind: "number", min: 0, max: 200, help: "Counted from 0 at the top." },
+      { name: "x2", label: "To column", kind: "number", min: 0, max: 200, help: "The opposite corner. Empty: one square." },
+      { name: "y2", label: "To row", kind: "number", min: 0, max: 200 },
+      { name: "hidden", label: "Only when stepped on", kind: "boolean", help: "The floor looks sound until someone steps there." },
+      { name: "name", label: "Called", kind: "text", placeholder: "Rotten floor", help: "What the table reads when it goes." },
+    ],
+  },
   {
     name: "summon_pet",
     label: "Summon a pet",
@@ -205,7 +262,9 @@ export const BOARD_ADJUDICATIONS: CatalogEntry[] = [
     needsEncounter: true,
     fields: [
       { name: "actor", label: "Enemy", kind: "enemy", required: true },
-      { name: "verb", label: "Plans to", kind: "text", required: true, placeholder: "Longsword" },
+      // The board words the sentence around this by its kind (intent.ts
+      // intentSentence), so it is a name, and only a move is a verb.
+      { name: "verb", label: "Plan", kind: "text", required: true, placeholder: "Longsword", help: "The name of an attack, spell or ability. A move is written as a verb: Retreat." },
       {
         name: "kind",
         label: "Kind",
@@ -217,7 +276,7 @@ export const BOARD_ADJUDICATIONS: CatalogEntry[] = [
           { value: "move", label: "A move" },
           { value: "other", label: "Something else" },
         ],
-        help: "When the plan is not one of its attacks; picks the badge.",
+        help: "When the plan is not one of its attacks; picks the badge and how the board words the plan.",
       },
       { name: "target", label: "Mark", kind: "character", help: "Leave empty when there is no single mark." },
       { name: "expected", label: "Expected damage", kind: "number", min: 0, max: 9999, help: "Empty uses the named attack's average. Only seats that see enemy numbers are shown it." },

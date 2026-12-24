@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import { memo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
 import { useT } from "@/lib/locale";
@@ -29,7 +30,7 @@ export type PanelTabDef = [PanelTab, string, LucideIcon, string];
 // Story; bonds are grouped per character exactly like the roster, so they
 // live under Party. Keeping them here rather than in the rail is what stops
 // the header overflowing in a 320px panel.
-export type StorySection = "story" | "quests" | "timeline" | "facts" | "log";
+export type StorySection = "story" | "sessions" | "codex" | "quests" | "news" | "secrets" | "clocks" | "timeline" | "facts" | "log" | "transcript";
 export type PartySection = "party" | "bonds" | "factions" | "market";
 
 export type SubTabDef<T extends string> = [T, string, LucideIcon];
@@ -157,11 +158,20 @@ export function tabAccentClass(tab: PanelTab, active: boolean): string {
 // matches the ember accent above.
 export function tabBadgeClass(tab: PanelTab): string {
   return cn(
-    "absolute right-1.5 top-1 rounded-full bg-gradient-to-b px-1 text-[9px] font-semibold",
+    "absolute right-1.5 top-1 rounded-full bg-gradient-to-b px-1 text-(length:--text-mark) font-semibold",
     tab === "lead"
       ? "from-ember-300 to-ember-500 text-stone-950 shadow-glow-ember"
       : "from-amber-300 to-amber-500 text-amber-950 shadow-glow-gold",
   );
+}
+
+// The panel a link named with ?panel=, among those a link may open. Read
+// through the router's search params rather than window.location: the apps
+// keep their own history (their next/navigation shim), so the window's
+// address there is the shell's, not the table's.
+function linkedPanel(query: URLSearchParams | null): PanelTab | null {
+  const wanted = query?.get("panel");
+  return wanted === "story" || wanted === "party" || wanted === "dm" || wanted === "world" ? wanted : null;
 }
 
 // Owns which panel tab is active (shared by rail and mobile) and which column
@@ -179,8 +189,28 @@ export function useSessionTabs({
   // stale selection falls back exactly as battle does when the map goes.
   isLead: boolean;
 }) {
-  const [panelTab, setPanelTab] = useState<PanelTab>("party");
-  const [mobileView, setMobileView] = useState<MobileView>("chat");
+  // A link that names a panel (the Next session page's lines, a filled
+  // clock's notice: ?panel=story&section=clocks) opens on it. The table is
+  // drawn only in the browser, once its stream has loaded, so the address
+  // is there to read when these first take their values.
+  const query = useSearchParams();
+  const linked = linkedPanel(query);
+  const [panelTab, setPanelTab] = useState<PanelTab>(() => linked ?? "party");
+  const [mobileView, setMobileView] = useState<MobileView>(() => (linked ? "panel" : "chat"));
+  // A link followed while the table is already open (a clock notice's "Open
+  // the clocks") changes only the query, so the table stays mounted and the
+  // initial values above are not read again. Keyed on the whole query, which
+  // a notice makes its own (&clock=), so it opens the panel even when the
+  // address already named it. State-from-props during render.
+  const linkKey = query?.toString() ?? "";
+  const [seenLink, setSeenLink] = useState(linkKey);
+  if (linkKey !== seenLink) {
+    setSeenLink(linkKey);
+    if (linked) {
+      setPanelTab(linked);
+      setMobileView("panel");
+    }
+  }
 
   // "Message" on a party card jumps to the chat tab; SideChatPanel opens the
   // 1:1 thread from the same request. State-from-props during render, per
@@ -222,7 +252,7 @@ export function useSessionTabs({
 // 1px sides and 0.06em tracking leave "Battle", the widest, whole on a 320px
 // phone. This is the bar's one rule for it (session.css sets none).
 const BAR_CELL = "min-w-0 shrink-0 grow basis-0 px-px";
-const BAR_LABEL = "eyebrow w-full truncate text-center text-[9px] leading-tight tracking-[0.06em]";
+const BAR_LABEL = "eyebrow w-full truncate text-center text-[min(var(--text-caps),2.9vw)] leading-tight tracking-[0.02em]";
 
 function BottomTabBarInner({
   tabs,
@@ -267,7 +297,7 @@ function BottomTabBarInner({
   const ActiveIcon = shownActive?.[2];
   return (
     <>
-      <nav className="cine-bottombar glass no-scrollbar flex items-stretch gap-1 overflow-x-auto border-t border-stone-700/40 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 lg:hidden">
+      <nav className="cine-bottombar glass no-scrollbar flex items-stretch gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-t border-stone-700/40 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 lg:hidden">
         <button
           type="button"
           onClick={onSelectChat}

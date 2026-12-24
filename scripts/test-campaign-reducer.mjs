@@ -269,6 +269,33 @@ test("a realm's map changed reaches the seats viewing that realm, and a realm li
   assert.equal(listed.realmsVersion, home.realmsVersion + 1);
 });
 
+test("a seat keeps the translations into its own language, and only while the words are the same", () => {
+  const line = { id: "m1", seq: 1, authorType: "dm", content: "The gate opens." };
+  const snapshot = {
+    lastSeq: 10,
+    dmStatus: "idle",
+    messages: [line],
+    campaign: { id: "c1", gameSettings: { tableLanguage: "english" } },
+    storyLanguage: { reader: { locale: "zh", chosen: true, browser: ["zh"] }, cost: "free", languages: [] },
+  };
+  const seat = campaignReducer(loaded, { type: "snapshot", payload: snapshot });
+  const working = campaignReducer(seat, event("message_translating", { messageId: "m1", locale: "zh", state: "working" }));
+  assert.deepEqual(working.translating, { m1: "working" });
+  assert.deepEqual(campaignReducer(seat, event("message_translating", { messageId: "m1", locale: "ru", state: "working" })).translating, {});
+  const translation = { locale: "zh", content: "门开了。" };
+  const told = campaignReducer(working, event("message_translated", { messageId: "m1", ...translation }, 11));
+  assert.deepEqual([told.messages[0].translation, told.messages[0].content, told.translating], [translation, "The gate opens.", {}]);
+  const other = campaignReducer(told, event("message_translated", { messageId: "m1", locale: "ru", content: "Ворота открываются." }, 12));
+  assert.deepEqual([other.messages[0].translation, other.lastSeq], [translation, 12], "another seat's language is let pass");
+  const pictured = campaignReducer(told, event("message_updated", { message: { ...line, imageUrl: "/x.webp" } }, 12));
+  assert.deepEqual(pictured.messages[0].translation, translation, "a picture landing keeps it");
+  const edited = campaignReducer(told, event("message_updated", { message: { ...line, content: "The gate stays shut." } }, 12));
+  assert.equal(edited.messages[0].translation, undefined, "new words wait for their own");
+  const english = campaignReducer(loaded, { type: "snapshot", payload: { ...snapshot, storyLanguage: { ...snapshot.storyLanguage, reader: { locale: "en", chosen: true, browser: ["en"] } } } });
+  assert.equal(campaignReducer(english, event("message_translated", { messageId: "m1", ...translation }, 11)).messages[0].translation, undefined);
+  assert.deepEqual(campaignReducer(seat, event("story_languages", { languages: ["ru", "zh"] })).storyLanguage.languages, ["ru", "zh"]);
+});
+
 test("every table event the reducer handles is one the stream listens for", () => {
   // A case for a type the EventSource never subscribes to is dead: the
   // travel formation (issue 230) saved but showed nothing until a reload.
@@ -380,6 +407,22 @@ test("a revealed roll is staged for a seat that never held it, not for its rolle
   const other = campaignReducer(loaded, event("roll_result", { roll: hidden, source: "digital" }, 11));
   const shown = campaignReducer(other, event("roll_result", { roll: { ...secret, visibility: "public" }, source: "digital", revealed: true }, 12));
   assert.deepEqual(shown.recentRolls.map((entry) => entry.seq), [11, 12], "news to a seat that held it hidden");
+});
+
+test("older lines brought in for a jump stay in seq order and survive the next line", () => {
+  const line = (seq) => ({ id: `m${seq}`, seq, authorType: "dm", content: `line ${seq}`, createdAt: "" });
+  const recent = Array.from({ length: 200 }, (_, index) => line(300 + index));
+  const held = campaignReducer(loaded, { type: "snapshot", payload: { lastSeq: 499, messages: recent } });
+  const older = [line(120), line(121), line(299)];
+  const joined = campaignReducer(held, { type: "olderMessages", messages: [...older, line(300)] });
+  assert.equal(joined.messages.length, 203, "one copy of a line already held");
+  assert.deepEqual(joined.messages.slice(0, 3).map((message) => message.seq), [120, 121, 299]);
+  assert.equal(campaignReducer(held, { type: "olderMessages", messages: [] }), held);
+  // A new line no longer cuts back to two hundred under the reader.
+  const next = campaignReducer(joined, event("message_added", { message: line(500) }, 500));
+  assert.equal(next.messages.length, 203);
+  assert.equal(next.messages[0].seq, 121, "the oldest makes room, the rest stay");
+  assert.equal(next.messages.at(-1).seq, 500);
 });
 
 console.log(`\n${passed} campaign reducer tests passed.`);

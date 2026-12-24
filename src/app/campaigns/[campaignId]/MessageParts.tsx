@@ -1,4 +1,13 @@
 "use client";
+import { hasPlural, hasMessage } from "@/lib/i18n/translate";
+import { useShare } from "@/components/share/useShare";
+import { useShareCampaign } from "@/components/share/share-context";
+import { shareAction } from "@/components/share/share-action";
+import { passageCard } from "@/lib/share/specs-logic";
+import { pluralOf } from "@/lib/messages-logic";
+import { useCalendarReading } from "@/lib/dm/calendar-reading";
+import { storedDateWords } from "@/lib/dm/calendar-words";
+import type { CalendarDefinition } from "@/lib/dm/calendar";
 import type { Locale } from "../../../lib/i18n/translate.ts";
 
 import { isOocAnswer } from "@/lib/dm/ooc-question";
@@ -12,10 +21,14 @@ import { useFaceChain } from "@/app/campaigns/[campaignId]/useFaceChain";
 import { useFaceSize } from "@/app/campaigns/[campaignId]/useFaceSize";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
-import { contentName } from "@/lib/content/names";
+import { playedSentenceWords } from "@/lib/battlemap/played-sentence-words";
+import { TURN_CHANGE_WORDS } from "@/lib/dm/turn-rows-logic";
+import { contentName, partyIdentityName } from "@/lib/content/names";
 import { playerFaces } from "@/lib/speaker-faces";
+import { translateMoveLine } from "@/lib/battlemap/move-note-words";
 import {
   ADVENTURE_BEGINS_NOTE,
+  haltedTurnPrefix,
   JOIN_NOTE_PREFIX,
   LEAD_NOTE_PREFIX,
   RECAP_PREFIX,
@@ -33,16 +46,19 @@ import {
 } from "@/app/campaigns/[campaignId]/MessageActions";
 import type { SystemGlyph } from "@/lib/system-glyphs";
 import { PACT_REVEAL_PREFIX } from "@/lib/dm/pact-logic";
+import { translateHaltedReason } from "@/lib/halted-reason-logic";
 import { kitButtonClass } from "@/app/campaigns/[campaignId]/PanelKit";
 import { CardReturnedNote } from "@/app/campaigns/[campaignId]/CardReturnedNote";
 import { variantUrl } from "@/lib/image-variant-url";
+import { TranslationNote, useShownWords } from "@/app/campaigns/[campaignId]/translated-words";
 
 // The transcript's smaller voices: the table's own notices and what the
 // players say. The DM's passage, the hero of the screen, is MessageItem.tsx.
 
-type T = (key: string, vars?: Record<string, string | number>) => string;
+type T = ((key: string, vars?: Record<string, string | number>) => string) & { locale?: Locale };
 
-export function copyAction(t: T, message: CampaignMessage): MessageAction {
+// `text`: the words the reader has in front of them, a translation included.
+export function copyAction(t: T, message: CampaignMessage, text = message.content): MessageAction {
   return {
     id: "copy",
     name: t("Copy text"),
@@ -51,7 +67,7 @@ export function copyAction(t: T, message: CampaignMessage): MessageAction {
     glyph: "ui-duplicate",
     icon: <Copy className="size-3.5" />,
     onSelect: () => {
-      void copyText(message.content);
+      void copyText(text);
     },
   };
 }
@@ -96,13 +112,14 @@ export function reportAction(t: T, message: CampaignMessage, onReport: (message:
 const ADVENTURE_BEGINS_DM_LINE = `${ADVENTURE_BEGINS_NOTE} The Game Master opens the scene.`;
 
 export function translateDuration(t: T, raw: string): string {
-  return raw.replace(/(?<!\p{L})(\d+)\s+(week|weeks|day|days|hour|hours|minute|minutes)(?!\p{L})/gu, (_, n, unit) => {
+  return raw.replace(/(?<![\p{L}\d.,])(\d+(?:\.\d+)?)\s+(week|weeks|day|days|hour|hours|minute|minutes)(?!\p{L})/gu, (_, n, unit) => {
     const base = unit.replace(/s$/, "");
-    return t(Number(n) === 1 ? `{n} ${base}` : `{n} ${base}s`, { n });
+    return hasPlural(t.locale ?? "en", `{count} ${base}`, `{count} ${base}s`) ? pluralOf(t)(`{count} ${base}`, `{count} ${base}s`, { count: Number(n) }) : t(Number(n) === 1 ? `{n} ${base}` : `{n} ${base}s`, { n });
   });
 }
 
-export function translateCalendarDate(t: T, raw: string): string {
+export function translateCalendarDate(t: T, raw: string, calendar?: CalendarDefinition | null): string {
+  if (hasMessage(t.locale, "{day} {month}, year {year}{suffix} ({time})")) return storedDateWords(t, raw, calendar);
   const DAYS = ["Firstday", "Seconday", "Midweek", "Fourthday", "Fifthday", "Restday", "Midday"];
   const MONTHS = [
     "Deepwinter", "Frostmoon", "Thaw", "Greening", "Bloom", "Seedfall",
@@ -122,9 +139,9 @@ export function translateCalendarDate(t: T, raw: string): string {
   return dateStr;
 }
 
-function translateCalendarClause(t: T, raw: string): string {
+function translateCalendarClause(t: T, raw: string, calendar?: CalendarDefinition | null): string {
   return raw.replace(/It is now ([^.\n]*\b(?:year \d+|Day \d+)\b[^.\n]*)\./g, (_: string, rest: string) =>
-    t("It is now {date}.", { date: translateCalendarDate(t, rest) }),
+    t("It is now {date}.", { date: translateCalendarDate(t, rest, calendar) }),
   );
 }
 
@@ -164,7 +181,42 @@ function translateConditionWord(t: T, word: string): string {
   return MAP[word] ? t(MAP[word]) : word;
 }
 
-export function translateSystemNote(t: T, raw: string): string {
+// A join marker is provenance; its backstory and all names stay literal.
+export function translatePartyNote(t: T, raw: string, join = false): string {
+  const locale = t.locale ?? "en";
+  if (!hasMessage(locale, "{name}, {identity}, joins the party{replaced}.")) return raw;
+  if (join) {
+    const match = /^(.*), a (.+), joins the party(?:, taking the place of (.*), who fell)?\.(.*) Introduce them into the scene at the next natural moment\.$/.exec(raw);
+    if (match) return t("{name}, {identity}, joins the party{replaced}.", { name: match[1], identity: partyIdentityName(match[2], locale), replaced: match[3] ? t(", taking the place of {name}, who fell", { name: match[3] }) : "" }) + match[4].replace(/^ Their backstory: /, () => t(" Their backstory: ")) + " " + t("Introduce them into the scene at the next natural moment.");
+  }
+  const companion = /^(?:(.+) brings a companion into the party|A companion joins the party): (.+), a (.+)\. Introduce them into the scene at the next natural moment\.$/.exec(raw);
+  if (companion) return (companion[1] ? t("{bringer} brings a companion into the party: {name}, {identity}.", { bringer: companion[1], name: companion[2], identity: partyIdentityName(companion[3], locale) }) : t("A companion joins the party: {name}, {identity}.", { name: companion[2], identity: partyIdentityName(companion[3], locale) })) + " " + t("Introduce them into the scene at the next natural moment.");
+  const lent = /^([^\n]+?) plays ([^\n]+?) for now, in ([^\n]+)'s place\.$/.exec(raw);
+  if (lent && raw.split(" plays ").length === 2 && raw.split(" for now, in ").length === 2) return t("{who} plays {name} for now, in {owner}'s place.", { who: lent[1], name: lent[2], owner: lent[3] });
+  const back = /^([^\n]+?) is back in ([^\n]+)'s hands\.$/.exec(raw);
+  if (back && raw.split(" is back in ").length === 2) return t("{name} is back in {owner}'s hands.", { name: back[1], owner: back[2] });
+  const end = /^The session is over: ([^\n]+) back in their own players' hands\.$/.exec(raw);
+  if (end) return t("The session is over: {names} back in their own players' hands.", { names: end[1] });
+  return raw;
+}
+
+export function translateSystemNote(t: T, raw: string, calendar?: CalendarDefinition | null): string {
+  if (hasMessage(t.locale, "Session {n} begins.") || hasMessage(t.locale, "{name}, {identity}, joins the party{replaced}.")) {
+    const party = translatePartyNote(t, raw);
+    if (party !== raw) return party;
+    const session = /^Session (\d+) (begins|ends)\.$/.exec(raw);
+    if (session) return t(session[2] === "begins" ? "Session {n} begins." : "Session {n} ends.", { n: session[1] });
+  }
+  // A halted turn's notice once its Retry was taken (HaltedTurnBanner shows
+  // it before): the lead, and the reason where the catalog carries it.
+  const halted = haltedTurnPrefix(raw);
+  if (halted) {
+    return t("The GM ran into a problem: {reason}", { reason: translateHaltedReason(t, raw.slice(halted.length)) });
+  }
+  // An opportunity attack on a walk: the board's own note, posted here too
+  // (src/lib/dm/opportunity.ts tableNote), read the same way.
+  const moved = translateMoveLine(t, raw);
+  if (moved !== raw) return moved;
   if (raw === "The fight is over.") return t("The fight is over.");
   if (raw === "Every character is down and none can rise on their own.") {
     return t("Every character is down and none can rise on their own.");
@@ -219,6 +271,13 @@ export function translateSystemNote(t: T, raw: string): string {
       : t("Act {n} begins.", { n: m[1] });
     return `${head}${m[3]}`;
   }
+  // Things moved in or out of the party stash (src/lib/dm/party-stash-logic.ts stashNote).
+  m = /^(.+?) puts (.+) in the party stash and takes (.+)\.$/.exec(raw);
+  if (m) return t("{name} puts {put} in the party stash and takes {took}.", { name: m[1], put: m[2], took: m[3] });
+  m = /^(.+?) puts (.+) in the party stash\.$/.exec(raw);
+  if (m) return t("{name} puts {things} in the party stash.", { name: m[1], things: m[2] });
+  m = /^(.+?) takes (.+) from the party stash\.$/.exec(raw);
+  if (m) return t("{name} takes {things} from the party stash.", { name: m[1], things: m[2] });
   m = /^([^.\n]+?) mounts up: (.+)\.$/.exec(raw);
   if (m) {
     return t("{name} mounts up: {mount}.", { name: m[1], mount: translateMountDesc(t, m[2]) });
@@ -271,6 +330,13 @@ export function translateSystemNote(t: T, raw: string): string {
     return t("{mount} goes down and {rider} falls with it.", { mount: m[1], rider: m[2] });
   }
   let out = raw;
+  // Gated on the travel line alone: "Skipped enemy turns resolve
+  // automatically:" is in every catalog (and is read further down for all of
+  // them), so French read "The party travels for 3 jours" through this.
+  if (hasMessage(t.locale, "The party travels for {duration}")) {
+    out = out.replace(/^The party travels(?: for (\d+(?:\.\d+)? (?:minutes?|hours?|days?|weeks?)))?(?=[:.])/, (_, duration) => duration ? t("The party travels for {duration}", { duration: translateDuration(t, duration) }) : t("The party travels"));
+    out = out.replace(/^Skipped enemy turns resolve automatically:/, () => t("Skipped enemy turns resolve automatically:"));
+  }
   out = out.replace(/^The party takes a short rest \(([^)]+)\)/, (_, dur) =>
     t("The party takes a short rest ({duration})", { duration: translateDuration(t, dur) }),
   );
@@ -305,7 +371,7 @@ export function translateSystemNote(t: T, raw: string): string {
   out = out.replace(/It is now ([^']+)'s turn\./g, (_, ch) =>
     t("It is now {character}'s turn.", { character: ch }),
   );
-  out = translateCalendarClause(t, out);
+  out = translateCalendarClause(t, out, calendar);
   out = out.replace(/([^.\n]+?) ends their turn\./g, (_, ch) =>
     t("{character} ends their turn.", { character: ch.trim() }),
   );
@@ -440,6 +506,14 @@ export function translateSystemNote(t: T, raw: string): string {
   return out;
 }
 
+// A player's line as it is shown: the sentence a played card wrote reads in
+// the reader's language (played-sentence-words.ts); table talk and anything
+// the player typed stay theirs.
+export function playerLineWords(t: T, locale: Locale, message: Pick<CampaignMessage, "content" | "intent">): string {
+  if (message.content.startsWith("(ooc)")) return message.content;
+  return playedSentenceWords(t, locale, message.content, message.intent) ?? translatePlayerAction(t, locale, message.content);
+}
+
 // Translates engine-bound English sentences emitted by `composeSentence` at
 // display time so the campaign chat log renders in the user's locale without
 // changing the stored English action prose that the DM engine parses.
@@ -516,6 +590,9 @@ function translateActionTail(t: T, locale: Locale, tail: string): string {
     "If it misses, I use Stroke of Luck.",
     "If it hits, I use Hurl Through Hell.",
     "I trade its advantage for Rapid Strike.",
+    "I trade accuracy for damage on it.",
+    "I spend a luck point on it.",
+    "If it is a critical hit, I stun them instead of doubling the damage.",
     "If it hits, Open Hand Technique knocks them prone.",
     "If it hits, Open Hand Technique pushes them away.",
     "If it hits, Open Hand Technique takes their reactions.",
@@ -536,11 +613,12 @@ function translateActionTail(t: T, locale: Locale, tail: string): string {
 
 export function SystemMessage({ content, glyph }: { content: string; glyph?: SystemGlyph }) {
   const t = useT();
+  const calendar = useCalendarReading();
   if (content.startsWith(LEAD_NOTE_PREFIX)) {
     return (
       <div data-tone="ember" className="panel session-banner-card rounded-xl border-ember-500/40">
         <SectionHead title={t("Party lead")} glyph="tab-lead" level="h4" className="mb-1" />
-        <p className="text-sm text-amber-100/90">{content.slice(LEAD_NOTE_PREFIX.length)}</p>
+        <p className="text-sm text-amber-100/90">{content.slice(LEAD_NOTE_PREFIX.length) === "Introduce the newly joined character into the scene now." ? t("Introduce the newly joined character into the scene now.") : content.slice(LEAD_NOTE_PREFIX.length)}</p>
       </div>
     );
   }
@@ -576,7 +654,7 @@ export function SystemMessage({ content, glyph }: { content: string; glyph?: Sys
       ? t("The party is assembled and the adventure begins.")
       : content === ADVENTURE_BEGINS_DM_LINE
         ? t("The party is assembled and the adventure begins. The Game Master opens the scene.")
-        : translateSystemNote(t, systemNoteWords(content));
+        : translateSystemNote(t, translatePartyNote(t, systemNoteWords(content), join), calendar);
   return (
     <p className="session-sysline">
       <GameIcon icon={{ kind: "glyph", key: join ? "system-party" : (glyph ?? "cue-bell") }} size="size-6" />
@@ -642,7 +720,14 @@ export function PlayerMessage({
   // speaker line: "Player" is the stand-in, read in the interface's language.
   const t = useT();
   const locale = useLocale();
+  const { share, dialog: shareDialog } = useShare();
+  const where = useShareCampaign();
   const fallbackName = t("Player");
+  const shown = useShownWords(message);
+  const ooc = message.content.startsWith("(ooc)");
+  // The table's own words are put into the reader's language by rule
+  // (playerLineWords); a line the server already translated is shown as it is.
+  const body = ooc || !shown.isTable ? shown.text : playerLineWords(t, locale, message);
   const sheet: TranscriptSheet | undefined = message.characterId
     ? sheetsById.get(message.characterId)
     : message.userId
@@ -653,7 +738,19 @@ export function PlayerMessage({
   const [portraitUrl, onFaceError] = useFaceChain(
     playerFaces({ sheet, avatarUrl: message.userId ? membersById.get(message.userId)?.avatar?.url : undefined, userId: message.userId }),
   );
-  const actions: MessageAction[] = [copyAction(t, message)];
+  const actions: MessageAction[] = [
+    shareAction(t, () => {
+      const name = sheet?.name ?? fallbackName;
+      share({
+        kind: "card",
+        label: name,
+        spec: passageCard({ t, text: ooc ? body.slice(5).trim() : body, speaker: name, portraitUrl, campaignName: where?.campaignName }),
+        sources: portraitUrl ? { portrait: portraitUrl } : {},
+        campaignId: where?.campaignId,
+      });
+    }),
+    copyAction(t, message, body),
+  ];
   if (onReport && !mine && message.userId) {
     actions.push(reportAction(t, message, onReport, false));
   }
@@ -674,8 +771,6 @@ export function PlayerMessage({
   // megabytes each, the moment it opened.
   // eslint-disable-next-line @next/next/no-img-element
   const face = portraitUrl ? <img src={variantUrl(portraitUrl, 256)} alt="" onError={onFaceError} /> : null;
-  const ooc = message.content.startsWith("(ooc)");
-  const body = ooc ? message.content : translatePlayerAction(t, locale, message.content);
   // The portrait as tall as the name and bubble beside it (useFaceSize).
   const [faceStyle, textColumn] = useFaceSize<HTMLDivElement>();
   return (
@@ -696,6 +791,7 @@ export function PlayerMessage({
         )
       ) : null}
       <div ref={textColumn} className="min-w-0">
+        {shareDialog}
         <p className="mb-1 flex items-center justify-end gap-1.5 text-right">
           <MessageActions actions={actions} menuLabel={t("{name}: message actions", { name: sheet?.name ?? fallbackName })} quiet />
           <span className="session-speaker truncate">{sheet?.name ?? fallbackName}</span>
@@ -703,6 +799,7 @@ export function PlayerMessage({
         <div className={cn("session-bubble", ooc && "session-bubble-ooc")}>
           <p className="whitespace-pre-wrap text-pretty">{body}</p>
         </div>
+        <TranslationNote message={message} shown={shown} className="justify-end" />
         {message.cardReturned ? <CardReturnedNote message={message} mine={mine} name={sheet?.name ?? t("the player")} /> : null}
       </div>
     </ContextMenu>
@@ -713,6 +810,11 @@ export function PlayerMessage({
 // "The fight changes: ...") for the EventLog at display time.
 function translateChangePart(t: T, part: string): string {
   const counted = /^(\d+)\s+(.+)$/.exec(part.trim());
+  if (counted) {
+    const pairs = [...Object.values(TURN_CHANGE_WORDS), ["creature", "creatures"], ["token", "tokens"], ["effect", "effects"], ["dropped item", "dropped items"], ["record", "records"]];
+    const pair = pairs.find(([one, more]) => counted[2] === one || counted[2] === more);
+    if (pair && hasPlural(t.locale ?? "en", `{count} ${pair[0]}`, `{count} ${pair[1]}`)) return pluralOf(t)(`{count} ${pair[0]}`, `{count} ${pair[1]}`, { count: Number(counted[1]) });
+  }
   return counted ? t(`{count} ${counted[2]}`, { count: counted[1] }) : t(part.trim());
 }
 

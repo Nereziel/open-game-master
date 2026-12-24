@@ -206,7 +206,7 @@ function targetArgs(intent: MessageIntent): Record<string, unknown> {
 // ride under pc_attack's own names); a spell at one enemy, on one ally or on
 // oneself whose tool the content names; a class feature; the basic actions;
 // a reaction to a hit; a thing drawn, dropped, handed over or drunk. The turn
-// runs it before the narrator is asked (src/lib/dm/turn.ts directCards), so
+// runs it before the narrator is asked (src/lib/dm/turn-cards.ts directCards), so
 // the dice land at once and the first model call narrates from the result,
 // and a human DM's own card resolves on the spot (the actions route).
 //
@@ -285,7 +285,9 @@ export function directCardCall(intent: MessageIntent, characterId: string, conte
           if (context.beam && inFight && atEnemy(intent)) {
             return { name: "cast_at_enemy", args: { characterId, targetEnemyId: intent.targetId, spell } };
           }
-          return inFight && atEnemy(intent) ? { name: "pc_attack", args: { characterId, targetEnemyId: intent.targetId, spell, ...level } } : null;
+          // A workshop action's weapon strike carries Divine Smite as a
+          // swing does (hand-actions.ts ridden); any other rider is no call.
+          return inFight && atEnemy(intent) && riderArgs(intent) ? { name: "pc_attack", args: { characterId, targetEnemyId: intent.targetId, spell, ...level, ...riderArgs(intent) } } : null;
         case "save":
         case "auto":
           return inFight && atEnemy(intent)
@@ -592,7 +594,7 @@ export function directCardCalls(intent: MessageIntent, characterId: string, cont
 }
 
 // The id prefix of the tool call the turn makes for a card the engine
-// resolves itself, before any model call (src/lib/dm/turn.ts cardReply). A
+// resolves itself, before any model call (src/lib/dm/turn-cards.ts cardReply). A
 // scorer reading a stored turn tells the engine's call from the model's by it.
 export const DIRECT_CALL_ID_PREFIX = "card_";
 

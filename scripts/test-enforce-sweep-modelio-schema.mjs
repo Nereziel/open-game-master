@@ -175,7 +175,7 @@ for (const set of universe.mcp) {
 
 const { estimateTokens } = await import("../src/lib/dm/context-budget.ts");
 const { MIN_LEAN_ROOM_TOKENS, MIN_STORY_ROOM_TOKENS } = await import("../src/lib/dm/model-tuning-logic.ts");
-const turnModule = await import("../src/lib/dm/turn.ts");
+const turnModule = await import("../src/lib/dm/turn-tools.ts");
 const { requestTokens } = await import("../src/lib/dm/request-fit.ts");
 const { getDmTurn, getLatestDmTurnId } = await import("../src/lib/db/dm-turns.ts");
 const { listSheets } = await import("../src/lib/db/sheets.ts");
@@ -200,7 +200,44 @@ async function budgetRow(id, fn) {
   // picture and a startling sting, so it is offered what any other table is
   // and the guard holds there too (issue 1343).
   const scary = { ...every, settings: { ...every.settings, imageGenerationEnabled: true, popScares: true } };
-  for (const [label, campaign, image] of [["default", plain, false], ["every-family", every, true], ["every-family-scares", scary, true]]) {
+  // The busiest table with the GM's secrets, clues and clocks on (src/lib/
+  // dm/story-tool.ts): read_card answers "clues" and "clocks" and
+  // story_mark is offered, both only where the table has any, so the row
+  // gives the table some before it is measured.
+  const storyPrep = async () => {
+    const { insertStoryClue } = await import("../src/lib/db/story-clues.ts");
+    const { insertStoryClock } = await import("../src/lib/db/story-clocks.ts");
+    insertStoryClue(plain.id, { revelationId: "", text: "A torn page in the reeve's ledger", target: null });
+    insertStoryClock(plain.id, { name: "The ritual at the weir", segments: 6, attachKind: "threat", attachId: "", fills: "the dead rise.", pace: "day" });
+  };
+  // Every workshop feature at once on that table (the workshop build-out):
+  // its clues and clocks (above), a hero whose homebrew feat holds feature
+  // actions and whose class teaches an option pool (src/lib/srd/feature-
+  // actions.ts, workshop-pools.ts), and lore found by its other names
+  // (src/lib/dm/lore-keys-logic.ts). The actions and pools ride the tools a
+  // table already has and lore keys pick what the lore block already holds,
+  // so the row proves the whole set costs the model what story_mark does.
+  const everything = async () => {
+    const { createHomebrew } = await import("../src/lib/db/homebrew.ts");
+    const { insertLoreEntry } = await import("../src/lib/db/lore.ts");
+    const { setLoreAliases } = await import("../src/lib/db/world-forge.ts");
+    const wave = { name: "Cinder Wave", activation: "action", cost: { kind: "use" }, range: { kind: "self" }, target: { kind: "area", shape: "cone", feet: 15 }, steps: [{ kind: "save", ability: "dex", dc: { from: "cha" }, onSuccess: "half" }, { kind: "damage", dice: "3d6", type: "fire" }] };
+    createHomebrew(world.owner.id, { kind: "feat", name: "Ashborn Adept", data: { desc: "Fire answers you.", prerequisite: "", uses: { count: 2, recharge: "short", action: "bonus", effect: { kind: "none" } }, actions: [wave] } });
+    createHomebrew(world.owner.id, { kind: "option_pool", name: "Ember Secrets", data: { desc: "Secrets of the ash.", noun: "Secret", options: [{ id: "ash-sight", name: "Ash Sight", d: "You see through smoke.", actions: [{ ...wave, name: "Ash Gout" }] }] } });
+    world.addHero({ class: "warlock", level: 5, feats: ["Ashborn Adept"], features: [{ name: "Secret: Ash Sight", source: "Ember Secrets", description: "You see through smoke." }] });
+    const lore = insertLoreEntry({ campaignId: plain.id, category: "other", title: "The weir", body: "Where the ritual waits.", tags: [] });
+    setLoreAliases(plain.id, lore.id, ["the old dam", "Millbrook weir"]);
+  };
+  // And with ranked factions and a god (src/lib/dm/faction-ranks-logic.ts):
+  // adjust_reputation names whose favour only on a table with a god, so the
+  // row gives the table one before it is measured.
+  const gods = async () => {
+    const { insertFaction } = await import("../src/lib/db/factions.ts");
+    insertFaction(plain.id, { name: "The Reed Court", ranks: [{ at: 2, name: "Friend", priceShift: -10 }, { at: 4, name: "Sworn Blade", gift: { name: "Reed signet" } }] });
+    insertFaction(plain.id, { name: "The Morning Lord", kind: "deity", values: { honours: ["laid_to_rest"], abhors: ["necromancy"] }, ranks: [{ at: 2, name: "Devout", blessing: { name: "Dawn's Grace", modifiers: [{ field: "save", mode: "add", value: 1 }] } }] });
+  };
+  for (const [label, campaign, image, before] of [["default", plain, false], ["every-family", every, true], ["every-family-scares", scary, true], ["every-family-scares-story", scary, true, storyPrep], ["every-workshop-feature", scary, true, everything], ["every-family-scares-story-gods", scary, true, gods]]) {
+    if (before) await before();
     const leanTokens = larger(campaign, image, true);
     const fullTokens = larger(campaign, image, false);
     const leanSpare = 48_000 - leanTokens - MIN_LEAN_ROOM_TOKENS;
@@ -213,6 +250,39 @@ async function budgetRow(id, fn) {
       assert.ok(fullSpare >= 3_000, `the full set is ${fullTokens} tokens at a ${label} table: ${fullSpare} spare on a 64K window, under the 3,000 the guard keeps`);
     });
   }
+  // Who did it (src/lib/dm/faction-tools.ts PLACE_NOTE): a table with a
+  // faction is offered faction_note's place, state and by, paid for with the
+  // two sentences of adjust_reputation the factions block already says. The
+  // gods row above measured the busiest table with them on; this one holds
+  // that they were on, and that the trimmed set did not grow past what the
+  // sentences gave back by more than the 8 tokens the row had to spare.
+  await budgetRow("budget:lean-48k:every-family-scares-story-gods-place-fields", () => {
+    const tools = turnModule.dmTurnTools(scary, false, true, true);
+    const note = tools.find((tool) => tool.function.name === "faction_note");
+    assert.deepEqual(Object.keys(note.function.parameters.properties), ["faction", "note", "secret", "place", "state", "by"]);
+    assert.deepEqual(note.function.parameters.properties.by.enum, ["party", "world"]);
+    const spare = 48_000 - larger(scary, true, true) - MIN_LEAN_ROOM_TOKENS;
+    budgetLines.push(`48K trimmed with faction_note's place fields on: ${spare} spare (1,508 before them)`);
+    assert.ok(spare >= 1_500, `${spare} spare with the place fields on`);
+  });
+  // The living world (src/lib/world): a place held, a clock that changes a
+  // place, news untold. It is read by code, so once the table has a faction
+  // (and with it faction_note's place fields, measured above) a place that
+  // changes adds no tool and no field: the busiest table costs the same with
+  // a changed place as without (the GAME STATE line it adds is written only
+  // for a place that changed).
+  await budgetRow("budget:lean-48k:every-family-scares-story-living-world", async () => {
+    const before = [larger(scary, true, true), larger(scary, true, false)];
+    const { upsertCurrentLocation } = await import("../src/lib/db/locations.ts");
+    const { insertFaction } = await import("../src/lib/db/factions.ts");
+    const { changePlace } = await import("../src/lib/world/place-changes.ts");
+    const { insertStoryClock } = await import("../src/lib/db/story-clocks.ts");
+    const town = upsertCurrentLocation({ campaignId: plain.id, name: "Millbrook" });
+    const faction = insertFaction(plain.id, { name: "The Iron Hand", goal: "take the valley" });
+    assert.ok(!("error" in changePlace(plain.id, { locationId: town.id, kind: "held", faction: faction.id, why: "the gates opened", by: "gm" })));
+    insertStoryClock(plain.id, { name: "The siege", segments: 4, attachKind: "faction", attachId: faction.id, fills: "the town falls.", pace: "day", placeEffect: { place: "Millbrook", state: "razed", faction: "" } });
+    assert.deepEqual([larger(scary, true, true), larger(scary, true, false)], before, "the living world added tool definitions");
+  });
 }
 
 // The compact windows the docs promise (src/lib/story-window.ts,
@@ -295,6 +365,208 @@ for (const table of TABLES) {
     assert.ok(first, `${table.id}: the turn was refused for room on a ${window} window: ${String(turn?.error ?? "").slice(0, 200)}`);
     assert.deepEqual(shed, [], `${table.id}: the first call of the turn gave up ${shed.length} of the ${richest.length} tools its compact set offers (the call needs ${need} tokens of the ${window - REPLY_FLOOR} a ${window} window leaves)`);
     assert.ok(spare >= COMPACT_SPARE, `${table.id}: the compact call is ${need} tokens, ${spare} spare of the ${window - REPLY_FLOOR} a ${window} window leaves; under ${COMPACT_SPARE}, the next argument on a core tool sheds tools`);
+  });
+}
+// A prepared fight's notes in the game state (issue 1500, step 2): the
+// busiest table of the matrix, every optional family on, in a fight, on the
+// 48K window the trimmed set is promised. Two tables alike but for a note
+// that fills the form. What the note adds to the first call of a turn is
+// its own words and the one line that labels them, and it costs the call no
+// tool.
+{
+  const window = windowFlag(48_000);
+  process.env.OPENAI_COMPAT_CONTEXT = String(window);
+  const { insertEncounterTemplate } = await import("../src/lib/db/encounter-templates.ts");
+  const { applyTemplateExtras } = await import("../src/lib/dm/template-apply.ts");
+  const { fightNote, fightNoteLine, TEMPLATE_NOTES_MAX } = await import("../src/lib/dm/encounter-template-logic.ts");
+  const busiest = TABLES.find((table) => table.id === "fight-four-heroes");
+  const notes = "Skirmish from the treeline; never close with armoured foes; scatter when the shaman drops. ".repeat(10).slice(0, TEMPLATE_NOTES_MAX);
+  const line = fightNoteLine(fightNote(notes));
+  const measure = async (prepared) => {
+    const tableWorld = await openWorld({ gameSettings: { ttsEnabled: false, ...everythingOn({ gameSettings: {} }).gameSettings } });
+    const heroes = busiest.party.map((hero, index) => tableWorld.addHero({ name: `Hero ${index + 1}`, ...hero }));
+    model.pointAt(tableWorld);
+    await tableWorld.beginFight(busiest.fight, { heroFaces: { [heroes[0].id]: 20 } });
+    if (prepared) {
+      // The plan laid on the fight as a GM's Deploy and
+      // run_prepared_encounter lay it, which is where the note is copied.
+      const template = insertEncounterTemplate({
+        campaignId: tableWorld.campaignId,
+        name: "The treeline",
+        enemies: busiest.fight,
+        battlefield: "",
+        map: { mapId: null, scene: null, seed: null, theme: null, ambient: null, width: null, height: null },
+        notes,
+        extras: {},
+        createdByUserId: tableWorld.owner.id,
+      });
+      applyTemplateExtras(tableWorld.campaign(), tableWorld.owner.id, template);
+    }
+    model.script([reply({ text: "The moment holds. What do you do?" })]);
+    await model.turn(tableWorld, busiest.line, heroes[0].id, heroes[0].userId);
+    const first = model.requests.find((body) => Array.isArray(body.tools));
+    const turn = getDmTurn(getLatestDmTurnId(tableWorld.campaignId));
+    const measured = {
+      profile: turn?.contextTrace?.profile?.name,
+      error: String(turn?.error ?? "").slice(0, 200),
+      need: first ? requestTokens(first.messages, first.tools) : null,
+      offered: first ? names(first.tools) : [],
+      carries: first ? JSON.stringify(first.messages).includes(JSON.stringify(line).slice(1, -1)) : false,
+      // The same call with the note's line taken out: what the note costs is
+      // read off one table. Two tables' fights differ by chance (the board
+      // generated, who rolled what for initiative), which moved the count
+      // between them by up to 25 tokens and failed this row one run in five.
+      needWithoutNote: first ? requestTokens(JSON.parse(JSON.stringify(first.messages).split(JSON.stringify(line).slice(1, -1)).join("")), first.tools) : null,
+    };
+    tableWorld.close();
+    return measured;
+  };
+  const plain = await measure(false);
+  const noted = await measure(true);
+  const added = noted.need === null || noted.needWithoutNote === null ? null : noted.need - noted.needWithoutNote;
+  const spare = noted.need === null ? null : window - REPLY_FLOOR - noted.need;
+  budgetLines.push(
+    `48K trimmed, four heroes in a prepared fight with ${notes.length} characters of notes: call ${noted.need} tokens (${plain.need} without the notes, ${added} added; the line itself is ${estimateTokens(line)}), ${spare} spare of ${window - REPLY_FLOOR}`,
+  );
+  budgetRows += 1;
+  await budgetRow("budget:lean-48k:prepared-fight-notes", () => {
+    assert.equal(plain.profile, "lean", `a ${window} window plays on the trimmed profile: ${plain.error}`);
+    assert.equal(noted.profile, "lean", `a ${window} window plays on the trimmed profile: ${noted.error}`);
+    assert.ok(plain.need !== null && noted.need !== null, `a turn was refused for room: ${plain.error} ${noted.error}`);
+    assert.equal(plain.carries, false, "a fight nobody prepared carries no notes");
+    assert.equal(noted.carries, true, "the prepared fight's notes are in the first call of the turn");
+    assert.deepEqual(noted.offered, plain.offered, "the notes cost the call a tool");
+    assert.ok(added <= estimateTokens(line) + 16, `the notes added ${added} tokens to the call; the line itself is ${estimateTokens(line)}`);
+    assert.ok(spare >= 1_500, `with the notes the call is ${noted.need} tokens: ${spare} spare of the ${window - REPLY_FLOOR} a ${window} window leaves`);
+  });
+}
+// Morale in the game state (issue 1501, step 1): the same busiest table, in a
+// fight where every enemy has broken, which is the most the rule ever says:
+// one word on each enemy's line and the one line that tells the GM the fight
+// is over to end. A fight where nobody breaks is the plain table: it carries
+// neither, so the rule costs it nothing.
+{
+  const window = windowFlag(48_000);
+  process.env.OPENAI_COMPAT_CONTEXT = String(window);
+  const { listEnemies, setEnemyBroken } = await import("../src/lib/db/encounters.ts");
+  const { ALL_BROKEN_LINE } = await import("../src/lib/dm/morale-logic.ts");
+  const busiest = TABLES.find((table) => table.id === "fight-four-heroes");
+  const WORD = " | broken";
+  const inJson = (text) => JSON.stringify(text).slice(1, -1);
+  const measure = async (broken) => {
+    const tableWorld = await openWorld({ gameSettings: { ttsEnabled: false, ...everythingOn({ gameSettings: {} }).gameSettings } });
+    const heroes = busiest.party.map((hero, index) => tableWorld.addHero({ name: `Hero ${index + 1}`, ...hero }));
+    model.pointAt(tableWorld);
+    await tableWorld.beginFight(busiest.fight, { heroFaces: { [heroes[0].id]: 20 } });
+    const fielded = listEnemies(tableWorld.encounter().id);
+    if (broken) {
+      // As the damage code marks them (src/lib/dm/morale.ts).
+      for (const enemy of fielded) {
+        setEnemyBroken(enemy.id, true);
+      }
+    }
+    model.script([reply({ text: "The moment holds. What do you do?" })]);
+    await model.turn(tableWorld, busiest.line, heroes[0].id, heroes[0].userId);
+    const first = model.requests.find((body) => Array.isArray(body.tools));
+    const turn = getDmTurn(getLatestDmTurnId(tableWorld.campaignId));
+    const sent = first ? JSON.stringify(first.messages) : "";
+    const measured = {
+      profile: turn?.contextTrace?.profile?.name,
+      error: String(turn?.error ?? "").slice(0, 200),
+      need: first ? requestTokens(first.messages, first.tools) : null,
+      offered: first ? names(first.tools) : [],
+      enemies: fielded.length,
+      words: sent.split(inJson(WORD)).length - 1,
+      carriesLine: sent.includes(inJson(ALL_BROKEN_LINE)),
+      // The same call with the rule's words taken out, read off one table
+      // (two tables' fights differ by chance: the prepared-fight-notes row).
+      needWithout: first ? requestTokens(JSON.parse(sent.split(inJson(ALL_BROKEN_LINE)).join("").split(inJson(WORD)).join("")), first.tools) : null,
+    };
+    tableWorld.close();
+    return measured;
+  };
+  const plain = await measure(false);
+  const routed = await measure(true);
+  const added = routed.need === null || routed.needWithout === null ? null : routed.need - routed.needWithout;
+  const said = estimateTokens(ALL_BROKEN_LINE) + routed.enemies * estimateTokens(WORD);
+  const spare = routed.need === null ? null : window - REPLY_FLOOR - routed.need;
+  budgetLines.push(
+    `48K trimmed, four heroes in a fight where all ${routed.enemies} enemies have broken: call ${routed.need} tokens (${plain.need} with nobody broken, ${added} added; the words themselves are ${said}), ${spare} spare of ${window - REPLY_FLOOR}`,
+  );
+  budgetRows += 1;
+  await budgetRow("budget:lean-48k:engine-morale", () => {
+    assert.equal(plain.profile, "lean", `a ${window} window plays on the trimmed profile: ${plain.error}`);
+    assert.equal(routed.profile, "lean", `a ${window} window plays on the trimmed profile: ${routed.error}`);
+    assert.ok(plain.need !== null && routed.need !== null, `a turn was refused for room: ${plain.error} ${routed.error}`);
+    assert.equal(plain.words, 0, "a fight where nobody broke says nothing of morale");
+    assert.equal(plain.carriesLine, false, "a fight where nobody broke says nothing of morale");
+    assert.equal(routed.words, routed.enemies, "each broken enemy's line carries the one word");
+    assert.equal(routed.carriesLine, true, "with every enemy broken the state tells the GM to end the fight");
+    assert.deepEqual(routed.offered, plain.offered, "morale cost the call a tool");
+    assert.ok(added <= said + 16, `morale added ${added} tokens to the call; its words are ${said}`);
+    assert.ok(spare >= 1_500, `with every enemy broken the call is ${routed.need} tokens: ${spare} spare of the ${window - REPLY_FLOOR} a ${window} window leaves`);
+  });
+}
+// Rally (issue 1501, step 3): the same busiest table. What every call pays is
+// one more value in take_action's action list and the one word that names it
+// beside enemyId; there is no tool and no field of its own. What a fight pays
+// when it happens is said once each: the sentence the morale report ends on,
+// naming the leader who can rally, and the rally's own result, here at its
+// longest, with every other enemy of the table rolling.
+{
+  const window = windowFlag(48_000);
+  process.env.OPENAI_COMPAT_CONTEXT = String(window);
+  const { listEnemies } = await import("../src/lib/db/encounters.ts");
+  const { moraleReport } = await import("../src/lib/dm/morale-logic.ts");
+  const { rallyReport } = await import("../src/lib/dm/rally-logic.ts");
+  const busiest = TABLES.find((table) => table.id === "fight-four-heroes");
+  const tableWorld = await openWorld({ gameSettings: { ttsEnabled: false, ...everythingOn({ gameSettings: {} }).gameSettings } });
+  const heroes = busiest.party.map((hero, index) => tableWorld.addHero({ name: `Hero ${index + 1}`, ...hero }));
+  model.pointAt(tableWorld);
+  await tableWorld.beginFight(busiest.fight, { heroFaces: { [heroes[0].id]: 20 } });
+  const fielded = listEnemies(tableWorld.encounter().id);
+  model.script([reply({ text: "The moment holds. What do you do?" })]);
+  await model.turn(tableWorld, busiest.line, heroes[0].id, heroes[0].userId);
+  const first = model.requests.find((body) => Array.isArray(body.tools));
+  const turn = getDmTurn(getLatestDmTurnId(tableWorld.campaignId));
+  tableWorld.close();
+  const takeAction = first?.tools.find((tool) => tool.function.name === "take_action");
+  const actions = takeAction?.function.parameters.properties.action.enum ?? [];
+  const beside = takeAction?.function.parameters.properties.enemyId.description ?? "";
+  // The same call with the word taken out of the two places that carry it.
+  const without = first
+    ? first.tools.map((tool) => {
+        if (tool.function.name !== "take_action") return tool;
+        const copy = JSON.parse(JSON.stringify(tool));
+        copy.function.parameters.properties.action.enum = actions.filter((action) => action !== "rally");
+        copy.function.parameters.properties.enemyId.description = beside.replace("Escape, Wake, Search or Rally", "Escape, Wake or Search");
+        return copy;
+      })
+    : [];
+  const need = first ? requestTokens(first.messages, first.tools) : null;
+  const needWithout = first ? requestTokens(first.messages, without) : null;
+  const added = need === null || needWithout === null ? null : need - needWithout;
+  const [leader, ...others] = fielded.map((enemy) => enemy.displayName);
+  const rolled = others.map((name, index) => ({ name, total: 10 + index, back: index % 2 === 0 }));
+  const result = estimateTokens(rallyReport(leader, 5, rolled));
+  const broke = others.map((name, index) => ({ name, total: index, broke: true }));
+  const sentence = estimateTokens(moraleReport({ cause: "half", dc: 10 }, broke, false, leader)) - estimateTokens(moraleReport({ cause: "half", dc: 10 }, broke, false));
+  const spare = need === null ? null : window - REPLY_FLOOR - need - result - sentence;
+  budgetLines.push(
+    `48K trimmed, four heroes in a fight, with rally in take_action: call ${need} tokens (${needWithout} without the word, ${added} added); when it happens the morale report says ${sentence} more and a rally of ${others.length} says ${result}, ${spare} spare of ${window - REPLY_FLOOR} after both`,
+  );
+  budgetRows += 1;
+  await budgetRow("budget:lean-48k:enemy-rally", () => {
+    assert.equal(turn?.contextTrace?.profile?.name, "lean", `a ${window} window plays on the trimmed profile: ${String(turn?.error ?? "").slice(0, 200)}`);
+    assert.ok(need !== null, `a turn was refused for room: ${String(turn?.error ?? "").slice(0, 200)}`);
+    assert.ok(takeAction, "the fight's first call offers take_action");
+    assert.equal(actions.filter((action) => action === "rally").length, 1, "rally is one value in take_action's action list");
+    assert.ok(beside.includes("Escape, Wake, Search or Rally"), `enemyId names the rally among an enemy's actions: ${beside}`);
+    assert.ok(!names(first.tools).some((name) => /rally/i.test(name)), "rally is no tool of its own");
+    assert.ok(!Object.keys(takeAction.function.parameters.properties).some((name) => /rally/i.test(name)), "rally is no field of its own");
+    assert.ok(added > 0 && added <= 8, `rally added ${added} tokens to every call of a fight`);
+    assert.ok(sentence > 0 && sentence <= 24, `the morale report's rally sentence is ${sentence} tokens`);
+    assert.ok(spare >= 1_500, `with the rally's words the call is ${need + result + sentence} tokens: ${spare} spare of the ${window - REPLY_FLOOR} a ${window} window leaves`);
   });
 }
 model.close();

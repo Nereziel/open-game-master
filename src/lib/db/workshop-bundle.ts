@@ -1,9 +1,12 @@
 import { parseFightSetup, portableSetup } from "@/lib/workshop/fight-setup-logic";
+import { normalizeFactionKind, normalizeRanks, normalizeValues } from "@/lib/dm/faction-ranks-logic";
+import { writeBundleStory } from "@/lib/db/workshop-bundle-story";
 import { arrivingSpeciesPictures, withLandedPictures } from "@/lib/db/species-picture-travel";
 import { markPrivateSource, markShelfArrivals } from "@/lib/db/private-sources";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { secretsIn, settleCardSecrets } from "@/lib/db/card-secrets";
 import { getDatabase, nowIso } from "@/lib/db/core";
 import { repairSkewedPersonalities } from "@/lib/db/npc-personality-repair";
 import { repairFeatSpellMisreadings } from "@/lib/db/feat-spell-repair";
@@ -43,6 +46,7 @@ import {
 } from "@/lib/workshop/bundle";
 import { removeUnreferencedFiles } from "@/lib/image-files";
 import { worldFromBundle } from "@/lib/db/world-forge-bundle";
+import { readSlice } from "@/lib/worldforge/model";
 import { admitUpload, type UploadRefusal } from "@/lib/upload-budget";
 import { recordMediaFile } from "@/lib/media-access";
 import { decodeBundleAddonView, landAddonView } from "@/lib/db/map-addon-view-bundle";
@@ -52,6 +56,7 @@ import { dedupeName } from "@/lib/workshop/import";
 import { insertBundleOverworld, writeBundleCrossings, writeBundleRealmMaps, writeBundleRealms } from "@/lib/db/workshop-bundle-realms";
 import type { MapAddonView } from "@/lib/addons/map-view";
 import { decodeBundleThemes, decodedThemeImages, saveThemePictures, writeBundleThemes, type ThemePaths } from "@/lib/db/workshop-bundle-themes";
+import { priorityToColumn } from "@/lib/dm/lore-keys-logic";
 
 export { exportWorkshopBundle } from "@/lib/db/workshop-bundle-export";
 
@@ -296,8 +301,8 @@ function writeBundleRows(
     bundle.lore.forEach((entry, index) => {
       ids.lore.push(crypto.randomUUID());
       db.prepare(
-        `INSERT INTO lore_entries (id, campaign_id, category, title, body, tags_json, pinned, visibility, image_path, style, realm_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO lore_entries (id, campaign_id, category, title, body, tags_json, pinned, visibility, image_path, style, realm_id, priority, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         ids.lore[index],
         workshop.id,
@@ -310,6 +315,7 @@ function writeBundleRows(
         loreImages[index],
         entry.style ?? "plain",
         lands.realmFor(entry.realm ?? ""),
+        priorityToColumn(entry.priority ?? "normal"),
         now,
         now,
       );
@@ -361,8 +367,8 @@ function writeBundleRows(
       db.prepare(
         `INSERT INTO locations
            (id, campaign_id, name, layout_description, connections_json, visited, is_current,
-            prepared_map_id, ambience_json, parent_name, realm_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+            prepared_map_id, ambience_json, parent_name, realm_id, hidden, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         workshop.id,
@@ -373,6 +379,7 @@ function writeBundleRows(
         location.ambience ? JSON.stringify(normalizeAmbience(location.ambience)) : null,
         location.partOf ?? null,
         lands.realmFor(location.realm ?? ""),
+        location.hidden ? 1 : 0,
         now,
         now,
       );
@@ -449,8 +456,8 @@ function writeBundleRows(
     for (const [index, faction] of bundle.factions.entries()) {
       const factionId = crypto.randomUUID();
       db.prepare(
-        `INSERT INTO factions (id, campaign_id, name, blurb, goal, attitude_to_party, power, tags_json, portrait_path, realm_ids_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO factions (id, campaign_id, name, blurb, goal, attitude_to_party, power, tags_json, portrait_path, realm_ids_json, kind, ranks_json, values_json, hidden, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         factionId,
         workshop.id,
@@ -463,6 +470,10 @@ function writeBundleRows(
         factionPortraits[index],
         // Only realms that landed: a ref the bundle never defined is no land.
         JSON.stringify([...new Set((faction.realms ?? []).filter((ref) => ref && lands.landed.has(ref)).map(lands.realmFor))]),
+        normalizeFactionKind(faction.kind),
+        JSON.stringify(normalizeRanks(faction.ranks)),
+        JSON.stringify(normalizeValues(faction.values)),
+        faction.hidden ? 1 : 0,
         now,
         now,
       );
@@ -566,6 +577,18 @@ function writeBundleRows(
     // first card to the last has something to point at. What each card
     // picked lands on the row its index became (#155).
     const beatIds = bundle.storyboard.map(() => crypto.randomUUID());
+    // The WorldForge secrets a card may use: the bundle's own, then those of
+    // the shared workshop picked for it. One card each, as on a board.
+    const secretIds = new Set(bundle.world ? readSlice("secrets", bundle.world.doc.secrets).map((secret) => secret.id) : []);
+    const unused = new Set(secretIds);
+    for (const beat of sharedHome ? bundle.storyboard : []) {
+      const id = beat.kind === "secret" ? beat.links.secret : undefined;
+      if (id && !secretIds.has(id) && secretsIn(sharedHome!.id).has(id)) {
+        secretIds.add(id);
+        unused.add(id);
+        linkedShared += 1;
+      }
+    }
     for (const [index, beat] of bundle.storyboard.entries()) {
       const links = Object.fromEntries(
         (
@@ -574,6 +597,7 @@ function writeBundleRows(
             ["mapId", idAt(ids.maps, beat.links.map)],
             ["encounterId", idAt(ids.encounters, beat.links.encounter)],
             ["locationId", idAt(ids.locations, beat.links.location)],
+            ["secretId", beat.kind === "secret" && beat.links.secret && unused.delete(beat.links.secret) ? beat.links.secret : null],
           ] as const
         ).filter(([, id]) => id),
       );
@@ -601,6 +625,14 @@ function writeBundleRows(
         );
       }
     }
+    // The board's clues and the clocks, which point into the board and the
+    // factions (src/lib/db/workshop-bundle-story.ts).
+    copied += writeBundleStory(
+      workshop.id,
+      bundle,
+      { beats: beatIds, npcs: ids.npcs, locations: ids.locations, factions: ids.factions },
+      secretIds,
+    );
 
     if (bundle.overworld && insertBundleOverworld(workshop.id, bundle.overworld, ids.locations, regionBackdrop, now)) {
       copied += 1;
@@ -632,6 +664,8 @@ function writeBundleRows(
   if (bundle.world) {
     copied += worldFromBundle(workshop.id, bundle.world, { npc: ids.npcs, location: ids.locations, faction: ids.factions, lore: ids.lore }, shelf.entryFor, { maps: ids.maps, encounters: ids.encounters }, saveWorldImage);
   }
+
+  settleCardSecrets(workshop.id);
 
   // A module exported before issue 732 carries the personalities its NPCs
   // were saved with from the skewed name hash.

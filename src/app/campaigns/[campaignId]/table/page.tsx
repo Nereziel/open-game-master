@@ -14,7 +14,7 @@ import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
 import { ScareFlash } from "@/components/ScareFlash";
 import { useCoversBackdrop } from "@/lib/backdrop-cover";
-import { tableEncounter, tableTokens } from "@/lib/battlemap/tv-projection";
+import { tableEncounter, tableFx, tableTokens } from "@/lib/battlemap/tv-projection";
 import { TvInitiative } from "@/app/campaigns/[campaignId]/TvInitiative";
 import { TableTimerTv } from "@/app/campaigns/[campaignId]/TableTimerFace";
 import { TableStandby } from "@/app/campaigns/[campaignId]/TableStandby";
@@ -29,7 +29,7 @@ import { TableStandby } from "@/app/campaigns/[campaignId]/TableStandby";
 export default function TablePage({ params }: { params: Promise<{ campaignId: string }> }) {
   const t = useT();
   const { campaignId } = use(params);
-  const { state, refreshBattleMap, markFxPlayed, markCameraDone, markTitleCardShown, markScareDone, playSting } = useCampaignStream(campaignId);
+  const { state, refreshBattleMap, markFxPlayed, markCameraDone, markTitleCardShown, markScareDone, playSting } = useCampaignStream(campaignId, { tableView: true });
   // The view fills the window once it is up, and the layout's backdrop rests
   // behind it (src/lib/backdrop-cover.ts); its loading and error states do not.
   useCoversBackdrop(!state.loading && !state.error && Boolean(state.campaign) && Boolean(state.me));
@@ -43,6 +43,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
     () => (state.battleMap ? { ...state.battleMap, tokens: tableTokens(state.battleMap.tokens) } : null),
     [state.battleMap],
   );
+  const fx = useMemo(() => tableFx(state.fx), [state.fx]);
 
   const timer = state.campaign ? (
     <TableTimerTv timer={state.tableTimer} encounter={state.encounter ?? null} genre={state.campaign.gameSettings?.genre ?? null} />
@@ -84,7 +85,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
               canDirect={false}
               canFocusPing={false}
               ping={state.mapPing ?? null}
-              fx={state.fx}
+              fx={fx}
               onFxPlayed={markFxPlayed}
               camera={state.camera ?? null}
               onCameraDone={markCameraDone}

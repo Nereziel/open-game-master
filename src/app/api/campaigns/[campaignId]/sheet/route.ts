@@ -9,6 +9,7 @@ import {
 } from "@/lib/campaign-api";
 import { seatAddedSheet } from "@/lib/character-seat";
 import { admitSheet, refusal } from "@/lib/characters/admit";
+import { seatExtraFeats } from "@/lib/characters/extra-feats";
 import { olderBuilderOf } from "@/lib/srd/legality/older-builder";
 import { admitLibraryForSeat } from "@/lib/characters/seat-preview";
 import { hasSeatPicks, seatPicksSchema, type SeatPicks } from "@/lib/characters/seat-picks";
@@ -55,6 +56,7 @@ import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { deleteCharacterRelationships, moveCharacterRelationships } from "@/lib/db/relationships";
 import { openJoinerBonds } from "@/lib/dm/party-bonds";
 import { afterLevelUp } from "@/lib/dm/level-up-followers";
+import { requestProblem } from "@/lib/schemas/request-problem-logic";
 
 const fromLibrarySchema = z.object({
   libraryCharacterId: z.string().min(1),
@@ -70,15 +72,18 @@ function picksOf(raw: unknown, t: (key: string, vars?: Record<string, string | n
   const parsed = seatPicksSchema.safeParse(sent);
   return parsed.success
     ? { picks: parsed.data }
-    : { error: Response.json({ error: parsed.error.issues[0]?.message || t("Those picks could not be read.") }, { status: 400 }) };
+    : { error: Response.json({ error: requestProblem(parsed.error, sent, t, t("Those picks could not be read.")) }, { status: 400 }) };
 }
 
 // The library door with the picks made: the hero is adapted and admitted
 // as ever, then the picks are applied and judged (seat-preview.ts).
-function admitWith(campaign: MemberContext["campaign"], picks: SeatPicks | null) {
-  return hasSeatPicks(picks)
+// `decided`: the extra feats on the seat it replaces, when it is the same
+// hero sitting down again, so what whoever runs the story said about them
+// stands (src/lib/characters/extra-feats.ts).
+function admitWith(campaign: MemberContext["campaign"], picks: SeatPicks | null, decided?: CharacterSheet["extraFeats"]) {
+  return hasSeatPicks(picks) || decided?.length
     ? (character: Parameters<typeof admitLibraryForSeat>[0], _campaign: unknown, userId: string, level: number) =>
-        admitLibraryForSeat(character, campaign, userId, level, picks)
+        admitLibraryForSeat(character, campaign, userId, level, picks, decided)
     : undefined;
 }
 
@@ -247,7 +252,7 @@ export async function POST(
   const parsed = createSheetSchema.safeParse(raw);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message || t("Invalid character sheet.") },
+      { error: requestProblem(parsed.error, raw, t, t("Invalid character sheet.")) },
       { status: 400 },
     );
   }
@@ -340,8 +345,9 @@ export async function PUT(
     }
     // Picks that are not within the rules are refused before the old sheet
     // goes too: the switch is judged first, then made.
+    const decided = existing.libraryCharacterId === character.id ? existing.extraFeats : undefined;
     if (hasSeatPicks(picked.picks)) {
-      const judged = admitLibraryForSeat(character, context.campaign, context.user.id, Math.max(1, Math.min(20, context.campaign.startingLevel)), picked.picks);
+      const judged = admitLibraryForSeat(character, context.campaign, context.user.id, Math.max(1, Math.min(20, context.campaign.startingLevel)), picked.picks, decided);
       if (!judged.ok) {
         return refusal(judged.problems);
       }
@@ -358,7 +364,7 @@ export async function PUT(
       campaignId,
       context.user.id,
       context.campaign.startingLevel,
-      admitWith(context.campaign, picked.picks),
+      admitWith(context.campaign, picked.picks, decided),
     );
     if ("error" in result) {
       // The old sheet is already gone; the lobby falls back to its
@@ -433,7 +439,14 @@ export async function PUT(
         campaignId,
         context.user.id,
         context.campaign.startingLevel,
-        edit.data.sheet,
+        // Its extra feats sit down as they had, not as the library holds them.
+        seatExtraFeats(edit.data.sheet, context.campaign.startingLevel, {
+          campaign: context.campaign,
+          authors: tableAuthors(campaignId),
+          ownerId: context.user.id,
+          userId: context.user.id,
+          held: replaced.extraFeats,
+        }),
         character.id,
       );
       recordPregenSeat(campaignId, character, context.user.id, sheet.id);
@@ -461,7 +474,7 @@ export async function PUT(
       campaignId,
       context.user.id,
       context.campaign.startingLevel,
-      (entry, table, user, level) => admitLibraryCharacter(entry, table, user, level, replaced.classes ?? []),
+      (entry, table, user, level) => admitLibraryCharacter(entry, table, user, level, replaced.classes ?? [], replaced.extraFeats),
     );
     if ("error" in result) {
       publishPersisted(campaignId, "sheet_deleted", {
@@ -481,7 +494,7 @@ export async function PUT(
   const parsed = createSheetSchema.safeParse(raw);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message || t("Invalid character sheet.") },
+      { error: requestProblem(parsed.error, raw, t, t("Invalid character sheet.")) },
       { status: 400 },
     );
   }
@@ -601,7 +614,7 @@ export async function PATCH(
   const parsed = patchSheetSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message || t("Invalid sheet update.") },
+      { error: requestProblem(parsed.error, body, t, t("Invalid sheet update.")) },
       { status: 400 },
     );
   }

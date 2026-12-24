@@ -15,8 +15,10 @@ import {
   listLocations,
   renameLocation,
   setLocationParent,
+  setLocationHidden,
 } from "@/lib/db/locations";
 import { textKey } from "@/lib/language/text-logic";
+import { placeHiddenFromPlayers } from "@/lib/overworld/place-visibility";
 import {
   overworldView,
   regenerateOverworld,
@@ -27,9 +29,13 @@ import {
   setOverworldParty,
   setOverworldPaths,
   setOverworldPins,
+  paintOverworldKingdoms,
   paintOverworldTerrain,
+  restoreKingdomLand,
+  setOverworldKingdom,
 } from "@/lib/db/overworld";
 import { OVERWORLD_SIZE_LIMITS } from "@/lib/overworld/features";
+import { KINGDOM_LIMITS } from "@/lib/overworld/kingdoms";
 import { normalizeOverworldParams } from "@/lib/overworld/logic";
 import { isUploadedImagePath } from "@/lib/uploads";
 import {
@@ -38,7 +44,9 @@ import {
   OVERWORLD_BRUSHES,
 } from "@/lib/overworld/paint";
 import { recordsChanged } from "@/lib/workshop/record-events";
+import { recordClash, recordSaved, takeBase } from "@/lib/workshop/record-guard";
 import { getRealm, partyRealm } from "@/lib/db/realms";
+import { takeWorkshopSnapshot } from "@/lib/db/workshop-snapshots";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,8 +66,11 @@ export async function GET(
   if (isErrorResponse(context)) {
     return context;
   }
-  const secrets = capsFor(context).steersStory;
-  const asked = new URL(request.url).searchParams.get("realm");
+  const url = new URL(request.url);
+  // "View as a player": the story's seat asks for the map as a player
+  // receives it, through the same projection (overworldView with no secrets).
+  const secrets = capsFor(context).steersStory && url.searchParams.get("as") !== "player";
+  const asked = url.searchParams.get("realm");
   if (asked !== null) {
     const realm = getRealm(campaignId, asked);
     if (!realm || (!secrets && !realm.discovered)) {
@@ -98,6 +109,8 @@ const patchSchema = z.object({
         x: z.number(),
         y: z.number(),
         label: z.string().max(60),
+        // Left out, a pin keeps what it had (overworld.ts setOverworldPins).
+        hidden: z.boolean().optional(),
       }),
     )
     .max(40)
@@ -109,6 +122,9 @@ const patchSchema = z.object({
   // Files a place under a bigger one, or ("") says it is a place of its own
   // (issue 548). The bigger place is named, as move_party's partOf names it.
   parent: z.object({ locationId: z.string().min(1), parentName: z.string().trim().max(80) }).optional(),
+  // Keeps a place off the players' map until the party gets there, or shows
+  // it now (src/lib/overworld/place-visibility.ts).
+  placeHidden: z.object({ locationId: z.string().min(1), hidden: z.boolean() }).optional(),
   notes: z.string().max(4_000).optional(),
   // Hand-painting the region. Applied before anything else in the handler,
   // because a stroke that widens a lake changes what an anchor drag in the
@@ -124,6 +140,25 @@ const patchSchema = z.object({
     )
     .max(MAX_STROKES)
     .optional(),
+  // The kingdoms of the map (issue 1590, src/lib/overworld/kingdoms.ts): one
+  // made (no id) or renamed, one taken off, a brush pass over the land they
+  // hold ("." gives land up), and the land put back as an undo sends it.
+  kingdom: z.object({ id: z.string().length(1).optional(), name: z.string().trim().min(1).max(KINGDOM_LIMITS.nameLength) }).optional(),
+  dropKingdom: z.string().length(1).optional(),
+  kingdomStrokes: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        kingdom: z.string().length(1),
+        radius: z.number().int().min(0).max(MAX_BRUSH_RADIUS).optional(),
+      }),
+    )
+    .max(MAX_STROKES)
+    .optional(),
+  // The stroke claims water as well as land.
+  kingdomSea: z.boolean().optional(),
+  kingdomGrid: z.string().max(OVERWORLD_SIZE_LIMITS.maxWidth * OVERWORLD_SIZE_LIMITS.maxHeight).optional(),
   // Places the DM knows about but the party has not reached: they render as
   // ghost markers until someone walks in.
   places: z
@@ -138,7 +173,9 @@ const patchSchema = z.object({
 function announcePlaces(campaignId: string, ids: string[]) {
   for (const id of new Set(ids)) {
     const location = getLocation(id);
-    if (location) {
+    // The stream reaches every seat, so a place the players may not see yet
+    // is not announced; the story's seats refetch on records_changed.
+    if (location && !placeHiddenFromPlayers(location)) {
       publishPersisted(campaignId, "location_updated", { location });
     }
   }
@@ -167,7 +204,8 @@ export async function PATCH(
   if (isErrorResponse(context)) {
     return context;
   }
-  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  const { base, rest } = takeBase(await request.json().catch(() => ({})));
+  const parsed = patchSchema.safeParse(rest);
   if (!parsed.success) {
     return Response.json({ error: "Invalid overworld update." }, { status: 400 });
   }
@@ -176,6 +214,13 @@ export async function PATCH(
     return Response.json({ error: "There is no such realm in this campaign." }, { status: 400 });
   }
   const realmId = patch.realmId ?? partyRealm(campaignId);
+  // In a shared workshop a realm's region map is held whole: an edit made
+  // over another author's newer one is refused, and the editor reads the
+  // map again (src/lib/workshop/record-guard.ts). Keyed as the editor names
+  // the realm, "home" when it names none.
+  const regionKey = patch.realmId ?? "home";
+  const clash = recordClash(campaignId, "region", regionKey, base, context.user.id, () => overworldView(campaignId, true, realmId));
+  if (clash) return clash;
   // Where the party stands is play, and a workshop has no party (issue 553):
   // an import would leave the marker behind without a word. Clearing an old
   // one stays allowed.
@@ -194,6 +239,9 @@ export async function PATCH(
     stranded = painted.stranded.map((anchor) => ({ id: anchor.id, name: anchor.name }));
   }
   if (patch.regenerate) {
+    // A reroll replaces the ground under every place: a workshop keeps a
+    // safety copy first (src/lib/db/workshop-snapshots.ts).
+    takeWorkshopSnapshot(campaignId, "region-reroll", "Before rolling a new Region map");
     regenerateOverworld(campaignId, {
       seed: patch.seed,
       params: patch.params === undefined ? undefined : normalizeOverworldParams(patch.params),
@@ -213,6 +261,20 @@ export async function PATCH(
   }
   if (patch.labels) {
     setOverworldLabels(campaignId, patch.labels, realmId);
+  }
+  const claims = [
+    patch.kingdom ? () => setOverworldKingdom(campaignId, patch.kingdom!, realmId) : null,
+    patch.dropKingdom ? () => setOverworldKingdom(campaignId, { drop: patch.dropKingdom! }, realmId) : null,
+    patch.kingdomStrokes?.length
+      ? () => paintOverworldKingdoms(campaignId, { strokes: patch.kingdomStrokes!, sea: patch.kingdomSea }, realmId)
+      : null,
+    patch.kingdomGrid !== undefined ? () => restoreKingdomLand(campaignId, patch.kingdomGrid!, realmId) : null,
+  ];
+  for (const claim of claims) {
+    const claimed = claim?.();
+    if (claimed && "error" in claimed) {
+      return Response.json({ error: claimed.error }, { status: 400 });
+    }
   }
   if (patch.places) {
     const added = patch.places.flatMap((place) => {
@@ -236,6 +298,15 @@ export async function PATCH(
       return Response.json({ error: filed.error }, { status: 400 });
     }
     announcePlaces(campaignId, [filed.id]);
+  }
+  if (patch.placeHidden) {
+    const marked = setLocationHidden(campaignId, patch.placeHidden.locationId, patch.placeHidden.hidden);
+    if (!marked) {
+      return Response.json({ error: "That place is not in this campaign." }, { status: 404 });
+    }
+    // Shown now: the players' area list hears of it the way it hears of an
+    // arrival. Hidden: their map refetches below and leaves it out.
+    announcePlaces(campaignId, [marked.id]);
   }
   if (patch.pins) {
     setOverworldPins(campaignId, patch.pins, realmId);
@@ -266,9 +337,10 @@ export async function PATCH(
   // Reported, never moved: setOverworldAnchor accepts both on the grounds
   // that a DM who puts a lighthouse on a reef means it.
   // Only places and their names are records; paint and pins are the map's.
-  if (patch.places || patch.rename || patch.parent) recordsChanged(campaignId, "location", "world");
+  if (patch.places || patch.rename || patch.parent || patch.placeHidden) recordsChanged(campaignId, "location", "world");
   // Every other seat refetches this realm's map: paint, pins, the party
   // marker and the rest used to reach the table only when a place changed.
+  recordSaved(campaignId, "region", regionKey, context.user.id);
   publishEphemeral(campaignId, "region_updated", { realmId });
   return Response.json({ ...overworldView(campaignId, true, realmId), stranded, ...(atlas.length ? { atlas } : {}) });
 }

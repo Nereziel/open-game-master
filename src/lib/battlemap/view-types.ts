@@ -8,6 +8,8 @@ import type { MapTheme } from "@/lib/battlemap/generate";
 import type { HealthWord } from "@/lib/battlemap/health-words";
 import type { TokenIntent } from "@/lib/battlemap/intent";
 import type { DoorStates, LightZone, MapDrawing, MapLabel } from "@/lib/battlemap/scene";
+import type { MovingPart } from "@/lib/battlemap/moving-parts";
+import type { ViewParts } from "@/lib/battlemap/view-parts";
 import type { MapSkin } from "@/lib/battlemap/skins";
 import type { AmbientLight, TokenKind } from "@/lib/battlemap/types";
 import type { TargetEdge, TargetSight } from "@/lib/battlemap/view-tactics";
@@ -15,6 +17,7 @@ import type { HandBoardFacts } from "@/lib/battlemap/hand-core";
 import type { ViewZone } from "@/lib/dm/zone-view";
 import type { MapAddonView } from "@/lib/addons/map-view";
 import type { Sex } from "@/lib/actor-sex-logic";
+import type { PcStyles } from "@/lib/addons/pc-style-logic";
 
 export type PlayerMapView = {
   mapId: string;
@@ -36,6 +39,7 @@ export type PlayerMapView = {
   skin: MapSkin;
   // What a map addon left for its board view, or null (src/lib/addons/map-view.ts).
   addonView?: MapAddonView | null;
+  pcStyles?: PcStyles[];
   visible: number[];
   explored: number[];
   tokens: Array<{
@@ -128,6 +132,11 @@ export type PlayerMapView = {
   drawings: MapDrawing[];
   doors?: DoorStates;
   zones?: LightZone[];
+  // The board's moving parts as this viewer knows them (view-parts.ts), and
+  // for the GM every one of them whole. Absent on a board with none, and
+  // from an older server.
+  moving?: ViewParts;
+  movingParts?: MovingPart[];
   overlayPath?: string;
   // The stage layer (docs/vtt-parity-implementation-plan.md section 1.1).
   // Every entry states a fact the engine holds: conditions with rounds

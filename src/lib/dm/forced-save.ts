@@ -108,8 +108,12 @@ export function rollExtrasFor(campaign: Campaign, sheet: CharacterSheet, kind: s
     sunlight: hasSunlightSensitivity(sheet) && inDirectSunlight(campaign.id),
     // Standing in a fog cloud, a web, magical darkness (src/lib/dm/zone-rules.ts).
     obscured: obscuredFor(campaign.id, sheet.id),
-    // The place's light off the board, for a check by sight (place-light.ts).
-    light: kind === "skill_check" || kind === "ability_check" ? rollerLight(campaign.id, sheet) : null,
+    // The place's light off the board, for a check by sight (place-light.ts),
+    // by the pack as it stands now: the turn's copy of the sheet is the one it
+    // opened with, so a torch lit earlier in the same turn was not in it, and
+    // the Perception check by sight that followed failed for darkness
+    // (play-test 2026-12-19).
+    light: kind === "skill_check" || kind === "ability_check" ? rollerLight(campaign.id, getSheetById(sheet.id) ?? sheet) : null,
     // Who gave a held Help, for a tool check they must be trained in (help-logic.ts).
     helper: kind === "ability_check" ? helperOf(sheet) : null,
     // Supreme Sneak reads how far the rogue walked this turn.
@@ -587,6 +591,10 @@ export function rollEnemySave(
     // The damage the spell deals ("fire", "fire, radiant"), for a lean that
     // holds against some types only (Corona of Light, authored-saves.ts).
     damageType?: string;
+    // A flat number added to the roll by whoever helps it: a rallying
+    // leader's Charisma (src/lib/dm/rally.ts). In the dice, so the total the
+    // GM's roll row shows is the total the save was judged on.
+    bonus?: number;
   } = {},
 ): ForcedSave {
   // A Beguiling Arrow's charm ends when its ally forces the creature to save
@@ -677,7 +685,7 @@ export function rollEnemySave(
   // (aura.ts allyCreatureSaveAura): "you or a friendly creature within 10
   // feet of you" (SRD 5.1), measured on the board as a character's is.
   const aura = allyCreatureSaveAura(campaignId, enemy);
-  const expression = `${d20Expression(saveModFor(enemy.stats, ability) + effect.bonus + covered + (aura?.bonus ?? 0), advantage)}${riders.diceSuffix}`;
+  const expression = `${d20Expression(saveModFor(enemy.stats, ability) + effect.bonus + covered + (aura?.bonus ?? 0) + (options.bonus ?? 0), advantage)}${riders.diceSuffix}`;
   let outcome = rollExpression(expression, undefined, { purpose });
   // A Chronal Shift a watching wizard set on this save (chronal-shift.ts):
   // a success is rolled again, and the second roll stands. Legendary

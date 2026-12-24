@@ -1,4 +1,5 @@
 import { BEAT_KINDS, boardGraph, routeOf, type BeatLinks, type Beat, type BeatKind, type BoardNode } from "./board.ts";
+import { clueWarnings, type Clue, type ClueWarning } from "../story/clues-logic.ts";
 
 // Compiling a storyboard into campaign structure.
 //
@@ -13,7 +14,9 @@ import { BEAT_KINDS, boardGraph, routeOf, type BeatLinks, type Beat, type BeatKi
 //   hook                -> the quest log
 //   encounter           -> encounter_templates, and a beat when the arrows
 //                          put the fight in the story's path
-//   secret              -> DM-only campaign notes
+//   secret              -> DM-only campaign notes, and a revelation the
+//                          board's clues point at (src/lib/story/clues-
+//                          logic.ts); the clues travel beside the board
 //
 // Arrows decide which scenes the party MUST play. A card reached by plain
 // arrows from the start of the board is on the spine and becomes a beat. A
@@ -41,7 +44,9 @@ export type CompiledEncounter = {
   mapId?: string;
   inArc: boolean;
 };
-export type CompiledNote = { cardId: string; title: string; body: string };
+// `secretId`: the WorldForge secret the card uses. The note is written only
+// where that secret does not come along (src/lib/db/workshop-storyboard.ts).
+export type CompiledNote = { cardId: string; title: string; body: string; secretId?: string };
 // A beat the party plays: its line, and the card's links, which the rim
 // turns into waypoints the server ticks (src/lib/dm/waypoint-logic.ts).
 export type CompiledBeat = { cardId: string; kind: BeatKind; text: string; links: BeatLinks };
@@ -80,6 +85,10 @@ export type CompiledBoard = {
   // Every kind that produced nothing, so the import can say what a board
   // does NOT contain before it is pressed.
   emptyKinds: BeatKind[];
+  // The clues written beside the board, and what the Three Clue check and
+  // the orphan check found, in plain words for the compile preview.
+  clueCount: number;
+  clueWarnings: ClueWarning[];
 };
 
 // An arc beat is one line of what happens. The body is folded in behind the
@@ -189,7 +198,10 @@ function triggerFor(node: BoardNode, byId: Map<string, BoardNode>): string {
   return `After "${routed.title}".`;
 }
 
-export function compileBoard(beats: Beat[]): CompiledBoard {
+// `elsewhere` is the revelations a clue may point at that are not cards on
+// this board (a card kept from an import, a WorldForge secret): a clue on
+// one of them is not an orphan.
+export function compileBoard(beats: Beat[], clues: Clue[] = [], elsewhere: ReadonlySet<string> = new Set()): CompiledBoard {
   const board = boardGraph(beats);
   const byId = new Map(board.nodes.map((node) => [node.id, node]));
   // Reading order, so the arc beats come out in the order the DM's arrows
@@ -209,6 +221,10 @@ export function compileBoard(beats: Beat[]): CompiledBoard {
     notes: [],
     premise: "",
     emptyKinds: [],
+    clueCount: clues.length,
+    clueWarnings: clueWarnings(beats, clues).filter(
+      (warning) => warning.kind !== "orphan" || !elsewhere.has(clues.find((clue) => clue.id === warning.aboutId)?.revelationId ?? ""),
+    ),
   };
 
   for (const node of ordered) {
@@ -262,7 +278,7 @@ export function compileBoard(beats: Beat[]): CompiledBoard {
         // A secret is the one kind that must NOT become anything the party
         // can read. campaign_notes carries a visibility column and a DM
         // author kind, which is exactly the shape for it.
-        compiled.notes.push({ cardId: node.id, title: node.title, body: node.body });
+        compiled.notes.push({ cardId: node.id, title: node.title, body: node.body, ...(node.links.secretId ? { secretId: node.links.secretId } : {}) });
         break;
     }
   }
@@ -289,6 +305,9 @@ export function compileBoard(beats: Beat[]): CompiledBoard {
 export type CompileSummary = {
   // One line per thing the import will create, for the confirmation screen.
   lines: string[];
+  // What the author should fix before play, in plain words: a revelation the
+  // story waits on with fewer than three clues, a clue that reveals nothing.
+  warnings: string[];
   // Why the arc will not be written, or "" when it will be.
   arcRefusal: string;
   total: number;
@@ -318,13 +337,23 @@ export function summarizeCompile(
       `${compiled.encounters.length} prepared encounter${compiled.encounters.length === 1 ? "" : "s"}`,
     );
   }
-  if (compiled.notes.length) {
-    lines.push(`${compiled.notes.length} GM-only note${compiled.notes.length === 1 ? "" : "s"}`);
+  // A card that uses a WorldForge secret arrives as that secret with the
+  // World, and as a note of its own without it.
+  const worldSecrets = compiled.notes.filter((note) => note.secretId).length;
+  const notes = compiled.notes.length - worldSecrets;
+  if (notes) {
+    lines.push(`${notes} GM-only note${notes === 1 ? "" : "s"}`);
+  }
+  if (worldSecrets) {
+    lines.push(`${worldSecrets} hidden card${worldSecrets === 1 ? "" : "s"} the GM reads in WorldForge's secrets`);
   }
   if (compiled.moments.length) {
     lines.push(
       `${compiled.moments.length} planned moment${compiled.moments.length === 1 ? "" : "s"} on routes that may not be taken`,
     );
+  }
+  if (compiled.clueCount) {
+    lines.push(`${compiled.clueCount} clue${compiled.clueCount === 1 ? "" : "s"} the storyteller can give from anywhere`);
   }
 
   let arcRefusal = "";
@@ -346,5 +375,5 @@ export function summarizeCompile(
     lines.push(`a story arc of ${compiled.arcBeats.length} beats`);
   }
 
-  return { lines, arcRefusal, total: lines.length };
+  return { lines, warnings: compiled.clueWarnings.map((warning) => warning.message), arcRefusal, total: lines.length };
 }

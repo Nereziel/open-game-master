@@ -134,7 +134,9 @@ export function jumpMove(input: {
   // that asks for the Acrobatics check.
   const landsInDifficult = met.bumped ? map.terrain[tileIndex(map.width, landing.x, landing.y)] === TERRAIN.difficult : plan.landsInDifficult;
   if (landsInDifficult) {
-    const check = rollCharacterCheck(campaign, sheet, { skill: "acrobatics" }, checkSaid("land_jump", { dc: 10, named: true }));
+    // Landing on their feet: what rides a check to keep one's footing rides
+    // it (Sky Legs, Slippers of the Cat, a Bandana of Brachiation's +5).
+    const check = rollCharacterCheck(campaign, sheet, { skill: "acrobatics", about: "footing" }, checkSaid("land_jump", { dc: 10, named: true }));
     if (check.autoFailed || check.total < 10) {
       const fresh = getSheetById(sheet.id) ?? sheet;
       const updated = patchSheet(sheet.id, { conditions: [...fresh.conditions, "prone"] });
@@ -150,7 +152,7 @@ export function jumpMove(input: {
   const opportunity = scene
     ? { notes: [], downed: false }
     : resolveOpportunityAttacks(campaign, sheet.id, from, landing, input.disengaged, plan.path);
-  const zoneEffects = scene || opportunity.downedAt ? [] : zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: sheet.id }, from, [landing]);
+  const zoneEffects = opportunity.downedAt ? [] : zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: sheet.id }, from, [landing]);
   if (opportunity.downedAt) {
     const moved = getTokenByRef(map.id, sheet.id);
     moveToken(token.id, opportunity.downedAt.x, opportunity.downedAt.y, moved?.movedThisRound ?? token.movedThisRound);

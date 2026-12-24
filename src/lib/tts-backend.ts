@@ -1,20 +1,31 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { configValue, getGlobalConfig } from "@/lib/app-config";
+import { DELIVERY_DIRECTIONS, type Delivery } from "@/lib/dm/delivery-logic";
+import { barestSpeechText, plainSpeechMarks } from "@/lib/dm/quote-logic";
+import { isKokoroModelId, isRealtimeNarrationModel } from "@/lib/model-registry/catalog-logic";
 import { soleListedModel } from "@/lib/model-registry/discovery";
 import { openAiSpeechConfig } from "@/lib/openai-images";
+import { VOICES } from "@/lib/kokoro-assets";
+import { builtinVoice, HUSHED_VOICE, hushedVoice } from "@/lib/kokoro-logic";
+import { kokoroInstalled } from "@/lib/kokoro-install";
+import { KOKORO_RATE, speakKokoro } from "@/lib/kokoro";
+import { encodeSpeech, shapedPace, speechEncoder } from "@/lib/speech-shape";
 import { TTS_VOICES } from "@/lib/tts-voices";
+import { REALTIME_ENDPOINT, REALTIME_VOICES, RealtimeSpeechError, realtimeSpeech, realtimeVoice } from "@/lib/tts-realtime";
 
 // Where narration is rendered (issue 89). One setting names the kind of
 // speech server, the way the text model's does, and everything else follows
 // from it:
 //
+//   builtin Kokoro on this host. It shares the Kokoro voice picker.
 //   kokoro  a Kokoro-FastAPI service, the shipped default at 127.0.0.1:8880.
 //   openai  any server that speaks OpenAI's /v1/audio/speech: OpenAI itself,
 //           or a local one (Kokoro-FastAPI, Speaches, openedai-speech, ...)
 //           with its own address, model and key.
 //   off     no narration on this server.
 //
-// Both kinds are the same request on the wire; the kind only picks the
-// defaults, so a server set up before this existed keeps working untouched.
+// Only a Realtime model explicitly picked on OpenAI itself uses a socket.
+// Compatible servers keep the HTTP speech request even for a similar name.
 // An "openai" server's model has no default: it is the admin's pick from
 // what the server lists. With none picked, a server of the host's own that
 // lists exactly one model runs that one (narrationModel below); otherwise
@@ -26,7 +37,8 @@ export type TtsProvider = "kokoro" | "openai" | "off";
 
 export type TtsBackend = {
   provider: TtsProvider;
-  // The /v1 root: speech is POSTed to `${v1}/audio/speech`.
+  builtin?: boolean;
+  // The /v1 root for discovery and HTTP synthesis.
   v1: string;
   model: string;
   apiKey: string;
@@ -36,6 +48,22 @@ export type TtsBackend = {
 
 export const KOKORO_DEFAULT_URL = "http://127.0.0.1:8880";
 export const OPENAI_DEFAULT_URL = "https://api.openai.com/v1";
+
+type SpeechTarget = Pick<TtsBackend, "v1" | "model"> & Partial<Pick<TtsBackend, "provider" | "defaultVoice">>;
+
+function usesRealtime(backend: SpeechTarget): boolean {
+  return backend.provider === "openai" && backend.v1 === OPENAI_DEFAULT_URL && isRealtimeNarrationModel(backend.model);
+}
+
+// Use the same resolved voice for synthesis, deduplication and previews.
+// Several old NPC voices can now share a fallback, and the admin can change it.
+export function speechVoice(voice: string, backend: SpeechTarget): string {
+  return usesRealtime(backend) ? realtimeVoice(voice, backend.defaultVoice ?? "") : voice;
+}
+
+export function speechEndpoint(backend: TtsBackend): string {
+  return usesRealtime(backend) ? REALTIME_ENDPOINT : `${backend.v1}/audio/speech`;
+}
 
 // OpenAI publishes no voice list endpoint; these are the documented voices.
 export const OPENAI_TTS_VOICES = [
@@ -81,16 +109,28 @@ export type TtsBackendInput = {
 };
 
 export function resolveTtsBackend(input: TtsBackendInput): TtsBackend {
+  if (input.provider === "builtin") {
+    return {
+      provider: "kokoro",
+      builtin: true,
+      v1: "",
+      model: "Kokoro-82M-v1.0-q8",
+      apiKey: "",
+      defaultVoice: builtinVoice(input.voice.trim()),
+    };
+  }
   const provider: TtsProvider = input.provider === "openai" || input.provider === "off" ? input.provider : "kokoro";
   if (provider === "openai") {
     const base = input.openaiUrl.trim() || OPENAI_DEFAULT_URL;
     const official = isOpenAiHost(base);
+    const v1 = v1Root(base);
+    const model = input.model.trim();
     return {
       provider,
-      v1: v1Root(base),
-      model: input.model.trim(),
+      v1,
+      model,
       apiKey: input.apiKey.trim() || (official ? input.sharedOpenAiKey.trim() : ""),
-      defaultVoice: input.voice.trim() || (official ? "alloy" : ""),
+      defaultVoice: usesRealtime({ provider, v1, model }) ? realtimeVoice(input.voice, "alloy") : input.voice.trim() || (official ? "alloy" : ""),
     };
   }
   return {
@@ -169,12 +209,26 @@ export function effectiveVoice(voice: string, backend: Pick<TtsBackend, "provide
     return asked;
   }
   const kokoroId = TTS_VOICES.some((entry) => entry.id === asked);
-  return kokoroId && !serverVoices.includes(asked) ? backend.defaultVoice : asked;
+  if (kokoroId) {
+    return serverVoices.includes(asked) ? asked : backend.defaultVoice;
+  }
+  // The voice mixer makes weighted Kokoro blends ("af_nicole(60)+am_onyx(40)")
+  // as easily as a single voice, so one carried to a server without those
+  // voices falls back the same way instead of failing every passage.
+  const parts = asked.split("+").map((part) => /^([a-z][fm]_[a-z0-9]+)\(\d+(?:\.\d+)?\)$/.exec(part.trim())?.[1]);
+  const blend = parts.length > 1 && parts.every(Boolean);
+  return blend && !parts.every((id) => serverVoices.includes(id!)) ? backend.defaultVoice : asked;
 }
 
 // Why a render failed, in words for the table (issue 88). Never the key, and
 // never more of an upstream body than a sentence.
-export function describeSpeechFailure(error: unknown, backend: Pick<TtsBackend, "provider" | "v1">): string {
+export function describeSpeechFailure(error: unknown, backend: Pick<TtsBackend, "provider" | "v1" | "builtin">): string {
+  if (backend.builtin) {
+    return kokoroInstalled()
+      ? "Built-in Kokoro could not read this passage."
+      : "Download built-in Kokoro in Admin > Speech first.";
+  }
+  if (error instanceof RealtimeSpeechError) return error.message;
   const where = backend.provider === "kokoro" ? "The Kokoro speech server" : "The speech server";
   if (error instanceof SpeechHttpError) {
     if (error.status === 401 || error.status === 403) {
@@ -242,8 +296,13 @@ export function upstreamDetail(body: string): string {
     const parsed = JSON.parse(body) as { error?: { message?: unknown } | string; detail?: unknown; message?: unknown };
     const found =
       (typeof parsed.error === "object" && parsed.error ? parsed.error.message : parsed.error) ?? parsed.detail ?? parsed.message;
+    // FastAPI servers answer { detail: { code, message, ... } }: the message
+    // is the sentence, the rest is the server's own bookkeeping.
+    const inner = found && typeof found === "object" ? (found as { message?: unknown }).message : undefined;
     if (typeof found === "string") {
       text = found;
+    } else if (typeof inner === "string") {
+      text = inner;
     } else if (found !== undefined) {
       text = JSON.stringify(found);
     }
@@ -275,47 +334,154 @@ export function isSpeechTimeout(error: unknown): boolean {
   return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
 }
 
-export type SpeechRequestOptions = { timeoutMs?: number };
+export type SpeechRequestOptions = {
+  timeoutMs?: number;
+  // How the line is said (src/lib/dm/delivery-logic.ts).
+  how?: Delivery;
+  // Handed the clip's audio as the server makes it, for a table that is
+  // already listening. The whole clip is still the answer. A clip that only
+  // exists once it is finished (built-in Kokoro, Realtime, a shaped line) is
+  // never handed over here.
+  onAudio?: (part: Buffer) => void;
+};
 
-async function requestSpeechOnce(backend: TtsBackend, input: string, voice: string, speed: number, timeoutMs: number): Promise<Buffer> {
+type SpeechAsk = {
+  backend: TtsBackend;
+  input: string;
+  voice: string;
+  speed: number;
+  timeoutMs: number;
+  format?: "pcm";
+  // A direction in words, in the field OpenAI's speech endpoint has for one.
+  instructions?: string;
+  onAudio?: (part: Buffer) => void;
+  // The bytes a listener has had of this clip, over every try.
+  heard: { bytes: number };
+};
+
+async function requestSpeechOnce(ask: SpeechAsk): Promise<Buffer> {
+  const { backend, input, voice, speed, instructions, onAudio, heard } = ask;
   const response = await fetch(`${backend.v1}/audio/speech`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(backend.apiKey ? { Authorization: `Bearer ${backend.apiKey}` } : {}),
     },
-    body: JSON.stringify({ model: backend.model, voice, input, response_format: "mp3", ...(speed !== 1 ? { speed } : {}) }),
-    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify({
+      model: backend.model,
+      voice,
+      input,
+      response_format: ask.format ?? "mp3",
+      ...(speed !== 1 ? { speed } : {}),
+      ...(instructions ? { instructions } : {}),
+    }),
+    signal: AbortSignal.timeout(ask.timeoutMs),
   });
   if (!response.ok) {
     throw new SpeechHttpError(response.status, upstreamDetail(await response.text().catch(() => "")));
   }
-  const audio = Buffer.from(await response.arrayBuffer());
-  if (!audio.length) {
+  // Read as it arrives: a server that sends a clip sentence by sentence
+  // (Kokoro-FastAPI does) is heard from its first one. On a try after a
+  // stall, what the table has already had is not said again: the voice
+  // carries on from about where it stopped.
+  const already = heard.bytes;
+  const parts: Buffer[] = [];
+  let got = 0;
+  const reader = response.body?.getReader();
+  for (let read = await reader?.read(); reader && read && !read.done; read = await reader.read()) {
+    const part = Buffer.from(read.value);
+    parts.push(part);
+    const fresh = part.subarray(Math.min(part.length, Math.max(0, already - got)));
+    got += part.length;
+    if (onAudio && fresh.length) {
+      heard.bytes += fresh.length;
+      onAudio(fresh);
+    }
+  }
+  if (!got) {
     throw new SpeechEmptyError();
   }
-  return audio;
+  return Buffer.concat(parts);
 }
 
 // A request that timed out is asked once more: a provider that stalls on one
-// request usually answers the next in seconds. Any other failure is final.
-async function requestSpeech(
-  backend: TtsBackend,
-  input: string,
-  voice: string,
-  speed: number,
-  options: SpeechRequestOptions = {},
-): Promise<Buffer> {
-  const timeoutMs = options.timeoutMs ?? speechTimeoutMs(input.length);
+// request usually answers the next in seconds.
+async function requestSpeechPatiently(ask: SpeechAsk): Promise<Buffer> {
   try {
-    return await requestSpeechOnce(backend, input, voice, speed, timeoutMs);
+    return await requestSpeechOnce(ask);
   } catch (error) {
     if (!isSpeechTimeout(error)) {
       throw error;
     }
-    console.warn(`[tts] speech request timed out after ${timeoutMs} ms; asking once more`);
-    return requestSpeechOnce(backend, input, voice, speed, timeoutMs);
+    console.warn(`[tts] speech request timed out after ${ask.timeoutMs} ms; asking once more`);
+    return requestSpeechOnce(ask);
   }
+}
+
+// The answers that judge what was sent, not who sent it (401, 403), where
+// (404) or how often (429): only these are worth asking again in plainer words.
+const REFUSED_CONTENT = new Set([400, 415, 422]);
+
+function refusedContent(error: unknown): error is SpeechHttpError {
+  return error instanceof SpeechHttpError && REFUSED_CONTENT.has(error.status);
+}
+
+// A passage the server refuses is asked once more, cut down to letters,
+// digits and plain punctuation (issue 1541): a strict engine refuses a whole
+// passage for one character it has no sound for, and the first failure stops
+// the passage (renderSpeech), so the table heard nothing at all. Words already
+// that plain are not sent twice: the same request would get the same answer.
+// A second refusal is final and is the one the table is told. A direction the
+// server may not know is the first thing left out: a line read plainly is
+// better than one not read.
+async function requestSpeech(ask: SpeechAsk): Promise<Buffer> {
+  try {
+    return await requestSpeechPatiently(ask);
+  } catch (error) {
+    if (!refusedContent(error)) {
+      throw error;
+    }
+    if (ask.instructions) {
+      console.warn(`[tts] the speech server refused a directed line (HTTP ${error.status}); asking for it plainly`);
+      return requestSpeech({ ...ask, instructions: undefined });
+    }
+    const barest = barestSpeechText(ask.input);
+    if (!barest || barest === ask.input) {
+      throw error;
+    }
+    console.warn(`[tts] the speech server refused a passage (HTTP ${error.status}); asking once more in plain characters`);
+    return requestSpeechPatiently({ ...ask, input: barest });
+  }
+}
+
+// A whisper or a shout for a Kokoro voice, which takes no direction: its raw
+// samples, shaped here (src/lib/speech-shape.ts). Null when it could not be
+// shaped (no encoder on an offline host, a server that sends no raw samples),
+// and the line is then read in the ordinary voice.
+const ENCODER_WAIT_MS = 3_000;
+
+async function shapedSpeech(how: Delivery, raw: () => Promise<Buffer>): Promise<Buffer | null> {
+  // The first shaped line fetches the encoder. A slow or blocked connection
+  // must not hold the table's narration for it: the fetch goes on, and a later
+  // line finds it there.
+  const encoder = await Promise.race([speechEncoder().catch(() => null), delay(ENCODER_WAIT_MS, null, { ref: false })]);
+  if (!encoder) {
+    console.warn(`[tts] no MP3 encoder on this host, so a line to ${how} is read plainly`);
+    return null;
+  }
+  let samples: Buffer;
+  try {
+    samples = await raw();
+  } catch (error) {
+    if (!refusedContent(error)) {
+      throw error;
+    }
+    return null;
+  }
+  return encodeSpeech(encoder, samples, KOKORO_RATE, how).catch(() => {
+    console.warn(`[tts] a line to ${how} could not be shaped and is read plainly`);
+    return null;
+  });
 }
 
 // The model a passage is asked for: the one picked (or TTS_MODEL), else, on
@@ -338,14 +504,24 @@ export async function withNarrationModel(backend: TtsBackend): Promise<TtsBacken
   return model === backend.model ? backend : { ...backend, model };
 }
 
-// One clip of speech from the configured server.
-export async function synthesizeSpeech(
-  input: string,
-  voice: string,
-  speed = 1,
-  configured: TtsBackend = ttsBackend(),
-  options: SpeechRequestOptions = {},
-): Promise<Buffer> {
+// One clip of speech from the configured server. Every kind of server is
+// handed the words with plain quotation marks (plainSpeechMarks): this is
+// the one door narration, previews and the admin's test all go through.
+//
+// A line said in some manner of its own (options.how) is said that way by
+// every kind of server, each in the one way it has: a Realtime model and an
+// OpenAI-compatible server are told in words, and a Kokoro voice, which takes
+// no direction, has its whispers and shouts made here. Kokoro cannot act the
+// rest, and a poor imitation is worse than the line in its ordinary voice.
+export async function synthesizeSpeech(text: string, voice: string, speed = 1, configured: TtsBackend = ttsBackend(), options: SpeechRequestOptions = {}): Promise<Buffer> {
+  const input = plainSpeechMarks(text);
+  const { how, onAudio } = options;
+  if (configured.builtin) {
+    const speaker = builtinVoice(voice.trim(), configured.defaultVoice);
+    const pace = shapedPace(how);
+    const shaped = how && pace ? await shapedSpeech(how, () => speakKokoro(input, how === "whisper" ? hushedVoice(speaker) : speaker, speed * pace, true)) : null;
+    return shaped ?? speakKokoro(input, speaker, speed);
+  }
   if (configured.provider === "off") {
     throw new Error("Narration is switched off on this server.");
   }
@@ -353,11 +529,46 @@ export async function synthesizeSpeech(
   if (!backend.model) {
     throw new SpeechModelMissingError();
   }
+  if (usesRealtime(backend)) {
+    // A timed-out generation may already be billed. Never retry it or
+    // silently switch providers. Allow real-time playback of longer clips.
+    return realtimeSpeech({
+      model: backend.model,
+      apiKey: backend.apiKey,
+      text: input,
+      voice: speechVoice(voice, backend),
+      speed,
+      timeoutMs: options.timeoutMs ?? Math.min(240_000, 30_000 + input.length * 120),
+      how,
+    });
+  }
   const voices = backend.provider === "openai" ? await serverVoiceIds(backend) : [];
   // A local server with no default named falls back to the first voice it
   // lists, as the admin form says it will.
   const defaultVoice = backend.defaultVoice || voices[0] || "";
-  return requestSpeech(backend, input, effectiveVoice(voice, { ...backend, defaultVoice }, voices), speed, options);
+  const ask: SpeechAsk = {
+    backend,
+    input,
+    voice: effectiveVoice(voice, { ...backend, defaultVoice }, voices),
+    speed,
+    timeoutMs: options.timeoutMs ?? speechTimeoutMs(input.length),
+    onAudio,
+    heard: { bytes: 0 },
+  };
+  if (!how) {
+    return requestSpeech(ask);
+  }
+  // Kokoro behind the OpenAI kind is the same voice.
+  if (backend.provider === "kokoro" || isKokoroModelId(backend.model)) {
+    const pace = shapedPace(how);
+    if (!pace) {
+      return requestSpeech(ask);
+    }
+    const hushed = how === "whisper" && (await serverVoiceIds(backend)).includes(HUSHED_VOICE);
+    const raw: SpeechAsk = { ...ask, voice: hushed ? hushedVoice(ask.voice) : ask.voice, speed: Math.round(speed * pace * 100) / 100, format: "pcm", onAudio: undefined };
+    return (await shapedSpeech(how, () => requestSpeech(raw))) ?? requestSpeech(ask);
+  }
+  return requestSpeech({ ...ask, instructions: `Read this line ${DELIVERY_DIRECTIONS[how]}.` });
 }
 
 type VoiceCacheEntry = { at: number; ids: string[]; listed: boolean };
@@ -372,9 +583,11 @@ const VOICE_CACHE_MS = 60_000;
 // minute per address: every passage asks on an OpenAI-kind server, and the
 // picker asks whenever a settings panel opens.
 export async function serverVoices(backend: TtsBackend = ttsBackend(), fresh = false): Promise<{ ids: string[]; listed: boolean }> {
+  if (backend.builtin) return { ids: [...VOICES], listed: true };
   if (backend.provider === "off") {
     return { ids: [], listed: false };
   }
+  if (usesRealtime(backend)) return { ids: [...REALTIME_VOICES], listed: false };
   const cache = (globalThis.__odmTtsVoices ??= new Map());
   const key = `${backend.provider}|${backend.v1}`;
   const hit = cache.get(key);

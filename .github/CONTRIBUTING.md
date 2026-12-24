@@ -72,6 +72,13 @@ something else.
 
 - **Names.** Files are kebab-case, React components PascalCase, events and
   DM tool names snake_case.
+- **Names in the data layer** (`src/lib/db/`). A function's first word says
+  what it does to the row: `get` reads one (null when it is not there), `list`
+  reads several, `insert` adds a row, `update` changes the fields it is
+  given, `set` writes one value or state, `delete` removes the row, and
+  `save` writes a whole record whether or not it was there. Older functions
+  also say `create`, `patch`, `upsert`, `remove` or `forget`; leave them as
+  they are and name new ones from this list.
 - **Pure logic in `*-logic.ts`.** Rules, parsing and decisions live in
   modules with no database, network or model call, so a test imports them
   directly. The file that reads the database or calls the model sits beside
@@ -106,6 +113,9 @@ artwork, the addon framework, settings and controls, releases.
    kind (above). It refuses in the order
    [tool-errors.ts](../src/lib/dm/tool-errors.ts) describes:
    `scripts/test-check-order.mjs` holds every family to it.
+   Every field in the definition is one the handler's schema names:
+   `scripts/test-tool-fields-read.mjs` sends each and fails on one nothing
+   reads.
 2. Add it to the adjudication catalog (`src/lib/dm/catalog-*.ts`) so a human
    GM can do from the console what the AI GM does with the tool.
    `scripts/test-invoke-catalog.mjs` fails until you do.
@@ -135,6 +145,46 @@ artwork, the addon framework, settings and controls, releases.
    says the host has it. An older server then hides the control instead of
    breaking it.
 
+### A speech server or voice engine
+
+Narration already streams as it is made, gives each character a voice, and
+whispers and shouts the lines that call for it. A server that answers
+OpenAI's `/v1/audio/speech` works today with no new code: pick
+**OpenAI-compatible server** in **Admin > Speech**
+([docs/media-setup.md](../docs/media-setup.md#any-openai-compatible-speech-server)).
+So a new engine is not a new backend here:
+
+- An engine with an API of its own belongs behind a small bridge that answers
+  `/v1/audio/speech`, kept outside this repository. Every backend in it has to
+  keep working through each change to narration, on every platform.
+- If a compatible server does not work, open an issue with what it was sent and
+  what it answered. The fix goes in the one shared path,
+  [tts-backend.ts](../src/lib/tts-backend.ts), so every such server gets it.
+- How a line is said is a delivery stored beside the line
+  ([delivery-logic.ts](../src/lib/dm/delivery-logic.ts)). An engine's tags
+  (`[whisper]`) never go in the story's text: they would show in the
+  transcript, the chronicle and the exports, and a tag inside a line's
+  quotation marks hides who is speaking.
+
+### A translation
+
+[docs/translation.md](../docs/translation.md) covers correcting a line,
+filling a language with a model, the SRD rulebook in another language and
+adding a new language. In short: English is the key and the fallback, a
+machine translation comes first and people correct it, a translation
+changes words and not code, and releases never wait on one. A new line of
+English you write goes through `t()` as a whole sentence (see
+[When you write new English](../docs/translation.md#when-you-write-new-english)).
+
+### Something players will want to share
+
+A new feature that makes something worth showing off (a moment at the
+table, a creation in the workshop, a map, an export) ships with a Share
+button for it. [docs/sharing.md](../docs/sharing.md) has the steps: a card
+builder in `src/lib/share/specs-logic.ts` fed only what the viewer can see,
+a case in `scripts/test-share-card.mjs`, and `useShare()` on the surface. A
+PDF export calls `addPdfCredit` so it carries the credit.
+
 ### A new test suite
 
 - `scripts/test-<area>.mjs`. It passes when it finishes without throwing.
@@ -146,7 +196,10 @@ artwork, the addon framework, settings and controls, releases.
 - A suite that needs a database opens one with `openWorld()` from
   `scripts/lib/enforce-world.mjs`, and a scripted model with `fakeModel()`
   from `scripts/lib/enforce-narrator.mjs`, as
-  `scripts/test-direct-card.mjs` does.
+  `scripts/test-direct-card.mjs` does. The scripted model answers 400 to a
+  request a strict backend refuses (a tool message that answers no call, a
+  call left unanswered), since llama.cpp takes shapes that OpenAI and
+  Anthropic do not.
 - A rule the engine does not enforce yet is a `gap()` in
   `scripts/lib/enforce-harness.mjs`: it records the gap and fails once the
   rule starts holding, so the fix turns it into a `test()`.

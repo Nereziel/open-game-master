@@ -40,6 +40,7 @@ const root = path.join(import.meta.dirname, "..");
 const PINNED = new Map([
   ["kokoro", "Kokoro-FastAPI's model name, the narration server ODM sets up (src/lib/tts-backend.ts)"],
   ["onnx-community/whisper-base", "the built-in speech engine's Whisper (src/lib/stt-builtin.ts)"],
+  ["onnx-community/whisper-small", "the built-in engine's larger Whisper for whole sessions, an Admin > Speech download (src/lib/stt-builtin.ts)"],
   ["onnx/encoder_model_quantized.onnx", "the built-in Whisper's encoder file"],
   ["onnx/decoder_model_merged_quantized.onnx", "the built-in Whisper's decoder file"],
   ["Xenova/all-MiniLM-L6-v2", "the CPU embedding model retrieval runs on (src/lib/embeddings.ts)"],
@@ -49,6 +50,8 @@ const PINNED = new Map([
 // Folders whose names are all such dependencies.
 const PINNED_PATHS = new Map([
   ["src/lib/image-models/", "the curated ComfyUI catalog: the files ODM downloads into ComfyUI and paints with on this machine"],
+  ["src/lib/speaker-separation", "telling voices apart: the two pinned model files (pyannote segmentation, CAM++ voice prints) ODM downloads into models/speech/voices-1 and runs itself (src/lib/speaker-separation/models.ts)"],
+  ["src/lib/kokoro", "built-in Kokoro: the pinned model and voice files ODM downloads into models/speech/kokoro and runs itself (src/lib/kokoro-assets.ts, src/lib/kokoro.ts)"],
 ]);
 
 // Names still in the code, by the one file they may stay in, waiting on
@@ -56,8 +59,8 @@ const PINNED_PATHS = new Map([
 // so this list only shrinks.
 const LEFTOVERS = new Map([
   ["src/app/setup/StartHints.tsx", {
-    ids: ["qwen3.6-35b-a3b-q8_0.gguf", "qwen3.6-35b", "qwen3.6-35b-a3b", "gpt-oss-20b", "gpt-oss-20b-mxfp4.gguf"],
-    why: "the guided setup's instructions for starting a model server, which name the model to download: the recommended storyteller, and gpt-oss-20b as the 16 GB minimum (the maintainer's call, 2026-10-19, docs/text-backends.md); its heading line names the storyteller inside t() since the French interface",
+    ids: ["qwen3.6-35b-a3b-q8_0.gguf", "qwen3.6-35b", "qwen3.6-35b-a3b", "qwen4-35b-a3b", "qwen4-35b-a3b-ud-iq2_xxs-00001-of-00002.gguf", "qwen4-35b", "gpt-oss-20b", "gpt-oss-20b-mxfp4.gguf"],
+    why: "the guided setup's instructions for starting a model server, which name the model to download: the recommended storyteller, Qwen4-35B-A3B for a 16 GB card (measured 2026-12 on the BC-250, docs/text-backends.md) and gpt-oss-20b as the 16 GB alternative (the maintainer's call, 2026-10-19); their heading lines name the storyteller inside t() since the French interface",
   }],
 ]);
 

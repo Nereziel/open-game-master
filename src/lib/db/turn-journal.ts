@@ -71,6 +71,8 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   user_blocks: "accounts",
   homebrew_entries: "the homebrew library",
   homebrew_versions: "the homebrew library",
+  record_versions: "an author's earlier saves of a record, kept for them to reopen",
+  workshop_snapshots: "a workshop's safety copies, taken before an import or a delete of many things",
   private_homebrew: "the homebrew library",
   library_characters: "a player's library",
   library_personalities: "a player's library",
@@ -87,9 +89,14 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   player_webhook_deliveries: "a player's agent hook-up",
   player_webhook_writes: "a player's agent hook-up",
   agent_grants: "a player's agent hook-up",
+  agent_call_receipts: "a player's agent hook-up",
+  agent_oauth_clients: "a player's agent hook-up",
+  agent_oauth_grants: "a player's agent hook-up",
+  agent_oauth_tokens: "a player's agent hook-up",
   world_paint_jobs: "art queued for a world",
   world_pack_drafts: "the world pack editor",
   world_forge: "the WorldForge editor",
+  message_translations: "a view of a message, found by its words and gone with it",
   rule_chunks: "the rules search index, rebuilt from the rules",
   scene_chunks: "the transcript search index, rebuilt from the transcript",
   campaign_workshops: "which workshops a campaign reads",
@@ -103,6 +110,9 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   ask_briefs: "a player's question to the GM",
   campaign_asks: "a player's question to the GM",
   chapters: "a chapter's close is taken back by the chapter rewind, from its snapshot",
+  sanctuary_care: "a player's care for a creature in their sanctuary",
+  sanctuary_visits: "a friend's visit to a player's sanctuary",
+  fight_removals: "a creature a person took out of the fight: a correction beside the turns, with an Undo of its own",
 };
 
 // Columns no row image keeps, and whose writes alone keep nothing: the

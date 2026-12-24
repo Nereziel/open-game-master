@@ -17,6 +17,7 @@
 
 import { feelForUnseen } from "@/lib/dm/unseen-search";
 import { revealSetTraps } from "@/lib/dm/set-traps";
+import { findParts } from "@/lib/dm/moving-parts";
 import { usedAsName } from "@/lib/srd/item-row";
 import { coatsAsBonusAction, drinksAsBonusAction } from "@/lib/srd/feat-combat";
 import { isBasicPoison } from "@/lib/dm/attack-onhit";
@@ -49,6 +50,7 @@ import { matchGear } from "@/lib/srd/adventuring-gear";
 import { scrollSpell } from "@/lib/srd/scrolls";
 import { checklistSpell } from "@/lib/srd/spell-lists";
 import { itemSpellTurnProblem } from "@/lib/dm/item-casts";
+import { burningSource, lightUse } from "@/lib/dm/carried-light-logic";
 
 // The tinderbox, by its catalog row: "using it to light a torch, or anything
 // else with abundant, exposed fuel, takes an action".
@@ -73,7 +75,25 @@ export function prepareUseItem(
   itemName: string,
 ): ToolError | { commit: () => ToolResult } {
   const carried = findCarriedItem(sheet.equipment, itemName);
-  const problem = carried ? itemUseProblem(carried) : null;
+  // A lantern or a lamp is gear that is kept, but use_item is how it is lit
+  // (light-timers.ts): refused as gear, a rogue with a hooded lantern and two
+  // flasks of oil could not light it (play-test 2026-12-19).
+  const light = carried ? lightUse(sheet.equipment, carried) : null;
+  if (light === "no_fuel") {
+    return { error: `${sheet.name} carries no flask of oil for ${carried?.name ?? itemName}, so it cannot be lit. Nothing changed.`, refused: "rules" };
+  }
+  // One carried light burns at a time (carried-light-logic.ts). A second one
+  // named while the first burned fell through to the plain use: with a
+  // lantern lit, a candle or a torch was used up and nothing was lit, and
+  // with a torch lit, the lantern was refused as gear to narrate.
+  if (light === "other_lit") {
+    const burning = burningSource(sheet.equipment)?.lamp.name ?? "another light";
+    return {
+      error: `${sheet.name} already carries a lit ${burning}, and one carried light burns at a time. To burn ${carried?.name ?? itemName} instead, put ${burning} out first (use_item on it). Nothing was used up.`,
+      refused: "rules",
+    };
+  }
+  const problem = carried && light !== "lights" ? itemUseProblem(carried) : null;
   if (problem) {
     return { ...problem, error: `${sheet.name} does not use up ${carried?.name ?? itemName}: ${problem.error}` };
   }
@@ -209,6 +229,16 @@ export function objectAction(
     priced.spend();
     return { ok: true, action: "Use an Object", applied: `${sheet.name} spends ${cost} putting ${carried.name} to the oil. ${lit}` };
   }
+  // An unlit lantern or lamp is lit by use_item, as a torch is
+  // (light-timers.ts). It is gear that is kept, so it passed the check below:
+  // the action was spent on the lantern, nothing was lit, and the story went
+  // on by a light the board never shed.
+  if (carried && carried.litAt === undefined && lightUse(sheet.equipment, carried) === "lights") {
+    return {
+      error: `${carried.name} is lit by use_item, which spends ${sheet.name}'s action (Use an Object) itself and burns it on the game clock: call use_item for it. For anything else done with it, send take_action again with the deed in reason and no item.`,
+      retry: true,
+    };
+  }
   if (carried && !itemUseProblem(carried)) {
     return {
       error: `${carried.name} is used up when it is used: call use_item for it, which spends ${sheet.name}'s action (Use an Object) itself.`,
@@ -241,6 +271,8 @@ export function searchAction(
   );
   // A hidden trap set on the board that the check meets (set-traps.ts).
   const traps = revealSetTraps(campaign, sheet, skill, check.total);
+  // And the board's hidden moving parts, each by its own DC (moving-parts.ts).
+  const parts = findParts(campaign, [sheet.id], check.total);
   // Unseen platforms and walls within reach are felt, with no roll
   // (unseen-search.ts).
   const felt = feelForUnseen(campaign, sheet);
@@ -249,7 +281,7 @@ export function searchAction(
     action: "Search",
     skill,
     total: check.total,
-    ...(traps ? { found: traps } : {}),
+    ...(traps || parts.length ? { found: [traps, ...parts].filter(Boolean).join(" ") } : {}),
     ...(felt ? { felt } : {}),
     ...(check.notes.length ? { notes: check.notes } : {}),
     note: `${sheet.name} searches: ${skill} ${check.total}. Compare it with what is there to find: a hidden creature's Stealth must be beaten (a tie keeps it hidden), a trap's or a clue's DC only met.`,

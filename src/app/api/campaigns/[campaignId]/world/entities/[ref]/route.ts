@@ -5,6 +5,9 @@ import { publishEphemeral } from "@/lib/events";
 import { parseRef } from "@/lib/worldforge/model";
 import { recordsChanged, worldEntryChanged } from "@/lib/workshop/record-events";
 import { z } from "zod";
+import { lastEdit, noteEdit } from "@/lib/db/workshop-coauthors";
+import { engineLine } from "@/lib/i18n/engine-lines";
+import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,42 +27,49 @@ function refFrom(value: string): string | null {
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ campaignId: string; ref: string }> }) {
   const { campaignId, ref: rawRef } = await params;
+  const t = requestT(request);
   const context = await requireStoryAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
   const ref = refFrom(rawRef);
   if (!ref) {
-    return Response.json({ error: "No such entry." }, { status: 404 });
+    return Response.json({ error: t("No such entry.") }, { status: 404 });
   }
   const parsed = entryFieldsSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
-    return Response.json({ error: "Expected the entry's fields to change." }, { status: 400 });
+    return Response.json({ error: t("Expected the entry's fields to change.") }, { status: 400 });
   }
   const result = updateWorldEntity(campaignId, ref, parsed.data);
   if ("error" in result) {
     // A conflict carries the fields and the entry as it is now, so the
-    // editor can show what changed and keep the author's draft.
+    // editor can show what changed and keep the author's draft. In a shared
+    // workshop it also names who made the other save (record_edits).
+    const other = result.conflicts ? lastEdit(campaignId, `world:${ref}`) : null;
+    const by = other && other.userId !== context.user.id ? { savedBy: other.username, savedAt: other.at } : {};
+    const error = engineLine("savedBy" in by ? result.error.replace(/^Someone else/, by.savedBy!) : result.error, t);
     return Response.json(
-      result.conflicts ? { error: result.error, conflicts: result.conflicts, entity: result.entity } : { error: result.error },
+      result.conflicts ? { error, conflicts: result.conflicts, entity: result.entity, ...by } : { error },
       { status: result.status ?? 400 },
     );
   }
+  noteEdit(campaignId, `world:${ref}`, context.user.id);
   publishEphemeral(campaignId, result.entity.shelf === "faction" ? "factions_updated" : "world_updated", { at: Date.now() });
   recordsChanged(campaignId, result.entity.shelf, "world");
   worldEntryChanged(campaignId, ref);
   return Response.json(result);
 }
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ campaignId: string; ref: string }> }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ campaignId: string; ref: string }> }) {
   const { campaignId, ref: rawRef } = await params;
+  const t = requestT(request);
   const context = await requireStoryAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
   const ref = refFrom(rawRef);
   if (!ref || !deleteWorldEntity(campaignId, ref)) {
-    return Response.json({ error: "No such entry." }, { status: 404 });
+    return Response.json({ error: t("No such entry.") }, { status: 404 });
   }
   forgetPaintJobs(campaignId, ref);
   publishEphemeral(campaignId, "world_updated", { at: Date.now() });

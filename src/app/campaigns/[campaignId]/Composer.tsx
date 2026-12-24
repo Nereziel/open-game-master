@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeOff, Hand, Loader2, Send } from "lucide-react";
-import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
@@ -11,6 +11,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { Switch } from "@/components/ui/Switch";
 import { MODE_GLYPHS } from "@/app/campaigns/[campaignId]/sessionGlyphs";
 import { useLingeringEncounter } from "@/app/campaigns/[campaignId]/useLingeringEncounter";
+import { useSoftKeyboard } from "@/app/campaigns/[campaignId]/useSoftKeyboard";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { FloorBanners } from "@/app/campaigns/[campaignId]/FloorBanners";
 import { SideNotice } from "@/app/campaigns/[campaignId]/SideBadge";
@@ -19,10 +20,15 @@ import type { PartyState } from "@/lib/dm/party-logic";
 import { TableWaitBanner } from "@/app/campaigns/[campaignId]/TableWaitBanner";
 import { Hand as CombatHand } from "@/app/campaigns/[campaignId]/Hand";
 import { MonsterHand } from "@/app/campaigns/[campaignId]/MonsterHand";
-import { commandedCharacters, companionReactors, gmTurnCompanion, gmTurnDominated } from "@/lib/player-characters";
+import { commandedCharacters, companionReactors, gmTurnCompanion, gmTurnDominated, selectedCharacter } from "@/lib/player-characters";
+import { heroFell } from "@/lib/characters/fallen-logic";
+import { liveNotice, type HandNotice } from "@/lib/battlemap/hand-table";
+import { SceneIdeas, SceneSuggestButton, readSceneIdeas, type SceneIdea } from "@/app/campaigns/[campaignId]/SceneSuggest";
+import { useSuggest } from "@/app/campaigns/[campaignId]/useSuggest";
+import { useHints } from "@/lib/hints-pref";
 import { ReactAsPicker } from "@/app/campaigns/[campaignId]/ReactAsPicker";
 import { PlayAsPicker } from "@/app/campaigns/[campaignId]/PlayAsPicker";
-import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersStoryModel, useCapabilities } from "@/lib/use-capabilities";
 import { NewAdventurerBanner } from "@/app/campaigns/[campaignId]/NewAdventurerBanner";
 import {
   DirectorArmedBanner,
@@ -113,6 +119,8 @@ function ComposerInner({
   sight,
   genre,
   handSlot,
+  boardEndsTurn = false,
+  sceneStamp = "",
   highlight = false,
   directorArm,
   storyCadence,
@@ -203,6 +211,9 @@ function ComposerInner({
   // staged board's lower edge (SessionView.tsx), so in a fight the cards lie
   // on the map and the desk is the message box alone.
   handSlot?: HTMLElement | null;
+  // The board beside the Hand has the turn's End turn button, so the Hand
+  // and the round's banner leave it to the board.
+  boardEndsTurn?: boolean;
   // A gold pulse on the frame: the board says it is this player's turn.
   highlight?: boolean;
   directorArm: CampaignState["directorArm"];
@@ -222,6 +233,9 @@ function ComposerInner({
   // call that adds one (the Hand holds their reaction cards meanwhile).
   reactionsSent?: readonly string[];
   onReactionSent?: (characterId: string) => void;
+  // The chronicle's last line, by id: the moment Suggest's scene ideas are
+  // for (SceneSuggest.tsx). They go when the story moves on.
+  sceneStamp?: string;
 }) {
   const t = useT();
   // The Hand outlives the fight by one beat so its fold-away can play.
@@ -279,6 +293,47 @@ function ComposerInner({
   // And the companions nobody commands, whose reactions the seat plays at a
   // table a person runs as it plays their turns (issue 685).
   const answersForCompanions = gmCompanions && hostOffers(capabilities, "companionReactions") && companionReactors(sheets, meUserId, undefined, true).length > 0;
+  // Suggest out of a fight (issue 1410): for a player with a living hero of
+  // their own, while the table is theirs to act at and the GM is not at
+  // work, on a host that has the route and a model to ask, on a device with
+  // hints on (the table header's switch). In a fight the Hand has its own
+  // (HandSuggest.tsx).
+  const ownHero = isDm ? null : selectedCharacter(sheets, meUserId, activeSheetId);
+  const hints = useHints();
+  const sceneCoach =
+    hints &&
+    Boolean(ownHero && !heroFell(ownHero)) &&
+    !hand.encounter &&
+    !inputBlocked &&
+    dmStatus === "idle" &&
+    (kind === "do" || kind === "say") &&
+    hostOffers(capabilities, "playerSuggest") &&
+    offersStoryModel(capabilities);
+  // A refusal speaks for the moment it answered, as the Hand's notices do.
+  const [sceneNoteEntry, setSceneNoteEntry] = useState<HandNotice | null>(null);
+  const sceneNote = liveNotice(sceneNoteEntry, sceneStamp);
+  const sceneRefused = useCallback(
+    (refusal: string | null) => setSceneNoteEntry({ key: sceneStamp, text: refusal ?? t("Could not reach the server.", { context: "table.unreachable" }) }),
+    [sceneStamp, t],
+  );
+  const { asking: sceneAsking, value: sceneIdeas, ask: askScene, clear: clearScene } = useSuggest(campaignId, sceneStamp, readSceneIdeas, sceneRefused);
+  const askSceneIdeas = () => {
+    setSceneNoteEntry(null);
+    void askScene({ mode: "scene", ...(ownHero ? { characterId: ownHero.id } : {}) });
+  };
+  // A draft goes into the box and nowhere else: after what the player has
+  // already typed, if anything, so no words of theirs are lost to it.
+  const takeSceneIdea = (idea: SceneIdea) => {
+    onKindChange("do");
+    setInput((typed) => (typed.trim() ? `${typed.trimEnd()} ${idea.text}` : idea.text));
+    clearScene();
+    window.setTimeout(() => {
+      const area = composerRef.current;
+      if (!area) return;
+      area.focus();
+      area.setSelectionRange(area.value.length, area.value.length);
+    }, 50);
+  };
   // The box speaks for whoever's turn it is: the hero's coming up (or the
   // table opening on it) turns it to Do, and the turn passing on turns Do or
   // Say back to Narrate, so text typed after the turn moved is never sent in
@@ -325,8 +380,9 @@ function ComposerInner({
   const storyVoice = kind === "narrate" || kind === "lead";
   const choices = useMemo(() => nameChoices({ sheets, cast, places, storyVoice }), [sheets, cast, places, storyVoice]);
   const names = useNameMenu({ text: input, setText: setInput, field: composerRef, choices });
+  const keyboardUp = useSoftKeyboard(composerRef);
   return (
-    <form onSubmit={onSubmit} className="glass session-desk cine-desk border-t border-stone-700/40 px-3 pb-3 pt-2.5">
+    <form onSubmit={onSubmit} data-keyboard={keyboardUp ? "" : undefined} className="glass session-desk cine-desk border-t border-stone-700/40 px-3 pb-3 pt-2.5">
       <div className="session-desk-body mx-auto max-w-3xl sm:px-3">
         <div className="session-compose-notices">
         {encounter && watchingSheet && aiTurns && hostOffers(capabilities, "portentWatch") ? (
@@ -391,6 +447,7 @@ function ComposerInner({
           steersStory={steersStory}
           meUserId={meUserId}
           onRelease={onReleaseFloor}
+          boardEndsTurn={boardEndsTurn}
         />
         <SideNotice encounter={encounter ?? null} sheets={sheets} meUserId={meUserId} />
         <ElsewhereNotice party={party} sheets={sheets} meUserId={meUserId} />
@@ -445,6 +502,7 @@ function ComposerInner({
             reactionsSent={reactionsSent}
             onReactionSent={onReactionSent}
             reactionsOnly={!partyHand}
+            boardEndsTurn={boardEndsTurn}
             runsTable={gmCompanions}
             runsDominated={gmDominated}
             multiCharacter={multiCharacter}
@@ -475,6 +533,12 @@ function ComposerInner({
         </>)}
         </div>
         <div className="session-compose-entry">
+        {sceneCoach && sceneIdeas ? <SceneIdeas ideas={sceneIdeas} onUse={takeSceneIdea} onDismiss={clearScene} /> : null}
+        {sceneCoach && sceneNote ? (
+          <p role="status" className="mb-2 px-1.5 text-xs text-amber-300">
+            {sceneNote}
+          </p>
+        ) : null}
         <div data-pill-group="" className="mb-2 flex flex-wrap items-center gap-1.5" data-tour="composer-modes">
           {/* The DM authors and talks out of character; they have no
               character to act or speak as, and the story directions exist to
@@ -518,6 +582,7 @@ function ComposerInner({
             ),
           )}
           <DmStatusLine campaignId={campaignId} dmStatus={dmStatus} dmJob={dmJob} canStop={steersStory} />
+          {sceneCoach && !sceneIdeas ? <SceneSuggestButton asking={sceneAsking} onAsk={askSceneIdeas} /> : null}
         </div>
         {/*
           Direct's own controls, and the reason there is no second row of

@@ -51,7 +51,7 @@ import type { LoreTrace } from "@/lib/dm/world-lore-logic";
 import { renderWorldArcsForPrompt } from "@/lib/dm/world-arc-logic";
 import { renderFactsForPrompt, type FactLike } from "@/lib/dm/fact-logic";
 import { companionCapabilityCue } from "@/lib/dm/companion-question";
-import { MOMENT_INSTRUCTION, splitAtMoment, THIS_MOMENT_HEADING, THIS_TURN_HEADING } from "@/lib/prompt-boundary";
+import { MOMENT_INSTRUCTION, splitAtMoment, THIS_FIGHT_HEADING, THIS_MOMENT_HEADING, THIS_TURN_HEADING } from "@/lib/prompt-boundary";
 import { closingVarietyNote, repeatedClosing, repeatedSpeech, speechVarietyNote, withoutLineLabels } from "@/lib/dm/narration-tidy-logic";
 import { isNarration, isOocAnswer, saidAloud } from "@/lib/dm/ooc-question";
 import { companionMode } from "@/lib/dm/companion-tools";
@@ -109,8 +109,10 @@ import { owedFeatureLines } from "@/lib/dm/owed-feature-lines";
 import { dmSystemText, encounterRulesText, tracksAmmunition, type RuleContext } from "@/lib/dm/prompt-rules";
 import { healthState } from "@/lib/bestiary/health";
 import { fightRosterLine } from "@/lib/dm/foe-carry-logic";
+import { ALL_BROKEN_LINE } from "@/lib/dm/morale-logic";
 import { rollerName } from "@/lib/roll-labels";
 import { tableHazards } from "@/lib/srd/table-hazards";
+import { tableWorkLine } from "@/lib/dm/recipe-craft";
 import { waypointProperty } from "@/lib/dm/waypoint-logic";
 import { languageDirective } from "@/lib/dm/table-language-logic";
 import { OFFER_NOTE_PREFIX, renderOffersBlock, type OfferLine } from "@/lib/dm/proposal-logic";
@@ -120,6 +122,7 @@ import { CHECK_KEY_PROPERTIES, NONE, SAVE_AGAINST } from "@/lib/dm/roll-about";
 import { stopWordsFor } from "@/lib/language/language";
 import { separateQuestLogTail, textKey } from "@/lib/language/text-logic";
 import { conversationNote, type Conversation } from "@/lib/dm/conversation-logic";
+import { declaredAgain, declaredAgainNote } from "@/lib/dm/declared-again-logic";
 import { ADVANTAGE_SOURCES } from "@/lib/dm/pc-attack-options";
 import { PLACE_DIRECTIONS, PLACE_DISTANCES } from "@/lib/overworld/places";
 import { heroFell } from "@/lib/characters/fallen-logic";
@@ -262,7 +265,13 @@ export type DmEncounterState = {
     // On an enemy the genre draws in disguise, until it is revealed: how to
     // say the mask is off (src/lib/dm/reveal-tools.ts disguiseNote).
     disguise?: string;
+    // The phase its block is in, by the author's name (phase-logic.ts).
+    phase?: string;
+    // Its nerve broke (issue 1501, src/lib/dm/morale.ts): it runs or yields.
+    broken?: true;
   }>;
+  // Every enemy still standing has broken: the GM is told to end the fight.
+  allBroken?: true;
   // Combatants fighting on the side their kind does not (issue 503): a
   // character turned against the party, a creature the party dominates.
   sides?: Array<{ id: string; name: string; kind: "sheet" | "enemy"; side: "party" | "foe" }>;
@@ -276,7 +285,7 @@ export type DmGameState = {
   // (src/lib/dm/fact-question.ts factQuestionCue); empty when none applies.
   factCue?: string;
   // The player messages whose cards the engine resolves before the model is
-  // asked (src/lib/dm/turn.ts directCards): their card lines say so.
+  // asked (src/lib/dm/turn-cards.ts directCards): their card lines say so.
   engineCardIds?: ReadonlySet<string>;
   campaign: Campaign;
   members: CampaignMember[];
@@ -287,6 +296,9 @@ export type DmGameState = {
   // and the fled, with the id that brings one back as they are (issue #667,
   // src/lib/dm/foe-return.ts foesAboutBlock). Empty when nobody is.
   foesAbout?: string;
+  // What an exploring board keeps from the players (board-secrets.ts
+  // sceneSecretsLine). Empty when it keeps nothing.
+  boardSecrets?: string;
   recentRolls: StoredRoll[];
   storySummary: string;
   // The newest message the chapter summaries or the rolling summary cover;
@@ -298,9 +310,9 @@ export type DmGameState = {
   // agent program's rendering (src/lib/harness/render.ts) moves that part
   // itself, so its prompt leaves it in the system message.
   momentAfterHistory?: boolean;
-  // A chat model reads the rules (and a fight's rules) as the system message
-  // and the game state from THIS_TURN_HEADING on as a user message before
-  // the transcript, in the same order as before. llama-server keeps a hybrid
+  // A chat model reads the rules as the system message, a fight's rules as
+  // the message after them (issue 1401), and the game state from
+  // THIS_TURN_HEADING on as a user message before the transcript. llama-server keeps a hybrid
   // model's cache (Qwen3.5 and 3.6) or a sliding-window one's (Gemma) only
   // where a message starts, and the state changes every turn: inside the
   // system message it made each turn read the whole prompt again, 40K
@@ -316,6 +328,12 @@ export type DmGameState = {
     // On a table of several realms only (issue 1352): the realm the party
     // is in and the ways out of it (src/lib/realms/realm-scope-logic.ts).
     realmLine?: string;
+    // Whose land this is and what the region map draws close by (issue 1590,
+    // src/lib/db/overworld-here.ts); none while nobody has drawn on it.
+    regionLines?: string[];
+    // What has happened to this place and the places its routes lead to
+    // (src/lib/world/place-changes.ts placeStateLinesFor); none on most tables.
+    placeLines?: string[];
   } | null;
   // The setting the party plays in now, when a realm of several gives it one
   // of its own (src/lib/realms/realm-here.ts settingHere); else the
@@ -368,6 +386,8 @@ export type DmGameState = {
     aliases?: string[];
     witnessNote?: string;
     statBlock?: string;
+    // Hostile with no stat block: the server fits one when a fight names them.
+    fitted?: boolean;
     // Their gender, and at a romance table who they are drawn to.
     identity?: string;
     // From the table's WorldForge: hidden truth, ties, secrets kept.
@@ -447,6 +467,11 @@ export type DmGameState = {
   // Set for a compact call (src/lib/dm/tool-profiles.ts): the rules carry
   // only the lines its tools, party and moment need.
   ruleContext?: RuleContext | null;
+  // The window has room for one tool list in and out of a fight
+  // (model-tuning-logic.ts steadyTools), and so for the rules of what the
+  // table may yet meet: they are said from the first scene, since a line
+  // added to the first message later has it all read again.
+  steadyRules?: boolean;
   // Excerpts the table pinned; injected unconditionally, no relevance filter.
   pins?: Array<{ text: string }>;
   // The newest lines, for which tracked NPCs the roster lists first when it
@@ -545,10 +570,12 @@ export function relationshipRules(romance: boolean, leaving: SouredLeaving = "dm
 
 // How deeds are recorded and, with a lasting companion along, how its
 // conscience is played (issue 503, src/lib/dm/conscience-logic.ts).
-export function tableConscienceRules(campaign: Campaign, sheets: readonly CharacterSheet[]): string {
+// With `steady` they are said before there is one: the first companion to
+// join had a local narrator read 57K tokens again, 130 seconds (2026-12-22).
+export function tableConscienceRules(campaign: Campaign, sheets: readonly CharacterSheet[], steady = false): string {
   return `Deeds and conscience:\n${conscienceRules(
     conscienceSetting(campaign),
-    consciousCompanions(sheets).length > 0,
+    consciousCompanions(sheets).length > 0 || (steady && companionMode(campaign) !== "off"),
     DEED_KINDS,
   )}`;
 }
@@ -1203,12 +1230,14 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
   // Lasting effects riding on anyone, and who is mounted. Both are state the
   // model would otherwise narrate around: a blessed character rolling +2 and
   // a rider moving at 60 feet are facts it has to be able to see.
-  const effectLines = listEffects(campaign.id).map((effect) => {
+  // An out-of-character answer is read by everyone, so it is given no
+  // blessing a god laid on one worshipper; a scene is, marked as theirs.
+  const effectLines = listEffects(campaign.id).filter((effect) => !effect.ownerOnly || !state.withholdStorytellerSecrets).map((effect) => {
     const who =
       sheets.find((sheet) => sheet.id === effect.targetId)?.name ??
       state.encounter?.enemies.find((enemy) => enemy.enemyId === effect.targetId)?.name ??
       "someone";
-    return `- ${who}: ${describeEffect(effect)}`;
+    return `- ${who}: ${describeEffect(effect)}${effect.ownerOnly ? ` (${effect.source}; private to them)` : ""}`;
   });
   if (effectLines.length) {
     moment.push(`Active effects (the server applies these to the rolls they name):\n${effectLines.join("\n")}`);
@@ -1245,11 +1274,15 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
     if (location.realmLine) {
       lines.push(location.realmLine);
     }
+    lines.push(...(location.regionLines ?? []));
     if (location.layoutDescription) {
       lines.push(`Layout: ${location.layoutDescription}`);
     }
     if (location.connections.length) {
       lines.push(`Exits/known routes: ${location.connections.join(", ")}`);
+    }
+    if (location.placeLines?.length) {
+      lines.push(`What has happened to places here:\n${location.placeLines.map((line) => `- ${line}`).join("\n")}`);
     }
     const others = (state.visitedLocationNames ?? []).filter(
       (name) => textKey(name) !== textKey(location.name),
@@ -1266,6 +1299,9 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
       lines.push("A room or street of a bigger place names that place in move_party's partOf.");
     }
     sections.push(lines.join("\n"));
+  }
+  if (state.boardSecrets) {
+    sections.push(state.boardSecrets);
   }
   if (state.encounter) {
     const encounter = state.encounter;
@@ -1379,6 +1415,14 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
       if (enemy.pair) {
         parts.push(enemy.pair);
       }
+      if (enemy.phase) {
+        parts.push(`phase: ${enemy.phase}`);
+      }
+      // One word, and only for a creature that broke: what it means was said
+      // in the result of the blow that broke it (morale-logic.ts moraleReport).
+      if (enemy.broken) {
+        parts.push("broken");
+      }
       if (enemy.disguise) {
         parts.push(enemy.disguise);
         disguised = true;
@@ -1394,6 +1438,9 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
     const roster = fightRosterLine(encounter.enemies);
     if (roster) {
       lines.push(roster);
+    }
+    if (encounter.allBroken) {
+      lines.push(ALL_BROKEN_LINE);
     }
     if (encounter.sides?.length) {
       lines.push(
@@ -1510,7 +1557,7 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
         .slice(0, NPC_PROMPT_MAX)
         .map(
           (npc) =>
-            `- ${npc.name}: ${npc.attitude}${npc.state ? `, ${npc.state}` : ""}${npc.location ? `, at ${npc.location}` : ""}${npc.identity ? `, ${npc.identity}` : ""}${npc.trait ? ` (${npc.trait.slice(0, 120)})` : ""}${npc.aliases?.length ? ` [also called: ${npc.aliases.slice(0, 4).join(", ")}]` : ""}${npc.witnessNote ? ` | ${npc.witnessNote}` : ""}${npc.agency ? ` | ${npc.agency}` : ""}${npc.statBlock ? ` | fights as ${npc.statBlock.startsWith("homebrew:") ? "the GM's own stat block" : npc.statBlock.replace(/-/g, " ")} (start_encounter or add_enemies with monster set to their name)` : ""}${npc.world ? ` | ${npc.world}` : ""}`,
+            `- ${npc.name}: ${npc.attitude}${npc.state ? `, ${npc.state}` : ""}${npc.location ? `, at ${npc.location}` : ""}${npc.identity ? `, ${npc.identity}` : ""}${npc.trait ? ` (${npc.trait.slice(0, 120)})` : ""}${npc.aliases?.length ? ` [also called: ${npc.aliases.slice(0, 4).join(", ")}]` : ""}${npc.witnessNote ? ` | ${npc.witnessNote}` : ""}${npc.agency ? ` | ${npc.agency}` : ""}${npc.statBlock ? ` | fights as ${npc.statBlock.startsWith("homebrew:") ? "the GM's own stat block" : npc.statBlock.replace(/-/g, " ")} (start_encounter or add_enemies with monster set to their name)` : npc.fitted ? " | fights under their own name (start_encounter or add_enemies with monster set to it)" : ""}${npc.world ? ` | ${npc.world}` : ""}`,
         )
         .join("\n")}${left > 0 ? `\n(${left} more tracked NPC${left === 1 ? "" : "s"} elsewhere, not listed here; naming one brings their entry back, and recall_story finds what happened with them.)` : ""}`,
     );
@@ -1666,6 +1713,13 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
   const hazards = tableHazardLine(campaign.id);
   if (hazards) {
     sections.push(hazards);
+  }
+  // The table's own recipes and enhancements, which the downtime tool makes
+  // by name (src/lib/dm/recipe-craft.ts): only between fights, and only
+  // when the workshop has some.
+  const work = state.encounter ? "" : tableWorkLine(campaign.id);
+  if (work) {
+    sections.push(work);
   }
   return [...sections, THIS_MOMENT_HEADING, ...moment, "=== END GAME STATE ==="].join("\n\n");
 }
@@ -2091,7 +2145,7 @@ export const updateLocationTool = {
 // sent and what got cut.
 // What a turn's rules are made of: the DM's rules with this table's settings
 // rules, and the fight's own while one runs.
-type TurnRuleState = Pick<DmGameState, "campaign" | "sheets" | "relationships" | "ruleContext" | "encounter" | "setting">;
+type TurnRuleState = Pick<DmGameState, "campaign" | "sheets" | "relationships" | "ruleContext" | "encounter" | "setting" | "steadyRules">;
 
 function turnRuleParts(state: TurnRuleState): { dmSystem: string; fightRules: string } {
   // The settings-only rules: what the table's owner set, which a player
@@ -2101,7 +2155,7 @@ function turnRuleParts(state: TurnRuleState): { dmSystem: string; fightRules: st
   // A compact call carries the companion and relationship rules only when
   // they bear on the table now (a companion at the table, bonds on record,
   // the group opened); more_tools hands them over with their tools otherwise
-  // (src/lib/dm/turn.ts handleMoreTools).
+  // (src/lib/dm/turn-tools.ts handleMoreTools).
   const compactRules = state.ruleContext ?? null;
   const mode = companionMode(state.campaign);
   if (mode !== "off" && (!compactRules || compactRules.groups.has("companions") || state.sheets.some((sheet) => sheet.isCompanion))) {
@@ -2113,29 +2167,32 @@ function turnRuleParts(state: TurnRuleState): { dmSystem: string; fightRules: st
   ) {
     settingsRules.push(
       relationshipRules(state.campaign.gameSettings.romance !== "off", souredLeaving(state.campaign)),
-      tableConscienceRules(state.campaign, state.sheets),
+      tableConscienceRules(state.campaign, state.sheets, state.steadyRules === true),
     );
   }
   const dmSystem = buildDmSystem(state.campaign, settingsRules, state.ruleContext ?? null, state.setting);
-  const fightRules = state.encounter
-    ? `${encounterRulesText(tracksAmmunition(state.campaign), state.ruleContext ?? null)}\n${fightNarrationRule(state.campaign.gameSettings?.narrationLength)}`
-    : "";
+  const fightRules = state.encounter ? fightRulesText(state.campaign, state.ruleContext ?? null) : "";
   return { dmSystem, fightRules };
 }
 
-function rulesAhead(dmSystem: string, turnAt: number, fightRules: string): string {
-  return [dmSystem.slice(0, turnAt).trimEnd(), fightRules].filter(Boolean).join("\n\n");
+// A fight's own rules, for every turn while it lasts. A chat model reads them
+// as a message of their own after the rules (stateAfterRules), and a turn
+// whose fight began after its prompt was built reads them once at the end of
+// its conversation (src/lib/dm/turn.ts).
+export function fightRulesText(campaign: Campaign, ruleContext: RuleContext | null = null): string {
+  return `${THIS_FIGHT_HEADING}\n${encounterRulesText(tracksAmmunition(campaign), ruleContext)}\n${fightNarrationRule(campaign.gameSettings?.narrationLength)}`;
 }
 
 // A turn's first message when its state rides after the rules
 // (stateAfterRules), built the way buildDmMessages builds it: a server that
 // caches the prompt's start keeps everything up to the next message from one
 // turn to the next, and src/lib/dm/turn-warmup.ts sends it ahead when it
-// changes. Null when the rules have no turn heading to split at.
-export function turnRulesMessage(state: TurnRuleState): string | null {
-  const { dmSystem, fightRules } = turnRuleParts(state);
+// changes. The same in and out of a fight: the fight's rules are the next
+// message. Null when the rules have no turn heading to split at.
+export function turnRulesMessage(state: Omit<TurnRuleState, "encounter">): string | null {
+  const { dmSystem } = turnRuleParts({ ...state, encounter: null });
   const turnAt = dmSystem.indexOf(THIS_TURN_HEADING);
-  return turnAt >= 0 ? rulesAhead(dmSystem, turnAt, fightRules) : null;
+  return turnAt >= 0 ? dmSystem.slice(0, turnAt).trimEnd() : null;
 }
 
 export function buildDmMessages(
@@ -2390,13 +2447,21 @@ export function buildDmMessages(
     ],
   };
 
-  // The fight's rules hold for every turn of the fight, so they stay with
-  // the rules in the system message (stateAfterRules).
+  // The fight's rules hold for every turn of the fight, so they ride ahead of
+  // the turn's state; but as a message of their own after the rules, not in
+  // the system message (issue 1401). The tools and the rules are the start of
+  // every request, and a narrator that keeps the prompt it read (a hosted
+  // prompt cache, llama-server's prompt reuse) read all of it again when a
+  // fight began or ended. Now the rules stay, and only what follows them is
+  // read again, which the turn's state, the next message, changes every turn
+  // anyway.
   const turnAt = state.stateAfterRules ? dmSystem.indexOf(THIS_TURN_HEADING) : -1;
   let rules = systemParts.join("\n\n");
+  let fight = "";
   let table = "";
   if (turnAt >= 0) {
-    rules = rulesAhead(dmSystem, turnAt, fightRules);
+    rules = dmSystem.slice(0, turnAt).trimEnd();
+    fight = fightRules;
     table = [dmSystem.slice(turnAt), whisperRules, gameStateBlock].filter(Boolean).join("\n\n");
   }
   let moment = "";
@@ -2412,10 +2477,20 @@ export function buildDmMessages(
   // And a line someone keeps saying aloud, with the same note's place: an
   // out-of-character answer is no passage of the story.
   const saidAgain = repeatedSpeech(history.filter(isNarration).map((message) => message.content));
-  const variety = [sameClosing ? closingVarietyNote(sameClosing) : "", saidAgain ? speechVarietyNote(saidAgain) : ""].filter(Boolean).join("\n\n");
-  const historyStart = (table ? 2 : 1) + (gapNote ? 1 : 0);
+  // And a player who had to declare the same thing again. Not in a fight,
+  // where the same attack each round is the game.
+  const again = state.encounter ? [] : declaredAgain(history, (id) => sheetsById.get(id)?.name);
+  const variety = [
+    sameClosing ? closingVarietyNote(sameClosing) : "",
+    saidAgain ? speechVarietyNote(saidAgain) : "",
+    again.length ? declaredAgainNote(again) : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const historyStart = 1 + (fight ? 1 : 0) + (table ? 1 : 0) + (gapNote ? 1 : 0);
   const messages: ChatMessage[] = [
     { role: "system", content: rules },
+    ...(fight ? [{ role: "user" as const, content: fight }] : []),
     ...(table ? [{ role: "user" as const, content: table }] : []),
     ...(gapNote ? [{ role: "user" as const, content: gapNote }] : []),
     ...historyMessages,

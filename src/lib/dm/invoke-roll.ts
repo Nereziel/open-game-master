@@ -15,6 +15,7 @@
 // after the dice land (src/lib/dm/after-roll.ts) whether they are physical or
 // digital, an initiative roll feeds the encounter, and a damage roll aimed at
 // an enemy applies itself.
+import { hostilesNotInBlock } from "@/lib/dm/cast-foes-scene";
 import { seatHolds } from "@/lib/dice/held-rolls";
 import { recordRoll } from "@/lib/dm/roll-record";
 import { cardRoller } from "@/lib/dm/roll-card";
@@ -37,7 +38,7 @@ import { CHECK_SENSES } from "@/lib/dm/roll-about";
 import { findSkill } from "@/lib/srd";
 import { ABILITY_NAMES } from "@/lib/srd/legality/types";
 import { textKey } from "@/lib/language/text-logic";
-import { rollExpression } from "@/lib/dice";
+import { rolledAdvantage, rollExpression } from "@/lib/dice";
 import { heroRollTag } from "@/lib/dice-script-logic";
 import { fightActionRefusal } from "@/lib/dm/fight-check-logic";
 import { ownTurnOf } from "@/lib/dm/held-turn";
@@ -56,6 +57,7 @@ import { applyInitiativeRefills } from "@/lib/dm/feature-hooks";
 import {
   customRollIsCheck,
   resolveRollExpression,
+  resolvedAdvantage,
   resolveSheetRef,
   rollArgsSchema,
   unknownSheetRef,
@@ -156,7 +158,13 @@ export function handleRequestRoll(
     const claim = claimedAdvantage({ requested: args.advantage, source: args.advantageSource, reason: args.advantageReason, byAi: true });
     args = { ...args, advantage: claim.requested };
   }
-  const sheet = resolveSheetRef(args.characterId, sheets, sheetsById);
+  // The character as stored, not the turn's copy: `sheets` is the party as
+  // the turn opened, so what an earlier call of the same turn did to the
+  // roller was not in it. A level of exhaustion from the forced march just
+  // resolved rolled the next check with no disadvantage, and a torch just
+  // lit left a check by sight in the dark (play-test 2026-12-19).
+  const opened = resolveSheetRef(args.characterId, sheets, sheetsById);
+  const sheet = opened ? (getSheetById(opened.id) ?? opened) : opened;
   // The dead roll nothing: not a check, not a save, not initiative. A pet's
   // check is the pet's roll, its owner only named in characterId.
   if (sheet && !args.petName) {
@@ -259,8 +267,12 @@ export function handleRequestRoll(
   // narrated a hit on a goblin already dead. A person at the console rolls
   // what they rule.
   if (args.kind === "attack" && sheet && model && !getActiveEncounter(campaignId)) {
+    // Not so of a boss that fight never had (issue 1567).
+    const standing = hostilesNotInBlock(campaign);
     return {
-      error: "No fight is running, so there is nobody to attack: every enemy of the last fight is down or gone. If the character attacks someone who stands, start the fight with start_encounter and resolve the swing with pc_attack; otherwise narrate what they do instead.",
+      error: standing
+        ? `No fight is running, so the roll hits nobody. ${standing} Then resolve the swing with pc_attack.`
+        : "No fight is running, so there is nobody to attack: every enemy of the last fight is down or gone. If the character attacks someone who stands, start the fight with start_encounter and resolve the swing with pc_attack; otherwise narrate what they do instead.",
       refused: "rules",
     };
   }
@@ -440,7 +452,7 @@ export function handleRequestRoll(
       // for it (src/lib/dm/rolls.ts `said`).
       ...resolved.said,
       expression: resolved.expression,
-      advantage: args.advantage ?? "none",
+      advantage: rolledAdvantage(resolved.expression, resolvedAdvantage(resolved)),
       dc: args.dc ?? null,
       reason: args.reason?.slice(0, 200) ?? "",
       targetEnemyId: args.kind === "damage" ? args.targetEnemyId ?? null : null,
@@ -508,7 +520,7 @@ export function handleRequestRoll(
         kind: args.kind,
         ...resolved.said,
         expression: resolved.expression,
-        advantage: args.advantage ?? "none",
+        advantage: rolledAdvantage(resolved.expression, resolvedAdvantage(resolved)),
         dc: args.dc ?? null,
         reason: args.reason?.slice(0, 200) ?? "",
         // The tool a check is made with, for the offers that read it again
@@ -548,7 +560,7 @@ export function handleRequestRoll(
       // and an attack or damage roll says so. With no sheet it is the GM's.
       ...kindAndRoller(args.kind, null, cardRoller(sheet)),
       ...resolved.said,
-      advantage: args.advantage ?? "none",
+      advantage: rolledAdvantage(resolved.expression, resolvedAdvantage(resolved)),
       dc: args.dc ?? null,
       result: outcome,
       // A screen is a person's tool; the model's rolls are the table's.

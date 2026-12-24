@@ -2,7 +2,7 @@ import type { AuditEntry } from "@/app/campaigns/[campaignId]/useCampaignStream"
 import type { CharacterEvent } from "@/lib/db/character-events";
 import type { ClockTurn } from "@/lib/db/clock-moves";
 import type { TurnChangeView } from "@/lib/db/turn-changes";
-import { quietTick } from "@/lib/sheet-audit-logic";
+import { fieldWords, quietTick } from "@/lib/sheet-audit-logic";
 import { contentName } from "@/lib/content/names";
 import { pluralOf, translate, type Locale } from "@/lib/messages-logic";
 import { COPPER_PER_GOLD, formatPrice } from "@/lib/srd/currency";
@@ -144,6 +144,16 @@ const word = (value: unknown): string | null => (typeof value === "string" && va
 const amount = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.map(word).filter((entry): entry is string => entry !== null) : []);
 const times = (qty: number | null) => (qty !== null && qty > 1 ? ` x${qty}` : "");
+// The things and coin of one side of a party stash move, or "" for neither.
+function stashWords(lines: unknown, copper: unknown, t: Say): string {
+  const locale: Locale = (t as { locale?: Locale }).locale ?? "en";
+  const things = (Array.isArray(lines) ? lines : []).flatMap((line: Delta) => {
+    const name = word(line?.name);
+    return name ? [`${contentName("items", name, locale)}${times(amount(line.qty))}`] : [];
+  });
+  const coin = amount(copper) ?? 0;
+  return [...things, ...(coin > 0 ? [formatPrice(coin, " ", locale)] : [])].join(", ");
+}
 const gold = (t: Say, copper: number) => t("{amount} gold", { amount: Math.round(copper) / 100 });
 
 function deathState(t: Say, name: string, delta: Delta): string {
@@ -286,6 +296,12 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
       const partner = word(delta.with);
       return partner ? t("{name} trades with {partner}", { name, partner }) : t("{name} trades", { name });
     }
+    // Things and coin put in the party stash or taken from it (party-stash.ts).
+    case "party_stash": {
+      const put = stashWords(delta.put, delta.putCp, t);
+      const took = stashWords(delta.took, delta.takeCp, t);
+      return put && took ? t("{name} puts {put} in the party stash and takes {took}", { name, put, took }) : put ? t("{name} puts {things} in the party stash", { name, things: put }) : t("{name} takes {things} from the party stash", { name, things: took });
+    }
     case "purchase": {
       const selling = delta.action === "sell";
       const count = qty ?? 1;
@@ -334,6 +350,20 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
     }
     case "dawn_recharge":
       return t("{name}'s items regain charges at dawn", { name });
+    // A growing item counted an event or the GM's award (src/lib/dm/item-growth.ts).
+    case "item_growth": {
+      const first = Array.isArray(delta.items) ? (delta.items[0] as { item?: unknown } | undefined) : undefined;
+      const grown = itemName(word(first?.item));
+      return grown ? t("{name}'s {item} grows", { name, item: grown }) : t("{name}'s items grow", { name });
+    }
+    // An enhancement laid on an item or the body, or taken off (src/lib/dm/enhance-item.ts).
+    case "enhance_item": {
+      const laid = word(delta.enhancement);
+      const removed = word(delta.removed);
+      if (laid) return t("{name} now bears {enhancement}", { name, enhancement: laid });
+      if (removed) return t("{enhancement} is taken off {name}'s gear", { name, enhancement: removed });
+      return t("{name}'s gear is changed", { name });
+    }
     case "set_condition": {
       if (delta.inspiration) return t("{name} gains Inspiration", { name });
       // A swallowed creature's running count toward its swallower's
@@ -436,7 +466,7 @@ function knownEntryText(t: Say, entry: { kind: string; delta: Delta }, name: str
       return t("Party lead undid a change to {name}", { name });
     case "lead_edit": {
       const changed = Object.keys(delta).filter((key) => key !== "reason");
-      return t("Party lead corrected {name}{fields}", { name, fields: changed.length ? t(" ({fields})", { fields: changed.join(", ") }) : "" });
+      return t("Party lead corrected {name}{fields}", { name, fields: changed.length ? t(" ({fields})", { fields: [...new Set(changed.map(fieldWords))].join(", ") }) : "" });
     }
     case "player_adjust": {
       const changed = Object.keys(delta);

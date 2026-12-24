@@ -9,6 +9,7 @@ import {
   hasPaint,
   hasScene,
   lightsRequestSchema,
+  movingPartsSchema,
   paintRequestSchema,
   sceneRequestSchema,
 } from "@/lib/schemas/map-paint";
@@ -24,6 +25,9 @@ import {
 } from "@/lib/dm/map-library";
 import { SKIN_CHARS, isMaterialId, skinById } from "@/lib/battlemap/skins";
 import { isWorkshop } from "@/lib/workshop/kind";
+import { recordClash, recordSaved, takeBase } from "@/lib/workshop/record-guard";
+import { engineLine } from "@/lib/i18n/engine-lines";
+import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -81,6 +85,8 @@ const patchSchema = paintRequestSchema
     })
     .optional(),
   skin: skinSchema.optional(),
+  // The squares that change while it is played, whole (moving-parts.ts).
+  movingParts: movingPartsSchema.optional(),
 });
 
 const postSchema = z.object({
@@ -93,19 +99,26 @@ export async function PATCH(
   { params }: { params: Promise<{ campaignId: string; mapId: string }> },
 ) {
   const { campaignId, mapId } = await params;
+  const t = requestT(request);
   const context = await requirePrepAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
-  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  const { base, rest } = takeBase(await request.json().catch(() => ({})));
+  const parsed = patchSchema.safeParse(rest);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid map edit." }, { status: 400 });
+    return Response.json({ error: t("Invalid map edit.") }, { status: 400 });
   }
   const body = parsed.data;
   const current = getPreparedMap(campaignId, mapId);
   if (!current) {
-    return Response.json({ error: "That map is not in this library." }, { status: 404 });
+    return Response.json({ error: t("That map is not in this library.") }, { status: 404 });
   }
+  // In a shared workshop the map is held whole: an edit made over another
+  // author's newer one is refused, and the editor reads the map again
+  // (src/lib/workshop/record-guard.ts).
+  const clash = recordClash(campaignId, "map", mapId, base, context.user.id, () => current);
+  if (clash) return clash;
 
   // Terrain first, because it is the edit that can be refused. A rename that
   // landed alongside a rejected stroke would leave the DM guessing which
@@ -113,11 +126,11 @@ export async function PATCH(
   if (hasPaint(body)) {
     const stamp = body.stamp ? normalizeStamp(body.stamp) : null;
     if (body.stamp && !stamp) {
-      return Response.json({ error: "That is not a shape this map knows." }, { status: 400 });
+      return Response.json({ error: t("That is not a shape this map knows.") }, { status: 400 });
     }
     const shape = body.shape ? normalizeShape(body.shape, current.width, current.height) : null;
     if (body.shape && !shape) {
-      return Response.json({ error: "That is not a shape this map knows." }, { status: 400 });
+      return Response.json({ error: t("That is not a shape this map knows.") }, { status: 400 });
     }
     const painted = paintLibraryMap(context.campaign, mapId, {
       strokes: body.strokes as Parameters<typeof paintLibraryMap>[2]["strokes"],
@@ -126,7 +139,7 @@ export async function PATCH(
       replaceTerrain: body.replaceTerrain,
     });
     if ("error" in painted) {
-      return Response.json({ error: painted.error }, { status: 409 });
+      return Response.json({ error: engineLine(painted.error, t) }, { status: 409 });
     }
   }
 
@@ -136,7 +149,7 @@ export async function PATCH(
       lights: body.lights,
     });
     if ("error" in lit) {
-      return Response.json({ error: lit.error }, { status: 409 });
+      return Response.json({ error: engineLine(lit.error, t) }, { status: 409 });
     }
   }
 
@@ -151,7 +164,7 @@ export async function PATCH(
       ambience: body.ambience,
     });
     if ("error" in scene) {
-      return Response.json({ error: scene.error }, { status: 409 });
+      return Response.json({ error: engineLine(scene.error, t) }, { status: 409 });
     }
     door = scene.door;
   }
@@ -164,14 +177,14 @@ export async function PATCH(
       body.backdropTransform ?? current.backdrop?.transform ?? null,
     );
     if ("error" in outcome) {
-      return Response.json({ error: outcome.error }, { status: 404 });
+      return Response.json({ error: engineLine(outcome.error, t) }, { status: 404 });
     }
   }
 
   if (body.skin !== undefined) {
     const outcome = setLibrarySkin(context.campaign, mapId, body.skin);
     if ("error" in outcome) {
-      return Response.json({ error: outcome.error }, { status: 404 });
+      return Response.json({ error: engineLine(outcome.error, t) }, { status: 404 });
     }
   }
 
@@ -182,10 +195,12 @@ export async function PATCH(
     theme: body.theme as Parameters<typeof updatePreparedMap>[2]["theme"],
     ambient: body.ambient,
     dropFeet: body.dropFeet,
+    movingParts: body.movingParts,
   });
+  if (updated) recordSaved(campaignId, "map", mapId, context.user.id);
   return updated
     ? Response.json({ ok: true, map: updated, ...(door !== undefined ? { door } : {}) })
-    : Response.json({ error: "That map is not in this library." }, { status: 404 });
+    : Response.json({ error: t("That map is not in this library.") }, { status: 404 });
 }
 
 export async function POST(
@@ -193,18 +208,19 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string; mapId: string }> },
 ) {
   const { campaignId, mapId } = await params;
+  const t = requestT(request);
   const context = await requirePrepAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
   const parsed = postSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
-    return Response.json({ error: "Invalid request." }, { status: 400 });
+    return Response.json({ error: t("Invalid request.") }, { status: 400 });
   }
   // Both put the map in play, and a workshop is not played (issue 553).
   if (isWorkshop(context.campaign)) {
     return Response.json(
-      { error: "A workshop has no table to put a map on. Draw a prepared fight on it, then test that fight from Encounters." },
+      { error: t("A workshop has no table to put a map on. Draw a prepared fight on it, then test that fight from Encounters.") },
       { status: 400 },
     );
   }
@@ -213,20 +229,21 @@ export async function POST(
       ? deployPreparedMap(context.campaign, mapId)
       : openSceneOnPreparedMap(context.campaign, mapId, parsed.data.summary ?? "");
   return "error" in outcome
-    ? Response.json({ error: outcome.error }, { status: 409 })
+    ? Response.json({ error: engineLine(outcome.error, t) }, { status: 409 })
     : Response.json({ ok: true, map: outcome.map });
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ campaignId: string; mapId: string }> },
 ) {
   const { campaignId, mapId } = await params;
+  const t = requestT(request);
   const context = await requirePrepAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
   return deletePreparedMap(campaignId, mapId)
     ? Response.json({ ok: true })
-    : Response.json({ error: "That map is not in this library." }, { status: 404 });
+    : Response.json({ error: t("That map is not in this library.") }, { status: 404 });
 }

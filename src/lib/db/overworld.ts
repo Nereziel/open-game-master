@@ -24,10 +24,21 @@ import {
   type OverworldPath,
   type OverworldSize,
 } from "@/lib/overworld/features";
+import {
+  EMPTY_KINGDOMS,
+  dropKingdom,
+  fitKingdoms,
+  nameKingdom,
+  normalizeKingdoms,
+  paintKingdoms,
+  type KingdomStroke,
+  type OverworldKingdoms,
+} from "@/lib/overworld/kingdoms";
 import { isUploadedImagePath } from "@/lib/uploads";
 import { translate } from "@/lib/messages-logic";
 import { textKey } from "@/lib/language/text-logic";
 import { drawnAnchors, placeTree } from "@/lib/overworld/places";
+import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
 import { HOME_REALM } from "@/lib/realms/realm-logic";
 import { crossingsFrom, getRealm, listRealms, partyRealm } from "@/lib/db/realms";
 
@@ -40,7 +51,7 @@ const enT = (key: string, vars?: Record<string, string | number>) => translate("
 // 1352; a campaign of one realm has exactly one), with known locations
 // anchored at tile coordinates and lead-placed pins. The home realm's map is
 // the overworld_maps row every campaign has had; any other realm's lives in
-// its realms row (src/lib/db/core.ts), and every read and write below goes
+// its realms row (src/lib/db/schema), and every read and write below goes
 // through mapTable to the right one.
 // Anchors reconcile lazily at read time: any place of its own without one
 // gets placed near its first connected anchor, so the map grows as the party
@@ -48,7 +59,9 @@ const enT = (key: string, vars?: Record<string, string | number>) => translate("
 // a bigger one (src/lib/overworld/places.ts) gets no anchor of its own: the
 // region map shows its place.
 
-export type OverworldPin = { id: string; x: number; y: number; label: string };
+// `hidden`: a pin only whoever runs the story sees (overworldView), shown
+// to the players when the GM is ready: the lair the party has not heard of.
+export type OverworldPin = { id: string; x: number; y: number; label: string; hidden?: true };
 
 export type OverworldMap = {
   campaignId: string;
@@ -72,6 +85,9 @@ export type OverworldMap = {
   // (src/lib/overworld/features.ts). World facts, so every member sees them.
   paths: OverworldPath[];
   labels: OverworldLabel[];
+  // Whose land is whose (src/lib/overworld/kingdoms.ts, issue 1590). A world
+  // fact like the lines, so every member sees it.
+  kingdoms: OverworldKingdoms;
   // A picture shown in place of the tiles, when the DM has one. The tiles
   // stay underneath and still decide where a place may land.
   backdropPath: string;
@@ -94,6 +110,7 @@ type OverworldRow = {
   notes: string | null;
   paths_json: string | null;
   labels_json: string | null;
+  kingdoms_json: string | null;
   backdrop_path: string | null;
   created_at: string;
   updated_at: string;
@@ -116,6 +133,7 @@ function mapRow(row: OverworldRow, realmId: string): OverworldMap {
     notes: row.notes ?? "",
     paths: normalizePaths(parseJson<unknown>(row.paths_json ?? "[]", []), row.width, row.height),
     labels: normalizeLabels(parseJson<unknown>(row.labels_json ?? "[]", []), row.width, row.height),
+    kingdoms: normalizeKingdoms(parseJson<unknown>(row.kingdoms_json || "null", null), row.width, row.height),
     backdropPath: isUploadedImagePath(row.backdrop_path) ? row.backdrop_path : "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -185,7 +203,7 @@ function createMap(
       campaignId,
       at.realmId,
       `seed = ?, width = ?, height = ?, terrain = ?, anchors_json = '{}', pins_json = '[]',
-       params_json = ?, party_xy_json = '', notes = '', paths_json = '[]', labels_json = '[]', backdrop_path = ''`,
+       params_json = ?, party_xy_json = '', notes = '', paths_json = '[]', labels_json = '[]', kingdoms_json = '', backdrop_path = ''`,
       [seed, size.width, size.height, ground, JSON.stringify(params)],
     );
   }
@@ -203,6 +221,7 @@ function carryAuthoring(
   previous: OverworldMap | null,
   fresh: OverworldMap,
   paths: OverworldPath[],
+  kingdoms: OverworldKingdoms,
 ) {
   if (!previous) {
     return;
@@ -224,12 +243,13 @@ function carryAuthoring(
     (pin) => pin.x >= 0 && pin.y >= 0 && pin.x < fresh.width && pin.y < fresh.height,
   );
   const party = previous.partyXy && onLand(previous.partyXy) ? previous.partyXy : null;
-  updateMap(campaignId, realmId, "pins_json = ?, party_xy_json = ?, notes = ?, paths_json = ?, labels_json = ?, backdrop_path = ?", [
+  updateMap(campaignId, realmId, "pins_json = ?, party_xy_json = ?, notes = ?, paths_json = ?, labels_json = ?, kingdoms_json = ?, backdrop_path = ?", [
     JSON.stringify(pins),
     party ? JSON.stringify(party) : "",
     previous.notes,
     JSON.stringify(normalizePaths(paths, fresh.width, fresh.height)),
     JSON.stringify(normalizeLabels(previous.labels, fresh.width, fresh.height)),
+    JSON.stringify(normalizeKingdoms(kingdoms, fresh.width, fresh.height)),
     previous.backdropPath,
   ]);
 }
@@ -302,6 +322,16 @@ export function getOverworld(campaignId: string, realmId: string = HOME_REALM): 
   return reconcileAnchors(map, listLocations(campaignId));
 }
 
+// The map as the storyteller's prompt needs it, or null when nothing on it
+// says more than the places do: no kingdom holds land and no line or word has
+// a name. Never rolls a map that is not there, which reading a prompt must
+// not do.
+export function drawnOverworld(campaignId: string, realmId: string = HOME_REALM): OverworldMap | null {
+  const map = readRow(campaignId, realmId);
+  const says = map && (map.kingdoms.grid || map.partyXy || map.labels.length || map.paths.some((path) => path.label));
+  return says ? reconcileAnchors(map, listLocations(campaignId)) : null;
+}
+
 // Lead reroll: new seed and terrain, at the same size or a new one; every
 // anchor is re-validated against the new ground (anything now on water or
 // mountain, or past a smaller edge, is re-placed). A seed may be named,
@@ -324,7 +354,7 @@ export function regenerateOverworld(
     options.params ?? previous?.params ?? DEFAULT_OVERWORLD_PARAMS,
     size,
   );
-  carryAuthoring(campaignId, fresh.realmId, previous, fresh, previous?.paths ?? []);
+  carryAuthoring(campaignId, fresh.realmId, previous, fresh, previous?.paths ?? [], previous ? fitKingdoms(previous.kingdoms, previous, fresh) : EMPTY_KINGDOMS);
   return getOverworld(campaignId, fresh.realmId);
 }
 
@@ -334,7 +364,9 @@ export function regenerateOverworld(
 // carried the same way a reroll carries it.
 export function replaceOverworldTerrain(
   campaignId: string,
-  input: { terrain: string; width: number; height: number; paths: OverworldPath[] },
+  // `kingdoms` is null when the file says nothing of them: the ones drawn
+  // here stay, as the labels do.
+  input: { terrain: string; width: number; height: number; paths: OverworldPath[]; kingdoms: OverworldKingdoms | null },
   realmId: string = HOME_REALM,
 ): OverworldMap | { error: string } {
   const size = normalizeSize(input, DEFAULT_SIZE);
@@ -350,7 +382,8 @@ export function replaceOverworldTerrain(
     size,
     input.terrain,
   );
-  carryAuthoring(campaignId, fresh.realmId, previous ?? { ...fresh, paths: [] }, fresh, input.paths);
+  const kingdoms = input.kingdoms ?? (previous ? fitKingdoms(previous.kingdoms, previous, fresh) : EMPTY_KINGDOMS);
+  carryAuthoring(campaignId, fresh.realmId, previous ?? { ...fresh, paths: [] }, fresh, input.paths, kingdoms);
   return getOverworld(campaignId, fresh.realmId);
 }
 
@@ -437,14 +470,26 @@ export function setOverworldNotes(campaignId: string, notes: string, realmId: st
   return { ...map, notes: trimmed };
 }
 
-export function setOverworldPins(campaignId: string, pins: OverworldPin[], realmId: string = HOME_REALM): OverworldMap {
+// A pin sent with no word on `hidden` keeps the one it had: an app from
+// before hidden pins sends the list back without the field, and read as
+// "shown" every hidden pin it touched went to the players.
+export function setOverworldPins(
+  campaignId: string,
+  pins: Array<Omit<OverworldPin, "hidden"> & { hidden?: boolean }>,
+  realmId: string = HOME_REALM,
+): OverworldMap {
   const map = getOverworld(campaignId, realmId);
-  const cleaned = pins.slice(0, 40).map((pin) => ({
-    id: pin.id || crypto.randomUUID(),
-    x: Math.min(map.width - 1, Math.max(0, Math.round(pin.x))),
-    y: Math.min(map.height - 1, Math.max(0, Math.round(pin.y))),
-    label: String(pin.label ?? "").slice(0, 60),
-  }));
+  const wasHidden = new Set(map.pins.filter((pin) => pin.hidden).map((pin) => pin.id));
+  const cleaned: OverworldPin[] = pins.slice(0, 40).map((pin) => {
+    const hidden = pin.hidden ?? (Boolean(pin.id) && wasHidden.has(pin.id));
+    return {
+      id: pin.id || crypto.randomUUID(),
+      x: Math.min(map.width - 1, Math.max(0, Math.round(pin.x))),
+      y: Math.min(map.height - 1, Math.max(0, Math.round(pin.y))),
+      label: String(pin.label ?? "").slice(0, 60),
+      ...(hidden ? { hidden: true as const } : {}),
+    };
+  });
   updateMap(campaignId, map.realmId, "pins_json = ?", [JSON.stringify(cleaned)]);
   return { ...map, pins: cleaned };
 }
@@ -463,6 +508,50 @@ export function setOverworldLabels(campaignId: string, raw: unknown, realmId: st
   const labels = normalizeLabels(raw, map.width, map.height);
   updateMap(campaignId, map.realmId, "labels_json = ?", [JSON.stringify(labels)]);
   return { ...map, labels };
+}
+
+function saveKingdoms(campaignId: string, map: OverworldMap, kingdoms: OverworldKingdoms): OverworldMap {
+  updateMap(campaignId, map.realmId, "kingdoms_json = ?", [kingdoms.list.length ? JSON.stringify(kingdoms) : ""]);
+  return { ...map, kingdoms };
+}
+
+// A kingdom named, renamed or taken off the map, and one brush pass over the
+// land they hold (src/lib/overworld/kingdoms.ts).
+export function setOverworldKingdom(
+  campaignId: string,
+  input: { id?: string; name: string } | { drop: string },
+  realmId: string = HOME_REALM,
+): OverworldMap | { error: string } {
+  const map = getOverworld(campaignId, realmId);
+  const next = "drop" in input ? dropKingdom(map.kingdoms, input.drop) : nameKingdom(map.kingdoms, input);
+  return next
+    ? saveKingdoms(campaignId, map, next)
+    : { error: "drop" in input || input.id ? "That kingdom is no longer on this map." : "This map holds no more kingdoms." };
+}
+
+export function paintOverworldKingdoms(
+  campaignId: string,
+  input: { strokes: KingdomStroke[]; sea?: boolean },
+  realmId: string = HOME_REALM,
+): OverworldMap | { error: string } {
+  const map = getOverworld(campaignId, realmId);
+  const painted = paintKingdoms(enT, { ...map, strokes: input.strokes, sea: input.sea });
+  return "error" in painted ? painted : saveKingdoms(campaignId, map, painted.kingdoms);
+}
+
+// The land as it was before a stroke, sent whole by the editor's undo. A
+// kingdom taken off the map since then gets nothing back, and land from a map
+// of another size is refused: read as nothing, it would clear every border.
+export function restoreKingdomLand(
+  campaignId: string,
+  grid: string,
+  realmId: string = HOME_REALM,
+): OverworldMap | { error: string } {
+  const map = getOverworld(campaignId, realmId);
+  if (grid && grid.length !== map.width * map.height) {
+    return { error: "That map is the wrong size to paint on." };
+  }
+  return saveKingdoms(campaignId, map, normalizeKingdoms({ list: map.kingdoms.list, grid }, map.width, map.height));
 }
 
 // Only a path /api/upload produced, or nothing. The same rule lore images
@@ -488,6 +577,12 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
   const shown = realms.filter((realm) => secrets || realm.discovered);
   const shownIds = new Set(shown.map((realm) => realm.id));
   const realmName = (id: string) => realms.find((realm) => realm.id === id)?.name ?? "";
+  // A place the GM keeps from the players until the party gets there is
+  // left out of their map, with its routes (src/lib/overworld/place-visibility.ts).
+  const everyPlace = listLocations(campaignId);
+  const shownPlaces = secrets ? everyPlace : placesShownToPlayers(everyPlace);
+  const shownPlaceIds = new Set(shownPlaces.map((place) => place.id));
+  const unseen = new Set(everyPlace.filter((place) => !shownPlaceIds.has(place.id)).map((place) => textKey(place.name)));
   // The ways off this map, each drawn at its place's edge rather than as a
   // road across the sea. A player sees a way only when they know it or know
   // where it goes.
@@ -506,8 +601,11 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
         known: crossing.known,
       };
     })
-    .filter((exit) => secrets || exit.known || shownIds.has(exit.toRealm));
-  const locations = listLocations(campaignId).filter((location) => location.realmId === map.realmId).map((location) => ({
+    .filter((exit) => secrets || exit.known || shownIds.has(exit.toRealm))
+    // A way off the map from a place the players cannot see yet would draw
+    // the place's edge; it waits with the place.
+    .filter((exit) => secrets || (!unseen.has(textKey(exit.place)) && !unseen.has(textKey(exit.toPlace))));
+  const locations = shownPlaces.filter((location) => location.realmId === map.realmId).map((location) => ({
     id: location.id,
     name: location.name,
     visited: location.visited,
@@ -515,6 +613,7 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
     connections: location.connections,
     parentName: location.parentName,
     anchor: map.anchors[location.id] ?? null,
+    ...(secrets && location.hidden ? { hidden: true as const } : {}),
   }));
   return {
     map: {
@@ -522,11 +621,13 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
       width: map.width,
       height: map.height,
       terrain: map.terrain,
-      pins: map.pins,
+      // A hidden pin is whoever runs the story's alone (OverworldPin).
+      pins: secrets ? map.pins : map.pins.filter((pin) => !pin.hidden),
       partyXy: map.partyXy,
       params: map.params,
       paths: map.paths,
       labels: map.labels,
+      kingdoms: map.kingdoms,
       backdropPath: map.backdropPath,
       ...(secrets ? { notes: map.notes } : {}),
     },

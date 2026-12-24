@@ -7,6 +7,7 @@ import { bestPassage } from "./passage.ts";
 import { canonMeaning } from "../worldforge/canon.ts";
 import type { Canon } from "../worldforge/model.ts";
 import { textKey } from "../language/text-logic.ts";
+import type { LorePriority } from "./lore-keys-logic.ts";
 
 export const WORLD_LORE_CATEGORIES = [
   "geography",
@@ -65,6 +66,9 @@ export type WorldLoreEntry = {
   // of the whole world, which every entry made before realms is.
   realmId?: string;
   style: LoreStyle;
+  // What goes first when the lore block runs out of room
+  // (src/lib/dm/lore-keys-logic.ts). Absent reads as "normal".
+  priority?: LorePriority;
   createdAt: string;
   updatedAt: string;
 };
@@ -77,16 +81,26 @@ export const LORE_TITLE_MAX = 120;
 export const LORE_BODY_MAX = 20_000;
 export const LORE_TAGS_MAX = 8;
 
-// What saving a body over the cap would cut, as a sentence for the editor
-// and the route, or "" when it fits. The routes refuse rather than slice.
-export function loreBodyOverflow(body: unknown): string {
+// What saving a body over the cap would cut, for the editor's own sentence,
+// or null when it fits.
+export function loreBodyOver(body: unknown): { length: number; max: number; over: number; lost: string } | null {
   const text = typeof body === "string" ? body.trim() : "";
   if (text.length <= LORE_BODY_MAX) {
-    return "";
+    return null;
   }
   const lost = text.slice(LORE_BODY_MAX).trim();
-  const shown = lost.length > 60 ? `${lost.slice(0, 60).trimEnd()}...` : lost;
-  return `This entry is ${text.length.toLocaleString("en-US")} characters; the limit is ${LORE_BODY_MAX.toLocaleString("en-US")}. The last ${(text.length - LORE_BODY_MAX).toLocaleString("en-US")} would be lost${shown ? `: "${shown}"` : ""}.`;
+  return { length: text.length, max: LORE_BODY_MAX, over: text.length - LORE_BODY_MAX, lost: lost.length > 60 ? `${lost.slice(0, 60).trimEnd()}...` : lost };
+}
+
+// The same as the routes' refusal, or "" when it fits: they refuse rather
+// than slice, and read it in the asker's language (src/lib/i18n/engine-lines.ts).
+export function loreBodyOverflow(body: unknown): string {
+  const cut = loreBodyOver(body);
+  if (!cut) {
+    return "";
+  }
+  const { length, max, over, lost } = cut;
+  return `This entry is ${length.toLocaleString("en-US")} characters; the limit is ${max.toLocaleString("en-US")}. The last ${over.toLocaleString("en-US")} would be lost: "${lost}".`;
 }
 
 export function normalizeLoreInput(input: {
@@ -314,6 +328,11 @@ export type LorePickTrace = {
   // A near match that was not close enough to ride: shown for the record,
   // not as something the turn missed.
   weak?: true;
+  // Held back because the block ran out of room, which is what the author's
+  // priority decides (src/lib/dm/lore-keys-logic.ts).
+  overBudget?: true;
+  // The author's priority, when it is not "normal".
+  priority?: "keep" | "spare";
 };
 
 export type LoreTrace = {
@@ -389,7 +408,7 @@ export function renderLoreBlock(input: {
   const pinned = input.pinned.filter((entry) => firstTime(entry.id));
   const picked = input.picked.filter(({ entry }) => firstTime(entry.id));
   const traces: LorePickTrace[] = [];
-  const trace = (entry: WorldLoreEntry, included: boolean, reason: string, flags: { pinned?: boolean; weak?: boolean } = {}): LorePickTrace => ({
+  const trace = (entry: WorldLoreEntry, included: boolean, reason: string, flags: { pinned?: boolean; weak?: boolean; overBudget?: boolean } = {}): LorePickTrace => ({
     id: entry.id,
     title: entry.title,
     included,
@@ -397,6 +416,8 @@ export function renderLoreBlock(input: {
     ...(flags.pinned ? { pinned: true as const } : {}),
     ...(entry.visibility === "dm" || entry.unpublished ? { secret: true as const } : {}),
     ...(flags.weak ? { weak: true as const } : {}),
+    ...(flags.overBudget ? { overBudget: true as const } : {}),
+    ...(entry.priority === "keep" || entry.priority === "spare" ? { priority: entry.priority } : {}),
   });
 
   // Lays the block out with `room` characters for the entry lines.
@@ -410,7 +431,7 @@ export function renderLoreBlock(input: {
     for (const entry of pinned) {
       const line = entryLine(entry, clipBody(markSecretBlocks(entry.body), LORE_EXCERPT_STEPS[0]));
       if (used + line.length + 1 > room) {
-        out.push(trace(entry, false, "pinned; held back: over the lore budget", { pinned: true }));
+        out.push(trace(entry, false, "pinned; held back: over the lore budget", { pinned: true, overBudget: true }));
         left.push(entry.title);
         continue;
       }
@@ -432,7 +453,7 @@ export function renderLoreBlock(input: {
     for (const [index, { entry, reason }] of picked.entries()) {
       const line = entryLine(entry, excerptOf(entry, step));
       if (used + line.length + 1 > room) {
-        out.push(trace(entry, false, `held back: over the lore budget (rank ${index + 1}, ${reason})`));
+        out.push(trace(entry, false, `held back: over the lore budget (rank ${index + 1}, ${reason})`, { overBudget: true }));
         left.push(entry.title);
         continue;
       }

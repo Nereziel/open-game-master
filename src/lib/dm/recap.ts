@@ -41,8 +41,9 @@ export type RecapSession = { number: number; fromSeq: number; toSeq: number };
 
 // The story's own lines: table talk and the table's notes ("Session 2
 // ends.") say nothing about where the party stands, and after a chatty
-// week between sessions they were all the recap had to read.
-function storyLines(campaignId: string, messages: CampaignMessage[]) {
+// week between sessions they were all the recap had to read. The Discord
+// recap reads a session through it too (src/lib/discord/session-recap.ts).
+export function storyLines(campaignId: string, messages: CampaignMessage[]) {
   // Each line under the character it was written as (scene-logic.ts).
   const names = sheetNamesById(campaignId);
   return messages
@@ -50,7 +51,9 @@ function storyLines(campaignId: string, messages: CampaignMessage[]) {
     .map((message) => ({ speaker: transcriptSpeaker(message, names), text: message.content }));
 }
 
-export async function runResumeRecap(campaignId: string, session?: RecapSession) {
+// `stored` is the session's own recap, already written (src/lib/dm/session-recap.ts):
+// it stands in for the model's call, and the GM's whisper is sent as ever.
+export async function runResumeRecap(campaignId: string, session?: RecapSession, stored?: string) {
   const campaign = getCampaignById(campaignId);
   if (!campaign || campaign.status !== "active") {
     return;
@@ -81,7 +84,7 @@ export async function runResumeRecap(campaignId: string, session?: RecapSession)
   // have few (a sequel's first recap, issue 1352).
   const events = [...eventsForPrompt(campaignId, listSheets(campaignId), 2).values()].flat().slice(0, 8);
 
-  const { message, error } = await requestDmMessage(
+  const { message, error } = stored ? { message: { content: stored }, error: null } : await requestDmMessage(
     campaign.settings,
     [
       {

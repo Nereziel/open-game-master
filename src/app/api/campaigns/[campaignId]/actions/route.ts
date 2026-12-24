@@ -5,6 +5,8 @@ import { questLogReadScope } from "@/lib/language/text-logic";
 import { z } from "zod";
 import { ACTION_MAX_CHARS, formatCount, textLength } from "@/lib/text-limits";
 import { requestT } from "@/lib/request-locale";
+import { castRefusalLine } from "@/lib/battlemap/cast-refusal-words";
+import type { Locale } from "@/lib/messages-logic";
 import { resolveActionCharacter } from "@/lib/player-characters";
 import { currentPcId } from "@/lib/character-seat";
 import { getActiveEncounter } from "@/lib/db/encounters";
@@ -14,8 +16,10 @@ import {
   campaignSeats,
   canAct,
   claimRecap,
+  getCampaignById,
   getFloor,
   combatOwnsFloor,
+  type Campaign,
   type SpotlightFloor,
 } from "@/lib/db/campaigns";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -59,6 +63,7 @@ import { refuseDuringBreak } from "@/lib/dm/table-break";
 import { isSecretActionBody, secretActionResponse } from "@/lib/dm/secret-action-request";
 import { answerReactionStopWithCard } from "@/lib/dm/reaction-stop";
 import { answerWatch } from "@/lib/dm/foresight-release";
+import { lineForTable } from "@/lib/dm/story-translation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -154,12 +159,12 @@ function kindOfIntent(intent: MessageIntent): ActKind {
 //   not_your_turn                    → table.hand.gate.notYourTurn
 //   the reaction spent (action-budget, what = the feature or "The reaction")
 //                                    → table.hand.gate.reactionSpent
-// The cast guard's own refusals (the spell not held, a raging or polymorphed
-// caster, untrained armor, the components, the slot and the turn's room for
-// the casting) keep the engine's English: no reader key exists for them, the
-// Hand's cards show them as written too (hand-spells.ts passes them through),
-// and they are the AI protocol's words.
-function engineRefusalKey(error: string, kind: ActKind, name: string, what: string, t: T): string {
+// The cast guard's own refusals (a raging caster, untrained armor, the
+// components, the slot and the turn's room for the casting) are read by
+// castRefusalLine (src/lib/battlemap/cast-refusal-words.ts), which the Hand's
+// cards read them through too; the ones worded for the model (the spell not
+// held, a ritual) keep the engine's English.
+function engineRefusalKey(error: string, kind: ActKind, name: string, what: string, t: T, locale: Locale): string {
   const act = KIND_WORDS[kind] ?? KIND_WORDS.free;
   const doing = ({ "action": t("take an action"), "bonus": t("take a bonus action"), "reaction": t("take a reaction"), "attack": t("attack"), "cast": t("cast a spell"), "move": t("move"), "free": t("act") } as Record<string, string>)[kind] ?? String(kind);
   if (error === `${name} is dead and cannot ${act}. Only magic that raises the dead brings them back.`) {
@@ -205,7 +210,7 @@ function engineRefusalKey(error: string, kind: ActKind, name: string, what: stri
   if (error === reactionSpent) {
     return t("{name} has already used their reaction; it comes back at the start of their next turn. {what} does not happen.", { name, what: intentFeature(what, t) });
   }
-  return error;
+  return castRefusalLine(error, t, locale);
 }
 
 // The spend the reaction refusal names: a feature's own name, else the word.
@@ -252,6 +257,26 @@ function actorErrorKey(error: string, t: T): string {
   return error;
 }
 
+// The words a post puts on the table. A player who writes in their own
+// language has the line put into the table's here, once, before anything
+// reads it: the engine, the GM and every check go by the table's words, and
+// theirs stay beside them (src/lib/dm/story-translation.ts). First of all,
+// since everything from the floor on must run without a pause. A Hand card's
+// sentence is the server's own, and a secret action is never posted: both
+// are left alone, and so is a post the checks below refuse.
+async function typedLine(campaign: Campaign, userId: string, raw: unknown): Promise<Awaited<ReturnType<typeof lineForTable>>> {
+  const parsed = isSecretActionBody(raw) ? null : actionSchema.safeParse(raw);
+  if (!parsed?.success) {
+    return { content: "", original: null };
+  }
+  const { content, kind } = parsed.data;
+  const card = kind === "do" ? parseMessageIntent(parsed.data.intent) : null;
+  if ((card && !isTypedReaction(card)) || textLength(content) > ACTION_MAX_CHARS) {
+    return { content, original: null };
+  }
+  return lineForTable(campaign, userId, content);
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ campaignId: string }> },
@@ -265,13 +290,18 @@ export async function POST(
     return context;
   }
 
-  const { campaign, user } = context;
-  if (campaign.status !== "active") {
+  const { user } = context;
+  if (context.campaign.status !== "active") {
     return Response.json({ error: t("The adventure has not started yet.") }, { status: 400 });
   }
 
-  const owned = getSheetForUser(campaignId, user.id);
   const raw = await request.json().catch(() => ({}));
+  const line = await typedLine(context.campaign, user.id, raw);
+  // Read again after that wait: a turn may have ended the fight, moved the
+  // floor or changed a hero while the line was being translated, and every
+  // check below judges the table as it stands now.
+  const campaign = getCampaignById(campaignId) ?? context.campaign;
+  const owned = getSheetForUser(campaignId, user.id);
   // A companion nobody commands, or a hero the other side dominates, on its
   // own turn at a table a person runs, is the GM's to play
   // (src/lib/dm/companion-command.ts gmCompanionTurn): its Hand's cards and
@@ -331,7 +361,7 @@ export async function POST(
   // Never send an authored quest state to the storyteller to paraphrase:
   // a confident wrong tick contradicts what the party sees in the panel.
   const readScope = owned && !parsed.data.intent && !parsed.data.reaction && !parsed.data.concentrationAck
-    ? questLogReadScope(parsed.data.content, kind === "ooc")
+    ? questLogReadScope(line.content, kind === "ooc")
     : null;
   if (readScope) {
     claimNarrationSeq(campaignId);
@@ -517,7 +547,7 @@ export async function POST(
     const refusal = intentRefusal(campaign, sheet, intent);
     if (refusal) {
       return Response.json(
-        { error: engineRefusalKey(refusal, kindOfIntent(intent), sheet.name, intent.feature ?? "The reaction", t) },
+        { error: engineRefusalKey(refusal, kindOfIntent(intent), sheet.name, intent.feature ?? "The reaction", t, t.locale) },
         { status: 409 },
       );
     }
@@ -542,7 +572,7 @@ export async function POST(
   // asked about first (issue 252): nothing is posted, no floor is spent and
   // no DM turn wakes until the player says yes, and the yes is checked
   // against the state now, so an old answer cannot authorise another cast.
-  const swap = concentrationSwapFor(sheet, { intent, content: parsed.data.content, kind }, tableAuthors(campaignId));
+  const swap = concentrationSwapFor(sheet, { intent, content: line.content, kind }, tableAuthors(campaignId));
   if (swap && !confirmsSwap(swap, parsed.data.concentrationAck)) {
     // The question the clients answer from the confirmConcentration FIELDS
     // (concentration-prompt.ts); the error is the same words, in the asker's
@@ -601,12 +631,8 @@ export async function POST(
   }
   const spotlightStillWaiting = kind !== "ooc" && answerSpotlight(campaignId, floor, user.id, sheet.id);
 
-  const content =
-    kind === "say"
-      ? spokenLine(parsed.data.content)
-      : kind === "ooc"
-        ? `(ooc) ${parsed.data.content}`
-        : parsed.data.content;
+  const asPosted = (words: string) => (kind === "say" ? spokenLine(words) : kind === "ooc" ? `(ooc) ${words}` : words);
+  const content = asPosted(line.content);
 
   const isFirstAction = countMessages(campaignId) === 0;
 
@@ -650,6 +676,7 @@ export async function POST(
     userId: user.id,
     characterId: sheet.id,
     content,
+    original: line.original ? { content: asPosted(line.original.content), locale: line.original.locale } : null,
     // Stamped with where the fight stands, whatever the client sent: a turn
     // that reads the card later gives it back once the fight has moved past
     // it (issue 931, direct-card-logic.ts cardStillDue).
@@ -675,7 +702,7 @@ export async function POST(
   // Table talk naming "@DM" is a question for the DM and wakes the AI for an
   // out-of-character answer (src/lib/dm/ooc-question.ts); a person in the
   // seat reads it where it lands.
-  const askedDm = kind === "ooc" && addressesDm(parsed.data.content);
+  const askedDm = kind === "ooc" && (addressesDm(line.content) || addressesDm(parsed.data.content));
   if (humanDm ? kind !== "ooc" || isFirstAction : (kind !== "ooc" && !spotlightStillWaiting) || askedDm || isFirstAction) {
     if (humanDm) {
       publishPersisted(campaignId, "dm_intent_queued", {

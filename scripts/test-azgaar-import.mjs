@@ -90,6 +90,13 @@ test("a cell's height and biome pick its tile", () => {
   assert.equal(tileForCell(30, 12), "s");
   assert.equal(tileForCell(30, 6), "f");
   assert.equal(tileForCell(30, 4), "p");
+  // Issue 1502: hot and cold desert, tundra, and glacier even on the heights.
+  assert.equal(tileForCell(30, 1), "d");
+  assert.equal(tileForCell(30, 2), "d");
+  assert.equal(tileForCell(30, 10), "i");
+  assert.equal(tileForCell(55, 11), "i");
+  assert.equal(tileForCell(85, 11), "m");
+  assert.equal(tileForCell(55, 10), "h");
 });
 
 test("cells become tiles by nearest centroid at the size asked for", () => {
@@ -140,6 +147,15 @@ test("burgs, rivers and routes come along from their own files", () => {
   assert.equal(result.summary.burgs, 3);
 });
 
+test("a marker is a place with a name, not a kind of town", () => {
+  const markers = JSON.stringify({
+    type: "FeatureCollection",
+    features: [{ type: "Feature", geometry: { type: "Point", coordinates: [15, 15] }, properties: { id: 1, type: "volcanoes", icon: "v", name: "Mount Orrin" } }],
+  });
+  const result = importAzgaar([cellsFile(), markers], { width: 40, height: 20 }, { width: 96, height: 72 });
+  assert.deepEqual(result.places.map((place) => [place.name, place.blurb]), [["Mount Orrin", ""]]);
+});
+
 test("longitude and latitude are read north-up", () => {
   const geographic = JSON.stringify({
     type: "FeatureCollection",
@@ -170,7 +186,7 @@ test("longitude and latitude are read north-up", () => {
 test("refusals say what was wrong", () => {
   const fallback = { width: 96, height: 72 };
   assert.match(importAzgaar([], {}, fallback).error, /one to/);
-  assert.match(importAzgaar(["not json"], {}, fallback).error, /not GeoJSON/);
+  assert.match(importAzgaar(["not json"], {}, fallback).error, /not a Fantasy Map Generator export/);
   assert.match(importAzgaar([burgsFile], {}, fallback).error, /Cells/);
   const huge = "x".repeat(AZGAAR_LIMITS.maxChars + 1);
   assert.match(importAzgaar([huge], {}, fallback).error, /too large/);

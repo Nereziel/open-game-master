@@ -10,6 +10,7 @@ import { PageSection } from "@/components/PageShell";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { LoadFailed } from "@/app/campaigns/[campaignId]/PanelKit";
 import { readLoad, useLoadStatus } from "@/lib/load-state";
+import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { NumberStepper } from "@/components/ui/NumberStepper";
 import { Select } from "@/components/ui/Select";
@@ -321,7 +322,7 @@ export function AdminSettingsPanel() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label={t("Settings sections")} className="contents-rail panel">
+      <ScrollStrip as="nav" aria-label={t("Settings sections")} className="contents-rail panel">
         {STOPS.filter((stop) => !(deviceWorld && stop.server)).map((stop) => {
           const lamp = lampFor(stop.id);
           return (
@@ -336,7 +337,7 @@ export function AdminSettingsPanel() {
             </button>
           );
         })}
-      </nav>
+      </ScrollStrip>
       <p className="text-xs text-stone-500">
         {t("Changes on this page wait for ")}
         <span className="text-stone-300">{t("Save settings")}</span>
@@ -702,6 +703,10 @@ export function AdminSettingsPanel() {
         images={config.images}
         env={env}
         harness={config.harness}
+        storyteller={{
+          provider: config.text.provider || env.textProvider || "",
+          baseUrl: config.text.customBaseUrl || env.customBaseUrl || "",
+        }}
         phoneWorld={phoneWorld}
         openaiKey={openaiImageKey}
         onImages={(images) => setConfig({ ...config, images })}

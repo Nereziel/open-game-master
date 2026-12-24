@@ -1,9 +1,10 @@
 import type { Campaign } from "@/lib/db/campaigns";
 import { getTemplateSetup, listEncounterTemplates, setTemplateCued, type EncounterTemplate } from "@/lib/db/encounter-templates";
 import { layFightSetup } from "@/lib/workshop/fight-setup";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getEncounterNote } from "@/lib/db/encounters";
+import { listRemovals } from "@/lib/db/fight-removals";
 import { getPreparedMap } from "@/lib/db/prepared-maps";
-import { describeExtras, formatRoster, rosterSummary, savedMapNote } from "@/lib/dm/encounter-template-logic";
+import { describeExtras, fightNoteLine, formatRoster, rosterSummary, savedMapNote } from "@/lib/dm/encounter-template-logic";
 import { preparedFit } from "@/lib/dm/prepared-fit";
 import { fightingParty } from "@/lib/dm/party-budget";
 import { atTheFight, resolveAwayNames, withFollowers } from "@/lib/dm/fight-away-logic";
@@ -113,12 +114,19 @@ export const runPreparedEncounterTool: ToolDef = {
 };
 
 // The block in GAME STATE. Empty when there is nothing to run, so a table
-// without prep pays nothing for this. While a fight is on it holds what that
-// fight's prepared events have done instead (src/lib/dm/fight-events.ts),
-// empty until one has.
+// without prep pays nothing for this. While a fight is on it holds that
+// fight's own prep instead: its notes when it was a prepared one (issue
+// 1500: the tactics an author wrote were a line of the list above, cut to
+// 120 characters, and gone from the prompt once the fight they were written
+// for had begun), and what its prepared events have done
+// (src/lib/dm/fight-events.ts), and whom a person has taken out of it
+// (fight-removal.ts), whom the transcript above still names. Empty for a
+// fight with none of them.
 export function preparedFightsBlock(campaign: Campaign): string {
-  if (getActiveEncounter(campaign.id)) {
-    return firedEventsBlock(campaign.id);
+  const encounter = getActiveEncounter(campaign.id);
+  if (encounter) {
+    const note = getEncounterNote(encounter.id);
+    return [note ? fightNoteLine(note) : "", firedEventsBlock(campaign.id), takenOutLine(encounter.id)].filter(Boolean).join("\n\n");
   }
   const ready = readyTemplates(campaign.id);
   if (!ready.length) {
@@ -134,6 +142,13 @@ export function preparedFightsBlock(campaign: Campaign): string {
   });
   const more = ready.length > LISTED ? `\n(${ready.length - LISTED} more are prepared; run any by its exact name.)` : "";
   return `Prepared fights (secret; the table's prep. When the story reaches one, start it with ${RUN_PREPARED_ENCOUNTER} rather than inventing a roster):\n${lines.join("\n")}${more}`;
+}
+
+function takenOutLine(encounterId: string): string {
+  const names = listRemovals(encounterId).map((removal) => removal.name);
+  return names.length
+    ? `Taken out of this fight by hand, as if never in it: ${names.join(", ")}. Do not narrate ${names.length === 1 ? "it" : "them"} here, nor a leaving or a death.`
+    : "";
 }
 
 // The sheets an `absent` names with what goes with them, read as
@@ -238,9 +253,14 @@ export function runPreparedEncounter(
   // The plan rides back with the fight: what it is worth and when it
   // turns, so the storyteller can pay it out and play its phases.
   const plan = describeExtras(template.extras, template.enemies);
+  // The notes too, as the fight row now holds them: the game state of this
+  // turn was built before the fight existed, and the enemies may act in it.
+  const fight = getActiveEncounter(campaign.id);
+  const note = fight ? getEncounterNote(fight.id) : "";
   return {
     ...started,
     prepared: template.name,
+    ...(note ? { notes: fightNoteLine(note) } : {}),
     ...(fit.kind === "scaled"
       ? { scaled: `As prepared it is beyond the party as it stands, so it runs without ${rosterSummary(fit.dropped)}. Narrate the fight that is here.` }
       : {}),

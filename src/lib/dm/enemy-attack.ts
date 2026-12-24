@@ -8,6 +8,7 @@
 // on the other side (a creature the party dominates) is struck stat block
 // against stat block (src/lib/dm/enemy-strike.ts).
 
+import { noFightRefusal } from "@/lib/dm/cast-foes-scene";
 import { parleyHolds } from "@/lib/dm/genre-cc-a-fixer";
 import { endRageBound } from "@/lib/dm/rage-bound";
 import { paBlowResists } from "@/lib/dm/genre-b-post-apocalyptic-blows";
@@ -27,6 +28,7 @@ import type { Campaign } from "@/lib/db/campaigns";
 import {
   getActiveEncounter,
   getEnemy,
+  patchEnemyConditions,
   recordEncounterTarget,
   saveEncounter,
 } from "@/lib/db/encounters";
@@ -47,6 +49,8 @@ import { enemyStrikesEcho } from "@/lib/dm/mt-fb-echo";
 import { enemyStrikesBody } from "@/lib/dm/spirit-projection";
 import { hasteActionOpen, slowedOut } from "@/lib/dm/enemy-actions";
 import { heldTurnRefusal } from "@/lib/dm/flee-logic";
+import { brokenRefusal } from "@/lib/dm/morale";
+import { aimAtHero } from "@/lib/dm/enemy-found";
 import { enemyTurnEntry, rangedBackstop, recordEnemyTurn, routineAttacksLeft } from "@/lib/dm/enemy-turn-logic";
 import { attackHold, spellAttackHold } from "@/lib/dm/spell-planes";
 import { reachThroughProblem } from "@/lib/dm/zone-rules";
@@ -196,7 +200,7 @@ export function handleEnemyAttack(
   landWaits(campaign, turn, { tell: true });
   const encounter = getActiveEncounter(campaign.id);
   if (!encounter) {
-    return { error: "No active encounter: enemy_attack works only in a fight. Call start_encounter first.", retry: true };
+    return noFightRefusal(campaign.id, "No active encounter: enemy_attack works only in a fight. Call start_encounter first.", rawArguments);
   }
   // A mark that rode a rage now over goes before the odds are read
   // (rage-bound.ts: Ancestral Protectors).
@@ -266,6 +270,13 @@ export function handleEnemyAttack(
   const commanded = heldTurnRefusal(found, "attack");
   if (commanded) {
     return { error: commanded, refused: "rules", stop: "commanded" };
+  }
+  // A creature whose nerve broke runs or yields: no attack (issue 1501,
+  // morale.ts). A legendary strike is spent on another creature's turn and
+  // is held to it all the same.
+  const nerve = brokenRefusal(found, turn, "attack");
+  if (nerve) {
+    return nerve;
   }
   // An Echo Knight's echo, named as the board names it, is no combatant: the
   // swing is rolled against its own armor class (mt-fb-echo.ts).
@@ -362,10 +373,21 @@ export function handleEnemyAttack(
       sheetsById,
     });
   }
-  const target = getSheetById(aimed.id);
-  if (!target) {
+  const aimedSheet = getSheetById(aimed.id);
+  if (!aimedSheet) {
     return unknownSheetRef("targetCharacterId", args.targetCharacterId, sheets);
   }
+  // A hero its side has not found is no target (issue 1501, enemy-found.ts):
+  // asked before anything is walked, rolled or spent, Sanctuary's save
+  // included, and of the mount or pet in that hero's square too. Not of
+  // Confusion's lash-out: its d10 picked that creature, not the storyteller.
+  const aim = engine.anySide || lash ? null : aimAtHero(campaign, turn, encounter, found, aimedSheet);
+  if (aim && "refused" in aim) {
+    return aim.refused;
+  }
+  // Read again: the creature's clear view may just have ended their hiding,
+  // and the swing must not roll at the disadvantage a hidden target gives.
+  const target = aim ? (getSheetById(aimed.id) ?? aimedSheet) : aimedSheet;
   // Refused before anything is spent: no mount, or one with no numbers.
   const unmounted = args.targetMount ? mountTargetProblem(campaign.id, target) : null;
   if (unmounted) {
@@ -560,7 +582,7 @@ export function handleEnemyAttack(
   // A spell a character left on the creature (Bane's d4 off, Bless's d4 on)
   // counts on every swing, as it would on a character's attack.
   let riders = conditionRollRiders(standing.conditions, "attack");
-  const notes: string[] = riderTakes ? [riderTakes] : [];
+  const notes: string[] = [...(aim && "sighted" in aim ? [aim.sighted] : []), ...(riderTakes ? [riderTakes] : [])];
   if (stood) {
     notes.push(`${enemy.displayName} stands up (half its speed)`);
   }
@@ -663,6 +685,7 @@ export function handleEnemyAttack(
   // Martial Advantage is once a turn: this call is the creature's turn.
   let martialSpent = false;
   let dropped = false;
+  let fell: { note: string; dead?: true } | null = null;
   let totalDamage = 0;
   // What the target took of it, past its defenses: Emissary of Redemption
   // answers "half the damage you take from it", not half the blow.
@@ -1088,6 +1111,14 @@ export function handleEnemyAttack(
     if (applied.dropped || (after && after.currentHp <= 0)) {
       dropped = true;
     }
+    // What the blow did to a character at 0 or dropped there (death.ts
+    // applyDamageDeathHook): killed outright, failures on the death track,
+    // knocked out. The routine said only "falls to 0 HP", so a hero killed by
+    // a crit while dying was told to the GM as falling, and the story kept
+    // her unconscious (play test 2026-12-19).
+    if (typeof applied.note === "string" && (applied.dead === true || typeof applied.dying === "string" || applied.knockedOut === true)) {
+      fell = { note: applied.note, ...(applied.dead === true ? { dead: true as const } : {}) };
+    }
     swings.push({
       attack: attack.name,
       rolled: hitOutcome.total,
@@ -1120,8 +1151,21 @@ export function handleEnemyAttack(
   hitLog.afterWaiting(retaliationWaits);
   notes.push(...retaliation.result);
 
+  // Attacking from hiding gives the attacker away, hit or miss (SRD 5.1,
+  // Unseen Attackers and Targets), as a character's attack does
+  // (pc-attack.ts): a hidden enemy kept its advantage swing after swing, and
+  // a lurker the GM kept off the players' board stayed off it while it
+  // struck (its figure follows the condition, src/lib/db/hide-watch.ts).
+  const hider = getEnemy(standing.id);
+  const gaveAway = Boolean(hider && hider.conditions.some((entry) => isConditionNamed(entry, "hidden")));
+  if (hider && gaveAway) {
+    patchEnemyConditions(hider.id, hider.conditions.filter((entry) => !isConditionNamed(entry, "hidden")));
+  }
   const names = [...new Set(planned.map((attack) => attack.name))];
+  // Set inside the routine's callback, where the checker cannot follow it.
+  const landed = fell as { note: string; dead?: true } | null;
   return {
+    ...(gaveAway ? { gaveAway: `${standing.displayName} attacked from hiding: no longer hidden, and on the players' board now.` } : {}),
     attack: names.join(", "),
     vsAc: targetAc(),
     target: target.name,
@@ -1134,7 +1178,7 @@ export function handleEnemyAttack(
     ...(totalDamage > 0 ? { totalDamage: takenTotal, damageType: [...damageTypes].join("/") } : {}),
     ...(notes.length ? { conditionEffects: notes } : {}),
     ...(targetHp ? { targetHp } : {}),
-    ...(dropped ? { dropped: true, note: `${target.name} falls to 0 HP.` } : {}),
+    ...(landed ? { ...(dropped ? { dropped: true } : {}), ...landed } : dropped ? { dropped: true, note: `${target.name} falls to 0 HP.` } : {}),
     ...(answersLanded.length ? { answersLanded } : {}),
   };
 }

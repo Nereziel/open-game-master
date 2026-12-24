@@ -3,7 +3,9 @@ import { z } from "zod";
 import { capsFor, isErrorResponse, isLead, requireMember } from "@/lib/campaign-api";
 import { ADVENTURE_BEGINS_NOTE, CAMPAIGN_DESCRIPTION_MAX, CAMPAIGN_DIFFICULTIES } from "@/lib/campaign-types";
 import { deleteCampaignWithFiles } from "@/lib/campaign-deletion";
-import { requestT } from "@/lib/request-locale";
+import { requestT, storyReaderOf } from "@/lib/request-locale";
+import { storyLocaleFor } from "@/lib/story-language-logic";
+import { noteStoryReader, storyLanguages, storyTranslationOf, translateRecent, translationsUnderWay, withTranslations } from "@/lib/dm/story-translation";
 import {
   allocateSeq,
   campaignSeats,
@@ -29,6 +31,7 @@ import { listOpenItemProposals } from "@/lib/db/item-proposals";
 import { offerVisibleTo } from "@/lib/dm/proposal-view";
 import { listOpenDisputes, publicDispute } from "@/lib/db/disputes";
 import { publicItemProposal } from "@/lib/dm/proposal-intercept";
+import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
 import { listLocations } from "@/lib/db/locations";
 import { listRecentAuditChanges } from "@/lib/db/sheet-audit";
 import { listLiveClockTurns } from "@/lib/db/clock-moves";
@@ -41,7 +44,7 @@ import { speciesAtTable } from "@/lib/characters/species-rules";
 import { subclassExtrasAtTable } from "@/lib/db/subclass-extras";
 import { packClassTables } from "@/lib/classes/pack-class-registry";
 import { tableFeatsFrom } from "@/lib/db/table-feats";
-import { tableFeatureEffectsFrom } from "@/lib/db/table-uses";
+import { tableFeatureActionsFrom, tableFeatureEffectsFrom } from "@/lib/db/table-uses";
 import { getDatabase } from "@/lib/db/core";
 import { campaignThemeLook } from "@/lib/db/custom-themes";
 import { requestDmTurn } from "@/lib/dm/loop";
@@ -106,7 +109,7 @@ function safetyPauseOnTable(campaignId: string): { at: number; reason: "x_card" 
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
@@ -126,7 +129,21 @@ export async function GET(
   // whose row says companion came in through the wrong door (issue 192),
   // and the party panel offers whoever runs the story the repair for it.
   const libraryRoles = libraryRolesFor(sheets.map((sheet) => sheet.libraryCharacterId ?? ""));
-  const messages = listRecentMessages(campaignId, 100);
+  // The language this seat reads the story in, as the request itself says
+  // it; remembered for the member, so what is told next is translated for
+  // them as it comes (src/lib/dm/story-translation.ts). A request that says
+  // nothing of it (a connected agent's) reads the table's words and leaves
+  // what the player's own screen said alone.
+  const reader = storyReaderOf(request);
+  if (reader) {
+    noteStoryReader(campaign, user.id, reader);
+  }
+  const storyLocale = storyLocaleFor(reader, campaign.gameSettings.tableLanguage);
+  const translation = storyTranslationOf(campaign);
+  if (storyLocale && translation.active) {
+    translateRecent(campaignId, [storyLocale], user.id);
+  }
+  const messages = withTranslations(listRecentMessages(campaignId, 100), storyLocale);
   // The table's record: the lists the stream sends an event at a time, in
   // which a creature the GM keeps off the board is "someone unseen"
   // (src/lib/table-delivery.ts NAMING_TYPES). They take the same replacement
@@ -200,13 +217,26 @@ export async function GET(
     // sheet's AC, saves and defences add up in the browser as on the server
     // (src/lib/srd/workshop-effects.ts).
     featureEffects: Object.fromEntries(tableFeatureEffectsFrom(getDatabase(), campaignId)),
+    // And their actions, each a Hand card (src/lib/srd/workshop-actions.ts).
+    featureActions: Object.fromEntries(tableFeatureActionsFrom(getDatabase(), campaignId)),
     // The character this user is playing when they have several (11.3).
     activeSheetId: getSheetForUser(campaignId, user.id)?.id ?? "",
     messages: record.messages,
+    // What the transcript needs to show each message in this reader's
+    // language, and, for whoever steers the story, the other languages read
+    // at the table: what their switch for a paid model is shown for.
+    storyLanguage: {
+      reader,
+      cost: translation.cost,
+      underWay: translation.active ? translationsUnderWay(campaignId, storyLocale) : [],
+      languages: caps.steersStory ? storyLanguages(campaignId, campaign.gameSettings.tableLanguage) : [],
+    },
     rolls: record.rolls,
     pendingRolls: record.pendingRolls,
     auditLog: record.auditLog,
-    locations: listLocations(campaignId),
+    // A place hidden until the party gets there is the story's alone
+    // (src/lib/overworld/place-visibility.ts).
+    locations: caps.steersStory ? listLocations(campaignId) : placesShownToPlayers(listLocations(campaignId)),
     chapters: listChaptersForSnapshot(campaignId),
     notes: listNotesVisibleTo(campaignId, user.id, caps.steersStory),
     characterEvents: listRecentCampaignEvents(campaignId, 30),

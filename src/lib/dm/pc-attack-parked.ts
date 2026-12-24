@@ -17,12 +17,13 @@ import { landSwingBlow } from "@/lib/dm/attack-blow";
 import { damageDiceNote, diceSteps } from "@/lib/dm/attack-damage-dice";
 import { hitSwing, judgeSwing, missSwing, type SwingScene } from "@/lib/dm/attack-swing";
 import type { HeldMote } from "@/lib/dm/authored-mote";
-import { applyPendingDamageRoll } from "@/lib/dm/enemy-blow";
+import { applyPendingDamageRoll, sideLines } from "@/lib/dm/enemy-blow";
 import type { AttackPlan } from "@/lib/dm/pc-attack-plan";
 import { serverBlow, shiftedThrow, type Strike } from "@/lib/dm/pc-attack-resolve";
 import { allyChoicesFor, reactionFreeFor, rollsCanWait } from "@/lib/dm/after-roll";
+import { gmOf, gmSettles } from "@/lib/dm/situational-auto";
 import { afterRollDeadline, armAfterRollKeep } from "@/lib/dm/after-roll-timer";
-import { afterAttackOptions } from "@/lib/dm/after-roll-logic";
+import { afterAttackOptions, gmSituationalOptions } from "@/lib/dm/after-roll-logic";
 import { rollsWrathDice } from "@/lib/dm/destructive-wrath-logic";
 import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { entryDice, type RollResult } from "@/lib/dice";
@@ -78,14 +79,17 @@ export function parkPcAttack(plan: AttackPlan, strike: Strike, toolCallId: strin
 export function throwForChoice(plan: AttackPlan, strike: Strike, toolCallId: string | null, mote: HeldMote | null): { parked: PendingRoll } | { thrown: RollResult } | null {
   const { campaign, turn, sheet } = plan;
   const fresh = getSheetById(sheet.id) ?? sheet;
-  if (!rollsCanWait(fresh)) {
+  // A sheet the storyteller plays waits only on its GM, for a situational
+  // bonus the engine cannot read (situational-auto.ts).
+  const gm = !rollsCanWait(fresh) && gmSettles(fresh, ["attack", "damage"]) ? gmOf(campaign) : null;
+  if (!rollsCanWait(fresh) && !gm) {
     return null;
   }
   const record = attackRecord(plan, strike, mote);
   const ac = recordTargetAc(campaign.id, record);
   const critRange = record.critRange ?? 20;
   const thrown = shiftedThrow(plan, strike, ac, critRange);
-  const options = [
+  const options = gm ? gmSituationalOptions(fresh, { kind: "attack", outcome: thrown, ac, spent: [] }) : [
     ...afterAttackOptions(fresh, { outcome: thrown, ac, critRange, spent: record.luck ? ["lucky"] : [], reactionFree: reactionFreeFor(campaign.id, fresh.id), melee: record.melee === true && record.ranged !== true, weapon: record.weaponAttack === true, wrathDice: rollsWrathDice(record.damageExpression, record.damageType, record.riders), swing: swingFacts(campaign.id, fresh, record) }),
     // A wizard or a War cleric beside them may answer the miss, a
     // graviturgist a weapon's hit (after-roll.ts).
@@ -98,7 +102,7 @@ export function throwForChoice(plan: AttackPlan, strike: Strike, toolCallId: str
     campaignId: campaign.id,
     turnId: turn.id,
     toolCallId,
-    userId: sheet.userId,
+    userId: gm ?? sheet.userId,
     characterId: sheet.id,
     kind: "attack",
     parts: strike.parts,
@@ -108,7 +112,7 @@ export function throwForChoice(plan: AttackPlan, strike: Strike, toolCallId: str
     line: { steps: [] },
     attack: { ...record, serverDice: true } as AttackRecord,
     parkedFor: "after_roll",
-    thrown: { outcome: thrown, options, choosing: false, landing: { status: "fallback", physical: false, source: "digital" }, deadline: afterRollDeadline(campaign.id, sheet.userId) },
+    thrown: { outcome: thrown, options, choosing: false, landing: { status: "fallback", physical: false, source: "digital" }, deadline: afterRollDeadline(campaign.id, gm ?? sheet.userId), ...(gm ? { gmSettles: true } : {}) },
   });
   publishPersisted(campaign.id, "roll_pending", { pendingRoll: publicPendingRoll(parked) });
   armAfterRollKeep(parked.id, parked.thrown?.deadline);
@@ -149,9 +153,10 @@ function parkDamage(pending: PendingRoll, scene: SwingScene, record: AttackRecor
   const damagePending = createPendingRoll({
     campaignId: pending.campaignId,
     turnId: pending.turnId,
-    // No paired tool call: the resumed turn pushes this result without an
-    // id, which the conversation loop tolerates; the combat notes on both
-    // stages carry the full story.
+    // No call of its own: the attack's call is answered once, by its to-hit
+    // roll, and this roll rides in that answer (turn.ts answerLandedCards).
+    // It was pushed as a tool message with no id, which a strict backend
+    // refuses the whole request for (issue 1417).
     toolCallId: null,
     userId: pending.userId,
     characterId: pending.characterId,
@@ -276,14 +281,14 @@ function blowSentences(scene: SwingScene, ask: DamageAsk, out: Record<string, un
   if (out.encounterOver) {
     parts.push(`The encounter ended: ${String(out.outcome)}. XP was awarded automatically.`);
   }
-  parts.push(...notes.map((note) => `${note}.`), ...outcomeLines(out));
+  parts.push(...notes.map((note) => `${note}.`), ...outcomeLines(out), ...sideLines(out));
   parts.push(`Do NOT call apply_damage for this ${ask.half ? "miss" : "hit"}; narrate from this state, in words: no hit points and no damage figure.`);
   return parts;
 }
 
 // What the blow left, said in the order the server's dice answer says it.
 function outcomeLines(out: Record<string, unknown>): string[] {
-  const keys = ["maneuver", "stunningStrike", "tempHp", "poison", "onHit", "openHand", "hurlThroughHell", "darkOnesBlessing", "subclassFeatures", "spellEffect", "mote"];
+  const keys = ["maneuver", "stunningStrike", "tempHp", "poison", "onHit", "openHand", "hurlThroughHell", "subclassFeatures", "spellEffect", "mote"];
   return keys.flatMap((key) => {
     const value = out[key];
     const lines = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];

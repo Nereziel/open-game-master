@@ -67,10 +67,21 @@ export async function startServer({ tree, dbPath, key, port, log }) {
     DEFAULT_TEXT_PROVIDER: "custom",
     OPENAI_COMPAT_BASE_URL: "http://127.0.0.1:9/v1",
     OPENAI_API_KEY: "",
+    // Nor Ollama, which is asked at its own address whatever the provider is:
+    // on a machine running one, reading a pasted stat block loaded its default
+    // model, tens of gigabytes, and had it answer.
+    OLLAMA_BASE_URL: "http://127.0.0.1:9",
     // No speech-to-text either, whatever this machine runs on :8870: a
     // scenario that dictates stands in the device's own recognizer, the same
     // here as on CI.
     STT_URL: "off",
+    // Enemies at their block's own hit points, not a roll of its hit dice
+    // (src/lib/dm/encounter-spawn.ts fieldedStats): a scenario reads the
+    // numbers a fight shows.
+    ENEMY_HIT_POINTS: "average",
+    // And of steady nerve (src/lib/dm/morale.ts): a scenario scripts what each
+    // enemy does next, which a creature that broke and ran would not do.
+    ENEMY_MORALE: "steady",
     // Nor this machine's .env.server (its models, utility models and keys):
     // an empty value above falls back to that file, so OPENAI_API_KEY ""
     // could not keep a key out. The server reads no file at all.
@@ -327,7 +338,16 @@ export function pageHarness({ page, base, ids, app, viewport, outDir, tag, api }
     // The lead's own API session (a cookie), apart from the page's: the
     // app's screens carry a bearer token the page's request client lacks.
     api,
-    tap: (locator) => (touch && app ? locator.tap() : locator.click()),
+    // A card in the Hand on a staged board lies with its middle under the
+    // frame's edge, and rises when it is pointed at: it is pressed where it
+    // shows, at its top. One already raised is held by the place it rose
+    // from, so the pointer comes to it afresh.
+    tap: async (locator) => {
+      const card = await locator.evaluate((node) => Boolean(node.matches(".cine-fight-hand .hand-card"))).catch(() => false);
+      if (card && !touch) await page.mouse.move(8, 8);
+      const at = card ? { position: { x: 24, y: 24 } } : {};
+      return touch && app ? locator.tap(at) : locator.click(at);
+    },
     shot: (name, { animations = "allow" } = {}) =>
       page.screenshot({ path: path.join(outDir, `${tag}-${name}.png`), fullPage: false, animations }).catch(() => {}),
     // Where a shot of that name goes, for a clipped screenshot of one part.
@@ -475,11 +495,12 @@ async function appNavigate(page, route, ids, touch) {
     await tile.waitFor({ state: "visible", timeout: 30_000 });
     await tap(tile);
     await eventually(async () => (await shellPath(page))?.startsWith(`/campaigns/${campaign}`), { timeoutMs: 30_000, label: `the app in campaign ${campaign}` });
-    // A page under the campaign (its character chooser, its table): once the
-    // campaign is open, push the full route on the shell's router, the way
-    // the lobby's own links do.
+    // A page under the campaign (its character chooser, its table), or the
+    // table opened on a panel (?panel=story&section=clocks, the Next session
+    // page's links): once the campaign is open, push the full route on the
+    // shell's router, the way the lobby's and the sheet's own links do.
     const rest = route.slice(`/campaigns/${campaign}`.length);
-    if (rest && !rest.startsWith("?")) {
+    if (rest) {
       await push(route);
     }
   } else {
@@ -625,4 +646,17 @@ export async function axeViolations(page, selector) {
         nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),
       }));
   }, selector);
+}
+
+// A control's laid-out size, for the finger-size checks. Its rectangle read
+// while it, or the dialog it sits in, is still moving in is scaled by the
+// entrance (38px of 40 on a CI runner), and can fall a fraction of a pixel
+// short by rounding (27.99993 of 28); the layout's own numbers do neither.
+export async function laidOutBox(locator) {
+  return locator
+    .evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: node.offsetWidth ?? rect.width, height: node.offsetHeight ?? rect.height };
+    })
+    .catch(() => null);
 }

@@ -8,6 +8,9 @@
 // of cast-tools.ts, which re-exports it; this module imports mutations (for
 // the slot spend) and must never be imported by it.
 
+import { noFightRefusal } from "@/lib/dm/cast-foes-scene";
+import { heldActionNamed } from "@/lib/srd/workshop-actions";
+import { heldActionNumbers } from "@/lib/srd";
 import { saveSaid } from "@/lib/roll-parts";
 import { sparedByIntelligence } from "@/lib/dm/spell-spares-logic";
 import { READ_THOUGHTS, isSuggestion, thoughtsReadBy } from "@/lib/dm/read-thoughts";
@@ -34,6 +37,7 @@ import { isValidExpression } from "@/lib/dice";
 import { spellSaveDcFor, castsSpells } from "@/lib/srd";
 import { spellDamageFor, spellFactsFor, spellMechanicsFor } from "@/lib/content";
 import { castRedirect } from "@/lib/dm/cast-redirect";
+import { castInStorm } from "@/lib/dm/cast-storm";
 import { beamHeld, beamProblem, noteBeamAction } from "@/lib/dm/witch-bolt";
 
 export { castRedirect };
@@ -116,7 +120,7 @@ export function handleCastAtEnemy(
   const via = options.asReaction ? "reaction" : "enemy";
   const encounter = getActiveEncounter(campaign.id);
   if (!encounter) {
-    return { error: "No active encounter: cast_at_enemy aims at an enemy in a fight. Call start_encounter first.", retry: true };
+    return noFightRefusal(campaign.id, "No active encounter: cast_at_enemy aims at an enemy in a fight. Call start_encounter first.", rawArguments);
   }
   let args: z.infer<typeof castArgsSchema>;
   try {
@@ -140,7 +144,10 @@ export function handleCastAtEnemy(
   // an item paid for, as it runs on (a fighter with a wand or a stored spell).
   // So is a later target of a casting an item made this turn (item-casts.ts).
   const itemPaid = paidByItem(sheet, args.spell ?? "") ?? itemCastOpen(campaign.id, sheet, args.spell ?? "");
-  if (!castsSpells(sheet) && !itemPaid && !grantedCastOf(sheet, args.spell ?? "", spellFactsFor(args.spell ?? "", spellAuthorsFor(campaign)))) {
+  // A workshop feature's action is its holder's to use, caster or not
+  // (src/lib/srd/workshop-actions.ts).
+  const heldAction = heldActionNamed(sheet, args.spell ?? "");
+  if (!castsSpells(sheet) && !itemPaid && !heldAction && !grantedCastOf(sheet, args.spell ?? "", spellFactsFor(args.spell ?? "", spellAuthorsFor(campaign)))) {
     return { error: `${sheet.name} cannot cast spells.`, refused: "rules" };
   }
   // Multiclass: the DC follows the class whose list carries the spell; a
@@ -273,7 +280,7 @@ export function handleCastAtEnemy(
   // What the spell rolls from the slot the caller named; checked here so a
   // cast that could not resolve spends nothing. A spell that deals no damage
   // takes none, whatever dice the caller sends.
-  const named = beam
+  const rolled = beam
     ? { dice: beam, note: `${beam} from the beam`, spellLevel: asKnown?.spellLevel ?? 1 }
     : spellDamageFor({
         spell: args.spell,
@@ -281,7 +288,13 @@ export function handleCastAtEnemy(
         casterLevel: sheet.level,
         slotLevel: args.level,
         ...(args.darts ? { darts: args.darts } : {}),
+        // Toll the Dead's d12 at a creature missing hit points (issue 1539),
+        // Divine Retribution's extra d8 at a fiend.
+        target: enemy,
       });
+  // An action's damage adds the ability its author picked.
+  const actionDamage = heldAction ? heldActionNumbers(sheet, heldAction.action.name)?.damageBonus : undefined;
+  const named = rolled && actionDamage ? { ...rolled, dice: `${rolled.dice}${actionDamage > 0 ? "+" : ""}${actionDamage}` } : rolled;
   const callerDice = mech?.noDamage ? undefined : args.damage;
   // The spell's own condition wins over the model's guess; the caster
   // chooses among a spell's variants (Blindness/Deafness).
@@ -437,8 +450,10 @@ export function handleCastAtEnemy(
   const slotLevel = typeof cast.slotLevel === "number" ? cast.slotLevel : undefined;
   // The darts this call throws: what the casting still held, in a fight.
   const darts = mech?.darts && typeof cast.uses === "number" ? cast.uses : args.darts;
+  // A bolt of Call Lightning called in a storm, or a later one of its casting.
+  const storm = Boolean(mech?.stormDice) && castInStorm(campaign.id, sheet, spellName, Boolean(cast.repeat));
   const scaled =
-    beam || (slotLevel === args.level && darts === args.darts)
+    beam || (slotLevel === args.level && darts === args.darts && !storm)
       ? named
       : spellDamageFor({
           spell: args.spell,
@@ -446,6 +461,8 @@ export function handleCastAtEnemy(
           casterLevel: sheet.level,
           slotLevel,
           ...(darts ? { darts } : {}),
+          target: enemy,
+          storm,
         });
   const base: Record<string, unknown> = {
     spell: spellName,
@@ -580,8 +597,12 @@ export function handleCastAtEnemy(
   // The dice, the riders, the save's share and the kill (cast-at-enemy-damage.ts).
   // A later creature of one area casting takes its one roll.
   const openShare = cast.continuing ? openAreaCast(getActiveEncounter(campaign.id) ?? encounter, sheet.id, spellName) : null;
-  const sharedRoll = openShare?.roll;
-  const sharedSecond = openShare?.rollSecond;
+  // A spell whose dice follow its target (Toll the Dead twinned at a wounded
+  // creature and a whole one) rolls each creature its own: the first one's
+  // roll may be of another die, or hold dice this one does not take.
+  const ownDice = Boolean(scaled?.wounded || scaled?.bonus);
+  const sharedRoll = ownDice ? undefined : openShare?.roll;
+  const sharedSecond = ownDice ? undefined : openShare?.rollSecond;
   const landed = damageExpression
     ? landSpellDamage({
         campaign,
@@ -592,7 +613,9 @@ export function handleCastAtEnemy(
         spell: args.spell,
         spellName,
         authors,
-        mech,
+        // Dice this creature adds, of a type of their own (Salt Lash's
+        // necrotic at a plant), land as a two-type spell's second part.
+        mech: mech && scaled?.secondType ? { ...mech, secondType: scaled.secondType } : mech,
         facts,
         scaled,
         damageExpression,

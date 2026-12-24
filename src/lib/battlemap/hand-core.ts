@@ -103,6 +103,9 @@ export type HandCard = {
   id: string;
   type: HandCardType;
   name: string;
+  // Canonical phrase name when the card itself already carries a read label.
+  engineName?: string;
+
   cost: HandCost;
   range: string;
   // The headline line ("1d8+3 slashing", "heals 1d8+3", "WIS save DC 13").
@@ -203,6 +206,10 @@ export type HandCard = {
   // its range. deriveHand gives the card the swing of the weapon pc_attack
   // casts it through (hand-weapon-spell.ts). Absent on every other card.
   castThrough?: { reach: "melee" | "ranged"; extra: { dice: string; type: string } | null; range: { kind: string; feet?: number; areaFeet?: number } | null };
+  // A card that is a weapon attack though it is played as a spell (a
+  // workshop action's strike, src/lib/srd/feature-actions.ts actionStrike):
+  // the riders a swing takes ride it (Divine Smite), sent with its call.
+  ridden?: boolean;
   // A cantrip that is one attack of the Attack action (the Bladesinger's
   // Extra Attack, src/lib/dm/ar-ws-cantrip-attack.ts): afterCommit counts it
   // as the engine does.
@@ -273,7 +280,7 @@ export type HandChoice = {
   // `note` is the option's longer words, shown on hover or focus; `detail`
   // a few words the chip itself shows, for what a finger on a phone must see
   // before it picks (what a loaf or a potion heals).
-  options: Array<{ value: string; label: string; note?: string; detail?: string }>;
+  options: Array<{ value: string; label: string; engineLabel?: string; note?: string; detail?: string }>;
   // What is sent when the player picks none (the first option otherwise).
   fallback?: string;
   // A readied spell's slot level, by spell name (take_action's `level`).
@@ -290,6 +297,11 @@ export type HandAttackOptionId =
   | "strokeOfLuck"
   | "hurlThroughHell"
   | "rapidStrike"
+  // The feats' choices on a swing (hand-feats.ts): the accuracy-for-damage
+  // trade, a luck point, a ranged crit that stuns.
+  | "powerAttack"
+  | "luck"
+  | "stunShot"
   | "openHand:prone"
   | "openHand:push"
   | "openHand:no reactions";
@@ -306,6 +318,9 @@ export type HandAttackOption = {
   // Open only on a swing with advantage (Rapid Strike): shut as dealt, and
   // judged again against the creature aimed at (hand-odds.ts aimedCard).
   needsAdvantage?: true;
+  // What choosing it does to the roll, for the preview's odds (the power
+  // attack's -5/+10, or Powerful Attacker's disadvantage for +10).
+  trade?: { toHit: number; damage: number; disadvantage?: boolean };
 };
 
 // The turn so far, read from the engine's TurnBudget
@@ -343,6 +358,8 @@ export type HandTurn = {
   oneHandMeleeAttack?: boolean;
   // The turn's free object interaction is spent (issue #424).
   interactionUsed?: boolean;
+  // A Dash was taken this turn: what opens Charger's bonus attack and shove.
+  dashed?: boolean;
   // The engine's reading of the fight, so the gates ask canAct itself.
   table?: HandTable | null;
   // Whether a save this character failed is open on the record
@@ -743,7 +760,7 @@ export function budgetOf(turn: HandTurn, sheet: Pick<CharacterSheet, "id">, allo
     attacksMade: turn.attacksMade,
     attacksAllowed: Math.max(1, allowed),
     oncePerTurn: turn.marks ?? [],
-    dashed: false,
+    dashed: Boolean(turn.dashed),
     disengaged: false,
     ...(turn.extraActions ? { extraActions: turn.extraActions } : {}),
     ...(turn.grantedActions ? { grantedActions: turn.grantedActions } : {}),
@@ -762,13 +779,13 @@ export function budgetOf(turn: HandTurn, sheet: Pick<CharacterSheet, "id">, allo
 //   the bonus action gone → table.hand.gate.bonusSpent
 //   the reaction gone     → table.hand.gate.reactionSpent
 //   slowed, both halves spent → table.hand.gate.slowedBoth
-function spendActionReason(budget: TurnBudget, kind: "action" | "bonus" | "reaction", what: string, who: string, error: string, t: T): string {
+function spendActionReason(budget: TurnBudget, kind: "action" | "bonus" | "reaction", what: string, who: string, error: string, t: T, shown: string): string {
   const other = kind === "bonus" ? "action" : "bonus action";
   if (error === `${who} is slowed: an action or a bonus action this turn, not both, and the ${other} is already spent. ${what} does not happen.`) {
     return t("{name} is slowed: an action or a bonus action this turn, not both, and the {other} is already spent. {what} does not happen.", {
       name: who,
       other: (other === "action" ? t("action", { context: "table.hand.gate.word.action" }) : t("bonus action", { context: "table.hand.gate.word.bonus" })),
-      what,
+      what: shown,
     });
   }
   if (kind === "action") {
@@ -782,7 +799,7 @@ function spendActionReason(budget: TurnBudget, kind: "action" | "bonus" | "react
     ) {
       return t("{name} has already used their action this turn; {what} needs one.{haste} They can still move{bonus}, or end their turn.", {
         name: who,
-        what,
+        what: shown,
         haste: hasted ? t(" The extra action from Haste is only for one weapon attack, Dash, Disengage, Hide or Use an Object.") : "",
         bonus: bonusLeft ? t(" or take a bonus action") : "",
       });
@@ -790,20 +807,21 @@ function spendActionReason(budget: TurnBudget, kind: "action" | "bonus" | "react
   }
   if (kind === "bonus") {
     if (error === `${who} has already used their bonus action this turn; ${what} needs one.`) {
-      return t("{name} has already used their bonus action this turn; {what} needs one.", { name: who, what });
+      return t("{name} has already used their bonus action this turn; {what} needs one.", { name: who, what: shown });
     }
   }
   if (kind === "reaction") {
     if (error === `${who} has already used their reaction; it comes back at the start of their next turn. ${what} does not happen.`) {
-      return t("{name} has already used their reaction; it comes back at the start of their next turn. {what} does not happen.", { name: who, what });
+      return t("{name} has already used their reaction; it comes back at the start of their next turn. {what} does not happen.", { name: who, what: shown });
     }
   }
   return error;
 }
 
 // `what` is the card's name as the engine would name the spend ("Dash",
-// "Longsword"): Haste's extra action pays only for the ones it allows.
-export function costGate(cost: HandCost, turn: HandTurn, sheet: CharacterSheet, what = "that", t: T = enT): Gate {
+// "Longsword"): Haste's extra action pays only for the ones it allows, so it
+// stays English. `shown` is the same name as the reader reads it.
+export function costGate(cost: HandCost, turn: HandTurn, sheet: CharacterSheet, what = "that", t: T = enT, shown = what): Gate {
   if (cost === "reaction") {
     const blocked = conditionBlocksReactions(sheet.conditions);
     if (blocked) {
@@ -814,12 +832,12 @@ export function costGate(cost: HandCost, turn: HandTurn, sheet: CharacterSheet, 
     }
     const budget = budgetOf(turn, sheet);
     const result = spendAction(budget, "reaction", what, sheet.name);
-    return result.ok ? null : { reason: spendActionReason(budget, "reaction", what, sheet.name, result.error, t), spent: true };
+    return result.ok ? null : { reason: spendActionReason(budget, "reaction", what, sheet.name, result.error, t, shown), spent: true };
   }
   if (cost === "action" || cost === "bonus") {
     const budget = budgetOf(turn, sheet);
     const result = spendAction(budget, cost, what, sheet.name);
-    return result.ok ? null : { reason: spendActionReason(budget, cost, what, sheet.name, result.error, t), spent: true };
+    return result.ok ? null : { reason: spendActionReason(budget, cost, what, sheet.name, result.error, t, shown), spent: true };
   }
   return null;
 }

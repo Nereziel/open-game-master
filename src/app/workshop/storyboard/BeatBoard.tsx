@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
-import { BEAT_LABELS, routeOf, type BeatLinks, type Board, type BoardInventory, type BoardNode } from "@/lib/workshop/board";
+import { beatLabel, routeOf, type BeatLinks, type Board, type BoardInventory, type BoardNode } from "@/lib/workshop/board";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { KIND_CHIP, KIND_GLYPH, LINK_FIELDS, LINK_GLYPH } from "@/app/workshop/storyboard/beat-fields";
 import { useT, useTp } from "@/lib/locale";
@@ -91,13 +91,25 @@ export function BeatBoard({
                     KIND_CHIP[node.kind],
                   )}
                 >
-                  {BEAT_LABELS[node.kind]}
+                  {beatLabel(node.kind, t)}
                 </span>
               </span>
               <span className="font-display tracking-wide text-amber-50">{node.title}</span>
               {line ? <span className="line-clamp-1 text-sm text-stone-300">{line}</span> : null}
-              {links.length ? (
+              {links.length || node.links.secretId ? (
                 <span className="flex flex-wrap gap-1">
+                  {node.links.secretId ? (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]",
+                        broken[node.id]?.includes("secretId") ? "border-amber-500/50 text-amber-300" : "border-stone-700 text-stone-400",
+                      )}
+                    >
+                      <GameIcon icon={{ kind: "glyph", key: LINK_GLYPH.secretId }} size="size-4" />
+                      {t("WorldForge secret")}
+                      {broken[node.id]?.includes("secretId") ? <span> {t("missing")}</span> : null}
+                    </span>
+                  ) : null}
                   {links.map((link) => (
                     <span
                       key={link.field}

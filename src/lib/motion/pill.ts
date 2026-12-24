@@ -77,8 +77,12 @@ function place(group: HTMLElement): void {
   const to = chosen.getBoundingClientRect();
   const width = chosen.offsetWidth || to.width;
   const height = chosen.offsetHeight || to.height;
-  const x = to.left + to.width / 2 - width / 2 - from.left - group.clientLeft + group.scrollLeft;
-  const y = to.top + to.height / 2 - height / 2 - from.top - group.clientTop + group.scrollTop;
+  // A row drawn smaller than its own pixels (CSS zoom, world.css) is moved in
+  // its own: the boxes above are the screen's. Under 2% is only rounding.
+  const drawn = from.width / (group.offsetWidth || from.width || 1);
+  const scale = Math.abs(drawn - 1) < 0.02 ? 1 : drawn;
+  const x = (to.left + to.width / 2 - from.left) / scale - width / 2 - group.clientLeft + group.scrollLeft;
+  const y = (to.top + to.height / 2 - from.top) / scale - height / 2 - group.clientTop + group.scrollTop;
   if (first) pill.style.transition = "none";
   pill.style.width = `${width}px`;
   pill.style.height = `${height}px`;
@@ -155,8 +159,21 @@ export function installPills(): void {
   else document.addEventListener("DOMContentLoaded", start, { once: true });
 
   // A row that reflows (a resize, a font landing, a panel opening) moves its
-  // buttons without changing which is chosen.
-  window.addEventListener("resize", () => sweep(document), { passive: true });
+  // buttons without changing which is chosen. Only a change of width reflows
+  // a row: a phone's address bar sliding away as the page scrolls, and its
+  // keyboard opening, are resizes of the height alone, and every one of them
+  // measured every row on the page again (two forced layouts a row) while
+  // the reader was scrolling.
+  let width = window.innerWidth;
+  window.addEventListener(
+    "resize",
+    () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      sweep(document);
+    },
+    { passive: true },
+  );
   if (document.fonts?.ready) void document.fonts.ready.then(() => sweep(document));
 }
 

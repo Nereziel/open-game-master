@@ -258,7 +258,9 @@ const CLASSIFIED = {
   // prompt is buildDmSystem's, which carries the directive.
   // Direct NPC dialogue is prose in the inherited table-language context,
   // as is the one tool-free correction of narration that slipped into English.
-  "src/lib/dm/turn.ts": { prose: 6, machine: 0 },
+  "src/lib/dm/turn.ts": { prose: 5, machine: 0 },
+  // The answer to a question put to the GM out of character.
+  "src/lib/dm/turn-open.ts": { prose: 1, machine: 0 },
   // The per-turn readers' one call and its second ask (askReader), JSON the
   // server parses every time: the claims reader's claim list (claims.ts),
   // the read of an exchange for things and money changing hands (issue 1097,
@@ -289,10 +291,20 @@ const CLASSIFIED = {
   "src/lib/dm/compaction.ts": { prose: 2, machine: 0 },
   "src/lib/dm/lore-check.ts": { prose: 1, machine: 0 },
   "src/lib/dm/npc-suggest.ts": { prose: 1, machine: 0 },
+  // The coach's reason for a pick and its drafts for the message box are
+  // read by the player (issue 1410).
+  "src/lib/dm/suggest.ts": { prose: 1, machine: 0 },
   // A new name, a look and a trait for something in the workshop.
   "src/lib/dm/describe-change.ts": { prose: 1, machine: 0 },
+  // A drafted creature's name, look and trait, read by the GM; the picks
+  // beside them are checked against the catalogue.
+  "src/lib/bestiary/creature-draft.ts": { prose: 1, machine: 0 },
   "src/lib/dm/overworld-describe.ts": { prose: 1, machine: 0 },
   "src/lib/dm/recap.ts": { prose: 1, machine: 0 },
+  // The Discord session recap: the players read it in their channel.
+  // The session recap (its parts, the party's recap and each player's own),
+  // read by the table in its own language.
+  "src/lib/dm/session-recap.ts": { prose: 1, machine: 0 },
   "src/lib/dm/setup.ts": { prose: 1, machine: 0 },
   // The party backstory's draft button: a draft the players edit.
   "src/lib/dm/party-draft.ts": { prose: 1, machine: 0 },
@@ -306,6 +318,10 @@ const CLASSIFIED = {
   "src/lib/dm/waypoint-tick.ts": { prose: 0, machine: 1 },
   // The image rewrite: English for an image model, never the table's language.
   "src/lib/image-english.ts": { prose: 0, machine: 1 },
+  // A story message put into one player's language, or a player's line put
+  // into the table's: its prompt names the language itself, which the
+  // directive (write in the table's) would contradict.
+  "src/lib/dm/story-translation.ts": { prose: 0, machine: 1 },
   // The rules desk has no campaign, so no table language.
   "src/lib/reference/desk.ts": { prose: 0, machine: 1 },
   // An addon's sampling request: the addon writes the whole prompt and reads
@@ -324,6 +340,9 @@ const CLASSIFIED = {
   // SRD 5.1 equivalent picked from a list. Both are read by the importer,
   // and what lands keeps the book's language, not the table's.
   "src/lib/pdf-import/job.ts": { prose: 0, machine: 2 },
+  // A played session written up from its recording or notes, one story
+  // beat a stretch: prose the table reads in the story.
+  "src/lib/session-upload/job.ts": { prose: 1, machine: 0 },
   // The routers themselves.
   "src/lib/dm/model.ts": { prose: 0, machine: 0, router: true },
 };

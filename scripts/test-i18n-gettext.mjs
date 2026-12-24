@@ -47,6 +47,17 @@ await import("../src/lib/i18n/tr-catalog.ts");
 assert.equal(catalogInstalled("tr"), true);
 await import("../src/lib/i18n/ru-catalog.ts");
 assert.equal(catalogInstalled("ru"), true);
+// The moving parts' names and hints come out of tables, so no t("...") in the
+// source shows a translator what is missing: the panel read English in every
+// language until these had their lines.
+{
+  const { PRESET_HINTS, PRESET_LABELS } = await import("../src/lib/battlemap/moving-parts-presets.ts");
+  for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+    for (const text of [...Object.values(PRESET_LABELS), ...Object.values(PRESET_HINTS)]) {
+      assert.notEqual(translate(locale, text), text, `${locale} carries "${text}"`);
+    }
+  }
+}
 const { localeFromAcceptLanguage, localeOfServerLanguage, localeOfTableLanguage, resolveLocale, resolveRequestLocale } = await import("../src/lib/i18n/locale.ts");
 const { localeTag } = await import("../src/lib/messages-logic.ts");
 const { formatCount } = await import("../src/lib/text-limits.ts");
@@ -370,6 +381,29 @@ for (const [name, catalog] of [["es.json", esCatalog], ["de.json", deCatalog], [
     "a slot moves where Russian puts it",
   );
   assert.equal(translate("fr", "No cookies or tracking technologies."), "No cookies or tracking technologies.", "a language without the line reads English");
+}
+
+// The encounter tracker's health words (healthy, wounded, bloodied, near
+// death) went through t(enemy.health), a key no catalog had, so a French
+// table read them in English beside a translated "dead" and "fled" (issue
+// 1494). Each state reads in every catalog's language.
+{
+  const { healthState, healthStateLabel } = await import("../src/lib/bestiary/health.ts");
+  for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+    for (const hp of [100, 60, 40, 10, 0]) {
+      const state = healthState(hp, 100);
+      assert.notEqual(healthStateLabel((key) => translate(locale, key), state), state, `${locale} reads "${state}" in English`);
+    }
+  }
+  assert.equal(healthStateLabel((key) => translate("en", key), "near death"), "near death");
+}
+
+// Story's Log and Transcript tabs sit side by side (SidePanelRouter.tsx): in
+// no language may they read the same. German read "Protokoll" on both.
+for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+  const log = translate(locale, "Log");
+  const transcript = translate(locale, "Transcript", { context: "table.side.transcript" });
+  assert.notEqual(transcript, log, `${locale} names Story's Log and Transcript tabs alike: ${log}`);
 }
 
 console.log("test-i18n-gettext: all assertions and catalog placeholder checks passed");

@@ -12,7 +12,8 @@
 // ration and its ledger every time, and every passage where nothing moved
 // (a thing offered, a bribe refused, a gift cut short, a meal) as nothing.
 //
-// It rides the claims reader's own system prompt, word for word, and puts
+// It rides the claims reader's own system prompt, word for word and as the
+// claims reader last sent it (reader-call.ts lastReaderOpening), and puts
 // everything of its own in the message. A local server keeps a prompt it has
 // read by its opening words, and the two reads share a helper slot: a prompt
 // of its own would be read whole on every turn, and the claims reader's read
@@ -55,6 +56,9 @@ export type ItemClaim = {
   to?: string;
   said?: true;
   quote: string;
+  // The second look answered yes: the character has the thing, or has paid
+  // the money (item-claims.ts standingClaims). Set by that look alone.
+  confirmed?: true;
 };
 
 // Money as the reader writes it: digits and the coins' codes ("5 gp", "3 sp
@@ -90,7 +94,7 @@ Answer as before with exactly one JSON object, {"claims":[ ... ]}, holding only 
 One item claim: {"kind":"item","who":PARTY_REF,"change":"gains"|"gives"|"uses"|"loses","item":ITEM,"qty":N,"to":PARTY_REF,"said":true|false,"quote":Q}
 - who: the party character whose pack or purse changes, by the ref listed below.
 - change: "gains" when they are handed it, are paid it, or take it and keep it. "gives" when they hand it over, give it away or pay it, to anyone; when someone takes or accepts what the character holds out, that is the character's gives. "uses" when they drink it, read it, light it or use it up (a potion drunk, a scroll read, a torch lit); an ordinary meal or a drink of water is not a use and is left out. "loses" when it is stolen or taken from them against their will, lost or destroyed.
-- item: the Item ref, when the thing is one listed below as carried by that character. Otherwise its name in a few words, as the narration writes it. Money is only ever the amount in digits with the coin's code pp, gp, ep, sp or cp: "5 gp", "14 sp".
+- item: the Item ref, when the thing is one listed below as carried by that character. Otherwise its name in a few words, as the narration writes it. Money is only ever the amount in digits with the coin's code pp, gp, ep, sp or cp, counted from the words that give it, in any language: "a gold coin" is "1 gp", "three silver" is "3 sp", "14 copper" is "14 cp". When the narration and the Player's words do not say how much money it is, leave the money out.
 - qty: only when the narration says how many.
 - to: only when another party character is the one who receives it.
 - said: true when that character's own player wrote, in the Player's words below, that their character does this ("I hand her one of my rations", "I pay him 5 gold", "I drink the potion"); false when the narration does it without their player having written it.

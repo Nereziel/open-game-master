@@ -1,12 +1,15 @@
 import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
 import { compressedJson } from "@/lib/compressed-json";
 import { followPins } from "@/lib/db/atlas-region";
+import { cardsUsing } from "@/lib/db/card-secrets";
 import { getLocation } from "@/lib/db/locations";
 import { partyAtlasChanged } from "@/lib/db/party-atlas";
 import { patchWorldDoc, worldAnswerFor, worldCounts } from "@/lib/db/world-forge";
 import { publishEphemeral } from "@/lib/events";
+import { recordSaved } from "@/lib/workshop/record-guard";
 import { recordsChanged } from "@/lib/workshop/record-events";
 import { z } from "zod";
+import { lastEdits } from "@/lib/db/workshop-coauthors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +36,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
   if (new URL(request.url).searchParams.get("counts")) {
     return Response.json({ counts: worldCounts(campaignId) });
   }
-  return compressedJson(request, worldAnswerFor(request, campaignId));
+  // Who last saved each entry (src/lib/db/workshop-coauthors.ts), for "Last
+  // edited by" in a shared workshop. Empty, and so left out, until someone
+  // saves one.
+  const edits = lastEdits(campaignId);
+  return compressedJson(request, { ...worldAnswerFor(request, campaignId), ...(Object.keys(edits).length ? { edits } : {}) });
 }
 
 // Changes slices (types, links, folders, calendars, events, secrets, stubs,
@@ -64,5 +71,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ca
     publishEphemeral(campaignId, "region_updated", { realmId });
   }
   recordsChanged(campaignId, "world");
+  // A Storyboard card that uses a secret changed here was saved with it, so
+  // a card editor left open on the old words is told rather than believed.
+  const was = new Map(before.secrets.map((secret) => [secret.id, secret]));
+  const reworded = doc.secrets.filter((secret) => was.has(secret.id) && (was.get(secret.id)?.title !== secret.title || was.get(secret.id)?.notes !== secret.notes));
+  for (const card of cardsUsing(campaignId, reworded.map((secret) => secret.id))) recordSaved(card.campaignId, "story", card.cardId, context.user.id);
   return compressedJson(request, { ...worldAnswerFor(request, campaignId), ...(conflicts.length ? { conflicts } : {}), ...(region.length ? { region } : {}) });
 }

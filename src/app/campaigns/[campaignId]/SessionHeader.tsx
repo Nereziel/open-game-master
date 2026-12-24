@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowLeft, Check, Coffee } from "lucide-react";
+import { ArrowLeft, Check, Coffee, Lightbulb, LightbulbOff } from "lucide-react";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { HeaderGlyph } from "@/app/campaigns/[campaignId]/SessionGlyph";
 import { GameIcon } from "@/components/ui/GameIcon";
@@ -14,7 +14,8 @@ import { ui } from "@/lib/ui";
 import { useT } from "@/lib/locale";
 import { headerButtonClass } from "@/app/campaigns/[campaignId]/headerButton";
 import { VoiceDock } from "@/app/campaigns/[campaignId]/VoiceDock";
-import { useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersStoryModel, useCapabilities } from "@/lib/use-capabilities";
+import { useHints, writeHints } from "@/lib/hints-pref";
 import { RulebookDialog } from "@/components/rulebook/RulebookDialog";
 import type { NarrationAudio } from "@/app/campaigns/[campaignId]/useNarrationAudio";
 import type { AmbienceAudio } from "@/app/campaigns/[campaignId]/useAmbienceAudio";
@@ -77,9 +78,7 @@ function HeaderAudioControl({
   const icon = <HeaderGlyph glyph={glyph} off={quiet} />;
   // Beside the button, not in it: the button's press effect clips what it
   // holds (.motion-press is overflow: hidden), and the table's are round.
-  // Placed from the row's left edge, where the button starts, so the button
-  // and its volume slider stay siblings for the header's hover reveal
-  // (.session-hbtn ~ .session-volume in world.css).
+  // Placed from the row's left edge, where the button starts.
   const badge = waiting ? (
     <span
       key={held}
@@ -91,8 +90,9 @@ function HeaderAudioControl({
   ) : null;
   const percent = (value: number) => `${Math.round(value * 100)}%`;
   return (
-    <div className="relative hidden items-center sm:flex">
-      <Tooltip content={toggleLabel} side="bottom">
+    <div className="session-sound relative hidden items-center sm:flex">
+      {/* To the side: the slider opens under the button (world.css). */}
+      <Tooltip content={toggleLabel} side="left">
         <button
           type="button"
           onPointerDown={notePress}
@@ -218,6 +218,10 @@ export const SessionHeader = memo(function SessionHeader({
   // reads Off for the same reason).
   const capabilities = useCapabilities();
   const narrates = ttsEnabled && capabilities?.tts?.provider !== "off";
+  // Hints (issue 1410) can matter only where the host has the Suggest route
+  // and a model to ask, and only to a member with a character to be coached:
+  // the switch is withheld from everyone else.
+  const hintsOffered = hostOffers(capabilities, "playerSuggest") && offersStoryModel(capabilities) && myDice !== null;
   const diceItem = "session-menu-row";
   return (
     <header className="glass session-header cine-header z-10 flex items-center gap-2 border-b border-stone-700/40 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:gap-3 sm:px-4">
@@ -342,6 +346,11 @@ export const SessionHeader = memo(function SessionHeader({
           </Tooltip>
         ) : null}
         {layoutSeat ? <LayoutMenu seat={layoutSeat} /> : null}
+        {hintsOffered ? (
+          <div className="hidden sm:flex">
+            <HintsButton />
+          </div>
+        ) : null}
         {tableBreak ? (
           <div className="hidden sm:flex">
             <TableBreakButton control={tableBreak} />
@@ -373,18 +382,20 @@ export const SessionHeader = memo(function SessionHeader({
           tableBreak={tableBreak}
           prep={prep}
           session={session}
+          hints={hintsOffered}
         />
         </div>
+        {session?.onAdd ? <AddSessionButton onAdd={session.onAdd} /> : null}
         {session ? <SessionButton control={session} /> : null}
         {prep ? <PrepButton control={prep} /> : null}
         <Tooltip content={exitLabel} side="bottom">
           <Link
             href={out.href}
             aria-label={exitLabel}
-            className={cn(ui.btnSmall, "hidden h-9 gap-1.5 py-0 pl-1 sm:inline-flex")}
+            className={cn(ui.btnSmall, "session-hplace hidden h-9 gap-1.5 py-0 sm:inline-flex")}
           >
             <HeaderGlyph glyph={out.glyph} />
-            <span className="hidden md:inline">{exitLabel}</span>
+            <span className="session-hlabel">{exitLabel}</span>
           </Link>
         </Tooltip>
         <AppHomeButton className="hidden sm:block" />
@@ -417,10 +428,10 @@ function PrepButton({ control }: { control: PrepControl }) {
         aria-pressed={control.open}
         data-campaign-prep=""
         data-tour="header-prep"
-        className={cn(ui.btnSmall, "hidden h-9 gap-1.5 py-0 pl-1 sm:inline-flex", control.open && "border-amber-400/70 text-amber-100")}
+        className={cn(ui.btnSmall, "session-hplace hidden h-9 gap-1.5 py-0 sm:inline-flex", control.open && "border-amber-400/70 text-amber-100")}
       >
         <HeaderGlyph glyph={control.open ? "tab-session" : "tab-journal"} />
-        <span key={label} className="live-in hidden md:inline">{label}</span>
+        <span key={label} className="session-hlabel live-in">{label}</span>
       </button>
     </Tooltip>
   );
@@ -443,10 +454,32 @@ function SessionButton({ control }: { control: SessionControl }) {
         onClick={control.held ? control.onStart : control.onEnd}
         aria-label={label}
         data-session-control={control.held ? "start" : "end"}
-        className={cn(ui.btnSmall, "hidden h-9 gap-1.5 py-0 pl-1 sm:inline-flex", control.held && "border-amber-400/70 text-amber-100")}
+        className={cn(ui.btnSmall, "session-hplace hidden h-9 gap-1.5 py-0 sm:inline-flex", control.held && "border-amber-400/70 text-amber-100")}
       >
         <HeaderGlyph glyph={control.held ? "tab-session" : "rest-long"} />
-        <span key={label} className="live-in hidden md:inline">{label}</span>
+        <span key={label} className="session-hlabel live-in">{label}</span>
+      </button>
+    </Tooltip>
+  );
+}
+
+// Add a session played elsewhere (src/lib/session-upload), beside End
+// session from sm up: the two are how a table's evening reaches the story.
+// A phone has it in its table menu.
+function AddSessionButton({ onAdd }: { onAdd: () => void }) {
+  const t = useT();
+  const label = t("Add a session");
+  return (
+    <Tooltip content={t("Bring in a session played somewhere else: record it here, upload a recording, or paste a transcript or notes.")} side="bottom">
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={label}
+        data-session-add=""
+        className={cn(ui.btnSmall, "session-hplace hidden h-9 gap-1.5 py-0 sm:inline-flex")}
+      >
+        <HeaderGlyph glyph="ui-upload" />
+        <span className="session-hlabel">{label}</span>
       </button>
     </Tooltip>
   );
@@ -473,6 +506,31 @@ function TableBreakButton({ control }: { control: TableBreakControl }) {
         className={headerButtonClass(control.paused)}
       >
         <Coffee aria-hidden="true" className="size-5 text-amber-200" />
+      </button>
+    </Tooltip>
+  );
+}
+
+// Hints on or off for this device (issue 1410, src/lib/hints-pref.ts): the
+// Suggest button in the Hand on a player's turn and the one by the message
+// box. On the table's own plate, lit while they are on, so the switch is one
+// press from where a hint shows; a phone has it in its table menu. Its own
+// store, read here, so the header's memo holds.
+function HintsButton() {
+  const t = useT();
+  const hints = useHints();
+  const Icon = hints ? Lightbulb : LightbulbOff;
+  return (
+    <Tooltip content={hints ? t("Hints are on: a Suggest button on your turn and by the message box. Press to turn them off.") : t("Hints are off. Press to bring back the Suggest buttons.")} side="bottom">
+      <button
+        type="button"
+        onClick={() => writeHints(!hints)}
+        aria-label={t("Hints")}
+        aria-pressed={hints}
+        data-hints-switch=""
+        className={headerButtonClass(hints)}
+      >
+        <Icon aria-hidden="true" className="size-5" />
       </button>
     </Tooltip>
   );

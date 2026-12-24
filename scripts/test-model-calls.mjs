@@ -14,7 +14,8 @@
 //   for a while; a request too big for it goes to the story model;
 // - the native Ollama payload carries the thinking request, closes its tools
 //   when only narration is allowed, caps num_predict and reports length;
-// - background upkeep waits while a table's turn calls the same backend.
+// - background upkeep waits while a table's turn calls the same backend, and
+//   while ComfyUI paints on the storyteller's machine; a turn waits for neither.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -318,6 +319,40 @@ const lastCalls = (n) =>
   console.log("ok: a reply the backend's parser threw away is asked again once, unless its story text already streamed");
 }
 
+// ---- 1d. a call in the history whose arguments are no JSON -------------------------
+// Qwen3.6-35B looped "endTurn":false inside one call until the reply cap cut
+// it. The turn echoed the cut call beside its error, and llama-server, which
+// reads every call of the history back as JSON, answered 500 "Failed to parse
+// tool call arguments as JSON" to each request after it, the Retry too
+// (play-test 2026-12-18): the call goes back with no arguments.
+{
+  behaviour.set("history", "ok");
+  seen.chat.length = 0;
+  const cut = '{"characterId":"pc-1","endTurn":false,"endTurn":false,"endTu';
+  const whole = '{"skill":"perception"}';
+  const sent = await requestDmMessage(settings({ customModel: "history" }), [
+    { role: "system", content: "Rules." },
+    { role: "user", content: "[Avery | attempt] I search the cart." },
+    {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        { id: "c1", type: "function", function: { name: "end_turn", arguments: cut } },
+        { id: "c2", type: "function", function: { name: "request_roll", arguments: whole } },
+        { id: "c3", type: "function", function: { name: "end_turn", arguments: "[1, 2]" } },
+      ],
+    },
+    { role: "tool", tool_call_id: "c1", content: '{"error":"the arguments are not valid JSON"}' },
+    { role: "tool", tool_call_id: "c2", content: '{"ok":true}' },
+    { role: "tool", tool_call_id: "c3", content: '{"error":"the arguments are not valid JSON"}' },
+  ], { onDelta: () => {} });
+  assert.ok(!sent.error);
+  const calls = seen.chat[0].messages[2].tool_calls;
+  assert.deepEqual(calls.map((call) => call.function.arguments), ["{}", whole, "{}"], "a call that is no JSON object goes back with no arguments, a whole one as it was");
+  assert.deepEqual(calls.map((call) => [call.id, call.function.name]), [["c1", "end_turn"], ["c2", "request_roll"], ["c3", "end_turn"]], "each call keeps its id and its name, so its answer still answers it");
+  console.log("ok: a call in the history whose arguments are no JSON is sent back with none");
+}
+
 // ---- 2. refused before the call on a known window ---------------------------------
 {
   process.env.OPENAI_COMPAT_CONTEXT = "4096";
@@ -583,6 +618,37 @@ const lastCalls = (n) =>
   console.log("ok: background upkeep waits while a turn calls the same backend");
 }
 
+// ---- 7b. upkeep waits for a picture painted beside the storyteller; a turn never does
+// Issue 1403: on one machine for both, upkeep started while ComfyUI painted
+// and the two fought over the card. The fake backend is on 127.0.0.1, as a
+// ComfyUI at its usual address is.
+{
+  const { storytellerBeside, whilePainting } = await import("../src/lib/gpu-share.ts");
+  const COMFY = "http://127.0.0.1:8188";
+  const ask = [{ role: "system", content: "Fold." }, { role: "user", content: "x" }];
+  const order = [];
+  let finish = () => {};
+  const painting = whilePainting(COMFY, () => new Promise((resolve) => (finish = resolve))).then(() => order.push("picture done"));
+  await requestDmMessage(settings(), ask, { meta: { task: "turn" } });
+  order.push("turn sent");
+  await requestDmMessage(settings(), ask, { background: true, turnAhead: true, meta: { task: "turn_warmup" } });
+  order.push("next turn's first call sent");
+  const upkeep = requestUtilityMessage(settings(), ask, { background: true, meta: { task: "compaction" } }).then(() => order.push("upkeep sent"));
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  order.push("picture finishes");
+  finish();
+  await Promise.all([painting, upkeep]);
+  assert.deepEqual(
+    order,
+    ["turn sent", "next turn's first call sent", "picture finishes", "picture done", "upkeep sent"],
+    "a turn waited on a picture, or upkeep did not",
+  );
+  const beside = storytellerBeside(COMFY);
+  assert.ok(beside.known && !beside.busy, "the storyteller's calls are not counted on its machine");
+  assert.equal(storytellerBeside("http://192.168.7.44:8188").known, false);
+  console.log("ok: upkeep waits for a picture painted on the storyteller's machine, and a turn's calls go at once");
+}
+
 // ---- 8. the summary reads by task ------------------------------------------------
 {
   const summary = summarizeModelCalls("1970-01-01T00:00:00.000Z");
@@ -680,6 +746,67 @@ const lastCalls = (n) =>
   fake.close();
   forgetContextWindows();
   console.log("ok: a helper call on an effort template asks for low; a turn's call and a switch template never do");
+}
+
+// ---- 11. a template that opens the prompt with the thinking switch ------------------
+// Qwen4's template writes "Reasoning effort is set to high." or "off." ahead of
+// the first message, so a turn whose calls differed in the switch had its whole
+// prompt read again at each change. Its calls with tools keep the switch on and
+// ask for no thinking by budget; a template that only changes how the reply
+// opens (Qwen3.6) is called as it always was.
+{
+  const bodies = [];
+  const fake = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const send = (value) => res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(value));
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
+      const leads = req.url.includes("/leads/");
+      if (req.url.includes("/props")) return send({ n_ctx: 65_536, chat_template: "{% if enable_thinking %}...{% endif %}<tool_call>" });
+      if (req.url.endsWith("/apply-template")) {
+        const on = body.chat_template_kwargs?.enable_thinking;
+        const text = body.messages.map((message) => message.content).join("\n");
+        return send({ prompt: leads ? `Reasoning effort is set to ${on ? "high" : "off"}.\n${text}` : `${text}\n${on ? "<think>" : "<think></think>"}` });
+      }
+      if (req.url.endsWith("/tokenize")) return send({ tokens: leads ? [248058] : [27, 14172, 62] });
+      if (req.url.endsWith("/chat/completions")) {
+        bodies.push(body);
+        return send({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "Done." } }], usage: { prompt_tokens: 9, completion_tokens: 2 } });
+      }
+      res.writeHead(404).end();
+    });
+  });
+  await new Promise((resolve) => fake.listen(0, "127.0.0.1", resolve));
+  const at = (kind) => `http://127.0.0.1:${fake.address().port}/${kind}/v1`;
+  const read = [{ role: "system", content: "Narrate." }, { role: "user", content: "I open the door." }];
+  const tools = [{ type: "function", function: { name: "request_roll", description: "Roll.", parameters: { type: "object", properties: {} } } }];
+  const ask = async (kind, options) => {
+    await requestDmMessage(settings({ customBaseUrl: at(kind), customModel: `narrator-${kind}` }), read, { meta: { task: "turn" }, ...options });
+    return bodies.at(-1);
+  };
+  forgetContextWindows();
+  for (const kind of ["leads", "tail"]) await probeCustomContextWindow(at(kind), "", `narrator-${kind}`);
+
+  const thinks = await ask("leads", { tools, toolChoice: "auto", thinking: true });
+  assert.equal(thinks.chat_template_kwargs.enable_thinking, true);
+  assert.equal(thinks.reasoning_budget_tokens, undefined, "a call that thinks has no budget put on it");
+  assert.equal(thinks.logit_bias, undefined, "a call that may use a tool is not kept from one");
+  const tells = await ask("leads", { tools, toolChoice: "none", thinking: false });
+  assert.equal(tells.chat_template_kwargs.enable_thinking, true, "the prompt opens as the turn's other calls had it");
+  assert.equal(tells.reasoning_budget_tokens, 0, "and it does not think");
+  assert.deepEqual(tells.logit_bias, [[248058, false]], "a call told to use no tool cannot open one");
+  const bare = await ask("leads", { tools: [], toolChoice: "none", thinking: false });
+  assert.equal(bare.chat_template_kwargs.enable_thinking, false, "a call without tools shares no prompt with the turn");
+  assert.equal(bare.reasoning_budget_tokens, undefined);
+  assert.equal(bare.logit_bias, undefined);
+  const tail = await ask("tail", { tools, toolChoice: "none", thinking: false });
+  assert.equal(tail.chat_template_kwargs.enable_thinking, false, "a template whose prompt opens the same either way keeps its switch");
+  assert.equal(tail.reasoning_budget_tokens, undefined);
+  assert.equal(tail.logit_bias, undefined, "a tag of several tokens is not banned: they open other words too");
+  fake.close();
+  forgetContextWindows();
+  console.log("ok: a template that opens with the thinking switch gets one opening for the whole turn");
 }
 
 server.close();

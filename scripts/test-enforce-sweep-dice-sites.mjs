@@ -323,7 +323,8 @@ const ACTION = {
   help: (c) => ({ targetCharacterId: c.allyId, targetEnemyId: c.enemyId }),
   wake: (c) => ({ targetCharacterId: c.allyId }),
   ready: (c) => ({ readied: "attack", trigger: "it steps closer", targetEnemyId: c.enemyId }),
-  use_object: { item: "Rope" },
+  // A thing used up when used (a rope is not: object-actions.ts throws one).
+  use_object: { item: "Healer's kit" },
   dash: {},
   dodge: {},
   disengage: {},
@@ -381,7 +382,7 @@ row("start_encounter.plain", "start_encounter", "none", () => ({ enemies: [{ mon
 row("start_encounter.party_ambush", "start_encounter", "none", () => ({ enemies: [{ monster: "goblin", count: 1 }], ambush: "party" }));
 row("start_encounter.enemies_ambush", "start_encounter", "none", () => ({ enemies: [{ monster: "goblin", count: 1 }], ambush: "enemies" }));
 // Last: a march leaves the party's pace and the clock where it ends.
-row("travel.forced_march", "travel", "out", () => ({ hours: 11, pace: "normal", reason: "a hard road" }));
+row("travel.forced_march", "travel", "out", () => ({ hours: 11, pace: "normal", forcedMarch: true, reason: "a hard road" }));
 
 // ---- what each row is expected to do ----
 
@@ -403,6 +404,7 @@ const KNOWN = {
 const REFUSED_OK = {
   "use_reaction.opportunity_attack": "the engine takes opportunity attacks itself on the board (reaction-tools.ts), so the tool refuses one: see opportunity.enemy_walks_off",
   "take_action.use_object": "a consumable goes through use_item",
+  "take_action.rally": "an enemy leader's action: a character sent it is told to send it with enemyId (action-tools.ts), and the saves it rolls are the enemies' own (test-enforce-rally.mjs)",
   "stabilize.spell": "the healer does not know Spare the Dying",
   "downtime.crafting": "the character has no tool proficiency",
   "relationship_beat.compliment": "a courtship beat before any courtship",
@@ -988,6 +990,8 @@ const NO_ROW = {
   add_enemies: "adds creatures; their initiative is the GM's die",
   legendary_action: "a creature's action", declare_intent: "a creature's intent",
   reveal_enemy: "marks an enemy's token as the creature it is; no die",
+  hide_or_reveal: "keeps a figure, marker or door off the players' board or shows it; no die",
+  shift_ground: "the ground opens or closes; the leap clear and the fall are the board's own dice (moving-parts-run.ts)",
   legendary_resist: "a creature's resistance", lair_action: "the lair's action", set_movement: "the board's movement budget",
   end_encounter: "ends the fight",
   // Player spells and features whose d20, if any, is the creature's save.
@@ -1005,8 +1009,8 @@ const NO_ROW = {
   pass_time: "the clock", roll_treasure: "the GM's treasure dice", check_notice: "passive scores, no dice: check_notice.active is its row", set_npc: "a person", npc_state: "an NPC's body, no dice", npc_reaction: "the person's 2d6",
   romance_advance: "a courtship stage", relationship_end: "ends a bond", relationship_scheme: "an NPC's scheme", request_player_input: "a question",
   send_whisper: "a whisper", record_event: "the chronicle", complete_beat: "the arc", write_campaign_note: "a note", recall_story: "memory", search_lore: "lore",
-  read_card: "prep", generate_image: "a picture", set_ambience: "sound", show_title: "a title", play_sting: "sound", show_handout: "a handout", dismiss_handout: "a handout",
-  set_quest: "a quest", tick_objective: "a quest", adjust_reputation: "a faction", faction_note: "a faction", generate_settlement: "a town", open_shop: "a shop",
+  read_card: "prep", story_mark: "the GM's clues and clocks; no die", generate_image: "a picture", set_ambience: "sound", show_title: "a title", play_sting: "sound", show_handout: "a handout", dismiss_handout: "a handout",
+  set_quest: "a quest", tick_objective: "a quest", adjust_reputation: "a faction", faction_note: "a faction's fact or a place's state: standing moves by a fixed table, no die", generate_settlement: "a town", open_shop: "a shop",
   set_lifestyle: "a lifestyle", move_token: "a token: opportunity.enemy_walks_off is its row", enemy_attack: "the creature's dice: enemy_attack.rider_save is its row",
 };
 await test("every console form has a row or a reason, and a form with a reason throws no d20 of the seat's when filled blind", async () => {
@@ -1042,6 +1046,7 @@ await test("every console form has a row or a reason, and a form with a reason t
 // creature's, an NPC's or the world's.
 const SITES = {
   "app/api/campaigns/[campaignId]/dm/roll-tables/[tableId]/roll/route.ts#POST": "F the GM's roll table",
+  "app/api/campaigns/[campaignId]/pending-rolls/[pendingRollId]/after-roll/route.ts#POST": "D a workshop bonus asked at the roll: its dice added to the parked roll from the after-the-roll card (test-enforce-situational-bonus.mjs)",
   "app/api/campaigns/[campaignId]/pending-rolls/[pendingRollId]/portent/route.ts#POST": "S Portent's number on a parked roll",
   "app/api/campaigns/[campaignId]/pending-rolls/[pendingRollId]/route.ts#POST": "S Roll digitally, a held roll let go (test-enforce-sweep-dice-paths.mjs)",
   "app/api/campaigns/[campaignId]/rolls/route.ts#POST": "S the player's own dice tray",
@@ -1050,10 +1055,19 @@ const SITES = {
   "lib/db/dice-scripts.ts#takeArmedBefore": "D Cosmic Omen's d6 on a roll set at the watch stop (test-enforce-before-roll.mjs)",
   "lib/db/sheets.ts#capAttunement": "F an item's starting charges, rolled as it is granted (item-charge-rules.ts withStartingCharges): the item's dice, not a throw of the wearer's",
   "lib/dice/tray-rules.ts#trayExpressionProblem": "F reads an expression",
+  // [[1d6]] written into lore and table rows (inline-dice-logic.ts): the
+  // world's dice in a GM's text, never a character's throw.
+  "lib/dm/inline-dice-logic.ts#inlineExpression": "F reads an expression",
+  "lib/dm/inline-dice-logic.ts#rollInlineDice": "F dice written into a roll table's row, rolled as the row comes up",
+  "lib/db/inline-rolls.ts#rollOnRecord": "F dice written into a lore entry, rolled once at a table and kept (test-lore-inline-dice.mjs)",
+  "app/workshop/lore/LoreFields.tsx#LoreBody": "F a lore entry's die tried in the page during prep, at no table",
+  "app/workshop/tables/TableEditorNotes.tsx#TableEditorNotes": "F a table row's die tried in the editor during prep, at no table",
   // The workshop's fight simulator: every die of a fight played out on its
   // own seeded rng, at no table and on nobody's sheet.
   "lib/workshop/fight-sim-logic.ts#roll": "F the fight simulator's seeded dice, at no table (src/lib/workshop/fight-sim-logic.ts)",
+  "app/workshop/print/RollableText.tsx#Roll": "F a printed block's to-hit or damage rolled in prep, at no table, shown only to its author (src/app/workshop/print/RollableText.tsx)",
   "lib/dm/action-common.ts#rollEnemyContest": "F the creature's side of a contest",
+  "lib/dm/encounter-spawn.ts#fieldedStats": "F a creature's hit dice, rolled for its hit points as it enters a fight (test-enforce-rolled-hit-points.mjs)",
   "lib/dm/advance-tick.ts#tickAdvances": "F d100",
   "lib/dm/regeneration-ring.ts#ringHeals": "F a Ring of Regeneration's d6 for every ten minutes the clock moves (test-audit1115-rests.mjs R06): the item's healing dice, not a throw of the wearer",
   "lib/dm/mummy-rot.ts#mummyRotClock": "F the curse's daily 3d6 off the hit point maximum (test-enforce-mummy-rot.mjs): the disease's dice, not a throw of the cursed",
@@ -1107,7 +1121,9 @@ const SITES = {
   "lib/dm/hit-dice.ts#spendHitDice": "D hit dice",
   "lib/dm/invoke-roll.ts#handleRequestRoll": "H",
   "lib/dm/item-charges.ts#rechargeAtDawn": "F", "lib/dm/item-charges.ts#spendChargesMath": "H the d20 on an item's last charge",
-  "lib/dm/mount-combat.ts#strikeMount": "F", "lib/dm/natural-onhit.ts#resolveNaturalOnHit": "D", "lib/dm/npc-agency.ts#advanceNpcAgency": "F",
+  "lib/dm/mount-combat.ts#strikeMount": "F", "lib/dm/natural-onhit.ts#resolveNaturalOnHit": "D", "lib/dm/npc-agency.ts#advanceNpcAgency": "F", "lib/dm/npc-agency.ts#changeSides": "F",
+  // A dead Cast creature's regional effects fading, rolled once where nobody sees it (regional-marks.ts).
+  "lib/dm/regional-marks.ts#settleRegionalMarks": "F the days a creature's regional effects take to fade",
   "lib/dm/object-damage.ts#damageObject": "F the damage the GM names for an object, which no character's roll dealt",
   "lib/dm/opportunity-sides.ts#enemiesStrikeWalker": "F", "lib/dm/opportunity.ts#resolveOpportunityAttacks": "F",
   "lib/dm/opportunity-pets.ts#strikePetsOnWalk": "F",

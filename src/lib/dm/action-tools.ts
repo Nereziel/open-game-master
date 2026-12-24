@@ -26,6 +26,7 @@ import { slowedSpeed } from "@/lib/dm/vitals-logic";
 import { characterEscape } from "@/lib/dm/grapple";
 import { callsManacles, foesManacles, manaclesUse } from "@/lib/dm/manacles";
 import { setCarriedTrap } from "@/lib/dm/set-traps";
+import { workNamedPart } from "@/lib/dm/moving-parts-worked";
 import { squeezeSlip } from "@/lib/dm/ar-ws-squeeze";
 import { handleEnemyTakeAction } from "@/lib/dm/enemy-actions";
 import { pin } from "@/lib/dm/grappler-pin";
@@ -145,7 +146,7 @@ export const actionTools: ToolDef[] = [
           scene: { type: "string", description: "Improvise (required): the thing used, in the narration's words." },
           enemyId: {
             type: "string",
-            description: "The enemy taking Dash, Disengage, Dodge, Escape or Wake: exact enemyId from GAME STATE. Omit characterId; with Manacles it binds targetCharacterId.",
+            description: "An enemy's Dash, Disengage, Dodge, Escape, Wake, Search or Rally: its exact enemyId from GAME STATE. Omit characterId; with Manacles it binds targetCharacterId.",
           },
           toward: { type: "string", description: "Dash or Disengage: who to move beside (id or name); the server walks them there." },
           spell: {
@@ -349,6 +350,13 @@ function enemyActionAndWalk(
   return { ...acted, ...walkActionPlan(campaign, turn, late, sheets, sheetsById) };
 }
 
+// What a character sent "rally" is told. The word is in the one action list
+// both kinds of creature share, so the model can send it for the wrong one.
+const RALLY_IS_AN_ENEMYS = {
+  error: "Rally is an enemy leader's action, calling its broken side back: send it with enemyId on that leader's turn, not characterId. Nothing was spent.",
+  retry: true,
+} as const;
+
 export function handleTakeAction(
   campaign: Campaign,
   turn: DmTurn,
@@ -397,6 +405,12 @@ export function handleTakeAction(
   // The familiar's own Help, not its owner's (familiar-help.ts).
   if (args.petName) {
     return familiarAction(campaign, sheet, { petName: args.petName, action: args.action, targetCharacterId: args.targetCharacterId, targetEnemyId: args.targetEnemyId });
+  }
+  // An enemy leader's alone (issue 1501, rally.ts): a character has no broken
+  // side to call back, so the call is sent again for the leader. Said before
+  // anything is asked of the character's own turn.
+  if (args.action === "rally") {
+    return RALLY_IS_AN_ENEMYS;
   }
   const encounter = getActiveEncounter(campaign.id);
   // Revelation in Flesh's slip out of a grapple or a nonmagical restraint: 5
@@ -591,9 +605,11 @@ export function handleTakeAction(
       return searchAction(campaign, turn, sheet, skill, { spend: () => spend() });
     }
     case "use_object":
-      // Manacles put on, opened or picked (manacles.ts), a carried trap set
-      // on the board (set-traps.ts); else the plain use.
-      return manaclesUse(campaign, turn, sheet, args, () => spend()) ?? setCarriedTrap(campaign, turn, sheet, args.item, () => spend()) ?? objectAction(
+      // Manacles put on, opened or picked (manacles.ts), a lever or a wheel of
+      // the board they stand beside (moving-parts.ts, which spends the turn's
+      // object interaction itself), a carried trap set on the board
+      // (set-traps.ts); else the plain use.
+      return manaclesUse(campaign, turn, sheet, args, () => spend()) ?? workNamedPart(campaign, sheet, `${args.item ?? ""} ${args.reason ?? ""}`, turn) ?? setCarriedTrap(campaign, turn, sheet, args.item, () => spend()) ?? objectAction(
         campaign,
         turn,
         sheet,
@@ -608,6 +624,9 @@ export function handleTakeAction(
       return pin(campaign, turn, sheet, encounter, args.targetEnemyId, () => spend());
     case "wake":
       return shakeAwake(campaign, sheet, args, sheets, sheetsById, () => spend());
+    case "rally":
+      // Turned away above, before this character's turn was asked anything.
+      return RALLY_IS_AN_ENEMYS;
     case "improvise":
       return improviseAction(
         campaign,

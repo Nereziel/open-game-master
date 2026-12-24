@@ -1,7 +1,7 @@
 // Sweep, modelio (5): lists kept by hand that mirror a registry, each derived
 // from the registry and diffed.
 //
-//   A. The compact profile's last step down (src/lib/dm/turn.ts
+//   A. The compact profile's last step down (src/lib/dm/turn-tools.ts
 //      compactToolsThatFit: the essentials and more_tools). Registry: the
 //      tools a turn offers (dmTurnTools). Hand lists: ESSENTIAL_TOOLS,
 //      ESSENTIAL_COMBAT_TOOLS and TOOL_GROUPS (tool-profiles.ts). Every tool
@@ -42,7 +42,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const profiles = await import("../src/lib/dm/tool-profiles.ts");
-const turnModule = await import("../src/lib/dm/turn.ts");
+const turnModule = await import("../src/lib/dm/turn-tools.ts");
 const { emptyTurnLine, RESOLVED_TURN_LINE } = await import("../src/lib/dm/empty-turn.ts");
 const { SERVER_FEATURES } = await import("../src/lib/capabilities.ts");
 
@@ -103,7 +103,10 @@ for (const fight of [false, true]) {
 
 {
   // A tool a group names that no table of this suite offers, with the reason.
-  const GATED = { relationship_scheme: "offered only at a table where a scheme could run (src/lib/dm/scheme-tools.ts); reached by name through invoke-dispatch.ts" };
+  const GATED = {
+    relationship_scheme: "offered only at a table where a scheme could run (src/lib/dm/scheme-tools.ts); reached by name through invoke-dispatch.ts",
+    story_mark: "offered only at a table whose GM prepared clues or clocks (src/lib/dm/story-tool.ts storyPrepHeld); reached by name through invoke-dispatch.ts",
+  };
   const sourceNames = new Set([...universe.byName.keys(), ...Object.keys(GATED)]);
   for (const [group, entry] of Object.entries(profiles.TOOL_GROUPS)) {
     rows += 1;

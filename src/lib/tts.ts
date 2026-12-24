@@ -7,20 +7,21 @@ import path from "node:path";
 import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { publishMediaStatus } from "@/lib/dm/images";
 import { enqueueMediaJob } from "@/lib/media-queue";
-import { describeSpeechFailure, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
+import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
 import { closeLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
 import { castUnvoiced, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 
 // Narration TTS on the server's speech backend (src/lib/tts-backend.ts: the
 // local Kokoro-FastAPI service on :8880 unless the admin chose another).
 // Audio is rendered on the media queue's narration lanes after a DM message
 // persists, so narration never waits behind a ComfyUI render: prose in the
 // narrator's voice, each speaker's lines in their own (issue 97). The
-// passage is offered to the table as a stream the moment its first clip
-// exists (tts_stream), saved under public/generated-audio when the last one
+// passage is offered to the table as a stream the moment its first words
+// exist (tts_stream), saved under public/generated-audio when the last one
 // does, and announced with a tts_ready event; clients autoplay it
 // (latest-only) with per-user mute. A render that fails says so to the
 // table, with the reason (issue 88).
@@ -38,7 +39,7 @@ export function narrationAudioUrl(campaignId: string, messageId: string, version
 }
 
 // What a passage is read with: the campaign's narration settings.
-export type NarrationSettings = { ttsVoice: string; ttsSpeed?: number; ttsAutoCast?: boolean };
+export type NarrationSettings = { ttsVoice: string; ttsSpeed?: number; ttsAutoCast?: boolean; tableLanguage?: TableLanguage };
 
 function castOf(roster: RosterEntry[]): CastVoice[] {
   return roster.map((entry) => ({
@@ -167,10 +168,12 @@ export function enqueueNarrationAudio(
           cast: castOf(roster),
           speaker,
           lines,
+          language: settings.tableLanguage,
         });
-        clips = await renderSpeech(speechRequests(plan), backend, (audio, index) => {
+        clips = await renderSpeech(speechRequests(plan), backend, (audio) => {
+          const first = !live.chunks.length;
           pushLiveNarration(live, audio);
-          if (index === 0) {
+          if (first) {
             // The first words exist: the table may start listening now.
             // "live" tells a client that fetches its audio whole (the apps,
             // which send a token no audio element can) to read this one as
@@ -295,10 +298,11 @@ export function isPreviewableVoice(voice: string): boolean {
 // one server is never played as the sample of another's voice, and a custom
 // voice string never becomes a file name.
 export function voicePreviewName(
-  voice: string,
-  backend: Pick<TtsBackend, "v1" | "model">,
+  requested: string,
+  backend: Pick<TtsBackend, "v1" | "model"> & Partial<Pick<TtsBackend, "provider" | "defaultVoice">>,
   text = PREVIEW_LINE,
 ): string {
+  const voice = speechVoice(requested, backend);
   const key = text === PREVIEW_LINE
     ? `${backend.v1}\n${backend.model}\n${voice}`
     : `${backend.v1}\n${backend.model}\n${voice}\n${text}`;

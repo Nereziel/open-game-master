@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { Field, chip, chipOn, chipRow } from "@/app/workshop/kit";
 import {
   BEAT_KINDS,
-  BEAT_LABELS,
+  beatLabel,
   BODY_MAX,
   ROUTE_KINDS,
   ROUTE_LABELS,
@@ -25,10 +25,12 @@ import {
   type RouteKind,
 } from "@/lib/workshop/board";
 import { KIND_GLYPH, LINK_FIELDS, LINK_GLYPH } from "@/app/workshop/storyboard/beat-fields";
+import { SecretPick } from "@/app/workshop/storyboard/SecretPick";
 import { DictateField } from "@/components/DictateField";
 import { appendDictation } from "@/lib/dictation";
 import { checkProseT, overflowLineT } from "@/lib/workshop/prose-check";
 import { useT } from "@/lib/locale";
+import { EarlierVersions } from "@/app/workshop/EarlierVersions";
 
 // One card, open for editing: its kind and title, what happens, who and
 // where it involves, and which cards it leads to and how. Split out of
@@ -54,7 +56,10 @@ export function BeatEditor({
   onDelete,
   broken = [],
   origin,
+  campaignId,
 }: {
+  // For the card's earlier versions (src/lib/db/record-versions.ts).
+  campaignId?: string;
   edit: Beat;
   onChange: (beat: Beat) => void;
   inventory: BoardInventory;
@@ -77,6 +82,12 @@ export function BeatEditor({
   const prose = checkProseT(t, edit.body);
   const [dismissed, setDismissed] = useState("");
   const proseKey = prose.map((warning) => warning.kind).join(",");
+  const versions = campaignId ? (
+    <EarlierVersions
+      record={{ campaignId, kind: "card", id: edit.id }}
+      onOpen={(version) => version.data && onChange(cardFromVersion(version.data, edit))}
+    />
+  ) : null;
   const saveButton = (
     <button
       type="button"
@@ -103,7 +114,7 @@ export function BeatEditor({
             label={t("Kind of card")}
             value={edit.kind}
             onChange={(kind) => onChange({ ...edit, kind })}
-            options={BEAT_KINDS.map((kind) => ({ value: kind, label: BEAT_LABELS[kind], icon: { kind: "glyph" as const, key: KIND_GLYPH[kind] } }))}
+            options={BEAT_KINDS.map((kind) => ({ value: kind, label: beatLabel(kind, t), icon: { kind: "glyph" as const, key: KIND_GLYPH[kind] } }))}
           />
         </span>
         <input
@@ -115,6 +126,7 @@ export function BeatEditor({
           className={cn(ui.input, "min-w-40 flex-1")}
         />
       </div>
+      <SecretPick edit={edit} onChange={onChange} secrets={inventory.secrets} others={others} />
       <DictateField label={t("What happens")} onTranscript={(text) => onChange({ ...edit, body: appendDictation(edit.body, text) })}>
         <textarea
           value={edit.body}
@@ -261,6 +273,7 @@ export function BeatEditor({
         ) : null}
       </div>
 
+      {versions}
       {onDelete ? (
         <div className="reveal flex flex-wrap items-center gap-2 text-sm">
           {saveButton}
@@ -279,4 +292,19 @@ export function BeatEditor({
       )}
     </>
   );
+}
+
+// A saved card as it was (src/lib/workshop/board.ts cardVersionData),
+// where it now sits on the board.
+function cardFromVersion(data: Record<string, unknown>, current: Beat): Beat {
+  const text = (value: unknown, fallback: string) => (typeof value === "string" ? value : fallback);
+  return {
+    ...current,
+    kind: (text(data.kind, current.kind) as Beat["kind"]) || current.kind,
+    title: text(data.title, current.title),
+    body: text(data.body, ""),
+    links: data.links && typeof data.links === "object" ? (data.links as Beat["links"]) : current.links,
+    edges: Array.isArray(data.edges) ? data.edges.filter((edge): edge is string => typeof edge === "string") : current.edges,
+    routes: data.routes && typeof data.routes === "object" ? (data.routes as Beat["routes"]) : current.routes,
+  };
 }

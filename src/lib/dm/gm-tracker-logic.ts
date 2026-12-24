@@ -14,6 +14,14 @@ import { READIED, READIED_WORDS, readiedHeld, type ReadiedHeld } from "@/lib/dm/
 import { isConditionNamed } from "@/lib/srd/feature-names";
 import type { ConditionMetaMap } from "@/lib/dm/condition-logic";
 
+// Whether a creature on the roster is still on its feet in the fight: alive,
+// and not knocked out. A creature knocked out is alive at 0 hit points
+// (src/lib/dm/knockout.ts), so a count of the living alone called two
+// senseless raiders "2 of 2 standing" (issue 1544).
+export function enemyStanding(enemy: { status: string; knockedOut?: boolean }): boolean {
+  return enemy.status === "alive" && !enemy.knockedOut;
+}
+
 type OrderEntry = { kind: "pc" | "enemy" | "npc"; id: string; name: string; hidden: boolean; initiative?: number };
 
 type TrackerEnemy = {
@@ -26,6 +34,7 @@ type TrackerEnemy = {
   maxHp?: number;
   ac?: number;
   knockedOut?: boolean;
+  broken?: true;
 };
 
 type TrackerSheet = {
@@ -57,6 +66,9 @@ export type TrackerRow = {
   // A character at 0 making death saves; null for everyone else.
   dying: { successes: number; failures: number; stable: boolean } | null;
   readied: ReadiedHeld | null;
+  // Its nerve failed a morale save (src/lib/dm/morale.ts): it runs or yields,
+  // and the GM may steady it.
+  broken?: true;
   // Dead, fled, or out on a nonlethal blow: kept in the order, dimmed.
   out: boolean;
 };
@@ -114,7 +126,8 @@ export function trackerRows(
         concentration: null,
         dying: null,
         readied: null,
-        out: !enemy || enemy.status !== "alive" || Boolean(enemy.knockedOut),
+        ...(enemy?.broken && enemyStanding(enemy) ? { broken: true as const } : {}),
+        out: !enemy || !enemyStanding(enemy),
       };
     }
     // A slot of the GM's own: nobody the engine has a stat block for.

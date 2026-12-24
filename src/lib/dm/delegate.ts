@@ -8,13 +8,16 @@ import {
 } from "@/lib/db/encounters";
 import { approachTurn, runAway } from "@/lib/dm/enemy-flight";
 import { fleeHold, holdsCalm } from "@/lib/dm/flee-logic";
+import { brokenTurn } from "@/lib/dm/morale-turn";
+import { settleFinding } from "@/lib/dm/enemy-found";
+import { sightedLine } from "@/lib/dm/enemy-found-logic";
 import { getBattleMapForEncounter } from "@/lib/db/battle-maps";
 import { getTokenByRef } from "@/lib/db/battle-maps";
 import type { BattleToken } from "@/lib/battlemap/types";
 import { tilesApart } from "@/lib/dm/board-reach";
 
 import { getCampaignMessage, insertCampaignMessage, setMessageVariants } from "@/lib/db/messages";
-import { listSheets } from "@/lib/db/sheets";
+import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { effectiveAcFor } from "@/lib/srd";
 import { publishPersisted, publishWithSeq } from "@/lib/events";
 import { arcTextTimeoutMs } from "@/lib/model-client";
@@ -37,6 +40,8 @@ import { modelLines } from "@/lib/dm/speech-lines";
 import { extractStoryText, stripReasoningArtifacts } from "@/lib/story-prompt";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { canEnemyAct } from "@/lib/dm/can-act";
+import { rallyTurn } from "@/lib/dm/rally-turn";
+import { searchTurn } from "@/lib/dm/enemy-search-turn";
 import { incapacitatedBy } from "@/lib/dm/condition-logic";
 import { spellTurnHold } from "@/lib/srd/condition-effect-queries";
 import { attackLine, attackStopOf, standStillLine, stillFromStop } from "@/lib/dm/turn-lines-logic";
@@ -229,6 +234,20 @@ export async function playMonsterTurns(campaign: Campaign): Promise<MonsterTurnO
           notes.push(runAway(campaign, turn, fresh, everyone, new Map(everyone.map((sheet) => [sheet.id, sheet])), fleeHold(fresh.conditions) ?? "fleeing"));
           continue;
         }
+        // Nor is a broken nerve (issue 1501, morale-turn.ts): it gets away or yields.
+        const table = listSheets(campaign.id);
+        const broke = brokenTurn(campaign, turn, fresh, table, new Map(table.map((sheet) => [sheet.id, sheet])));
+        if (broke) {
+          notes.push(broke);
+          continue;
+        }
+        // A leader whose side has broken calls it back (rally-turn.ts): the
+        // engine's to play, with no word asked of the monster's model.
+        const rallied = rallyTurn(campaign, turn, fresh);
+        if (rallied) {
+          notes.push(rallied);
+          continue;
+        }
         if (holdsCalm(fresh.conditions)) {
           notes.push(`${enemy.displayName} is calmed and holds.`);
           continue;
@@ -241,10 +260,25 @@ export async function playMonsterTurns(campaign: Campaign): Promise<MonsterTurnO
             continue;
           }
         }
+        // "The party it can see": a hero its side has not found is left out
+        // of what the monster's model is shown and of the fallback's nearest
+        // target (issue 1501, enemy-found.ts), so its choice is not one the
+        // engine then refuses. One in its side's plain view is found here.
+        const inSight = sheets.flatMap((sheet) => {
+          const settled = settleFinding(campaign, encounter, fresh, sheet);
+          if (settled.note) {
+            notes.push(sightedLine(sheet.name));
+          }
+          return settled.found ? [getSheetById(sheet.id) ?? sheet] : [];
+        });
+        if (!inSight.length) {
+          notes.push(searchTurn(campaign, turn, fresh, enemy.displayName) ?? standStillLine(enemy.displayName, { why: "no_target" }));
+          continue;
+        }
         const decision = await decideMonsterTurn(
           campaign,
           enemy,
-          describeParty(sheets, distances),
+          describeParty(inSight, distances),
         );
         // Falling back is a run from the party that keeps it in the fight:
         // a Dash and the walk away (enemy-flight.ts).
@@ -259,7 +293,7 @@ export async function playMonsterTurns(campaign: Campaign): Promise<MonsterTurnO
           ? monsterAdjudication(enemy.id, decision)
           : {
               name: "enemy_attack",
-              args: { enemyId: enemy.id, targetCharacterId: nearest(sheets, distances) },
+              args: { enemyId: enemy.id, targetCharacterId: nearest(inSight, distances) },
             };
         if (!call) {
           notes.push(`${enemy.displayName} holds.`);
@@ -362,6 +396,7 @@ function summarizeMonsterCall(
       swings: Array.isArray(result.swings) ? (result.swings as Array<Record<string, unknown>>) : [],
       vsAc: result.vsAc,
       fell: Boolean(result.dropped || result.dead || result.down),
+      died: result.dead === true,
       note: result.note,
     })}${why}`;
   }

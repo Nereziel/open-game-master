@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { homebrewGearSchema } from "@/lib/schemas/homebrew";
+import { enhancedSnapshotSchema, homebrewGearSchema } from "@/lib/schemas/homebrew";
 import { ITEM_TAGS } from "@/lib/schemas/item-tags";
 import { summonAttackSchema, type SheetSummon } from "@/lib/schemas/summon";
 import { ABILITIES } from "@/lib/schemas/abilities";
@@ -74,6 +74,16 @@ export const HOPES_MAX = 500;
 export const LANGUAGE_NAME_MAX = 40;
 export const TOOL_NAME_MAX = 60;
 export const TRAINING_NAME_MAX = 40;
+
+// How many languages, tools, weapons or armor a sheet holds. It only bounds
+// a request's size: the legality check (src/lib/srd/legality/proficiencies.ts)
+// holds each list to what the race, classes, background and feats grant. It
+// was 12 languages, 12 tools, 16 weapons and 8 armor, room for SRD content
+// only, and the workshop grants more: a race names up to 12 languages and 4
+// to choose, a background 8 more and 8 tools, a class 24 weapons by name, so
+// a homebrew hero was refused at creation with "expected array to have <=12
+// items".
+export const TRAINING_LIST_MAX = 60;
 
 // A name within `max`, cut at a word with an ellipsis when it runs longer.
 // The same text always comes to the same name and a fitted name fits to
@@ -156,6 +166,59 @@ export function keyedFeatChoices<T>(choices: Record<string, T> | undefined): Rec
 }
 export const featChoicesSchema = z.record(z.string().trim().min(1).max(80), featPicksSchema).transform(keyedFeatChoices);
 
+// A feat beyond what the character's level or race earned (issue 1542): the
+// GM's gift at a table, or one the owner gave their own hero in the library.
+// The feat itself also stands in `feats`, where every engine reads it like
+// any other; this entry says it is extra, who gave it, and what it added, so
+// it never spends an improvement and can be taken back whole
+// (src/lib/srd/extra-feats.ts).
+export const EXTRA_FEATS_MAX = 10;
+const gaveList = z.array(z.string().trim().min(1).max(120)).max(TRAINING_LIST_MAX).optional();
+export const extraFeatSchema = z.object({
+  feat: z.string().trim().min(1).max(80),
+  // The score it raises, where the feat leaves that open.
+  ability: z.enum(ABILITIES).optional(),
+  // Its own picks, in the shape featChoices keeps them.
+  picks: featPicksSchema.optional(),
+  // Who gave it, as the table knows them; blank reads as "the GM". Written
+  // by the server, never taken from a request.
+  by: z.string().trim().max(60).default(""),
+  // The table whose GM gave it. It comes along to that table again without
+  // asking. Absent on one the owner gave in the library.
+  campaignId: z.string().trim().max(80).optional(),
+  // The tables whose GM let the hero bring it along, so it comes back to
+  // them without asking again.
+  allowedAt: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+  // Brought from a library to a table its player does not run: "waiting" for
+  // whoever runs the story, or "out", left out by them. Neither is on the
+  // sheet. Absent: the character has it.
+  state: z.enum(["waiting", "out"]).optional(),
+  // What taking it added to this sheet and nothing else had given, so taking
+  // it back takes exactly that. Absent while the feat is not applied.
+  gave: z
+    .object({
+      points: z.number().int().min(0).max(2).optional(),
+      saves: z.array(z.enum(ABILITIES)).max(6).optional(),
+      languages: gaveList,
+      skills: gaveList,
+      expertise: gaveList,
+      weapons: gaveList,
+      tools: gaveList,
+      armor: gaveList,
+      cantrips: gaveList,
+      spells: gaveList,
+      rituals: gaveList,
+      features: gaveList,
+      // The character had no spell lists before this feat taught a spell.
+      block: z.literal(true).optional(),
+      // The picks in featChoices under the feat's name are this feat's.
+      choice: z.literal(true).optional(),
+    })
+    .optional(),
+});
+export type ExtraFeat = z.infer<typeof extraFeatSchema>;
+export const extraFeatsSchema = z.array(extraFeatSchema).max(EXTRA_FEATS_MAX);
+
 // Expertise doubles a proficiency the character holds, so the list is
 // bounded by those: every skill and thieves' tools. It stopped at six, which
 // refused a rogue 6 / bard 10, whom SRD 5.1 gives eight (Rogue at 1st and
@@ -177,10 +240,10 @@ export const proficienciesSchema = z.object({
   // characters, a tool grant left unanswered is kept in its own words), and
   // an app built before the builder read the bundled class's training sends
   // the content pack's sentence.
-  languages: z.array(clippedName(LANGUAGE_NAME_MAX)).max(12),
-  tools: z.array(clippedName(TOOL_NAME_MAX)).max(12),
-  armor: z.array(trainingName).max(8),
-  weapons: z.array(trainingName).max(16),
+  languages: z.array(clippedName(LANGUAGE_NAME_MAX)).max(TRAINING_LIST_MAX),
+  tools: z.array(clippedName(TOOL_NAME_MAX)).max(TRAINING_LIST_MAX),
+  armor: z.array(trainingName).max(TRAINING_LIST_MAX),
+  weapons: z.array(trainingName).max(TRAINING_LIST_MAX),
 });
 export type Proficiencies = z.infer<typeof proficienciesSchema>;
 
@@ -349,6 +412,23 @@ export const equipmentItemSchema = z.object({
   // (src/lib/homebrew/gear.ts). Refreshed on every sheet read; absent for
   // anything that is not homebrew.
   gear: homebrewGearSchema.optional(),
+  // A growing workshop item's count (src/lib/homebrew/item-growth.ts) and
+  // the stage it last reached, so a stage is announced once. Written by the
+  // server as the engine counts (src/lib/dm/item-growth.ts).
+  growth: z
+    .object({
+      count: z.number().int().min(0).max(100_000),
+      stage: z.number().int().min(0).max(6),
+    })
+    .optional(),
+  // The enhancements laid on this item (src/lib/homebrew/enhancement-data.ts),
+  // by workshop entry: what downtime or the GM laid, nothing a player types.
+  enhancements: z
+    .array(z.object({ id: z.string().trim().min(1).max(60), name: z.string().trim().min(1).max(80) }))
+    .max(6)
+    .optional(),
+  // What those add, rebuilt on every read as `gear` is.
+  enhanced: enhancedSnapshotSchema.optional(),
 });
 export type EquipmentItem = z.infer<typeof equipmentItemSchema>;
 
@@ -616,6 +696,9 @@ export const createSheetSchema = z.object({
   // Expert's skill and expertise, Weapon Master's four weapons), keyed by
   // the feat's name; src/lib/srd/feat-grants.ts applies them.
   featChoices: featChoicesSchema.optional(),
+  // The feats beyond what was earned (extraFeatSchema). Optional: a sheet
+  // written before the field, or by an app built before it, has none.
+  extraFeats: extraFeatsSchema.optional(),
   // The same for a background: the skills a content-pack background offers
   // as a pick ("Persuasion, and either Insight or History").
   backgroundChoices: z
@@ -903,6 +986,9 @@ export const fullPatchSheetSchema = patchSheetSchema.extend({
   // (class/subclass = first entry, level = summed) in patchSheet.
   classes: z.array(classEntrySchema).max(3).optional(),
   hitDicePools: z.array(hitDicePoolSchema).max(3).optional(),
+  // The feats beyond what was earned. Here for the undo's pre-images; a
+  // route never takes them as sent (src/lib/characters/extra-feats.ts).
+  extraFeats: extraFeatsSchema.optional(),
 });
 export type FullPatchSheetInput = z.infer<typeof fullPatchSheetSchema>;
 
@@ -1030,6 +1116,9 @@ export type CharacterSheet = {
   // The picks its feats and subclass grants were made with, by name (the
   // library copy's own field). Absent on a sheet that records none.
   featChoices?: CreateSheetInput["featChoices"];
+  // The feats it holds beyond what was earned, and the ones it brought that
+  // wait for whoever runs the story (extraFeatSchema). Absent when none.
+  extraFeats?: ExtraFeat[];
   createdAt: string;
   updatedAt: string;
 };

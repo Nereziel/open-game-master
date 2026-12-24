@@ -74,21 +74,21 @@ export function MapTilesetPanel({
 
       {onSkin ? (
         <label className="block space-y-1">
-          <span className="font-display text-[9px] uppercase tracking-[0.14em] text-stone-500">{t("Skin")}</span>
+          <span className="font-display text-(length:--text-caps) uppercase tracking-[0.14em] text-stone-500">{t("Skin")}</span>
           <Select
             value={skin.id as string}
             label={t("Skin")}
             size="sm"
             onChange={(id) => onSkin({ id, bind: {} })}
             options={[
-              { value: "", label: `Default: ${skinById(defaultId)?.name ?? "Stone dungeon"}` },
+              { value: "", label: t("Default: {name}", { name: t(skinById(defaultId)?.name ?? "Stone dungeon") }) },
               ...groups.flatMap((group) => group.skins.map((option) => ({ value: option.id as string, label: option.name, group: group.group }))),
             ]}
             className="w-full"
           />
         </label>
       ) : (
-        <p className="text-[11px] text-stone-300">{resolved.name}</p>
+        <p className="text-[11px] text-stone-300">{t(resolved.name)}</p>
       )}
       <FinePrint>{resolved.note}</FinePrint>
 

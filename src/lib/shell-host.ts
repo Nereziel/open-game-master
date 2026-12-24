@@ -98,6 +98,11 @@ export interface ShellHost {
   // The phone's share sheet for a link (the app's webview has no Web
   // Share API). Absent on desktop and in apps older than 0.5.1.
   shareLink?(input: { title: string; text: string; url: string }): Promise<boolean>;
+  // The phone's share sheet for a file and the words to post with it (a
+  // share card, a character PDF: src/lib/share/deliver.ts). base64 is the
+  // file's bytes. False when the person backed out. Absent on desktop and in
+  // apps that predate it; the share dialog then offers Save and Copy.
+  shareFile?(input: { name: string; mime: string; base64: string; text: string; title: string }): Promise<boolean>;
   // Present when the app draws these pages itself (its native screens over
   // the host's API, apps 0.8.0 and up): the address of the page being
   // shown and the navigations, which the app owns because window.location
@@ -129,11 +134,24 @@ export interface ShellHost {
   // Absent on Android and in apps that do not offer it; the page then shows
   // the view in place (GmTableBar.tsx).
   openTableScreen?(campaignId: string): Promise<boolean>;
+  // Recordings the phone's share sheet handed the app ("Share to Open Game
+  // Master" from a voice recorder), for the campaign the app opened with
+  // ?addSession=shared. Each is read a piece at a time, never whole. Taken
+  // once: a second call answers none. Absent on desktop and in apps that
+  // predate it; the page then opens the upload to pick a file.
+  takeSharedRecordings?(): Promise<ShellSharedRecording[]>;
+}
+
+export interface ShellSharedRecording {
+  name: string;
+  size: number;
+  lastModified: number;
+  slice(start: number, end: number): Promise<Blob>;
 }
 
 export type NativeBoardRect = { x: number; y: number; width: number; height: number };
 export interface ShellNativeBoard {
-  open(key: { addonId: string; viewId: string }): Promise<{ id: string } | null>;
+  open(key: { addonId: string; viewId: string; addonVersion?: string }): Promise<{ id: string } | null>;
   send(id: string, packet: unknown): void;
   layout(id: string, layout: { bounds: NativeBoardRect; occlusions: NativeBoardRect[]; visible: boolean; scale: number }): void;
   close(id: string): Promise<void>;

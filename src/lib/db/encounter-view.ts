@@ -4,7 +4,7 @@ import { type LastSave } from "@/lib/dm/last-save";
 import { triggerRecords } from "@/lib/dm/reaction-triggers";
 import type { TriggerRecordView } from "@/lib/srd/trigger-table";
 import { defaultSide, type CombatSide } from "@/lib/dm/combat-sides-logic";
-import { sideOf } from "@/lib/dm/combatant";
+import { nerveBroken, sideOf } from "@/lib/dm/combatant";
 import { lairChoices, legendaryProfile } from "@/lib/dm/legendary-logic";
 import { enemyActionsView, type PublicEnemyActions, type PublicEnemyMovement } from "@/lib/dm/enemy-actions-view";
 import { enemyMoveBudget } from "@/lib/dm/enemy-speed";
@@ -13,6 +13,8 @@ import { getCampaignById } from "@/lib/db/campaigns";
 import { castLookup, npcFace, type CastLookup } from "@/lib/db/npc-faces";
 import { foeLook } from "@/lib/actor-sex-logic";
 import { castPortraitFor } from "@/lib/enemy-face-logic";
+import { formPlaceholder } from "@/lib/placeholders";
+import { currentPhase } from "@/lib/bestiary/phase-logic";
 import { seatIdentity } from "@/lib/enemy-identity-logic";
 import { dmPlaysTurn } from "@/lib/dm/companion-command";
 import { aiRunsTestTable } from "@/lib/workshop/test-seats-logic";
@@ -34,6 +36,7 @@ import {
   type EncounterStatus,
   type EnemyStatus,
 } from "@/lib/db/encounters";
+import { listRemovals } from "@/lib/db/fight-removals";
 import { localeOfTableLanguage } from "@/lib/i18n/locale";
 
 // What a client is allowed to know about a fight. Split out of
@@ -63,6 +66,11 @@ export type PublicEncounter = {
   enemyTurns?: boolean;
   // DM view only: an AI companion is up, and nobody at the table holds it.
   companionTurn?: { id: string; name: string };
+  // The creatures taken out of this fight that can still be put back
+  // (src/lib/dm/fight-return.ts). One the table never saw is in the view of
+  // whoever runs the fight alone. Absent when there are none, and from an
+  // older server.
+  takenOut?: Array<{ id: string; name: string }>;
   order: Array<{
     kind: "pc" | "enemy" | "npc";
     id: string;
@@ -128,6 +136,10 @@ export type PublicEncounter = {
     // own form, and from an older server. Nothing a seat did not have: the
     // polymorphed condition and the form's creature type are already here.
     form?: string;
+    // The phase its block is in (src/lib/bestiary/phase-logic.ts), by the
+    // author's name for it, so every seat sees the change the table was told
+    // of. Absent before the first, and from an older server.
+    phase?: string;
     // The enemy this one rides (issue 1055): the two stand on one token, the
     // rider's, so a tap on it has to ask which of them is meant. Absent on
     // foot, and when the mount is not in this viewer's list.
@@ -156,6 +168,11 @@ export type PublicEncounter = {
     maxHp?: number;
     ac?: number;
     initiative?: number | null;
+    // DM view only: its nerve failed a morale save (src/lib/dm/morale.ts), so
+    // it runs or yields until the person running the fight steadies it
+    // (/dm/steady). Absent while it holds, and from an older server, so a
+    // screen that sees it always has the route behind it.
+    broken?: true;
     // DM view only: legendary actions left this round and resistances
     // left this fight (docs/vtt-parity-implementation-plan.md 4.1).
     legendary?: { actions: number; actionsMax: number; resistances: number; resistancesMax: number };
@@ -424,6 +441,13 @@ function movementView(encounter: Encounter, enemy: EncounterEnemy, map: BattleMa
   return { speedFeet: budget.speedTiles * 5, leftFeet: budget.tilesLeft * 5, dashes: budget.dashes, disengaged: budget.disengaged };
 }
 
+function takenOutView(encounterId: string, showNumbers: boolean): Pick<PublicEncounter, "takenOut"> {
+  const takenOut = listRemovals(encounterId)
+    .filter((removal) => showNumbers || !removal.hidden)
+    .map((removal) => ({ id: removal.enemyId, name: removal.name }));
+  return takenOut.length ? { takenOut } : {};
+}
+
 export function publicEncounter(
   encounter: Encounter,
   enemies: EncounterEnemy[],
@@ -479,6 +503,12 @@ export function publicEncounter(
       .map((enemy) => {
       const look = lookOf(cast, enemy, showNumbers);
       const type = creatureTypeOf(enemy.stats);
+      // A phase that changes how it looks draws the creature it picked,
+      // under a Cast portrait, which is who the table knows it as.
+      const phase = currentPhase(enemy.stats);
+      if (phase?.look && !look.face) {
+        look.face = formPlaceholder(phase.look, type, { genre: campaign?.genre ?? undefined, seed: enemy.displayName });
+      }
       // What this seat is told the enemy is: the stat block for the person
       // running the fight, and for anyone else only what its card shows.
       const known = showNumbers
@@ -495,6 +525,7 @@ export function publicEncounter(
       ...(known.slug ? { slug: known.slug } : {}),
       ...look,
       ...(known.face ? { face: known.face } : {}),
+      ...(phase ? { phase: phase.name } : {}),
       ...(enemy.ridesEnemyId && (showNumbers || !hidden.has(enemy.ridesEnemyId)) ? { ridesEnemyId: enemy.ridesEnemyId } : {}),
       groupKey: known.groupKey,
       // Knocked out by a nonlethal blow (src/lib/dm/knockout.ts): alive at
@@ -532,6 +563,7 @@ export function publicEncounter(
             // What its attackers roll against, as GAME STATE says it.
             ac: enemyAcWithEffects(encounter.campaignId, enemy),
             initiative: enemy.initiative,
+            ...(enemy.status === "alive" && nerveBroken(encounter, enemy) ? { broken: true as const } : {}),
             ...legendaryView(encounter, enemy),
             actions: enemyActionsView(encounter, enemy, movementView(encounter, enemy, board), lair ?? undefined),
           }
@@ -552,6 +584,7 @@ export function publicEncounter(
       ? { lastHits: options.lastHits.map((record) => lastHitView(record, hidden, showNumbers)) }
       : {}),
     ...sidesView(encounter, enemies, hidden, showNumbers),
+    ...takenOutView(encounter.id, showNumbers),
     ...savesView(options.lastSaves, hidden, showNumbers),
   };
 }

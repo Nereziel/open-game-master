@@ -2,6 +2,7 @@ import type { XY } from "@/lib/overworld/logic";
 import { nameWithin, placeTree, regionRoutes, type PlaceTree } from "@/lib/overworld/places";
 import { layoutLabels, type Box, type LabelRequest } from "@/lib/overworld/label-layout";
 import type { DrawOptions, OverworldData, OverworldLocation } from "@/app/campaigns/[campaignId]/overworldDraw";
+import { drawPlaceState } from "@/app/campaigns/[campaignId]/placeStateDraw";
 
 // The region map's places (issue 548), lifted out of overworldDraw.ts: which
 // dots it draws (places of their own, each standing for the parts filed
@@ -96,13 +97,24 @@ export function drawPlaceMarks(
 
   drawRoutes(context, data.locations, tree, { lit, visited, px });
 
-  // Lead pins under the location markers.
+  // Lead pins under the location markers. One kept from the players is a
+  // hollow dashed ring: only whoever runs the story is sent it, and it has
+  // to read at a glance as not yet shown.
   for (const pin of data.map.pins) {
     const at = centre(pin);
-    context.fillStyle = "rgba(190, 120, 240, 0.9)";
     context.beginPath();
     context.arc(at.x, at.y, 4 * px, 0, Math.PI * 2);
-    context.fill();
+    if (pin.hidden) {
+      context.save();
+      context.strokeStyle = "rgba(190, 120, 240, 0.9)";
+      context.lineWidth = 1.5 * px;
+      context.setLineDash([2 * px, 2 * px]);
+      context.stroke();
+      context.restore();
+    } else {
+      context.fillStyle = "rgba(190, 120, 240, 0.9)";
+      context.fill();
+    }
   }
 
   // Places: solid dots for visited, ghost dots for known-unvisited, a ring
@@ -145,6 +157,10 @@ export function drawPlaceMarks(
     context.strokeStyle = "rgba(30, 25, 15, 0.8)";
     context.lineWidth = 1 * px;
     context.stroke();
+    const stated = options.placeStates?.[place.id];
+    if (stated) {
+      drawPlaceState(context, at, stated, px, DOT);
+    }
   }
 
   return { places, lit, px };
@@ -194,7 +210,7 @@ function drawRoutes(
 
 // The words already on the map that a place's name must not cover: the
 // DM's own labels and the names of their roads and rivers.
-function wordBoxes(context: CanvasRenderingContext2D, data: OverworldData): Box[] {
+export function wordBoxes(context: CanvasRenderingContext2D, data: OverworldData): Box[] {
   const tile = OVERWORLD_TILE;
   const boxes: Box[] = [];
   for (const label of data.map.labels ?? []) {
@@ -216,6 +232,18 @@ function wordBoxes(context: CanvasRenderingContext2D, data: OverworldData): Box[
   return boxes;
 }
 
+// The dots alone, for a kingdom's name to keep off, each with the ring that
+// pulses round the party's.
+export function dotBoxes(places: RegionPlace[], px: number): Box[] {
+  const radius = (DOT + 5) * px;
+  return places.map(({ anchor }) => ({
+    x: anchor.x * OVERWORLD_TILE + OVERWORLD_TILE / 2 - radius,
+    y: anchor.y * OVERWORLD_TILE + OVERWORLD_TILE / 2 - radius,
+    width: radius * 2,
+    height: radius * 2,
+  }));
+}
+
 // Every place's name and every pin's label, laid out so none covers another
 // (src/lib/overworld/label-layout.ts): where the party is first, then
 // visited places, pins, and places not yet reached. The place pointed at,
@@ -224,7 +252,7 @@ export function drawNames(
   context: CanvasRenderingContext2D,
   data: OverworldData,
   places: RegionPlace[],
-  look: { lit: Set<string>; px: number; party: XY | null; options: DrawOptions },
+  look: { lit: Set<string>; px: number; party: XY | null; words: Box[]; options: DrawOptions },
 ): DrawnNames {
   const tile = OVERWORLD_TILE;
   const { px, options } = look;
@@ -245,7 +273,7 @@ export function drawNames(
   const onScreen = (at: XY) =>
     at.x >= bounds.x && at.y >= bounds.y && at.x <= bounds.x + bounds.width && at.y <= bounds.y + bounds.height;
   const obstacles: Array<Box & { owner?: string }> = [
-    ...wordBoxes(context, data),
+    ...look.words,
     ...places.map((place) => {
       const at = centre(place.anchor);
       const radius = (place.parts.length ? DOT + 3 : DOT + 1) * px;

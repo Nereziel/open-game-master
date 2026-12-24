@@ -29,6 +29,7 @@
 // the readings the server kept (src/lib/dm/claims.ts answers a passage it has
 // read before from memory), so every passage a script holds is read.
 import http from "node:http";
+import { chatShapeErrors, unreadableCallArguments } from "./strict-chat-shape.mjs";
 import { answerItemLook, answerReader, isItemLook, isItemRead, isReaderRequest } from "./claims-reader.mjs";
 
 // The first words of the read that asks the players' words whether the party
@@ -38,6 +39,36 @@ const PARTING_PROMPT_START = "You read what the players at a tabletop RPG table 
 // The read of a turn for a pop scare (src/lib/dm/scare-judge.ts
 // SCARE_PROMPT_START), spelled here as the parting read's is.
 const SCARE_PROMPT_START = "You read one passage a horror tabletop game's narrator just told the players";
+// The session recap's reads (src/lib/dm/session-recap-logic.ts PART_SYSTEM,
+// partyRecapSystem, seatRecapSystem), spelled here as the others are. A
+// session ending starts them in the background, so they are answered apart
+// from a test's script.
+// The read of a player's words for whether they cast a spell the story told
+// with nothing behind it (src/lib/dm/cast-asked-logic.ts
+// CAST_ASKED_PROMPT_START), spelled here as the others are.
+const CAST_ASKED_PROMPT_START = "You read what a tabletop RPG player wrote for their own character and tell whether they cast one spell";
+const RECAP_PART_START = "You condense one part of a tabletop RPG session";
+const RECAP_PARTY_START = "Write the recap of session ";
+// A message put into a player's language (src/lib/story-translation-logic.ts
+// translationMessages), spelled here as the others are.
+const TRANSLATION_PROMPT_START = "You translate a tabletop RPG story for the players at one table.";
+const RECAP_SEAT_PATTERN = /^Write .+'s own recap of a tabletop RPG session/;
+
+export function isRecapRead(body) {
+  const system = String(body?.messages?.[0]?.content ?? "");
+  return system.startsWith(RECAP_PART_START) || system.startsWith(RECAP_PARTY_START) || RECAP_SEAT_PATTERN.test(system);
+}
+
+// What the recap reads answer when a test scripts none: a short recap in the
+// shape each read asks for.
+function defaultRecapAnswer(body) {
+  const system = String(body?.messages?.[0]?.content ?? "");
+  if (system.startsWith(RECAP_PART_START)) return "The party met at the inn and set out.";
+  if (system.startsWith(RECAP_PARTY_START)) {
+    return "WHERE WE LEFT OFF:\nThe party stands at the gate, deciding whether to enter.\nIN SHORT:\n- The party met at the inn.\n- They set out for the gate.\nTHE FULL STORY:\nThe party met at the inn and set out for the gate.";
+  }
+  return "WHAT YOU DID:\n- You led the way to the gate.\nTHE REST OF THE TABLE:\n- The others followed.";
+}
 
 // The AI's door into the engine: an AI turn and actor kind "ai", the way a
 // delegated turn or an AI share of an assisted session reaches it.
@@ -62,6 +93,12 @@ let callSeq = 0;
 export function call(name, args = {}) {
   callSeq += 1;
   return { id: `call_${name}_${callSeq}`, name, args };
+}
+
+// A call whose arguments are sent as this text, not as JSON of an object: a
+// call the reply cap cut inside its arguments, say.
+export function rawCall(name, raw) {
+  return { ...call(name), raw };
 }
 
 // One model reply: prose, tool calls, or both.
@@ -111,7 +148,19 @@ export async function settleQueue(campaignId, ms = 30_000) {
 // `share` of their JSON, each by name (not at all with ignoreTools), and it
 // counts four characters a token. model.counted lists the counting paths it
 // was asked; model.counts is the same object, for a test to change.
-export async function fakeModel({ slots = 0, counts = null } = {}) {
+//
+// It refuses what a strict backend refuses in a request's messages (a tool
+// message that answers no call, a call left unanswered: strict-chat-shape.mjs)
+// with a 400 that names the fault, as OpenAI does, so a turn that sends such
+// a shape fails in whichever suite drives it. The request is kept all the
+// same, and the faults are in model.shapeFaults. A permissive backend takes
+// those shapes, which is how one shipped (issue 1417). fakeModel({ strict:
+// false }) is such a backend, for a test whose model sends calls with no id.
+// Either kind answers 500, in llama-server's words, to a request whose
+// history holds a call with arguments that are no JSON (strict-chat-shape.mjs
+// unreadableCallArguments).
+export async function fakeModel({ slots = 0, counts = null, strict = true } = {}) {
+  const shapeFaults = [];
   const counted = [];
   let script = [];
   const slotLog = [];
@@ -128,8 +177,15 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
   const partingRequests = [];
   let wordScript = [];
   const wordRequests = [];
+  const proposalRequests = [];
+  let castAskedScript = [];
+  const castAskedRequests = [];
   let scareScript = [];
   const scareRequests = [];
+  let recapScript = [];
+  const recapRequests = [];
+  let translator = null;
+  const translationRequests = [];
   let partingGate = null;
   const fallback = reply({ text: "The moment settles, and the table waits on the next move." });
 
@@ -151,7 +207,7 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
           index,
           id: toolCall.id,
           type: "function",
-          function: { name: toolCall.name, arguments: JSON.stringify(toolCall.args) },
+          function: { name: toolCall.name, arguments: toolCall.raw ?? JSON.stringify(toolCall.args) },
         })),
       });
     }
@@ -175,6 +231,12 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(value));
     };
+    // As a llama-server that hosts several models does (router mode, which
+    // the desktop app's AI engine runs in): a request that names no model has
+    // no slots to go to.
+    if (!(req.method === "GET" ? url.searchParams.get("model") : body?.model)) {
+      return json(400, { error: { code: 400, message: "model name is missing from the request", type: "invalid_request_error" } });
+    }
     if (req.method === "GET" && url.pathname === "/props") {
       return json(200, { total_slots: slots, n_ctx: 65536 });
     }
@@ -250,7 +312,7 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
                     tool_calls: entry.calls.map((toolCall) => ({
                       id: toolCall.id,
                       type: "function",
-                      function: { name: toolCall.name, arguments: JSON.stringify(toolCall.args) },
+                      function: { name: toolCall.name, arguments: toolCall.raw ?? JSON.stringify(toolCall.args) },
                     })),
                   }
                 : {}),
@@ -303,12 +365,65 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
         res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(wordScript.shift()) } }] }));
         return;
       }
+      // The read of a player's words for a cast nothing paid for: not asked
+      // for, unless the test says with model.castAsked([...]).
+      if (String(body.messages?.[0]?.content ?? "").startsWith(CAST_ASKED_PROMPT_START)) {
+        castAskedRequests.push(body);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(castAskedScript.shift() ?? { casts: false, on: null }) } }] }));
+        return;
+      }
       // The read of a turn for a pop scare: no scare, unless the test says
       // what the reader saw with model.scares([...]).
       if (String(body.messages?.[0]?.content ?? "").startsWith(SCARE_PROMPT_START)) {
         scareRequests.push(body);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(scareScript.shift() ?? { scare: false, sound: "none", picture: "" }) } }] }));
+        return;
+      }
+      // The read of an ended session for the World tab's From play
+      // (src/lib/dm/session-proposals.ts): it proposes nothing, so a
+      // scripted turn's replies are never spent on it.
+      if (String(body.messages?.[0]?.content ?? "").startsWith("You read part of a tabletop game session")) {
+        proposalRequests.push(body);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "{}" } }] }));
+        return;
+      }
+      // The session recap's reads: a default recap, unless the test says what
+      // each read answers with model.recaps([...]) (text, or a failure()).
+      if (isRecapRead(body)) {
+        recapRequests.push(body);
+        const entry = recapScript.shift();
+        if (entry?.fail) {
+          res.writeHead(entry.fail.status, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: { message: entry.fail.message, type: "server_error" } }));
+          return;
+        }
+        const answer = typeof entry === "string" ? entry : defaultRecapAnswer(body);
+        if (body.stream) {
+          sse(res, reply({ text: answer }));
+          return;
+        }
+        completion(res, reply({ text: answer }));
+        return;
+      }
+      // A story message put into another language
+      // (src/lib/dm/story-translation.ts): marked with the language, unless
+      // the test says otherwise with model.translator((text, language) =>
+      // string, failure() or a promise of either).
+      if (String(body.messages?.[0]?.content ?? "").startsWith(TRANSLATION_PROMPT_START)) {
+        translationRequests.push(body);
+        const text = String(body.messages[1].content).replace(/^<text>\n|\n<\/text>$/g, "");
+        const language = / into ([^.]+)\./.exec(body.messages[0].content)[1];
+        Promise.resolve(translator ? translator(text, language) : `«${language}» ${text}`).then((answer) => {
+          if (answer?.fail) {
+            res.writeHead(answer.fail.status, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: { message: answer.fail.message, type: "server_error" } }));
+            return;
+          }
+          (body.stream ? sse : completion)(res, reply({ text: answer }));
+        });
         return;
       }
       if (isReaderRequest(body)) {
@@ -345,6 +460,25 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
       }
       requests.push(body);
       slotState.restarted = false;
+      // llama-server reads each call of the history back as JSON before it
+      // renders a template that takes arguments as an object, and answers a
+      // call that is none with a 500 in these words, strict or not.
+      const unread = unreadableCallArguments(body.messages);
+      if (unread.length) {
+        shapeFaults.push(...unread);
+        console.error(`[fake model] refused a request llama-server refuses: ${unread.join("; ")}`);
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { code: 500, message: "Failed to parse tool call arguments as JSON: [json.exception.parse_error.101] parse error at line 1, column 38: syntax error while parsing value - unexpected end of input; expected '\"'", type: "server_error" } }));
+        return;
+      }
+      const faults = strict ? chatShapeErrors(body.messages) : [];
+      if (faults.length) {
+        shapeFaults.push(...faults);
+        console.error(`[fake model] refused a request a strict backend refuses: ${faults.join("; ")}`);
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { message: `Invalid request: ${faults[0]}.`, type: "invalid_request_error" } }));
+        return;
+      }
       const entry = script[served] ?? fallback;
       served += 1;
       if (entry.fail) {
@@ -377,9 +511,11 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
 
   return {
     requests,
+    shapeFaults,
     counted,
     counts,
     readerRequests,
+    proposalRequests,
     // What the read for hand-offs answers, one list of item claims per read
     // (none once they run out), and the reads it was sent.
     itemRequests,
@@ -404,11 +540,31 @@ export async function fakeModel({ slots = 0, counts = null } = {}) {
     // line it wants read afresh differently.
     wordRequests,
     // What the pop scare read of each turn answers, in order.
+    // What the read of a player's words says of a cast nothing paid for:
+    // { casts, on } for each read, in order.
+    castAsked: (entries) => {
+      castAskedScript = [...entries];
+      castAskedRequests.length = 0;
+    },
+    castAskedRequests,
     scares: (entries) => {
       scareScript = [...entries];
       scareRequests.length = 0;
     },
     scareRequests,
+    // What the session recap's reads answer, in order (a string, or
+    // failure(status) for a read that fails), and the reads it was sent.
+    recapRequests,
+    recaps: (entries) => {
+      recapScript = [...entries];
+      recapRequests.length = 0;
+    },
+    // Who answers the story's translations, and the requests they were sent.
+    translationRequests,
+    translator: (answer) => {
+      translator = answer;
+      translationRequests.length = 0;
+    },
     words: (entries) => {
       wordScript = [...entries];
       wordRequests.length = 0;

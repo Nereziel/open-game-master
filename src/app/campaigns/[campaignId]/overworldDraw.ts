@@ -1,11 +1,16 @@
 import { skinForGenre, tileJitter, type OverworldTile, type XY } from "@/lib/overworld/logic";
+import type { DrawnPlaceState } from "@/app/campaigns/[campaignId]/placeStateDraw";
 import type { OverworldLabel, OverworldPath, PathKind } from "@/lib/overworld/features";
+import type { OverworldKingdoms } from "@/lib/overworld/kingdoms";
+import { drawKingdomLand, drawKingdomNames } from "@/app/campaigns/[campaignId]/kingdomDraw";
 import type { CrossingKind, RealmKind } from "@/lib/realms/realm-logic";
 import type { RealmEntry, RealmExit } from "@/lib/realms/realm-screen-logic";
 import {
+  dotBoxes,
   drawNames,
   drawPlaceMarks,
   OVERWORLD_TILE,
+  wordBoxes,
   type DrawnNames,
 } from "@/app/campaigns/[campaignId]/regionPlaces";
 
@@ -32,6 +37,9 @@ export type OverworldLocation = {
   // an older server, where a name can still file a place under another.
   parentName?: string | null;
   anchor: { x: number; y: number } | null;
+  // Kept off the players' map until the party gets there
+  // (src/lib/overworld/place-visibility.ts). Sent to the GM's seat only.
+  hidden?: boolean;
 };
 
 export type OverworldData = {
@@ -40,11 +48,13 @@ export type OverworldData = {
     width: number;
     height: number;
     terrain: string;
-    pins: Array<{ id: string; x: number; y: number; label: string }>;
+    pins: Array<{ id: string; x: number; y: number; label: string; hidden?: boolean }>;
     partyXy: { x: number; y: number } | null;
     params: Record<string, number>;
     paths: OverworldPath[];
     labels: OverworldLabel[];
+    // Whose land is whose (issue 1590). Absent from an older host.
+    kingdoms?: OverworldKingdoms;
     backdropPath: string;
     notes?: string;
   };
@@ -87,6 +97,9 @@ export type DrawOptions = {
   // The ways to other realms, and the one last chosen.
   exits?: DrawnExit[];
   chosenExitId?: string | null;
+  // What has happened to the places on it, by location id (the living
+  // world, placeStateDraw.ts), as this seat may know it.
+  placeStates?: Record<string, DrawnPlaceState>;
 };
 
 const EXIT_COLOURS: Record<CrossingKind, string> = {
@@ -242,6 +255,8 @@ export function drawOverworld(
     }
   }
 
+  drawKingdomLand(context, data.map, tile);
+
   // Borders under rivers under roads: a road crossing a river reads as a
   // bridge, and a border is the faintest of the three.
   for (const kind of ["border", "river", "road"] as const) {
@@ -261,6 +276,10 @@ export function drawOverworld(
   const centre = (at: XY): XY => ({ x: at.x * tile + tile / 2, y: at.y * tile + tile / 2 });
   drawExitMarks(context, options.exits ?? [], px, options.chosenExitId ?? null);
 
+  const words = wordBoxes(context, data);
+  words.push(
+    ...drawKingdomNames(context, data.map, tile, { px, taken: [...words, ...dotBoxes(places, px)], all: Boolean(options.allNames) }),
+  );
   drawLabels(context, data.map.labels ?? [], tile);
 
   // The party marker, on top of every dot: a party between two places has
@@ -279,7 +298,7 @@ export function drawOverworld(
     context.stroke();
   }
 
-  return drawNames(context, data, places, { lit, px, party, options });
+  return drawNames(context, data, places, { lit, px, party, words, options });
 }
 
 // The whole map at one tile per OVERWORLD_TILE pixels, as a PNG. Drawn from

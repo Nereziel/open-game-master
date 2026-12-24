@@ -42,7 +42,8 @@ const { createSheet, getSheetById } = await import("../src/lib/db/sheets.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
 const { insertCampaignMessage, listRecentMessages } = await import("../src/lib/db/messages.ts");
 const { getDmTurn } = await import("../src/lib/db/dm-turns.ts");
-const { startDmTurn, dmTurnToolCatalogue, MAX_MODEL_CALLS } = await import("../src/lib/dm/turn.ts");
+const { startDmTurn, MAX_MODEL_CALLS } = await import("../src/lib/dm/turn.ts");
+const { dmTurnToolCatalogue } = await import("../src/lib/dm/turn-tools.ts");
 
 const NARRATION = "Bram's shortsword is still too far away; the ragged bandit stands well beyond reach.";
 const PASSAGE = "The Archmage's eyes flare, a spark of humor dancing in the blue light. It is a place of many doors. Choose yours wisely, Master Flamefinger. Even a scholar must know when to put down the book and pick up a glass of wine.";
@@ -180,6 +181,9 @@ const askLines = () => `characterIds: ["${sheetId}"]\nprompt: "${QUESTION}"`;
 const SECRET = "A cold voice in your blood whispers your true name.";
 const invokeDamageText = () =>
   `<invoke name="mcp__odm__apply_damage">\n<parameter name="characterId">${sheetId}</parameter>\n<parameter name="amount">5</parameter>\n</invoke>`;
+// Gemma's own format for a call, in its control tokens (issue 1581).
+const tokenGoldText = () =>
+  `<|tool_call>call:modify_gold{characterId:<|"|>${sheetId}<|"|>,delta:3,reason:<|"|>Found in the box.<|"|>}<tool_call|>`;
 const server = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (chunk) => chunks.push(chunk));
@@ -214,6 +218,11 @@ const server = http.createServer((req, res) => {
       sse(res, [{ content: invokeDamageText() }]);
     } else if (reply === "narrate-invoke-damage") {
       sse(res, [{ content: `${NARRATION}\n\n${invokeDamageText()}` }]);
+    } else if (reply === "token-gold") {
+      const block = tokenGoldText();
+      sse(res, [{ content: block.slice(0, 6) }, { content: block.slice(6) }]);
+    } else if (reply === "narrate-token-gold") {
+      sse(res, [{ content: `${NARRATION}\n\n${tokenGoldText()}` }]);
     } else if (reply === "lines-ask") {
       sse(res, [{ content: askLines() }]);
     } else if (reply === "narrate-lines-ask") {
@@ -387,15 +396,21 @@ assert.equal(lastLoop.text, PASSAGE, "the last call's first copy is the narratio
 assert.equal(haltNoticeOf(lastLoop), undefined);
 console.log("ok: a forced last call that loops keeps its first copy as the narration");
 
-// A loop in the rescue's hidden reasoning leaves nothing to keep, so the
-// turn must remain retryable.
-const thoughtLoop = await run("Repeating rescue reasoning", ["empty", "empty", "repeat-reasoning"]);
+// A loop in the rescue's hidden reasoning is asked again before anything
+// halts: a fresh ask rarely loops (Qwen3.6-35B, play-test 2026-12-19).
+const thoughtOnce = await run("Rescue reasoning loops once", ["empty", "empty", "repeat-reasoning", "narrate"]);
+assert.equal(thoughtOnce.text, NARRATION, "the fresh ask narrates the turn");
+assert.equal(haltNoticeOf(thoughtOnce), undefined, "one reasoning loop halts nothing");
+assert.equal(thoughtOnce.calls, 4, "the looping call was asked once more");
+// A loop that comes back on every ask leaves nothing to keep, so the turn
+// must remain retryable.
+const thoughtLoop = await run("Repeating rescue reasoning", ["empty", "empty", "repeat-reasoning", "repeat-reasoning", "repeat-reasoning"]);
 const haltNotice = haltNoticeOf(thoughtLoop);
-assert.ok(haltNotice, "a rescue whose reasoning loops posts a clear halt notice");
+assert.ok(haltNotice, "a rescue whose reasoning keeps looping posts a clear halt notice");
 assert.equal(getDmTurn(haltNotice.dmTurnId)?.status, "failed", "the interrupted turn remains retryable");
 assert.equal(thoughtLoop.text, "", "nothing is persisted as successful narration");
-assert.equal(thoughtLoop.calls, 3, "a repeating rescue does not start another model call");
-console.log("ok: a reasoning loop in the tools-closed rescue halts the turn for retry");
+assert.equal(thoughtLoop.calls, 4, "the rescue, which does not think, is asked again once");
+console.log("ok: a reasoning loop in the tools-closed rescue is asked again, and halts the turn for retry when it keeps looping");
 
 // A call to a tool that does not exist, with no prose: told so, then narrated.
 const unknown = await run("Unknown tool only", ["unknown-tool", "narrate"]);
@@ -472,6 +487,32 @@ const qwenStray = await run("Qwen unknown tool alone", ["qwen-unknown", "narrate
 assert.equal(qwenStray.text, NARRATION, `expected narration, got: ${qwenStray.text}`);
 assert.equal(qwenStray.calls, 2);
 console.log("ok: a reply that is only a call to no known tool in the XML dialect is asked again");
+
+// Issue 1581: a call in the model's control tokens. Mid-turn it runs, as the
+// same call read by the server would.
+const tokenGold = await run("Token call alone", ["token-gold", "narrate"]);
+assert.equal(tokenGold.text, NARRATION, `expected narration, got: ${tokenGold.text}`);
+assert.equal(tokenGold.calls, 2);
+assert.equal(toolResults(tokenGold.requests[1]).get("xml-salvaged-0")?.error, undefined);
+assert.equal(getSheetById(sheetId).gold, 3, "the gold was handed over");
+console.log("ok: a call in control tokens runs mid-turn and is narrated");
+
+// On the forced last call it cannot run. The narration is asked for with the
+// tools closed, and once more with none when that leaks the call again.
+const unknowns = Array(MAX_MODEL_CALLS - 1).fill("unknown-tool");
+const tokenLast = await run("Token call on the last call", [...unknowns, "token-gold", "token-gold", "narrate"]);
+assert.equal(tokenLast.requests[MAX_MODEL_CALLS - 1].tool_choice, "none", "the leak was on the forced last call");
+assert.equal(tokenLast.text, NARRATION, `expected narration, got: ${tokenLast.text}`);
+assert.equal(tokenLast.calls, MAX_MODEL_CALLS + 2);
+assert.ok(tokenLast.requests[MAX_MODEL_CALLS].tools?.length, "the first ask keeps the turn's tools");
+assert.equal(tokenLast.requests[MAX_MODEL_CALLS + 1].tools, undefined, "the second offers none");
+assert.equal(getSheetById(sheetId).gold, 0, "a call leaked with the tools closed never runs");
+console.log("ok: a call in control tokens on the last call is dropped and the turn is narrated");
+
+const tokenBeside = await run("Token call beside the last narration", [...unknowns, "narrate-token-gold"]);
+assert.equal(tokenBeside.text, NARRATION, `expected clean prose, got: ${tokenBeside.text}`);
+assert.equal(tokenBeside.calls, MAX_MODEL_CALLS, "narration was already there; no extra call");
+console.log("ok: a call in control tokens beside the last narration is cut from it");
 
 server.close();
 removeTempDir(dir);

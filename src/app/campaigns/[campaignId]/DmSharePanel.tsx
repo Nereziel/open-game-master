@@ -1,7 +1,7 @@
 "use client";
 
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Download, Loader2, Package } from "lucide-react";
+import { BookOpen, Download, FileOutput, Loader2, Package } from "lucide-react";
 import { useState } from "react";
 import { ui } from "@/lib/ui";
 import { SectionHead } from "@/components/ui/SectionHead";
@@ -10,8 +10,10 @@ import { UnofficialPackNotice } from "@/components/UnofficialPackNotice";
 import { BUNDLE_KIND_LABELS } from "@/lib/workshop/bundle";
 import { slugOf } from "@/lib/language/text-logic";
 import type { PackOmission } from "@/lib/workshop/to-pack";
-import { useT } from "@/lib/locale";
+import { useLocale, useT } from "@/lib/locale";
+import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { OmissionReport } from "@/app/workshop/plugin/OmissionReport";
+import { ExportDialog } from "@/app/workshop/export/ExportDialog";
 
 // Handing a workshop to somebody else.
 //
@@ -40,6 +42,10 @@ function fileStem(name: string): string {
 
 export function DmSharePanel({ campaignId }: { campaignId: string }) {
   const t = useT();
+  const locale = useLocale();
+  const offersBook = hostOffers(useCapabilities(), "adventureBook");
+  const [bookNote, setBookNote] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [name, setName] = useState("");
   const [blurb, setBlurb] = useState("");
   const [author, setAuthor] = useState("");
@@ -56,7 +62,8 @@ export function DmSharePanel({ campaignId }: { campaignId: string }) {
   // Your shelf (hand-built monsters, homebrew items, spells and options):
   // all of it, or only what this workshop uses; and what the export said.
   const [shelfScope, setShelfScope] = useState<"all" | "used">("all");
-  const [shelf, setShelf] = useState<{ included: string[]; unused: string[]; missing: string[] } | null>(null);
+  // `private` and `drafted`: absent from a host older than provenance.
+  const [shelf, setShelf] = useState<{ included: string[]; unused: string[]; missing: string[]; private?: string[]; drafted?: string[] } | null>(null);
 
   const manifest = {
     name: name.trim(),
@@ -113,6 +120,38 @@ export function DmSharePanel({ campaignId }: { campaignId: string }) {
         return;
       }
       download(`${fileStem(manifest.name)}.world-pack.json`, data.draft);
+    } catch (thrown) {
+      setError(thrown instanceof Error ? thrown.message : t("That could not be built.", { context: "share.error.build" }));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  // The workshop as a PDF to read, print and hand to anybody, laid out like
+  // a published adventure (src/lib/book). Set in the browser, so the host
+  // only reads the workshop.
+  async function exportBook() {
+    setBusy("book");
+    setError("");
+    setLeft(null);
+    setCounts(null);
+    setShelf(null);
+    setWarnings([]);
+    setBookNote("");
+    try {
+      const { downloadAdventureBook } = await import("@/lib/book/book-download");
+      const result = await downloadAdventureBook({
+        campaignId,
+        manifest,
+        t,
+        locale,
+        fallbackError: t("That could not be built.", { context: "share.error.build" }),
+      });
+      setBookNote(
+        result.skippedImages
+          ? t("Your book is downloading. {count} pictures stayed out: missing on disk or over the size caps.", { count: result.skippedImages })
+          : t("Your book is downloading."),
+      );
     } catch (thrown) {
       setError(thrown instanceof Error ? thrown.message : t("That could not be built.", { context: "share.error.build" }));
     } finally {
@@ -251,7 +290,31 @@ export function DmSharePanel({ campaignId }: { campaignId: string }) {
           )}
           {t("Compile a world pack")}
         </button>
+        {offersBook ? (
+          <button
+            type="button"
+            onClick={() => void exportBook()}
+            disabled={!ready || Boolean(busy)}
+            aria-busy={busy === "book"}
+            className={ui.btnSecondary}
+          >
+            {busy === "book" ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+            {t("Download a PDF book")}
+          </button>
+        ) : null}
+        {/* The shelf's creatures, spells, items and feats in another tool's files. */}
+        <button type="button" onClick={() => setExporting(true)} className={ui.btnSecondary} data-testid="share-export">
+          <FileOutput className="size-4" aria-hidden="true" />
+          {t("Export for another tool")}
+        </button>
       </div>
+      {exporting ? <ExportDialog open onOpenChange={setExporting} preselect={() => true} title={name.trim()} author={author.trim()} /> : null}
+      {offersBook ? (
+        <p className="mt-2 text-xs text-stone-500">
+          {t("The PDF book lays this workshop out like a published adventure, with its pictures: a cover, the story as numbered scenes, the cast, handouts, tables, every creature's statistics, pregens and maps. Anyone can read or print it without this app.")}
+        </p>
+      ) : null}
+      {bookNote ? <p className="reveal mt-2 text-sm text-emerald-300" role="status">{bookNote}</p> : null}
       {!ready ? (
         <p className="reveal mt-2 text-xs text-stone-500">
           {t("A name, a line about it and what it is inspired by are required before it can leave.")}
@@ -290,6 +353,16 @@ export function DmSharePanel({ campaignId }: { campaignId: string }) {
           {shelf.missing.length ? (
             <p className="text-amber-300">
               {t("Named by its Cast, fights, roll tables, shops or Homebrew but found nowhere, here or in the books: {names}. The importer's table will not find them either.", { names: shelf.missing.join(", ") })}
+            </p>
+          ) : null}
+          {shelf.private?.length ? (
+            <p className="live-in text-amber-200/90" data-testid="bundle-private">
+              {t("Brought in with no known licence, so this bundle is for your own use and cannot become a world pack: {names}. Pick their licence under Credit and licence to share them.", { names: shelf.private.join(", ") })}
+            </p>
+          ) : null}
+          {shelf.drafted?.length ? (
+            <p className="live-in" data-testid="bundle-drafted">
+              {t("A model wrote part of: {names}. The bundle says so on each.", { names: shelf.drafted.join(", ") })}
             </p>
           ) : null}
         </div>

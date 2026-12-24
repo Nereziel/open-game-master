@@ -1,4 +1,5 @@
 import { studiedRecords } from "@/lib/srd/studied-books";
+import { actionDoorRefusal } from "@/lib/dm/feature-action-doors";
 import { componentWorthFor } from "@/lib/dm/component-worth";
 import { ABILITIES } from "@/lib/schemas/abilities";
 import { markPaidOption } from "@/lib/dm/mt-srd-metamagic";
@@ -41,6 +42,7 @@ import { capacityProblem } from "@/lib/dm/load-rules";
 import {
   addCopper,
   coinMove,
+  otherCoinCounted,
   COPPER_PER_GOLD,
   formatPrice,
   formatPurse,
@@ -75,6 +77,7 @@ import { castSpell } from "@/lib/dm/cast-guard";
 import { characterCallUnasked } from "@/lib/dm/player-word";
 import { ZONE_ARGS, zoneArgsSchema, zonePlacement } from "@/lib/dm/zone-args";
 import { castHealingSpell } from "@/lib/dm/heal-spell";
+import { NPC_CAST } from "@/lib/dm/cast-redirect";
 import { healPet } from "@/lib/dm/pet-heal";
 import { spendWardDice } from "@/lib/dm/ar-ws-bastion";
 import { listedCalls, listRefusal, oneCasting, PART_LISTS, partsResult, type OneCasting } from "@/lib/dm/action-parts-logic";
@@ -117,6 +120,7 @@ import { applyDamageTool, clearConditionTool, setConditionTool } from "@/lib/dm/
 import { searchSpells, spellFactsFor, spellNameMatches, spellSchoolFor } from "@/lib/content";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
 import { featFactsFor } from "@/lib/characters/catalog";
+import { withGifts } from "@/lib/characters/extra-feats";
 import { heldFeatSpellNames } from "@/lib/srd/feat-spells";
 import { suggestedSpellCount } from "@/lib/content/mechanics";
 import { abilityMod } from "@/lib/srd";
@@ -129,14 +133,14 @@ import { subclassSpellsFor } from "@/lib/srd/features";
 import { waypointProperty } from "@/lib/dm/waypoint-logic";
 import { badArguments, invalidArguments, toolError, type ToolError, type ToolResult } from "@/lib/dm/tool-errors";
 import { worthProblem } from "@/lib/dm/trade-value";
-import { findCarriedItem, notCarried, sentItemTags, srdNameFor } from "@/lib/dm/item-logic";
+import { coinGrantProblem, findCarriedItem, notCarried, sentItemTags, srdNameFor } from "@/lib/dm/item-logic";
 import { lightCarriedLight } from "@/lib/dm/light-timers";
 import { isTableGearName } from "@/lib/db/homebrew";
 import { freeSlotsLine, spentSlotRefusal } from "@/lib/dm/cast-rules";
 import { textKey } from "@/lib/language/text-logic";
 import { ITEM_TAGS } from "@/lib/schemas/item-tags";
 import { holdsFeature, isConditionNamed, isNamed, nameChoice } from "@/lib/srd/feature-names";
-import { unknownSheetRef } from "@/lib/dm/rolls";
+import { resolveSheetRef, unknownSheetRef } from "@/lib/dm/rolls";
 import { swallowCoverError } from "@/lib/dm/swallow";
 import { classWords } from "@/lib/sheet-words";
 import { healCeiling } from "@/lib/dm/afflictions";
@@ -359,7 +363,7 @@ export const mutationTools: ToolDef[] = [
   ...resourceTools,
   setConditionTool,
   clearConditionTool,
-  tool("use_spell_slot", "Cast a spell that no other tool resolves (a utility spell, a summoning, a ritual): the server spends the slot and tracks concentration. It checks the caster can cast it now and spends the slot, the casting time and any costly material; a new concentration spell ends the previous one. A spell that leaves an area on the battle map with nobody caught in it yet (Fog Cloud, Darkness, Silence, Spike Growth, Web, a Wall of Stone or Fire) is laid there (atX), and the server applies the area from then on until it ends.", {
+  tool("use_spell_slot", "Cast a spell that no other tool resolves (a utility spell, a summoning, a ritual, healing or a buff on someone with no sheet: onNpc): the server spends the slot and tracks concentration. It checks the caster can cast it now and spends the slot, the casting time and any costly material; a new concentration spell ends the previous one. A spell that leaves an area on the battle map with nobody caught in it yet (Fog Cloud, Darkness, Silence, Spike Growth, Web, a Wall of Stone or Fire) is laid there (atX), and the server applies the area from then on until it ends.", {
     level: { type: "integer", minimum: 1, maximum: 9, description: "The slot level it is cast from, for a higher one; omit for the spell's own (a warlock's pact slot)." },
     spell: { type: "string", description: "Exact name of the spell being cast, from the character's spell list." },
     ritual: {
@@ -381,6 +385,10 @@ export const mutationTools: ToolDef[] = [
       description: "A Ring of Spell Storing, to cast the spell into it, with no effect until the wearer casts it.",
     },
     storeInCharacterId: { type: "string", description: "Who carries that ring, if not the caster." },
+    onNpc: {
+      type: "string",
+      description: "Someone with no sheet a healing spell or a buff is cast on (a villager, a stray dog), by name.",
+    },
     storedBy: {
       type: "string",
       description: "An NPC caster's name, for a ring found full too. characterId then only carries the ring.",
@@ -488,6 +496,9 @@ const argsSchema = z.object({
   storeIn: z.string().max(80).optional(),
   storeInCharacterId: z.string().max(80).optional(),
   storedBy: z.string().max(80).optional(),
+  // use_spell_slot: who a healing spell or a buff lands on when they have no
+  // sheet for heal or cast_buff to write to (issue 1568).
+  onNpc: z.string().max(80).optional(),
   // use_spell_slot, internal: which cast tool is calling, and a check that
   // writes nothing (src/lib/dm/cast-guard.ts). Not in the tool schema.
   via: z.enum(["slot", "enemy", "buff", "aoe", "attack", "heal", "reaction"]).optional(),
@@ -651,6 +662,23 @@ export function castBarred(
   return typeof check.error === "string" ? toolError(check) : null;
 }
 
+// A whole-gold delta whose reason counts the same number in another coin is
+// that coin's amount, asked for again in the codes (currency.ts
+// otherCoinCounted): for the call, and for the offer made of it under
+// inventory approvals (offerArgsRefusal below).
+function goldInAnotherCoin(args: { delta?: unknown; coins?: unknown; reason?: unknown }, undone: string): ToolError | null {
+  const move = coinMove(args.delta, args.coins);
+  const amount = Math.abs(Number(args.delta) || 0);
+  const coin = String(args.coins ?? "").trim() || "problem" in move ? null : otherCoinCounted(args.reason, amount);
+  if (!coin || "problem" in move) {
+    return null;
+  }
+  return {
+    error: `modify_gold: delta counts whole gold pieces, but the reason counts ${amount} ${coin}. Send the amount as coins in their code instead, like "${move.copper < 0 ? "-" : "+"}${amount} ${coin}", or name the gold in the reason. ${undone}`,
+    retry: true,
+  };
+}
+
 // What applyDmMutation would refuse in a call stored to run later, before any
 // sheet is read: an offer under inventoryApprovals is replayed through it on
 // approval, and one made from arguments it refuses could never be accepted.
@@ -664,9 +692,18 @@ export function offerArgsRefusal(campaign: Campaign, toolName: string, input: un
     return invalidArguments("Invalid arguments. No offer was made.", parsed.error, input);
   }
   const args = parsed.data;
+  // A gold delta counted in another coin: offered, the player was shown
+  // "Give 3 gp" for three copper, and accepting it was refused.
+  if (toolName === "modify_gold") {
+    return goldInAnotherCoin(args, "No offer was made.");
+  }
   const name = (args.item ?? "").trim().slice(0, 80);
   if (!name || !(toolName === "grant_item" || (toolName === "purchase" && args.action === "buy"))) {
     return null;
+  }
+  const coin = toolName === "grant_item" ? coinGrantProblem(name, args.srdName, toolName) : null;
+  if (coin) {
+    return coin;
   }
   const listed = srdNameFor(args.srdName, toolName, name);
   if ("error" in listed) {
@@ -695,7 +732,7 @@ export function applyDmMutation(
   turn?: DmTurn,
   casting?: OneCasting,
 ): MutationOutcome {
-  return withActor(actorOfCall(toolName, rawArguments), () => dmMutation(campaign, turnId, toolName, rawArguments, sheets, sheetsById, turn, casting));
+  return withActor(actorOfCall(toolName, rawArguments, (ref) => resolveSheetRef(ref, sheets, sheetsById)?.id), () => dmMutation(campaign, turnId, toolName, rawArguments, sheets, sheetsById, turn, casting));
 }
 
 // Every creature one casting of a healing spell reaches, inside the one call
@@ -795,6 +832,21 @@ function dmMutation(
       ((args.item ?? "").trim() ? quantityProblem(args.qty, "party_award") : null);
     if (bounds) {
       return { result: bounds };
+    }
+    // A purse whose reason counts it in another coin, in all or for each of
+    // them, is that coin's (modify_gold's own check below, currency.ts
+    // otherCoinCounted): "gold: 3, the party finds 3 Kupfermünzen" paid
+    // three gold. Judged here, before the experience is handed out, and
+    // sent to modify_gold, since this call's purse is whole gold only.
+    const purse = Math.abs(args.gold ?? 0);
+    const counted = [purse, Math.trunc(purse / targets.length)].map((count) => ({ count, coin: otherCoinCounted(args.reason, count) })).find((entry) => entry.coin);
+    if (counted) {
+      return {
+        result: {
+          error: `party_award: gold counts whole gold pieces, but the reason counts ${counted.count} ${counted.coin}. Send that coin with modify_gold and coins in their code, like "${(args.gold ?? 0) < 0 ? "-" : "+"}${counted.count} ${counted.coin}", to each character who takes it, and send party_award again without gold for the rest; or name the gold in the reason. Nothing changed.`,
+          retry: true,
+        },
+      };
     }
     const awarded: string[] = [];
     // What a share's own call refused (a purse cap, a pack past capacity):
@@ -957,7 +1009,8 @@ function dmMutation(
 
   const sheet = resolve(args.characterId);
   if (!sheet) {
-    return { result: unknownSheetRef("characterId", args.characterId, sheets) };
+    const spellOnStranger = toolName === "heal" && Boolean(args.spell?.trim());
+    return { result: unknownSheetRef("characterId", args.characterId, sheets, spellOnStranger ? NPC_CAST : "") };
   }
 
   switch (toolName) {
@@ -1014,12 +1067,17 @@ function dmMutation(
       let amount = args.amount ?? 0;
       let healNote: string | null = null;
       const healSpell = (args.spell ?? "").trim();
+      // Whose healing it is, kept on the record for the healer's Tallies
+      // (src/lib/tallies-logic.ts): the spell's caster, or the healer named
+      // for healing that is no spell. Plain healing nobody gave names nobody.
+      let healerId: string | null = args.casterId ? (resolve(args.casterId)?.id ?? null) : null;
       if (healSpell) {
         const named = args.casterId ? resolve(args.casterId) : null;
         if (args.casterId && !named) {
           return { result: unknownSheetRef("casterId", args.casterId, sheets) };
         }
         const caster = named ?? sheet;
+        healerId = caster.id;
         // Everything a healing spell asks is asked before the slot is spent
         // (src/lib/dm/heal-spell.ts): its healing can be derived, the target
         // is in reach, the dead are reached only by a revival spell inside
@@ -1123,7 +1181,7 @@ function dmMutation(
         const beast = healMath(shape.beastHp, shape.beastMaxHp, Math.min(amount, 200));
         const patch: FullPatchSheetInput = { wildShape: { ...shape, beastHp: beast.currentHp } };
         patchSheet(target.id, patch);
-        audit(campaign, turnId, target, "heal", { amount, form: shape.form, beastHp: beast.currentHp }, reason, patch);
+        audit(campaign, turnId, target, "heal", { amount, restored: beast.currentHp - shape.beastHp, form: shape.form, beastHp: beast.currentHp, ...(healerId ? { by: healerId } : {}) }, reason, patch);
         publishSheet(campaign, target.id);
         return {
           result: {
@@ -1147,7 +1205,7 @@ function dmMutation(
       // A regained hit point ends a caltrops wound in patchSheet itself
       // (condition-logic.ts endedByRegain), whichever path healed.
       patchSheet(target.id, { currentHp: math.currentHp });
-      audit(campaign, turnId, target, "heal", { amount, newHp: math.currentHp }, reason, {
+      audit(campaign, turnId, target, "heal", { amount, restored, newHp: math.currentHp, ...(healerId ? { by: healerId } : {}) }, reason, {
         currentHp: math.currentHp,
       });
       publishSheet(campaign, target.id);
@@ -1195,6 +1253,10 @@ function dmMutation(
     case "modify_gold": {
       // Coins sent and unread are asked for again, never taken as the delta.
       const move = coinMove(args.delta, args.coins);
+      const otherCoin = goldInAnotherCoin(args, "Nothing changed.");
+      if (otherCoin) {
+        return { result: otherCoin };
+      }
       if ("problem" in move) {
         return { result: { error: `modify_gold: ${move.problem}. Nothing changed.`, retry: true } };
       }
@@ -1251,6 +1313,10 @@ function dmMutation(
       const badQty = quantityProblem(args.qty, "grant_item");
       if (badQty) {
         return { result: badQty };
+      }
+      const coin = coinGrantProblem(name, args.srdName, "grant_item");
+      if (coin) {
+        return { result: coin };
       }
       const listed = srdNameFor(args.srdName, "grant_item", name);
       if ("error" in listed) {
@@ -1535,6 +1601,12 @@ function dmMutation(
       const resourceName = (args.resource ?? "").trim();
       if (!resourceName) {
         return { result: { error: "use_resource needs a resource name.", retry: true } };
+      }
+      // A workshop feature's action, or the uses its actions spend: played
+      // through the spell tools (src/lib/dm/feature-action-doors.ts).
+      const actionDoor = actionDoorRefusal(sheet, resourceName);
+      if (actionDoor) {
+        return { result: actionDoor };
       }
       const target = args.targetCharacterId ? resolve(args.targetCharacterId) : sheet;
       if (!target) {
@@ -1984,8 +2056,8 @@ function dmMutation(
       // Everything else is a cast, and every cast goes through the one guard
       // (src/lib/dm/cast-guard.ts): who may cast, what they hold, what it
       // costs of the slots, the purse and the turn.
-      return {
-        result: castSpell(
+      const onNpc = (args.onNpc ?? "").trim();
+      const cast = castSpell(
           campaign,
           turnId,
           sheet,
@@ -2001,14 +2073,19 @@ function dmMutation(
             ...(args.units ? { units: args.units } : {}),
             ...(args.swapType ? { swapType: args.swapType } : {}),
             ...(args.revives ? { revives: args.revives } : {}),
-            ...(reason ? { reason } : {}),
+            ...(reason || onNpc ? { reason: reason || `${spell} on ${onNpc}` } : {}),
             ...zonePlacement(args),
           },
           {
-            record: (delta, patch) => audit(campaign, turnId, sheet, "use_spell_slot", delta, reason, patch),
+            record: (delta, patch) => audit(campaign, turnId, sheet, "use_spell_slot", onNpc ? { ...delta, target: onNpc } : delta, reason, patch),
             publish: () => publishSheet(campaign, sheet.id),
           },
-        ),
+        );
+      return {
+        result:
+          onNpc && typeof cast.error !== "string"
+            ? { ...cast, target: onNpc, onTarget: `${onNpc} has no sheet, so the server keeps no hit points or conditions of theirs: the spell is cast and paid, and you tell what it does for them, with no figure.` }
+            : cast,
       };
     }
     case "learn_spell": {
@@ -2450,7 +2527,17 @@ function dmMutation(
       // A Constitution, Tough or a hill dwarf's blood changed by the story
       // moves the maximum for every level held, and a level the GM sets
       // brings its hit points by the table's method (update-sheet-hp-logic.ts).
-      Object.assign(patch, storyEditHp(sheet, patch, { hpMethod: campaign.gameSettings.hpMethod, rollDie: defaultRng }) ?? {});
+      // A feat the story gives is a gift beyond what the level earned (issue
+      // 1542): it comes with what it fixes (training, Tough's hit points) and
+      // says it is extra, so the next improvement is still the player's. The
+      // hit points a feat moves are counted there, not here.
+      Object.assign(patch, storyEditHp(sheet, { ...patch, feats: undefined }, { hpMethod: campaign.gameSettings.hpMethod, rollDie: defaultRng }) ?? {});
+      const named = patch.maxHp !== undefined && changed.includes("maxHp") ? patch.maxHp : null;
+      const gifted = withGifts(sheet, patch, undefined, { by: "", campaignId: campaign.id });
+      // What the gift made of the list is what is written, never the list as
+      // it was sent: a name sent twice would sit on the sheet twice.
+      if (gifted.ok) delete patch.feats;
+      Object.assign(patch, gifted.ok ? gifted.patch : {}, named === null ? {} : { maxHp: named });
       patchSheet(sheet.id, patch);
       audit(
         campaign,

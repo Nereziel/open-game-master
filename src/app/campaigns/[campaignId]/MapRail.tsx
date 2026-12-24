@@ -55,9 +55,9 @@ function RailCell({
       />
       <Icon className={strip ? "size-[18px]" : "size-4"} />
       {strip ? (
-        <span className="font-mono text-[8px] uppercase tracking-wide">{entry.label}</span>
+        <span className="font-mono text-(length:--text-caps) uppercase tracking-wide">{entry.label}</span>
       ) : (
-        <span aria-hidden="true" className="absolute bottom-[3px] right-[4px] font-mono text-[7px] leading-none text-stone-600">
+        <span aria-hidden="true" className="absolute bottom-[3px] right-[4px] font-mono text-(length:--text-mark) leading-none text-stone-600">
           {entry.key}
         </span>
       )}
@@ -92,8 +92,8 @@ export function MapRail({
       className={cn(
         "flex shrink-0 border-stone-800 bg-stone-950/60",
         strip
-          ? "w-full items-center gap-1 overflow-x-auto border-t px-2 py-1 [scrollbar-width:none]"
-          : "w-[50px] flex-col items-center gap-0.5 overflow-y-auto border-r py-2 [scrollbar-width:none]",
+          ? "w-full items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-t px-2 py-1 [scrollbar-width:none]"
+          : "w-[50px] flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden overscroll-y-contain border-r py-2 [scrollbar-width:none]",
       )}
     >
       {GROUPS.map((group, index) => {
@@ -134,7 +134,7 @@ export function MapRail({
           )}
         >
           <Keyboard className={strip ? "size-[18px]" : "size-4"} />
-          {strip ? <span className="font-mono text-[8px] uppercase tracking-wide">Keys</span> : null}
+          {strip ? <span className="font-mono text-(length:--text-caps) uppercase tracking-wide">Keys</span> : null}
         </button>
       ) : null}
     </nav>

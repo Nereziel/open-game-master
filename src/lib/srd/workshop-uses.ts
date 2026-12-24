@@ -153,6 +153,15 @@ export function isWorkshopUseId(id: string): boolean {
   return id.startsWith(WORKSHOP_USE_PREFIX) && id.includes("__");
 }
 
+// The counter on a sheet that a feature of this name keeps, found by the tag
+// its id ends in: the browser has no table of the workshop's uses
+// (workshopUseOf reads the server's), and the id says whose it is.
+export function workshopUseIdOnSheet(resources: Readonly<Record<string, unknown>> | undefined, name: string): string | null {
+  const tag = workshopUseTag(name);
+  if (!tag) return null;
+  return Object.keys(resources ?? {}).find((id) => isWorkshopUseId(id) && id.slice(id.indexOf("__") + 2) === tag) ?? null;
+}
+
 // The uses an id carries, and the feature's name as the slug spells it (or
 // a plain label for a name the slug lost), or null for an id that is not one.
 export function workshopUseOfId(id: string): { name: string; use: Omit<WorkshopUse, "count"> } | null {
@@ -256,7 +265,7 @@ export function workshopUseName(id: string, holder: { features?: Array<{ name: s
 // ---- the table's workshop features with uses ----
 
 // A feature's uses at a table, with the entry it belongs to and the
-// feature's own name; the server registers the reader (src/lib/db/core.ts),
+// feature's own name; the server registers the reader (src/lib/db/sheet-resync.ts),
 // from the table's workshop species, classes, subclasses, feats and
 // backgrounds by the feature's lower-case name (src/lib/db/table-uses.ts).
 export type WorkshopUseEntry = { owner: EffectOwner; name: string; use: WorkshopUse };

@@ -58,7 +58,7 @@ export function LightDial({
           min={LIGHT_LIMITS.minRadius}
           max={LIGHT_LIMITS.maxRadius}
           value={value[side]}
-          readout={`${value[side] * TILE_FEET}ft`}
+          readout={t("{feet} ft", { feet: value[side] * TILE_FEET })}
           onChange={(radius) => {
             const light = { ...value, [side]: radius };
             // The dim ring can never sit inside the bright one.
@@ -129,8 +129,8 @@ export function PropDial({
   objects,
   ownSets = [],
 }: {
-  value: { name: string; kind: "prop" | "npc"; stamp?: string };
-  onChange: (next: { name: string; kind: "prop" | "npc"; stamp?: string }) => void;
+  value: { name: string; kind: "prop" | "npc"; stamp?: string; hidden?: boolean };
+  onChange: (next: { name: string; kind: "prop" | "npc"; stamp?: string; hidden?: boolean }) => void;
   count: number;
   // The cast, offered as a dropdown when the token is a bystander.
   npcNames?: readonly string[];
@@ -141,6 +141,9 @@ export function PropDial({
   const t = useT();
   const listId = useId();
   const suggest = value.kind === "npc" && npcNames.length > 0;
+  // A prop kept from the players until the GM shows it (scene.ts MapProp
+  // hidden); an older host drops the flag unread.
+  const hiding = hostOffers(useCapabilities(), "mapSecrets");
   return (
     <div className="space-y-2">
       <input
@@ -175,13 +178,20 @@ export function PropDial({
             onChange(
               object
                 ? { ...value, stamp: object.id, name: (object.label ?? object.id).slice(0, SCENE_LIMITS.propName) }
-                : { name: value.name, kind: value.kind },
+                : { name: value.name, kind: value.kind, ...(value.hidden ? { hidden: true } : {}) },
             )
           }
         />
       ) : null}
+      {hiding ? (
+        <label className="flex min-h-10 items-center gap-1.5 text-[11px] text-stone-300">
+          <Switch on={value.hidden === true} onChange={(hidden) => onChange({ ...value, hidden })} label={t("Only I see it")} />
+          {t("Only I see it")}
+        </label>
+      ) : null}
       <FinePrint>
         {t("Furniture and bystanders go on the table with the map as the GM's own tokens; nothing in the rules can target them. {placed} Up to {max}.", { placed: count ? t("{count} placed.", { count }) : "", max: SCENE_LIMITS.props })}
+        {value.hidden && hiding ? ` ${t("This one stays hidden from the players until you reveal it from its token.")}` : ""}
       </FinePrint>
     </div>
   );
@@ -264,7 +274,7 @@ export function AmbienceControls({
   const t = useT();
   return (
     <div className="space-y-1.5">
-      <p className="font-display text-[9px] uppercase tracking-[0.14em] text-stone-500">{t("What it sounds like")}</p>
+      <p className="font-display text-(length:--text-caps) uppercase tracking-[0.14em] text-stone-500">{t("What it sounds like")}</p>
       <Select
         value={value.bed}
         label={t("Ambient bed")}
@@ -327,7 +337,7 @@ export function OverlayControls({
 
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 font-display text-[9px] uppercase tracking-[0.14em] text-stone-500">
+      <p className="flex items-center gap-1.5 font-display text-(length:--text-caps) uppercase tracking-[0.14em] text-stone-500">
         <ImageIcon className="size-3.5" /> {t("Your own overlay")}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -392,6 +402,7 @@ export function DropDepthControl({
         label={t("Drop depth")}
         size="sm"
         suffix={t("ft")}
+        distance
         className="w-full"
       />
       <FinePrint>{t("Anyone who falls into the chasm takes {dice} and leaves the fight.", { dice: fallingDamageDice(feet) })}</FinePrint>

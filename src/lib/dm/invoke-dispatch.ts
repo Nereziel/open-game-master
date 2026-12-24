@@ -43,6 +43,8 @@ import { handlePlaySting, handleSetAmbience } from "@/lib/dm/ambience-tools";
 import { takeStartleSting } from "@/lib/dm/scare";
 import { handleDismount, handleMountUp } from "@/lib/dm/mount-tools";
 import { handleItemCall } from "@/lib/dm/gear-tool";
+import { handleHideOrReveal } from "@/lib/dm/board-secrets";
+import { handleShiftGround } from "@/lib/dm/shift-ground";
 import {
   handleDamageObject,
   handlePassTime,
@@ -59,15 +61,12 @@ import {
   handleTickObjective,
 } from "@/lib/dm/binder-tools";
 import { handleAdjustReputation, handleFactionNote } from "@/lib/dm/faction-tools";
+import { handleStoryMark } from "@/lib/dm/story-tool";
 import { handleBuyItem, handleHaggle, handleOpenShop, handleSellItem } from "@/lib/dm/shop-tools";
 import { handleGenerateSettlement } from "@/lib/dm/settlement-tools";
-import {
-  handleLocationCall,
-  handleRecordEvent,
-  handleRequestPlayerInput,
-  modelCallArguments,
-  oneCastingCall,
-} from "@/lib/dm/turn";
+import { handleLocationCall } from "@/lib/dm/turn-location";
+import { handleRecordEvent, handleRequestPlayerInput } from "@/lib/dm/turn-player-tools";
+import { modelCallArguments, oneCastingCall } from "@/lib/dm/turn-tools";
 import { imagesAvailable } from "@/lib/capabilities";
 import { imageProducerReady } from "@/lib/image-generate";
 import { handleGenerateImage } from "@/lib/dm/images";
@@ -350,6 +349,8 @@ function engineCall(
       return handleHaggle(campaign, rawArguments);
     case "faction_note":
       return handleFactionNote(campaign, rawArguments);
+    case "story_mark":
+      return handleStoryMark(campaign, rawArguments);
     case "party_stash":
       return handlePartyStash(campaign, rawArguments, sheets, sheetsById);
     case "set_effect":
@@ -372,6 +373,10 @@ function engineCall(
       return handleDismount(campaign, rawArguments, sheets, sheetsById, turn);
     case "handle_item":
       return handleItemCall(campaign, rawArguments, sheets, sheetsById, turn);
+    case "hide_or_reveal":
+      return handleHideOrReveal(campaign, rawArguments);
+    case "shift_ground":
+      return handleShiftGround(campaign, turn, rawArguments);
     case "damage_object":
       return handleDamageObject(rawArguments, campaign, turn);
     case "add_companion":

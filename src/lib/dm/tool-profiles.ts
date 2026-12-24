@@ -128,6 +128,7 @@ export type ToolGroupId =
   | "pets"
   | "relationships"
   | "picture"
+  | "secrets"
   | "core"
   | "fight";
 
@@ -158,7 +159,7 @@ export const TOOL_GROUPS: Record<ToolGroupId, { summary: string; tools: readonly
     tools: ["roll_treasure", "damage_object", "travel", "pass_time", "set_weather", "show_title"],
   },
   explore: { summary: "downtime, lifestyles, lifting, diseases, madness, poisons", tools: ["lift", "set_lifestyle", "downtime", "afflict"] },
-  binder: { summary: "handouts and the quest log", tools: ["show_handout", "dismiss_handout", "set_quest", "tick_objective"] },
+  binder: { summary: "handouts, the quest log, clues and clocks", tools: ["show_handout", "dismiss_handout", "set_quest", "tick_objective", "story_mark"] },
   factions: { summary: "faction standing and notes", tools: ["adjust_reputation", "faction_note"] },
   // Buying and selling is purchase, in the exploring core (issue #471).
   shop: { summary: "opening a shop and haggling over its prices", tools: ["open_shop", "haggle"] },
@@ -178,6 +179,9 @@ export const TOOL_GROUPS: Record<ToolGroupId, { summary: string; tools: readonly
   pets: { summary: "familiars, pets and animal companions", tools: ["summon_pet", "pet_attack", "dismiss_pet", "apply_damage"] },
   relationships: { summary: "bonds, romance and their endings", tools: ["relationship_beat", "romance_advance", "relationship_end", "relationship_scheme"] },
   picture: { summary: "a picture of the scene", tools: ["generate_image"] },
+  // Opened by itself while the board keeps something from the players
+  // (ProfileSignals.boardSecrets); one call away to hide something first.
+  secrets: { summary: "hiding or showing a creature, marker or secret door on the map, changing its ground", tools: ["hide_or_reveal", "shift_ground"] },
   // The cores, last so a tool another group names opens that group first
   // (groupOfTool). Every compact call offers them whole but the narrowest,
   // the essentials step of compactToolsThatFit (src/lib/dm/turn.ts), where
@@ -254,6 +258,9 @@ export type ProfileSignals = {
   advanceReady?: boolean;
   // A faction is in play (src/lib/dm/faction-attention.ts factionsInPlay).
   factions?: boolean;
+  // The board up keeps a creature, a marker or a secret door from the
+  // players (src/lib/dm/board-secrets.ts boardSecretsNow).
+  boardSecrets?: boolean;
   // The newest player lines at an English table, read for the English words
   // of ENGLISH_INTENT (none at another table), and the tool a card played
   // from the Hand names.
@@ -280,7 +287,7 @@ const ENGLISH_INTENT: Array<[ToolGroupId, RegExp]> = [
   ["gear", /\b(drops?|dropping|draws?|drawing|sheathes?|unsheathes?|stows?|shield|picks? up|swap(?:s|ped|ping)?|switch(?:es|ed|ing)?|(?:un)?equip(?:s|ped|ping)?|wield(?:s|ed|ing)?|put(?:s|ting)? away|(?:take|takes|taking|took) out|(?:hand|give)(?:s|ed)? (?:it|him|her|them|over|my|the|his|their))\b/i],
   ["relationships", /\b(romance|kiss|flirt|court|befriend|friendship)\b/i],
   ["pets", /\b(familiar|pet|animal companion)\b/i],
-  ["binder", /\b(quest|quests|handout|map of|letter|journal)\b/i],
+  ["binder", /\b(quest|quests|handout|map of|letter|journal|clue|clues)\b/i],
   ["factions", /\b(faction|guild|reputation)\b/i],
   ["effects", /\b(curse|cursed|blessing|boon)\b/i],
   ["scenes", /\b(chase|heist|infiltrat\w*)\b/i],
@@ -299,6 +306,7 @@ export function autoGroups(signals: ProfileSignals): Set<ToolGroupId> {
   if (signals.caster) groups.add("spells");
   if (signals.advanceReady) groups.add("relationships");
   if (signals.factions) groups.add("factions");
+  if (signals.boardSecrets) groups.add("secrets");
   const text = signals.englishPlayerText ?? "";
   for (const [group, pattern] of ENGLISH_INTENT) {
     if (pattern.test(text)) groups.add(group);

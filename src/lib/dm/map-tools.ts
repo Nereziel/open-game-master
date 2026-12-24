@@ -7,6 +7,9 @@ import { roadRaging } from "@/lib/dm/genre-gb-road-rage";
 import { readiedHeld } from "@/lib/dm/readied-kinds";
 import { boardLight } from "@/lib/dm/light-timers";
 import { getClock } from "@/lib/db/clock";
+import { effectiveAmbient } from "@/lib/battlemap/daylight";
+import type { AmbientLight } from "@/lib/battlemap/types";
+import { skyMomentOf } from "@/lib/dm/sun-logic";
 import { getDatabase } from "@/lib/db/core";
 import type { Campaign } from "@/lib/db/campaigns";
 import {
@@ -104,7 +107,9 @@ import { badArguments, toolError, type ToolError, type ToolResult } from "@/lib/
 import { echoStrikeFrom, moveEcho } from "@/lib/dm/mt-fb-echo";
 import { moveMind } from "@/lib/dm/scribe-mind";
 import { findNamed, textKey } from "@/lib/language/text-logic";
+import { pushedOnto } from "@/lib/battlemap/drop-logic";
 import { settleDrops } from "@/lib/dm/drops";
+import { landPush } from "@/lib/dm/push-landing";
 
 export { landTheFlightless } from "@/lib/dm/token-state";
 
@@ -123,10 +128,14 @@ export function publishBattleMapUpdate(campaignId: string) {
   publishEphemeral(campaignId, "battle_map_updated", {});
 }
 
-// The token fields for that light as the party steps onto the board: lit
-// now, or carried with the burn it has left (light-timers.ts boardLight).
-export function carriedLightFields(campaignId: string, sheet: CharacterSheet) {
-  return boardLight(campaignId, sheet, getClock(campaignId).instant);
+// The token fields for that light as the party steps onto `board`: lit now,
+// or carried with the burn it has left, and not lit where the board is
+// already bright, by the sky's hour and weather under the sky or by its own
+// light under a roof (light-timers.ts boardLight).
+export function carriedLightFields(campaignId: string, sheet: CharacterSheet, board: { ambient: AmbientLight; outdoors: boolean }) {
+  const clock = getClock(campaignId);
+  const bright = effectiveAmbient(board.ambient, board.outdoors, skyMomentOf(clock), clock.weather) === "bright";
+  return boardLight(campaignId, sheet, clock.instant, bright);
 }
 
 export function createBattleMapForEncounter(
@@ -150,6 +159,9 @@ export function createBattleMapForEncounter(
   // Rows on the party's side (the NPCs it travels with,
   // src/lib/dm/party-npcs-fight.ts): they stand among the party.
   allies: EncounterEnemy[] = [],
+  // Enemies whose tokens go down hidden from the players, written with the
+  // board so no seat is shown them first (start_encounter's hidden).
+  hiddenIds: ReadonlySet<string> = new Set(),
 ): { map: BattleMap; formation: string; distance?: string; building?: string } | null {
   const location = getCurrentLocation(campaign.id);
   const askedTiles = distanceFeet ? Math.max(1, Math.round(distanceFeet / TILE_FEET)) : undefined;
@@ -211,13 +223,14 @@ export function createBattleMapForEncounter(
         refId: sheet.id,
         name: sheet.name,
         spot: formation.spots.get(sheet.id) ?? partySpots[0],
-        ...carriedLightFields(campaign.id, sheet),
+        ...carriedLightFields(campaign.id, sheet, created),
       })),
       ...enemies.map((enemy, index) => ({
         kind: "enemy" as const,
         refId: enemy.id,
         name: enemy.displayName,
         spot: enemySpots[index],
+        ...(hiddenIds.has(enemy.id) ? { hidden: true } : {}),
       })),
       ...allies.flatMap((ally, index) => {
         const spot = allySpots[index] ?? partySpots[partySpots.length - 1];
@@ -779,7 +792,7 @@ export function handleMoveToken(
       publishBattleMapUpdate(campaign.id);
       releaseGrapplesOutOfReach(campaign);
       // Out over the drop, the rider falls (drops.ts).
-      const zoneEffects = [...(together ? [] : zonesAfterMove(campaign, encounter.id, { kind: "enemy", refId: rider.id }, from, walkedPart(way, out.at), {})), ...settleDrops(campaign)];
+      const zoneEffects = [...(together ? [] : zonesAfterMove(campaign, encounter.id, { kind: "enemy", refId: rider.id }, from, walkedPart(way, out.at), { forced: true })), ...settleDrops(campaign)];
       return {
         ok: true,
         name: moverName,
@@ -814,7 +827,7 @@ export function handleMoveToken(
       publishBattleMapUpdate(campaign.id);
       releaseGrapplesOutOfReach(campaign);
       const leashesEnded = afterMoveLeashes(campaign);
-      const zoneEffects = [...zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: rider.id }, from, walkedPart(way, out.at), {}), ...settleDrops(campaign)];
+      const zoneEffects = [...zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: rider.id }, from, walkedPart(way, out.at), { forced: true }), ...settleDrops(campaign)];
       return {
         ok: true,
         name: moverName,
@@ -832,7 +845,7 @@ export function handleMoveToken(
   // an enemy walking on its own keeps to the ground.
   const traits =
     resolved.kind === "enemy" && !args.forced
-      ? enemyMoveTraits(map.width, tokens, resolved.token, encounter.id)
+      ? enemyMoveTraits(map.width, tokens, allowance?.fly ? { ...resolved.token, movement: "fly" } : resolved.token, encounter.id)
       : withBrink(false);
   // A frightened or turned enemy takes a way that never comes nearer what
   // it fears, when there is one: the cheapest path stepped closer first, and
@@ -1047,7 +1060,7 @@ export function handleMoveToken(
   }
   // The spell areas walked (or pushed) into: their saves and damage (zone-triggers.ts).
   // The creature walking is the one that walked in: a mount under its rider, not the rider whose token it moves.
-  const zoneEffects = zonesAfterMove(campaign, encounter.id, { kind: resolved.token.kind, refId: moverId }, origin, walked, { careful });
+  const zoneEffects = zonesAfterMove(campaign, encounter.id, { kind: resolved.token.kind, refId: moverId }, origin, walked, { careful, forced: Boolean(args.forced) });
   // Who it came near, on record for what answers a creature moving up (move-near.ts).
   recordMovesNear(campaign.id, tokens, resolved.token, origin, walked);
   // An enemy entering an aura that asks once (Avenging Angel's aura of
@@ -1061,12 +1074,16 @@ export function handleMoveToken(
     addFound(map.id, walked.map((step) => tileIndex(map.width, step.x, step.y)));
   }
   zoneEffects.push(...settleDrops(campaign));
+  // Where it stands now: a web, a trap or a floor that opened may have ended
+  // the walk short of where it was going, and the storyteller plays on from
+  // the square named here. Off the board (down the drop), where it went over.
+  const stands = getTokenByRef(map.id, moverId) ?? landing;
   return {
     ok: true,
     name: moverName,
-    at: `(${landing.x},${landing.y})`,
+    at: `(${stands.x},${stands.y})`,
     ...(setDown.length ? { dragged: draggedWords(setDown) } : {}),
-    ...distancesFrom(tokens, resolved.token, landing),
+    ...distancesFrom(tokens, resolved.token, stands),
     ...(zoneEffects.length ? { zoneEffects } : {}),
     ...(leashesEnded.length ? { released: leashesEnded.join(" ") } : {}),
     ...(opportunity.length
@@ -1186,11 +1203,11 @@ function leavesSaddle(campaign: Campaign, rider: EncounterEnemy, at: { x: number
 // A creature a push or a pull carried out over the drop falls (drops.ts);
 // the lines ride on the result for the door that made the push to tell.
 type ForcedMove = { moved: true; at: { x: number; y: number }; fell?: string[] } | { moved: false; reason: string };
-function overTheEdge(campaign: Campaign, outcome: ForcedMove): ForcedMove {
+function overTheEdge(campaign: Campaign, outcome: ForcedMove, refId: string, from: { x: number; y: number }): ForcedMove {
   if (!outcome.moved) {
     return outcome;
   }
-  const fell = settleDrops(campaign);
+  const fell = landPush(campaign, refId, from);
   return fell.length ? { ...outcome, fell } : outcome;
 }
 
@@ -1239,8 +1256,11 @@ export function pushTokenAway(
   if (refused === "taken") {
     return { moved: false, reason: "someone stands behind it" };
   }
+  if (pushedOnto(map.terrain, map.width, map.height, target, at, saddle ? 1 : tokenFootprint(target)) === "wall") {
+    return { moved: false, reason: "it is down in the pit, and the pit's wall is behind it" };
+  }
   if (saddle) {
-    return overTheEdge(campaign, "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at));
+    return overTheEdge(campaign, "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at), targetRef, { x: target.x, y: target.y });
   }
   moveToken(target.id, at.x, at.y, target.movedThisRound);
   // The pair's token pushed with the pair on it (the mount was named) is a mount moved against its will (mount-moved.ts),
@@ -1259,7 +1279,7 @@ export function pushTokenAway(
   // holding them 5 feet back stayed grappled.
   releaseGrapplesOutOfReach(campaign);
   publishBattleMapUpdate(campaign.id);
-  return overTheEdge(campaign, { moved: true, at });
+  return overTheEdge(campaign, { moved: true, at }, targetRef, { x: target.x, y: target.y });
 }
 
 // A pull: the target goes one square straight toward whoever pulls it, and
@@ -1298,7 +1318,7 @@ export function pullTokenToward(
     return { moved: false, reason: "someone stands in the way" };
   }
   if (saddle) {
-    return overTheEdge(campaign, "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at));
+    return overTheEdge(campaign, "rider" in saddle ? leavesSaddle(campaign, saddle.rider, at) : characterLeavesSaddle(campaign, map, saddle.riderId, at), targetRef, { x: target.x, y: target.y });
   }
   moveToken(target.id, at.x, at.y, target.movedThisRound);
   // The pair's token pulled with the pair on it is a mount moved against its
@@ -1315,7 +1335,7 @@ export function pullTokenToward(
   // holding them 5 feet back stayed grappled.
   releaseGrapplesOutOfReach(campaign);
   publishBattleMapUpdate(campaign.id);
-  return overTheEdge(campaign, { moved: true, at });
+  return overTheEdge(campaign, { moved: true, at }, targetRef, { x: target.x, y: target.y });
 }
 
 // ---- spatial checks for pc_attack ----

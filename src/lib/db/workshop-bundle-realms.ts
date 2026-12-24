@@ -1,7 +1,8 @@
 import { getDatabase, parseJson } from "@/lib/db/core";
 import { createCrossing, createRealm, listRealms, updateRealm } from "@/lib/db/realms";
-import { normalizeOverworldParams } from "@/lib/overworld/logic";
+import { OVERWORLD_TERRAIN_PATTERN, normalizeOverworldParams } from "@/lib/overworld/logic";
 import { normalizeLabels as normalizeOverworldLabels, normalizePaths, normalizeSize } from "@/lib/overworld/features";
+import { normalizeKingdoms } from "@/lib/overworld/kingdoms";
 import { HOME_REALM, crossingKindOf, realmKindOf } from "@/lib/realms/realm-logic";
 import { dedupeName } from "@/lib/workshop/import";
 import { textKey } from "@/lib/language/text-logic";
@@ -39,6 +40,7 @@ export function regionForBundle(row: Row, locationIndex: Map<string, number>, lo
     pins: parseJson<unknown[]>(str(row.pins_json, "[]"), []),
     paths: parseJson<unknown[]>(str(row.paths_json, "[]"), []),
     labels: parseJson<unknown[]>(str(row.labels_json, "[]"), []),
+    kingdoms: parseJson<BundleRegion["kingdoms"]>(str(row.kingdoms_json) || "null", null),
     anchors: Object.entries(parseJson<Record<string, { x?: unknown; y?: unknown }>>(str(row.anchors_json, "{}"), {}))
       .map(([locationId, xy]) => ({
         location: locationIndex.get(locationId) ?? -1,
@@ -49,8 +51,6 @@ export function regionForBundle(row: Row, locationIndex: Map<string, number>, lo
     backdrop: loadImage(row.backdrop_path),
   };
 }
-
-const OVERWORLD_TILES = /^[wpfhms]*$/;
 
 // The region map. Its size is held to what the map tools accept, its
 // terrain to that size and to the tile alphabet, and everything drawn over
@@ -72,7 +72,7 @@ export function insertBundleOverworld(
     size.width !== region.width ||
     size.height !== region.height ||
     region.terrain.length !== size.width * size.height ||
-    !OVERWORLD_TILES.test(region.terrain)
+    !OVERWORLD_TERRAIN_PATTERN.test(region.terrain)
   ) {
     return false;
   }
@@ -84,7 +84,7 @@ export function insertBundleOverworld(
     }
   }
   const pins = region.pins.slice(0, 40).flatMap((raw) => {
-    const pin = (raw ?? {}) as { id?: unknown; x?: unknown; y?: unknown; label?: unknown };
+    const pin = (raw ?? {}) as { id?: unknown; x?: unknown; y?: unknown; label?: unknown; hidden?: unknown };
     const x = Math.round(Number(pin.x));
     const y = Math.round(Number(pin.y));
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
@@ -95,6 +95,8 @@ export function insertBundleOverworld(
       x: Math.min(size.width - 1, Math.max(0, x)),
       y: Math.min(size.height - 1, Math.max(0, y)),
       label: String(pin.label ?? "").slice(0, 60),
+      // A pin the author kept from the players stays kept (overworld.ts).
+      ...(pin.hidden === true ? { hidden: true as const } : {}),
     }];
   });
   const values = [
@@ -108,6 +110,7 @@ export function insertBundleOverworld(
     region.notes.slice(0, 4_000),
     JSON.stringify(normalizePaths(region.paths, size.width, size.height)),
     JSON.stringify(normalizeOverworldLabels(region.labels, size.width, size.height)),
+    region.kingdoms ? JSON.stringify(normalizeKingdoms(region.kingdoms, size.width, size.height)) : "",
     backdrop,
   ];
   if (realmId !== HOME_REALM) {
@@ -115,7 +118,7 @@ export function insertBundleOverworld(
       getDatabase()
         .prepare(
           `UPDATE realms SET seed = ?, width = ?, height = ?, terrain = ?, anchors_json = ?, pins_json = ?, params_json = ?,
-             party_xy_json = '', notes = ?, paths_json = ?, labels_json = ?, backdrop_path = ?, updated_at = ?
+             party_xy_json = '', notes = ?, paths_json = ?, labels_json = ?, kingdoms_json = ?, backdrop_path = ?, updated_at = ?
            WHERE campaign_id = ? AND id = ?`,
         )
         .run(...values, now, workshopId, realmId).changes > 0
@@ -125,8 +128,8 @@ export function insertBundleOverworld(
     .prepare(
       `INSERT OR REPLACE INTO overworld_maps
          (campaign_id, seed, width, height, terrain, anchors_json, pins_json, params_json,
-          party_xy_json, notes, paths_json, labels_json, backdrop_path, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
+          party_xy_json, notes, paths_json, labels_json, kingdoms_json, backdrop_path, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(workshopId, ...values, now, now);
   return true;

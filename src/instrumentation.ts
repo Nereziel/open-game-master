@@ -75,6 +75,16 @@ export async function register() {
         console.error("[dm] could not recover what the restart interrupted", error);
       }
 
+      // Session recaps go to a campaign's Discord channel when they are
+      // written, and a post Discord asked to wait for is tried again
+      // (src/lib/discord/recap-post.ts). A failure must not stop the server.
+      try {
+        const { ensureDiscordRecapPosts } = await import("@/lib/discord/recap-post");
+        ensureDiscordRecapPosts();
+      } catch (error) {
+        console.error("[discord] could not listen for session recaps", error);
+      }
+
       // Tables waiting for everyone lost their timers with the process
       // (src/lib/dm/table-wait.ts). The loop is loaded first so a deadline
       // that passed while the server was down can wake the DM.
@@ -86,6 +96,15 @@ export async function register() {
         console.error("[dm] could not re-arm the tables waiting for everyone", error);
       }
 
+      // A message told is translated for the players who read another
+      // language (src/lib/dm/story-translation.ts), also at a table whose
+      // screens stayed open over the restart and ask for no page.
+      try {
+        await import("@/lib/dm/story-translation");
+      } catch (error) {
+        console.error("[translation] the story will not be translated", error);
+      }
+
       // Agent run folders an earlier server left in the temp folder, with
       // their links to the admin's Codex sign-in (src/lib/harness/run-dir.ts).
       // A failure must not stop the server.
@@ -95,10 +114,6 @@ export async function register() {
       } catch (error) {
         console.error("[harness] could not sweep old run folders", error);
       }
-
-      // Event loop delay for the admin's metrics (src/lib/metrics.ts).
-      const { startProcessMetrics } = await import("@/lib/metrics");
-      startProcessMetrics();
 
       // Player decision webhooks, when the operator allowed receiver origins
       // in the environment or Admin > Player agents (src/lib/agents/webhooks.ts;
@@ -142,6 +157,13 @@ export async function register() {
       void import("@/lib/dm/lore-attachments")
         .then(({ rereadRulesAttachments }) => rereadRulesAttachments())
         .catch((error) => console.error("[lore] rules PDF re-read failed", error));
+
+      // A library that came from an older release's sound pack gets the
+      // sounds added since (src/lib/ambience/top-up.ts). Left running: a
+      // server with no way out to the internet starts all the same.
+      void Promise.all([import("@/lib/ambience/top-up"), import("../package.json")])
+        .then(([{ topUpAmbience }, { default: { version } }]) => topUpAmbience(version))
+        .catch((error) => console.error("[ambience] the new sounds could not be fetched; the next start tries again", error));
     }
   }
 }

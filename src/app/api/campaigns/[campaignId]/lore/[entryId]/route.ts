@@ -18,20 +18,26 @@ import { loreEntryBodySchema } from "@/lib/schemas/lore-entry";
 import { isUploadedImagePath, isUploadedPdfPath } from "@/lib/uploads";
 import { publishEphemeral } from "@/lib/events";
 import { recordsChanged } from "@/lib/workshop/record-events";
+import { LORE_PRIORITIES, normalizeLoreAliases, type LorePriority } from "@/lib/dm/lore-keys-logic";
+import { setLoreAliases } from "@/lib/db/world-forge";
+import { recordClash, recordSaved, takeBase } from "@/lib/workshop/record-guard";
+import { refOf } from "@/lib/worldforge/model";
+import { engineLine } from "@/lib/i18n/engine-lines";
+import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function requireEntry(campaignId: string, entryId: string) {
+async function requireEntry(campaignId: string, entryId: string, t: ReturnType<typeof requestT>) {
   const context = await requireStoryAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
   const entry = getLoreEntry(entryId);
   if (!entry || entry.campaignId !== campaignId) {
-    return Response.json({ error: "Lore entry not found." }, { status: 404 });
+    return Response.json({ error: t("Lore entry not found.") }, { status: 404 });
   }
-  return entry;
+  return { entry, user: context.user };
 }
 
 export async function PATCH(
@@ -39,14 +45,21 @@ export async function PATCH(
   { params }: { params: Promise<{ campaignId: string; entryId: string }> },
 ) {
   const { campaignId, entryId } = await params;
-  const entry = await requireEntry(campaignId, entryId);
-  if (entry instanceof Response) {
-    return entry;
+  const t = requestT(request);
+  const found = await requireEntry(campaignId, entryId, t);
+  if (found instanceof Response) {
+    return found;
   }
-  const parsed = loreEntryBodySchema.safeParse(await request.json().catch(() => ({})));
+  // In a shared workshop the entry is one WorldForge entry, held and judged
+  // under the same key its World tab page uses (src/lib/workshop/record-guard.ts).
+  const { base, rest } = takeBase(await request.json().catch(() => ({})));
+  const parsed = loreEntryBodySchema.safeParse(rest);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid lore entry." }, { status: 400 });
+    return Response.json({ error: t("Invalid lore entry.") }, { status: 400 });
   }
+  const { user } = found;
+  const clash = recordClash(campaignId, "world", refOf("lore", entryId), base, user.id, () => getLoreEntry(entryId));
+  if (clash) return clash;
   const raw = parsed.data;
   const patch: Parameters<typeof updateLoreEntry>[1] = {};
   if (WORLD_LORE_CATEGORIES.includes(raw.category as WorldLoreCategory)) {
@@ -59,7 +72,7 @@ export async function PATCH(
     // Refused with what would be lost, never cut (issue #302).
     const overflow = loreBodyOverflow(raw.body);
     if (overflow) {
-      return Response.json({ error: overflow }, { status: 400 });
+      return Response.json({ error: engineLine(overflow, t) }, { status: 400 });
     }
     patch.body = raw.body.trim().slice(0, LORE_BODY_MAX);
   }
@@ -78,7 +91,7 @@ export async function PATCH(
   }
   if (raw.imagePath !== undefined) {
     if (raw.imagePath !== "" && !isUploadedImagePath(raw.imagePath)) {
-      return Response.json({ error: "Not an uploaded file." }, { status: 400 });
+      return Response.json({ error: t("Not an uploaded file.") }, { status: 400 });
     }
     patch.imagePath = typeof raw.imagePath === "string" ? raw.imagePath : "";
   }
@@ -90,11 +103,18 @@ export async function PATCH(
   }
   if (raw.attachmentPath !== undefined) {
     if (raw.attachmentPath !== "" && !isUploadedPdfPath(raw.attachmentPath)) {
-      return Response.json({ error: "Not an uploaded PDF." }, { status: 400 });
+      return Response.json({ error: t("Not an uploaded PDF.") }, { status: 400 });
     }
     patch.attachmentPath = typeof raw.attachmentPath === "string" ? raw.attachmentPath : "";
   }
+  if (LORE_PRIORITIES.includes(raw.priority as LorePriority)) {
+    patch.priority = raw.priority as LorePriority;
+  }
   const updated = updateLoreEntry(entryId, patch);
+  if (raw.aliases !== undefined) {
+    setLoreAliases(campaignId, entryId, normalizeLoreAliases(raw.aliases));
+  }
+  if (updated) recordSaved(campaignId, "world", refOf("lore", entryId), user.id);
   if (updated && (patch.attachmentPath !== undefined || patch.tags !== undefined || patch.title !== undefined)) {
     void ingestLoreAttachment(updated).catch((error) => console.error("[lore] pdf ingest failed", error));
   }
@@ -106,11 +126,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ campaignId: string; entryId: string }> },
 ) {
   const { campaignId, entryId } = await params;
-  const entry = await requireEntry(campaignId, entryId);
+  const t = requestT(request);
+  const entry = await requireEntry(campaignId, entryId, t);
   if (entry instanceof Response) {
     return entry;
   }
