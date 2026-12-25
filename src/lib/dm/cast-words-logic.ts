@@ -27,6 +27,11 @@
 // Stems matched anywhere in a word, so compounds count ("Heilzauber",
 // "contresort", "hechizos").
 const STEMS: Partial<Record<string, readonly string[]>> = {
+  czech: [
+    "kouzl", "čar", "magi", "sesíl", "sesl", "zaklín", "rituál", "modlit", "modlí", "požehn", "božsk", "božstv", "arkán", "rún", "run",
+    "proklet", "léč", "uzdrav", "síla", "energ", "aur", "světl", "zář", "jiskr", "plamen", "duch", "myšlen", "vyvol", "zašep", "gest",
+    "symbol", "amulet", "hůl", "holí", "hůlk", "iluz", "neviditel", "telepat", "vidění", "ohn", "oheň", "blesk", "hrom", "mráz", "mraz", "svitk",
+  ],
   german: [
     "zauber", "spruch", "sprüch", "magi", "wirkt", "wirke", "gewirkt", "beschwör", "ritual", "gebet", "betet", "segen", "segn",
     "göttlich", "gottheit", "arkan", "rune", "formel", "fluch", "verfluch", "heil", "kraft", "energie", "aura", "leucht", "glüh",

@@ -418,6 +418,8 @@ for (const locale of ["fr", "es", "de", "zh", "tr", "ru", "cs"]) {
 
 // Czech is a reader language, including server rendering and browser negotiation.
 assert.equal(localeTag("cs"), "cs-CZ");
+assert.equal(localeOfTableLanguage("czech"), "cs");
+assert.equal(localeOfServerLanguage("czech"), "cs");
 assert.equal(localeFromAcceptLanguage("cs-CZ,en;q=0.8"), "cs");
 assert.equal(resolveLocale({ cookieHeader: "odm_locale=cs" }), "cs");
 assert.equal(translate("cs", "Cancel"), "Zrušit");

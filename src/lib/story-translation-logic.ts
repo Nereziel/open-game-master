@@ -60,8 +60,7 @@ function scriptOf(text: string): Script | null {
 }
 
 const scriptOfLanguage = (language: TableLanguage | null): Script => (language === null ? "han" : language === "russian" ? "cyrillic" : "latin");
-// Reader locales need not correspond to a table language. Czech uses Latin
-// script even though no Czech table stemmer is installed.
+// Reader locales need not correspond to a table language.
 const scriptOfLocale = (locale: Locale): Script => locale === "zh" ? "han" : locale === "ru" ? "cyrillic" : "latin";
 
 // Whether a player who reads `reader` wrote a line in it or in the table's

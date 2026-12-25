@@ -78,6 +78,9 @@ async function newCampaign(gameSettings) {
 await test("a new campaign plays in English unless it says otherwise", async () => {
   assert.equal(getCampaignById(await newCampaign({})).gameSettings.tableLanguage, "english");
   assert.equal(getCampaignById(await newCampaign({ tableLanguage: "italian" })).gameSettings.tableLanguage, "italian");
+  const czech = getCampaignById(await newCampaign({ tableLanguage: "czech" }));
+  assert.equal(czech.gameSettings.tableLanguage, "czech");
+  assert.match(buildDmSystem(czech, []), /TABLE LANGUAGE: The players read Czech/);
 });
 
 await test("a campaign stored before the setting existed reads as English", async () => {
@@ -120,6 +123,9 @@ await test("English has no directive; every other language names itself", () => 
   }
   // What the engine matches stays as it is, and the wording fits every prose
   // call, not only the DM turn's prompt with its GAME STATE.
+  const czech = languageDirective("czech");
+  assert.match(czech, /Write everything they will read in Czech/);
+  assert.match(czech, /CZECH PROSE/);
   const italian = languageDirective("italian");
   assert.match(italian, /every listed value and JSON key, written exactly as listed/);
   assert.match(italian, /English rules name/);

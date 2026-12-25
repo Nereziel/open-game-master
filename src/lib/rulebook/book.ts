@@ -140,7 +140,7 @@ function czechBook(): RulebookData {
 const books: Record<BookLocale, RulebookData> = { en: enBook, fr: merged(frData as RulebookData), es: merged(esData as RulebookData), de: merged(deData as RulebookData), zh: merged(zhData as RulebookData), tr: turkishBook(), ru: merged(ruData as RulebookData), cs: czechBook() };
 
 // A book's search stems as the language the book is written in.
-const INDEX_LANGUAGE: Record<BookLocale, TableLanguage> = { en: "english", fr: "french", es: "spanish", de: "german", zh: "english", tr: "turkish", ru: "russian", cs: "english" };
+const INDEX_LANGUAGE: Record<BookLocale, TableLanguage> = { en: "english", fr: "french", es: "spanish", de: "german", zh: "english", tr: "turkish", ru: "russian", cs: "czech" };
 
 // The rules a table reaches for in the middle of a session. Every anchor is
 // asserted to exist by scripts/test-rulebook.mjs. The labels are the

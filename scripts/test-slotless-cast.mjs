@@ -66,6 +66,8 @@ await test("A spell named as the table's language prints it, in any of its cases
   assert.equal(asked(["Cure Wounds"], "применяя заклинание Лечение ран", "russian"), false, "what the English name alone read");
   assert.equal(asked(["Magic Missile", "Волшебная стрела"], "Кастую Волшебную стрелу в гоблина.", "russian"), true);
   assert.equal(asked(["Protection from Evil and Good", "Защита от добра и зла"], "Накладываю Защиту от добра и зла на Кару.", "russian"), true, "an 'and' inside the name");
+  assert.equal(asked(["Fireball", "Ohnivá koule"], "Sesílám ohnivou kouli.", "czech"), true);
+  assert.equal(asked(["Fireball", "Ohnivá koule"], "Nesesílám ohnivou kouli.", "czech"), false);
   assert.equal(asked(["Bless", "Segen"], "Ich wirke Segen auf Kara.", "german"), true);
   assert.equal(asked(["Bless", "Kutsa"], "Kara'ya Kutsa büyüsünü yapıyorum.", "turkish"), true);
   for (const [name, line, language] of [
