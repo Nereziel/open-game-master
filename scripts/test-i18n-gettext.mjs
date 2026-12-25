@@ -430,9 +430,9 @@ for (const [count, text] of [[1, "1 předmět"], [3, "3 předměty"], [5, "5 př
   assert.equal(translatePlural("cs", "{count} item", "{count} items", { count }), text);
 }
 {
-  const { contentName, classFeatureName } = await import("../src/lib/content/names.ts");
+  const { contentName, classFeatureName, subclassName } = await import("../src/lib/content/names.ts");
   assert.equal(contentName("spells", "Fireball", "cs"), "Ohnivá koule");
-  assert.equal(contentName("magicitems", "Potion of Healing", "cs"), "Lektvar léčení");
+  assert.equal(contentName("magicitems", "Potion of Healing", "cs"), "Léčivý lektvar");
   const names = JSON.parse(fs.readFileSync(new URL("../src/lib/content/names-cs.json", import.meta.url), "utf8"));
   const book = JSON.parse(fs.readFileSync(new URL("../src/lib/rulebook/srd-5.1.json", import.meta.url), "utf8"));
   for (const [kind, table] of [["spell", "spells"], ["item", "magicitems"], ["monster", "monsters"]]) {
@@ -442,7 +442,16 @@ for (const [count, text] of [[1, "1 předmět"], [3, "3 předměty"], [5, "5 př
   }
   assert.equal(contentName("items", "Acid (vial)", "cs"), "Kyselina (lahvička)");
   assert.equal(contentName("weapons", "Longsword", "cs"), "Dlouhý meč");
+  assert.equal(contentName("armor", "Chain Mail", "cs"), "Drátěná zbroj");
+  assert.equal(contentName("armor", "Ring Mail", "cs"), "Kroužková zbroj");
+  assert.equal(contentName("weapons", "Flail", "cs"), "Řemdih");
+  assert.equal(contentName("weapons", "Morningstar", "cs"), "Kropáč");
+  assert.equal(contentName("magicitems", "Bag of Holding", "cs"), "Pytel beztíže");
   assert.equal(contentName("classes", "Wizard", "cs"), "Kouzelník");
+  assert.equal(subclassName("druid", "Circle of the Moon", "cs"), "Kruh měsíce");
+  assert.equal(contentName("feats", "Crossbow Expert", "cs"), "Expert na kuše");
+  assert.equal(contentName("spells", "Booming Blade", "cs"), "Hřmící čepel");
+  assert.equal(contentName("species", "Warforged", "cs"), "Válečný výtvor");
   assert.equal(contentName("spells", { name: "Fireball", source: "homebrew" }, "cs"), "Fireball");
   assert.equal(contentName("spells", "Untranslated spell", "cs"), "Untranslated spell");
   assert.equal(classFeatureName("fighter", "Second Wind", "cs"), "Druhý dech");

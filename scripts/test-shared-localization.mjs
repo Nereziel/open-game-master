@@ -119,3 +119,35 @@ assert.equal(pendingWords(en, { kind: "saving_throw", detail: "death", reason: "
 installCatalog(locale, empty);
 
 console.log("Shared localization: catalog replacement, counted diagnostics, locale isolation, provenance and canonical mechanics passed.");
+
+// Czech publication readers are source-qualified and leave mechanics alone.
+{
+  const { publicationCatalog } = await import("../src/lib/content/publication-catalogs.ts");
+  const { hasPublicationCatalog } = await import("../src/lib/content/publication-locales.ts");
+  const { readFileSync } = await import("node:fs");
+  const pack = JSON.parse(readFileSync(new URL("../src/lib/content/reading-cs/spells.json", import.meta.url), "utf8"));
+  assert.equal(hasPublicationCatalog("cs"), true);
+  const acid = {
+    source: "open5e", documentSlug: "wotc-srd", slug: "acid-arrow", name: "Acid Arrow",
+    data: {
+      desc: "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 acid damage immediately and 2d4 acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage and no damage at the end of its next turn.",
+      level: 2,
+    },
+  };
+  const reader = publicationCatalog("cs");
+  const translated = await reader.entry("spells", acid);
+  assert.equal(translated.data, acid.data);
+  assert.equal(contentReadingData(translated).desc, pack["wotc-srd:acid-arrow"].fields.find(f => f.path[0] === "desc").translated);
+  assert.equal(contentReadingData(translated).level, 2);
+  assert.equal(contentReadingData(await reader.entry("spells", { ...acid, source: "homebrew" })).desc, acid.data.desc);
+  const changed = { ...acid, data: { ...acid.data, desc: "Edited." } };
+  assert.equal(contentReadingData(await reader.entry("spells", changed)).desc, "Edited.");
+  const abolet = {
+    source: "open5e", documentSlug: "wotc-srd", slug: "aboleth", name: "Aboleth",
+    data: { special_abilities: [{ name: "Amphibious", desc: "The aboleth can breathe air and water." }], hit_points: 135 },
+  };
+  const [mechanical] = await reader.entries("monsters", [abolet], true, true);
+  assert.equal(mechanical.data, abolet.data);
+  assert.equal(contentReadingData(mechanical).special_abilities[0].name, "Obojživelnost");
+  assert.equal(contentReadingData(mechanical).hit_points, 135);
+}
