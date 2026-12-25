@@ -1,8 +1,13 @@
 import { hasPublicationCatalog, type PublicationLocale } from "./publication-locales";
-import type { publicationReaders } from "./published-text";
+import { publicationReaders } from "./published-text";
 import { russianEntries, russianEntry, russianFeatures } from "./russian-text";
 
 const catalogs: Record<PublicationLocale, ReturnType<typeof publicationReaders>> = {
+  cs: publicationReaders({
+    spells: () => import("./reading-cs/spells.json"),
+    items: () => import("./reading-cs/items.json"),
+    monsters: () => import("./reading-cs/monsters.json"),
+  }),
   ru: { entry: russianEntry, entries: russianEntries, features: russianFeatures },
 };
 
