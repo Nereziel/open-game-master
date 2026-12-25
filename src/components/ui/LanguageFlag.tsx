@@ -64,6 +64,13 @@ const FLAGS: Record<string, React.ReactNode> = {
   de: horizontal("#000", "#DD0000", "#FFCE00"),
   hu: horizontal("#CE2939", "#fff", "#477050"),
   nl: horizontal("#AE1C28", "#fff", "#21468B"),
+  cz: (
+    <>
+      <rect width="30" height="20" fill="#fff" />
+      <rect y="10" width="30" height="10" fill="#D7141A" />
+      <path d="M0 0L15 10L0 20Z" fill="#11457E" />
+    </>
+  ),
   ru: horizontal("#fff", "#0039A6", "#D52B1E"),
   id: (
     <>
@@ -119,7 +126,7 @@ function horizontal(a: string, b: string, c: string) {
 // The flag beside each language of the menus (Settings > Language): its own
 // code where a flag shares it (fr, es, de, tr), else the one named here.
 // English takes the same flag as the English table language.
-const LOCALE_FLAGS: Record<string, string> = { en: "gb", zh: "cn" };
+const LOCALE_FLAGS: Record<string, string> = { en: "gb", zh: "cn", cs: "cz" };
 
 // Decorative: the language's name always stands beside it.
 function Flag({ code, className }: { code: string; className?: string }) {

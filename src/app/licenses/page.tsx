@@ -108,6 +108,11 @@ export default function LicensesPage() {
           5.1’in Türkçe çevirisini içerir. Çeviri, kaynak metinle aynı Creative Commons Atıf 4.0 Uluslararası
           Lisansı kapsamında sunulur.
         </p>
+        <p lang="cs">
+          Český překlad textů SRD 5.1 od Wizards of the Coast LLC je neoficiální a neúplný.
+          Je poskytován za stejných podmínek jako zdrojový text, podle licence Creative Commons
+          Uveďte původ 4.0 Mezinárodní.
+        </p>
         <p lang="ru">
           Русские тексты правил содержат перевод Документа системных правил 5.1 (SRD 5.1) от Wizards of the
           Coast LLC. Перевод распространяется на тех же условиях, что и исходный текст: по лицензии Creative

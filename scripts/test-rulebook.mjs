@@ -84,6 +84,22 @@ try {
     assert.deepEqual(sidebars.filter((box) => box.title?.includes("{#")).map((box) => box.title), []);
     assert.equal(sidebars.find((box) => box.anchor === "hiding")?.title, "Скрытность");
   });
+  await test("Czech binds the original pages, translates available rules, and falls back", () => {
+    assert.equal(localeFromAcceptLanguage("cs-CZ,en;q=0.8"), "cs");
+    assert.deepEqual(rulebookPages("cs").map(p => p.id), rulebookPages("en").map(p => p.id));
+    const fireball = rulebookPage("fireball", "cs");
+    assert.equal(fireball.page.title, "Ohnivá koule");
+    assert.match(fireball.page.md, /8k6 ohnivého zranění/);
+    assert.equal(fireball.page.folio, rulebookPage("fireball").page.folio);
+    assert.equal(rulebookPage("combat", "cs").page.md, rulebookPage("combat", "en").page.md);
+    assert.equal(rulebookPage("wish", "cs").page.title, "Přání");
+    assert.equal(rulebookPage("wish", "cs").page.md, rulebookPage("wish", "en").page.md);
+    for (const { at, page } of QUICK_LINKS) {
+      if (at) assert.ok(anchorsOf(parseBook(rulebookPage(page, "cs").page.md)).includes(at), `${page}#${at}`);
+    }
+    assert.equal(rulebookSearch("Ohnivá koule", 1, "cs").hits[0]?.page, "fireball");
+    assert.match(rulebookPage("legal-information", "cs").page.md, /Wizards of the Coast LLC/);
+  });
   // ---- the book ----
   await test("the book holds every chapter of the SRD in order", () => {
     const { chapters, pageCount } = rulebookContents();

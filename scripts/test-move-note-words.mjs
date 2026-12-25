@@ -18,7 +18,7 @@ const { inMetres, readsMetres } = await import("../src/lib/i18n/distance.ts");
 const { translate, installCatalog } = await import("../src/lib/i18n/translate.ts");
 const { translateSystemNote } = await import("../src/app/campaigns/[campaignId]/MessageParts.tsx");
 
-const LOCALES = ["fr", "es", "de", "zh", "tr", "ru"];
+const LOCALES = ["fr", "es", "de", "zh", "tr", "ru", "cs"];
 const catalogs = Object.fromEntries(
   LOCALES.map((code) => [code, JSON.parse(fs.readFileSync(new URL(`../src/lib/i18n/${code}.json`, import.meta.url), "utf8")).messages]),
 );

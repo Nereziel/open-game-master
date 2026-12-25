@@ -427,3 +427,15 @@ is small. Two rules for pack authors:
 Dungeons & Dragons and D&D are trademarks of Wizards of the Coast LLC. This
 project is not affiliated with, endorsed, or sponsored by Wizards of the
 Coast.
+
+
+### Czech (cs)
+
+The Czech interface catalog and name tables are unofficial, machine-assisted
+translations, adapted from the existing Czech fork. The Czech SRD 5.1
+rulebook is an **incomplete** translation of the bundled English edition
+with unchanged page IDs; missing pages retain English. SRD material is
+attributed to Wizards of the Coast LLC and distributed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/legalcode). The interface
+catalog is covered by this project's license. Native-speaker review and
+further rules and content translations are welcome.

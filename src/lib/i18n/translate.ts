@@ -5,7 +5,7 @@ import { inMetres, readsMetres } from "./distance.ts";
 // The interface's languages. English is the source every string is written
 // in; the others are catalogs keyed by the English (fr.json, es.json,
 // de.json, zh.json, tr.json, ru.json).
-const LOCALES = ["en", "fr", "es", "de", "zh", "tr", "ru"] as const;
+const LOCALES = ["en", "fr", "es", "de", "zh", "tr", "ru", "cs"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export function isLocale(raw: unknown): raw is Locale {
@@ -19,7 +19,7 @@ export function isLocale(raw: unknown): raw is Locale {
 // juega como Wizard", a German label before an English sum); it keeps its
 // English until their catalogs carry these lines too.
 export function builderSpeaks(locale: Locale): boolean {
-  return locale === "fr" || locale === "zh" || locale === "tr" || locale === "ru";
+  return locale === "fr" || locale === "zh" || locale === "tr" || locale === "ru" || locale === "cs";
 }
 
 // The personality picker, sheet and all three help sentences switch

@@ -13,7 +13,7 @@ register("./lib/register-jsx.mjs", import.meta.url);
 const { engineLine, ENGINE_LINES } = await import("../src/lib/i18n/engine-lines.ts");
 const { installCatalog, translate } = await import("../src/lib/i18n/translate.ts");
 
-const LOCALES = ["fr", "es", "de", "zh", "tr", "ru"];
+const LOCALES = ["fr", "es", "de", "zh", "tr", "ru", "cs"];
 const at = (file) => new URL(`../${file}`, import.meta.url);
 const catalogs = {};
 for (const locale of LOCALES) {

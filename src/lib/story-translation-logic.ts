@@ -26,6 +26,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
   zh: "Simplified Chinese",
   tr: "Turkish",
   ru: "Russian",
+  cs: "Czech",
 };
 
 export function localeName(locale: Locale): string {
@@ -59,6 +60,9 @@ function scriptOf(text: string): Script | null {
 }
 
 const scriptOfLanguage = (language: TableLanguage | null): Script => (language === null ? "han" : language === "russian" ? "cyrillic" : "latin");
+// Reader locales need not correspond to a table language. Czech uses Latin
+// script even though no Czech table stemmer is installed.
+const scriptOfLocale = (locale: Locale): Script => locale === "zh" ? "han" : locale === "ru" ? "cyrillic" : "latin";
 
 // Whether a player who reads `reader` wrote a line in it or in the table's
 // language. The script settles it where the two differ; between two
@@ -71,13 +75,14 @@ export function wroteIn(text: string, reader: Locale, tableLanguage: TableLangua
     return "table";
   }
   const own = reader === "zh" ? null : languageFromLocale(reader);
-  const readerScript = scriptOfLanguage(own);
+  const readerScript = scriptOfLocale(reader);
   const tableScript = scriptOfLanguage(tableLanguage);
   if (readerScript !== tableScript) {
     return script === readerScript ? "reader" : "table";
   }
   if (!own) {
-    return "table";
+    // Let the translator decide when a reader language has no stop-word list.
+    return "unsure";
   }
   const tokens = (language: TableLanguage) => words(text).map((word) => tableLowerCase(word, language));
   const hits = (language: TableLanguage, other: TableLanguage) =>
@@ -186,7 +191,7 @@ export function replyTokensFor(text: string): number {
 // ---- the reply ----
 
 const targetScript = (target: Locale | { table: TableLanguage }): Script =>
-  typeof target === "string" ? scriptOfLanguage(target === "zh" ? null : languageFromLocale(target)) : scriptOfLanguage(target.table);
+  typeof target === "string" ? scriptOfLocale(target) : scriptOfLanguage(target.table);
 
 // The translation a reply holds, whole, with its markers put back; null when
 // it cannot be shown: empty, cut short, a dice card lost or doubled, far too
