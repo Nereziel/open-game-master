@@ -7,7 +7,7 @@ speak it. This guide says how that works, what you can translate, and what a
 translation pull request carries.
 
 The interface reads English, French, Spanish, German, Simplified Chinese,
-Turkish, Russian and Czech today (the Czech rulebook translation is in progress). Thank you to everyone who has translated so far:
+Turkish, Russian and Czech today. Thank you to everyone who has translated so far:
 they are listed in the README's [translators](../README.md#translators)
 table, and your name joins it with your first translation.
 

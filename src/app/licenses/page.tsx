@@ -109,7 +109,7 @@ export default function LicensesPage() {
           Lisansı kapsamında sunulur.
         </p>
         <p lang="cs">
-          Český překlad textů SRD 5.1 od Wizards of the Coast LLC je neoficiální a neúplný.
+          Český překlad textů SRD 5.1 od Wizards of the Coast LLC je neoficiální, vytvořený s pomocí strojového překladu.
           Je poskytován za stejných podmínek jako zdrojový text, podle licence Creative Commons
           Uveďte původ 4.0 Mezinárodní.
         </p>

@@ -84,16 +84,28 @@ try {
     assert.deepEqual(sidebars.filter((box) => box.title?.includes("{#")).map((box) => box.title), []);
     assert.equal(sidebars.find((box) => box.anchor === "hiding")?.title, "Скрытность");
   });
-  await test("Czech binds the original pages, translates available rules, and falls back", () => {
+  await test("Czech binds the complete translated SRD and preserves the original anchors", () => {
     assert.equal(localeFromAcceptLanguage("cs-CZ,en;q=0.8"), "cs");
     assert.deepEqual(rulebookPages("cs").map(p => p.id), rulebookPages("en").map(p => p.id));
     const fireball = rulebookPage("fireball", "cs");
     assert.equal(fireball.page.title, "Ohnivá koule");
     assert.match(fireball.page.md, /8k6 ohnivého zranění/);
     assert.equal(fireball.page.folio, rulebookPage("fireball").page.folio);
-    assert.equal(rulebookPage("combat", "cs").page.md, rulebookPage("combat", "en").page.md);
+    assert.match(rulebookPage("combat", "cs").page.md, /kola a tahy/);
     assert.equal(rulebookPage("wish", "cs").page.title, "Přání");
-    assert.equal(rulebookPage("wish", "cs").page.md, rulebookPage("wish", "en").page.md);
+    assert.match(rulebookPage("wish", "cs").page.md, /nejmocnější kouzlo/);
+    const english = rulebookPages("en");
+    const czech = rulebookPages("cs");
+    assert.equal(czech.length, 933);
+    for (const [index, page] of czech.entries()) {
+      assert.ok(page.md.trim(), page.id);
+      assert.notEqual(page.md, english[index].md, page.id);
+      const anchors = anchorsOf(parseBook(page.md));
+      for (const anchor of anchorsOf(parseBook(english[index].md))) {
+        assert.ok(anchors.includes(anchor), `${page.id}#${anchor}`);
+      }
+      assert.doesNotMatch(page.md, /\b[Pp]án(?:em|a|u|ovi|ů|i)? jeskyně|\bPJ\b/u, page.id);
+    }
     for (const { at, page } of QUICK_LINKS) {
       if (at) assert.ok(anchorsOf(parseBook(rulebookPage(page, "cs").page.md)).includes(at), `${page}#${at}`);
     }

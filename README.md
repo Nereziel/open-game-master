@@ -291,7 +291,7 @@ table with your first translation.
 | 简体中文 (Simplified Chinese) | [@dgluz948-dotcom](https://github.com/dgluz948-dotcom) | The interface and the SRD 5.1 rulebook |
 | Türkçe (Turkish) | [@ugurozturk](https://github.com/ugurozturk) | The interface, and the rulebook's core rules, conditions and most common spells |
 | Русский (Russian) | [@pukelis](https://github.com/pukelis) | The interface, the whole SRD 5.1 rulebook, names, creature descriptions, the legal pages |
-| Čeština (Czech) | [@Nereziel](https://github.com/Nereziel) | The interface, core names, partial SRD 5.1 rulebook (machine-assisted) |
+| Čeština (Czech) | [@Nereziel](https://github.com/Nereziel) | The interface, core names, complete SRD 5.1 rulebook (machine-assisted) |
 
 Spanish has no translator yet: its interface is a machine translation and
 its rulebook is Wizards of the Coast's official Spanish SRD 5.1.

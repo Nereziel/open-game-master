@@ -116,9 +116,9 @@ function merged(book: RulebookData): RulebookData {
   return { ...book, pages: enBook.pages.map((page) => printed.get(page.id) ?? page) };
 }
 
-// Czech names are available before the full text of every rule. Keep the
-// source binding and English body, but let the reader search the same name
-// used on a sheet or content card. A translated page takes precedence.
+// Czech carries the complete translated source binding. Keep English as
+// a fallback for future source pages, and use the same names as character
+// sheets and content cards.
 function czechBook(): RulebookData {
   const book = merged(csData as RulebookData);
   const names: Partial<Record<RulebookPage["kind"], Record<string, string>>> = {
