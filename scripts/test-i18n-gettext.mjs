@@ -24,9 +24,9 @@ assert.equal(translate("de", "Loading…"), "Loading…", "no catalog yet: the E
 assert.equal(translate("zh", "Loading…"), "Loading…", "no catalog yet: the English source");
 for (const file of ["../src/lib/i18n/translate.ts", "../src/lib/messages-logic.ts", "../src/lib/locale.tsx"]) {
   const source = fs.readFileSync(new URL(file, import.meta.url), "utf8");
-  assert.doesNotMatch(source, /^import[^;]*(?:fr|es|de|zh|tr|ru)\.json/m, `${file} imports a catalog into every page`);
+  assert.doesNotMatch(source, /^import[^;]*(?:fr|es|de|zh|tr|ru|cs)\.json/m, `${file} imports a catalog into every page`);
 }
-for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+for (const locale of ["fr", "es", "de", "zh", "tr", "ru", "cs"]) {
   assert.ok(fs.readFileSync(new URL("../src/lib/i18n/catalog-loader.ts", import.meta.url), "utf8").includes(`import("./${locale}.json")`), `the browser fetches the ${locale} catalog on demand`);
   for (const file of ["../src/lib/request-locale.ts", "../src/app/layout.tsx", "../src/instrumentation.ts"]) {
     assert.ok(fs.readFileSync(new URL(file, import.meta.url), "utf8").includes(`i18n/${locale}-catalog`), `${file} installs the ${locale} catalog on the server`);
@@ -47,12 +47,14 @@ await import("../src/lib/i18n/tr-catalog.ts");
 assert.equal(catalogInstalled("tr"), true);
 await import("../src/lib/i18n/ru-catalog.ts");
 assert.equal(catalogInstalled("ru"), true);
+await import("../src/lib/i18n/cs-catalog.ts");
+assert.equal(catalogInstalled("cs"), true);
 // The moving parts' names and hints come out of tables, so no t("...") in the
 // source shows a translator what is missing: the panel read English in every
 // language until these had their lines.
 {
   const { PRESET_HINTS, PRESET_LABELS } = await import("../src/lib/battlemap/moving-parts-presets.ts");
-  for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+  for (const locale of ["fr", "es", "de", "zh", "tr", "ru", "cs"]) {
     for (const text of [...Object.values(PRESET_LABELS), ...Object.values(PRESET_HINTS)]) {
       assert.notEqual(translate(locale, text), text, `${locale} carries "${text}"`);
     }
@@ -67,11 +69,12 @@ const deCatalog = JSON.parse(fs.readFileSync(new URL("../src/lib/i18n/de.json", 
 const zhCatalog = JSON.parse(fs.readFileSync(new URL("../src/lib/i18n/zh.json", import.meta.url), "utf8"));
 const trCatalog = JSON.parse(fs.readFileSync(new URL("../src/lib/i18n/tr.json", import.meta.url), "utf8"));
 const ruCatalog = JSON.parse(fs.readFileSync(new URL("../src/lib/i18n/ru.json", import.meta.url), "utf8"));
+const csCatalog = JSON.parse(fs.readFileSync(new URL("../src/lib/i18n/cs.json", import.meta.url), "utf8"));
 
 // JSON.parse keeps the last of two equal keys without a word, so a key that
 // two branches each add merges cleanly and one translation silently wins.
 // Walk the text itself: within each object every key is said once.
-for (const file of ["fr.json", "es.json", "de.json", "zh.json", "tr.json", "ru.json"]) {
+for (const file of ["fr.json", "es.json", "de.json", "zh.json", "tr.json", "ru.json", "cs.json"]) {
   const text = fs.readFileSync(new URL(`../src/lib/i18n/${file}`, import.meta.url), "utf8");
   const seen = [new Set()];
   const repeated = [];
@@ -292,7 +295,7 @@ const varsOf = (s) =>
     .map((m) => m[1])
     .filter((v) => v !== "article")
     .sort();
-for (const [name, catalog] of [["fr.json", frCatalog], ["es.json", esCatalog], ["de.json", deCatalog], ["zh.json", zhCatalog], ["tr.json", trCatalog], ["ru.json", ruCatalog]]) {
+for (const [name, catalog] of [["fr.json", frCatalog], ["es.json", esCatalog], ["de.json", deCatalog], ["zh.json", zhCatalog], ["tr.json", trCatalog], ["ru.json", ruCatalog], ["cs.json", csCatalog]]) {
   for (const [en, said] of Object.entries(catalog.messages)) {
     assert.deepEqual(varsOf(said), varsOf(en), `${name}: placeholder mismatch in messages for: ${en}`);
   }
@@ -305,6 +308,13 @@ for (const [name, catalog] of [["fr.json", frCatalog], ["es.json", esCatalog], [
     const [enOne, enOther] = key.split("\0");
     // Russian names its four forms (one, few, many, other); the rest are
     // pairs. Its "one" also reads 21 and 31, so every form says the count.
+    if (name === "cs.json") {
+      assert.deepEqual(Object.keys(pair).sort(), ["few", "one", "other"], `Czech integer plural forms: ${key}`);
+      for (const form of ["one", "few", "other"]) {
+        assert.deepEqual(varsOf(pair[form]), varsOf(form === "one" ? enOne : enOther), `Czech plural placeholders: ${key}`);
+      }
+      continue;
+    }
     if (name === "ru.json") {
       assert.deepEqual(Object.keys(pair).sort(), ["few", "many", "one", "other"], `${name}: expected one, few, many and other for plural: ${key}`);
       for (const form of ["one", "few", "many", "other"]) {
@@ -323,7 +333,7 @@ for (const [name, catalog] of [["fr.json", frCatalog], ["es.json", esCatalog], [
 // does not is a screen that reads half in English. (A new English string
 // lands in none until its translation is added, and reads English
 // meanwhile.)
-for (const [name, catalog] of [["es.json", esCatalog], ["de.json", deCatalog], ["zh.json", zhCatalog], ["ru.json", ruCatalog]]) {
+for (const [name, catalog] of [["es.json", esCatalog], ["de.json", deCatalog], ["zh.json", zhCatalog], ["ru.json", ruCatalog], ["cs.json", csCatalog]]) {
   for (const part of ["messages", "plurals"]) {
     const missing = Object.keys(frCatalog[part]).filter((key) => !Object.hasOwn(catalog[part], key));
     assert.deepEqual(missing.slice(0, 5), [], `${name} lacks ${missing.length} ${part} that fr.json carries`);
@@ -389,7 +399,7 @@ for (const [name, catalog] of [["es.json", esCatalog], ["de.json", deCatalog], [
 // 1494). Each state reads in every catalog's language.
 {
   const { healthState, healthStateLabel } = await import("../src/lib/bestiary/health.ts");
-  for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+  for (const locale of ["fr", "es", "de", "zh", "tr", "ru", "cs"]) {
     for (const hp of [100, 60, 40, 10, 0]) {
       const state = healthState(hp, 100);
       assert.notEqual(healthStateLabel((key) => translate(locale, key), state), state, `${locale} reads "${state}" in English`);
@@ -400,10 +410,40 @@ for (const [name, catalog] of [["es.json", esCatalog], ["de.json", deCatalog], [
 
 // Story's Log and Transcript tabs sit side by side (SidePanelRouter.tsx): in
 // no language may they read the same. German read "Protokoll" on both.
-for (const locale of ["fr", "es", "de", "zh", "tr", "ru"]) {
+for (const locale of ["fr", "es", "de", "zh", "tr", "ru", "cs"]) {
   const log = translate(locale, "Log");
   const transcript = translate(locale, "Transcript", { context: "table.side.transcript" });
   assert.notEqual(transcript, log, `${locale} names Story's Log and Transcript tabs alike: ${log}`);
+}
+
+// Czech is a reader language, including server rendering and browser negotiation.
+assert.equal(localeTag("cs"), "cs-CZ");
+assert.equal(localeFromAcceptLanguage("cs-CZ,en;q=0.8"), "cs");
+assert.equal(resolveLocale({ cookieHeader: "odm_locale=cs" }), "cs");
+assert.equal(translate("cs", "Cancel"), "Zrušit");
+assert.equal(translate("cs", "Game Master"), "Game Master (GM)");
+assert.equal(translate("cs", "GM"), "GM");
+assert.equal(translate("cs", "A not-yet-translated line"), "A not-yet-translated line");
+for (const [count, text] of [[1, "1 předmět"], [3, "3 předměty"], [5, "5 předmětů"], [21, "21 předmětů"]]) {
+  assert.equal(translatePlural("cs", "{count} item", "{count} items", { count }), text);
+}
+{
+  const { contentName, classFeatureName } = await import("../src/lib/content/names.ts");
+  assert.equal(contentName("spells", "Fireball", "cs"), "Ohnivá koule");
+  assert.equal(contentName("magicitems", "Potion of Healing", "cs"), "Lektvar léčení");
+  const names = JSON.parse(fs.readFileSync(new URL("../src/lib/content/names-cs.json", import.meta.url), "utf8"));
+  const book = JSON.parse(fs.readFileSync(new URL("../src/lib/rulebook/srd-5.1.json", import.meta.url), "utf8"));
+  for (const [kind, table] of [["spell", "spells"], ["item", "magicitems"], ["monster", "monsters"]]) {
+    for (const page of book.pages.filter(page => page.kind === kind)) {
+      assert.ok(names[table][page.id], `Czech name missing: ${table}/${page.id}`);
+    }
+  }
+  assert.equal(contentName("items", "Acid (vial)", "cs"), "Kyselina (lahvička)");
+  assert.equal(contentName("weapons", "Longsword", "cs"), "Dlouhý meč");
+  assert.equal(contentName("classes", "Wizard", "cs"), "Kouzelník");
+  assert.equal(contentName("spells", { name: "Fireball", source: "homebrew" }, "cs"), "Fireball");
+  assert.equal(contentName("spells", "Untranslated spell", "cs"), "Untranslated spell");
+  assert.equal(classFeatureName("fighter", "Second Wind", "cs"), "Druhý dech");
 }
 
 console.log("test-i18n-gettext: all assertions and catalog placeholder checks passed");

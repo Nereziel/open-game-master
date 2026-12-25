@@ -11,7 +11,7 @@ register("./lib/register-jsx.mjs", import.meta.url);
 const { deriveHand, FRESH_TURN } = await import("../src/lib/battlemap/hand.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 
-const LOCALES = ["en", "fr", "es", "de", "zh", "tr", "ru"];
+const LOCALES = ["en", "fr", "es", "de", "zh", "tr", "ru", "cs"];
 for (const code of LOCALES.slice(1)) await import(`../src/lib/i18n/${code}-catalog.ts`);
 const tFor = (locale) => Object.assign((key, vars) => translate(locale, key, vars), { locale });
 

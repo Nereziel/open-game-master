@@ -18,7 +18,7 @@ const { parseMessageIntent } = await import("../src/lib/dm/intent-logic.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 const { playerLineWords } = await import("../src/app/campaigns/[campaignId]/MessageParts.tsx");
 
-const LOCALES = ["fr", "es", "de", "zh", "tr", "ru"];
+const LOCALES = ["fr", "es", "de", "zh", "tr", "ru", "cs"];
 const catalogs = {};
 for (const code of LOCALES) {
   catalogs[code] = JSON.parse(fs.readFileSync(new URL(`../src/lib/i18n/${code}.json`, import.meta.url), "utf8")).messages;
@@ -139,7 +139,7 @@ test("the options an attack carries are read too", () => {
       assert.ok(line, `${locale} carries "${clause}"`);
       const shown = playerLineWords(tFor(locale), locale, message);
       assert.ok(shown.includes(line), `${locale}: ${shown}`);
-      assert.doesNotMatch(shown, /\b(I|it|them|their)\b/, `${locale}: ${shown}`);
+      assert.doesNotMatch(shown, /(?<![\p{L}\p{N}_])(?:I|it|them|their)(?![\p{L}\p{N}_])/u, `${locale}: ${shown}`);
     }
   }
 });

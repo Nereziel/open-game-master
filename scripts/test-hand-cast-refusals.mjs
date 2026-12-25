@@ -20,7 +20,7 @@ const { contentName } = await import("../src/lib/content/names.ts");
 const { casterStateProblem, silenceRefusal, bonusSpellProblem, spentSlotRefusal, LEVELLED_SPELL } = await import("../src/lib/dm/cast-rules.ts");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 
-const LOCALES = ["fr", "es", "de", "zh", "tr", "ru"];
+const LOCALES = ["fr", "es", "de", "zh", "tr", "ru", "cs"];
 const catalogs = {};
 for (const code of LOCALES) {
   catalogs[code] = JSON.parse(fs.readFileSync(new URL(`../src/lib/i18n/${code}.json`, import.meta.url), "utf8")).messages;

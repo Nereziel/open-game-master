@@ -19,6 +19,7 @@ const CHOICES: Array<{ id: LocaleChoice; label: string; glyph: string }> = [
   { id: "zh", label: "简体中文", glyph: "system-lore" },
   { id: "tr", label: "Türkçe", glyph: "system-lore" },
   { id: "ru", label: "Русский", glyph: "system-lore" },
+  { id: "cs", label: "Čeština", glyph: "system-lore" },
 ];
 
 export function LanguageSection() {
