@@ -21,7 +21,7 @@ import { ServerAddressButton } from "@/components/ServerAddressButton";
 import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import "./globals.css";
 
-// The faces ship in the repo (Google Fonts' latin subsets) so a build
+// The faces ship in the repo (Google Fonts' complete variable faces) so a build
 // never fetches from fonts.gstatic.com: a failed download there broke CI
 // builds and made offline builds impossible.
 // The interface face: Ysabeau Office, a humanist sans drawn on a Garamond
@@ -31,8 +31,8 @@ import "./globals.css";
 // utility resolves to this face too: globals.css).
 const uiSans = localFont({
   src: [
-    { path: "./fonts/ysabeau-office.woff2", weight: "100 900", style: "normal" },
-    { path: "./fonts/ysabeau-office-italic.woff2", weight: "100 900", style: "italic" },
+    { path: "./fonts/ysabeau-office.ttf", weight: "100 900", style: "normal" },
+    { path: "./fonts/ysabeau-office-italic.ttf", weight: "100 900", style: "italic" },
   ],
   variable: "--font-ui",
 });
@@ -40,15 +40,15 @@ const uiSans = localFont({
 // A fixed-width face for what is typed or copied exactly: a room code, a
 // path, a command, a log (the font-code utility).
 const codeMono = localFont({
-  src: "./fonts/geist-mono.woff2",
+  src: "./fonts/geist-mono.ttf",
   variable: "--font-code-face",
   weight: "100 900",
 });
 
 const sourceSerif = localFont({
   src: [
-    { path: "./fonts/source-serif-4.woff2", weight: "200 900", style: "normal" },
-    { path: "./fonts/source-serif-4-italic.woff2", weight: "200 900", style: "italic" },
+    { path: "./fonts/source-serif-4.ttf", weight: "200 900", style: "normal" },
+    { path: "./fonts/source-serif-4-italic.ttf", weight: "200 900", style: "italic" },
   ],
   variable: "--font-source-serif",
 });
@@ -56,7 +56,7 @@ const sourceSerif = localFont({
 // Engraved-capitals display face for wordmarks, screen titles, and
 // campaign names; body text stays on the interface face and Source Serif.
 const cinzel = localFont({
-  src: "./fonts/cinzel.woff2",
+  src: "./fonts/cinzel.ttf",
   variable: "--font-display",
   weight: "400 900",
 });
