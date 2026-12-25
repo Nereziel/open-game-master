@@ -31,6 +31,8 @@ await test("the menus' language is the story's, and a table's own readers are le
   const chose = (locale, ...browser) => ({ locale, chosen: true, browser });
   const left = (locale, ...browser) => ({ locale, chosen: false, browser });
   assert.equal(storyLocaleFor(chose("zh", "zh"), "english"), "zh");
+  assert.equal(storyLocaleFor(chose("cs", "cs"), "czech"), null);
+  assert.equal(storyLocaleFor(chose("en", "en"), "czech"), "en");
   assert.equal(storyLocaleFor(chose("en", "en"), "english"), null);
   assert.equal(storyLocaleFor(chose("en", "fr"), "french"), "en", "English menus chosen at a French table");
   assert.equal(storyLocaleFor(left("zh", "zh", "en"), "english"), null, "their browser reads English too, and they chose nothing");

@@ -57,6 +57,7 @@ test("every table language has a stemmer and a stop list", () => {
 
 test("singular and regular plural share a stem in each language", () => {
   const pairs = {
+    czech: ["meč", "mečem"],
     english: ["spider", "spiders"],
     italian: ["ragno", "ragni"],
     french: ["araignée", "araignées"],
@@ -68,6 +69,12 @@ test("singular and regular plural share a stem in each language", () => {
   for (const [language, [one, many]] of Object.entries(pairs)) {
     assert.deepEqual(stems(one, language), stems(many, language), language);
   }
+});
+
+test("Czech search reads inflection and filters grammatical words", () => {
+  assert.deepEqual(stems("s ohnivou koulí", "czech"), stems("ohnivá koule", "czech"));
+  assert.ok(mostlyEnglishNarration("The guard looks through the window and asks what you are doing there. He has the key with him and he looks toward the gate before you leave.", "czech"));
+  assert.ok(!mostlyEnglishNarration("Strážce se zastavil u okna a přistoupil k vám. Zvedl klíč a ukázal na bránu. Když se vydáte přes most, požádá vás, abyste připravili koně.", "czech"));
 });
 
 test("Russian narration is told from English narration at a Russian table", () => {

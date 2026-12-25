@@ -23,6 +23,7 @@ type Refusal = {
 };
 
 const REFUSALS: Record<Exclude<TableLanguage, "english">, Refusal> = {
+  czech: { not: "ne|nikdy|ani|bez|namísto|místo|žádn\\p{L}*|nebud\\p{L}*|nechci|nechceme|nesesíl\\p{L}*|nesesl\\p{L}*|nepouž\\p{L}*|nevrh\\p{L}*|nezaútoč\\p{L}*|neútoč\\p{L}*|odmít\\p{L}*", joins: "a|ale|avšak|pak|potom|poté|nýbrž" },
   danish: { not: "ikke|ingen|intet|aldrig|uden|hverken|i stedet for", joins: "og|men|så" },
   dutch: { not: "niet|geen|nooit|zonder|noch|in plaats van", joins: "en|maar|dan|dus" },
   finnish: { not: "en|et|ei|emme|ette|eivät|enkä|eikä|älä|älkää|ilman|sijaan", joins: "ja|mutta|sitten" },

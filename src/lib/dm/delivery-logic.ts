@@ -42,6 +42,7 @@ const VERBS: Record<TableLanguage, { whisper: string; shout: string }> = {
   // "...," she says over the shouting crowd: a shout with an article is
   // something she hears, not how she says it.
   english: { whisper: "whisper", shout: "(?<!(?<!\\p{L})(?:the|a|of|their) )(?:shout|yell|bellow|scream|roar)" },
+  czech: { whisper: "šept|šepot|(?:za|po)?šept|zašep", shout: "(?:za|vy|roz)?křič|(?:za|vy)?křik|(?:za)?řv|(?:za)?vola|zvola" },
   danish: { whisper: "hvisk", shout: "råb|skrig|skreg|brøl" },
   dutch: { whisper: "fluister", shout: "schreeuw|brul" },
   finnish: { whisper: "kuiska|kuiski", shout: "huuta|huusi|huuda|karju|kilju" },
