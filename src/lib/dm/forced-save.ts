@@ -43,7 +43,8 @@ import type { SaveAbility } from "@/lib/bestiary/statblock";
 import { allyCreatureSaveAura, allySaveAura } from "@/lib/dm/aura";
 import { allyInitiativeAura } from "@/lib/dm/divine-auras";
 import { genreBSaveAuras } from "@/lib/dm/genre-b-auras";
-import { mergeAdvantage, removeConditions, rollDerivation } from "@/lib/dm/condition-logic";
+import { instancesOf, mergeAdvantage, removeConditions, rollDerivation, type ConditionMetaMap } from "@/lib/dm/condition-logic";
+import { endSpentConcentration } from "@/lib/dm/concentration-upkeep";
 import { effectOutcome, rollEffectExtras } from "@/lib/dm/effect-tools";
 import { resolveRollExpression, type RollArgs } from "@/lib/dm/rolls";
 import { listedAgainst, type SaveAgainst } from "@/lib/dm/roll-about";
@@ -58,6 +59,7 @@ import { fearAsRolled } from "@/lib/dm/attack-light";
 import { coverFor, coverFromPoint } from "@/lib/dm/attack-spatial";
 import { activePublicEncounter } from "@/lib/db/encounter-view";
 import { spendResistance } from "@/lib/dm/legendary-logic";
+import { conditionConcentrationDisadvantage } from "@/lib/srd/condition-effect-queries";
 import { getBattleMapForEncounter, getTokenByRef } from "@/lib/db/battle-maps";
 import { pcMoveBudget } from "@/lib/battlemap/view";
 import { speedToTiles } from "@/lib/battlemap/movement";
@@ -193,6 +195,20 @@ export function spendRollCarriers(campaignId: string, sheetId: string, spent: st
     delta: { resource: carriers.map(carrierWords).join(" and "), spent: 1 },
     actor: actor ?? (currentTurnId() ? "dm" : "player"),
   });
+  // A spell whose die the roll spent has ended (SRD 5.1, Guidance: "The
+  // spell then ends"; Resistance the same), and its caster's concentration
+  // with it. The die left the target and the caster went on concentrating
+  // until the clock next moved: two scenes on, a cleric was still
+  // "concentrating on Guidance" and his Bless was held up for it (arc run
+  // 2026-12-26, #15).
+  const before = sheet.conditionMeta as ConditionMetaMap | undefined;
+  const spellBorne = sheet.conditions.some(
+    (held) => carriers.some((carrier) => isConditionNamed(held, carrier)) && instancesOf(before?.[held]).some((instance) => Boolean(instance.spell)),
+  );
+  const table = spellBorne ? getCampaignById(campaignId) : null;
+  if (table) {
+    endSpentConcentration(table, []);
+  }
   // Baseline Readings is the party's one advantage: spent by one, it is gone
   // from them all (genre-a-horror-holds.ts).
   if (carriers.some((carrier) => isConditionNamed(carrier, BASELINE_READINGS))) {
@@ -383,6 +399,18 @@ function coverNote(bonus: number): string[] {
 // A character's forced save, rolled, published as a dice card and recorded
 // on the turn (when there is one: a save the clock or a damage hook rolls has
 // none).
+// Strife 2 weighs on every save made to keep concentration, whatever forces
+// it: a blow, an area (Sleet Storm), ground that shakes. An advantage of the
+// same save cancels with it (SRD 5.1, Advantage and Disadvantage).
+type SaveLean = { advantage: "advantage" | "disadvantage"; reason: string };
+function strained(claim: SaveLean | null, conditions: string[]): SaveLean | null {
+  const strain = conditionConcentrationDisadvantage(conditions);
+  if (!strain) {
+    return claim;
+  }
+  return claim?.advantage === "advantage" ? null : { advantage: "disadvantage", reason: `${strain}: disadvantage to keep concentration` };
+}
+
 export function rollCharacterSave(
   campaign: Campaign,
   turn: DmTurn | null,
@@ -425,7 +453,8 @@ export function rollCharacterSave(
   // (its sites hand no `resists`).
   // Nemesis Study: a save the detective's nemesis forces (genre-b-mystery-dossier.ts).
   const stride = extra?.purpose === "concentration" ? null : landsStrideClaim(sheet, extra?.area ? { name: extra.area } : said.from);
-  const claimed = claim ?? horrorCultSave(sheet, resists, from) ?? (diehard ? { advantage: "advantage" as const, reason: "Diehard: advantage against exhaustion" } : null) ?? nemesisClaim(campaign.id, sheet, from) ?? stride;
+  const leaned = claim ?? horrorCultSave(sheet, resists, from) ?? (diehard ? { advantage: "advantage" as const, reason: "Diehard: advantage against exhaustion" } : null) ?? nemesisClaim(campaign.id, sheet, from) ?? stride;
+  const claimed = extra?.purpose === "concentration" ? strained(leaned, sheet.conditions) : leaned;
   const waits = heldDieWaits(sheet, dc);
   const resolved = resolveRollExpression(
     {
@@ -674,6 +703,7 @@ export function rollEnemySave(
     ...(sunWeak ? ["disadvantage" as const] : []),
     ...(options.advantage ? ["advantage" as const] : []),
     ...(options.disadvantage ? ["disadvantage" as const] : []),
+    ...(record?.purpose === "concentration" && conditionConcentrationDisadvantage(enemy.conditions) ? ["disadvantage" as const] : []),
     ...(named ? ["disadvantage" as const] : []),
     ...riders.advantageSources,
     ...authored.sources,

@@ -29,7 +29,6 @@ const LANGUAGE_OF_LOCALE: Record<Locale, TableLanguage | null> = {
   ru: "russian",
   // The menus read Chinese; no table plays in it (TABLE_LANGUAGES).
   zh: null,
-  cs: "czech",
 };
 
 // The menus' language that is a table's own, or null at a table whose

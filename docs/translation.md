@@ -7,7 +7,7 @@ speak it. This guide says how that works, what you can translate, and what a
 translation pull request carries.
 
 The interface reads English, French, Spanish, German, Simplified Chinese,
-Turkish, Russian and Czech today. Thank you to everyone who has translated so far:
+Turkish and Russian today. Thank you to everyone who has translated so far:
 they are listed in the README's [translators](../README.md#translators)
 table, and your name joins it with your first translation.
 
@@ -226,7 +226,7 @@ The interface language and the table language are two settings:
   server's own language if its admin set one.
 - **The table language** is the campaign's: the AI GM narrates and writes
   every line of the story in it. A table can play in any language the
-  server's word stemmer reads, including Czech (`TABLE_LANGUAGES` in
+  server's word stemmer reads (`TABLE_LANGUAGES` in
   `src/lib/schemas/game-settings-options.ts`), including some the menus do
   not have yet. A non-English table also needs a multilingual embedding
   model for its long-story memory; see [the engines](engines.md) and

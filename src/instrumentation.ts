@@ -18,7 +18,6 @@ export async function register() {
     await import("@/lib/i18n/zh-catalog");
     await import("@/lib/i18n/tr-catalog");
     await import("@/lib/i18n/ru-catalog");
-    await import("@/lib/i18n/cs-catalog");
 
     const { startJobRunner } = await import("@/lib/jobs");
     startJobRunner();
@@ -64,6 +63,16 @@ export async function register() {
         getContentDb();
       } catch (error) {
         console.error("[content] could not open the content pack", error);
+      }
+
+      // The text or picture server may have been changed in the environment
+      // while the server was down: the campaigns that were on the old one
+      // come along (src/lib/server-backend-follow.ts).
+      try {
+        const { followServerBackends } = await import("@/lib/server-backend-follow");
+        followServerBackends();
+      } catch (error) {
+        console.error("[settings] could not move the campaigns to the server's new backend", error);
       }
 
       // What the last process held in memory and a restart took from the

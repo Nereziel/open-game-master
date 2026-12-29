@@ -31,8 +31,6 @@ await test("the menus' language is the story's, and a table's own readers are le
   const chose = (locale, ...browser) => ({ locale, chosen: true, browser });
   const left = (locale, ...browser) => ({ locale, chosen: false, browser });
   assert.equal(storyLocaleFor(chose("zh", "zh"), "english"), "zh");
-  assert.equal(storyLocaleFor(chose("cs", "cs"), "czech"), null);
-  assert.equal(storyLocaleFor(chose("en", "en"), "czech"), "en");
   assert.equal(storyLocaleFor(chose("en", "en"), "english"), null);
   assert.equal(storyLocaleFor(chose("en", "fr"), "french"), "en", "English menus chosen at a French table");
   assert.equal(storyLocaleFor(left("zh", "zh", "en"), "english"), null, "their browser reads English too, and they chose nothing");
@@ -77,13 +75,6 @@ await test("only what the GM and the players say is story", () => {
 
 await test("a line's language is read from its script, or its common words", () => {
   assert.equal(wroteIn("我攻击哥布林", "zh", "english"), "reader");
-  assert.equal(wroteIn("Otevřu dveře.", "cs", "english"), "unsure");
-  assert.equal(wroteIn("Otevřu dveře.", "cs", "russian"), "reader");
-  assert.equal(readTranslation("Otevřu dveře.", maskText("I open the door."), "cs"), "Otevřu dveře.");
-  const czechSource = maskText("I open the old wooden door and step into the empty room.");
-  const czechReply = "Otevřu staré dřevěné dveře a vstoupím do prázdné místnosti.";
-  assert.equal(readTranslation(czechReply, czechSource, "cs"), czechReply);
-  assert.equal(readTranslation("我打开门。".repeat(12), czechSource, "cs"), null);
   assert.equal(wroteIn("我对 Goblin 施放 Fire Bolt", "zh", "english"), "reader");
   assert.equal(wroteIn("I attack the goblin", "zh", "english"), "table");
   assert.equal(wroteIn("I say 你好 to the innkeeper", "zh", "english"), "table", "a word of it is not a line in it");

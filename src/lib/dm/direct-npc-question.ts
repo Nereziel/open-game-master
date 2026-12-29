@@ -74,7 +74,6 @@ const NO_ANSWER = {
   zh: "我不能确定。",
   tr: "Kesin bir şey söyleyemem.",
   ru: "Не могу сказать наверняка.",
-  cs: "To nemohu říct s jistotou.",
 } as const;
 
 export function dialogueFallback(language: Campaign["gameSettings"]["tableLanguage"]): string {

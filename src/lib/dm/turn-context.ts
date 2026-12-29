@@ -4,12 +4,15 @@ import type { DirectQuestion } from "@/lib/dm/direct-npc-question";
 import { saidAloud } from "@/lib/dm/ooc-question";
 import { getCampaignById, listMembers, type Campaign } from "@/lib/db/campaigns";
 import { getDmTurn, type DmTurn } from "@/lib/db/dm-turns";
-import { listRecentMessages, type CampaignMessage } from "@/lib/db/messages";
+import { tableAuthors } from "@/lib/db/homebrew";
+import { languagesOnShelves } from "@/lib/language/table-dictionaries";
+import { listRecentMessages, toldMessages, type CampaignMessage } from "@/lib/db/messages";
 import { getRoll, listRecentRolls, type StoredRoll } from "@/lib/db/rolls";
 import { listSheets } from "@/lib/db/sheets";
+import { listNpcs } from "@/lib/db/npcs";
 import { heldRollUserIds } from "@/lib/dice/held-rolls";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
-import { isOocAnswer } from "@/lib/dm/ooc-question";
+import { isNarration, isOocAnswer } from "@/lib/dm/ooc-question";
 import type { TurnLine } from "@/lib/dm/left-out-logic";
 import type { ParsedToolCall } from "@/lib/dm/rolls";
 import { collectExchanges } from "@/lib/dm/engine-boundary";
@@ -93,13 +96,11 @@ export function playerLinesSinceDm(campaignId: string): CampaignMessage[] {
   // Read as the scene reads them: a card played by someone elsewhere in a
   // split party is not this turn's to resolve (party-split-logic.ts).
   const recent = campaign ? sceneHistory(campaign, listRecentMessages(campaignId, 40)) : listRecentMessages(campaignId, 40);
-  let from = 0;
-  for (let index = recent.length - 1; index >= 0; index -= 1) {
-    if (recent[index].authorType === "dm") {
-      from = index + 1;
-      break;
-    }
-  }
+  // Since the GM last narrated, not since it last spoke: an out-of-character
+  // answer in the middle of a round is no reply to the moves posted before
+  // it, which are still this turn's (their cards, their asked checks, the
+  // lines the telling may not pass over).
+  const from = recent.findLastIndex((message) => isNarration(message)) + 1;
   return recent.slice(from).filter((message) => message.authorType === "player");
 }
 
@@ -171,8 +172,41 @@ export function proseOnlyTools(turnId: string): unknown[] {
 // The GM's newest passages, oldest first, that a reply is held against
 // (narration-tidy-logic.ts repeatsEarlierNarration).
 export function recentGmNarrations(campaignId: string): string[] {
-  return listRecentMessages(campaignId, REPEAT_LOOKBACK * 4)
+  const passages = listRecentMessages(campaignId, REPEAT_LOOKBACK * 4)
     .filter((message) => message.authorType === "dm")
-    .slice(-REPEAT_LOOKBACK)
-    .map((message) => message.content);
+    .slice(-REPEAT_LOOKBACK);
+  // As they were told: a new reply is held against the GM's own words.
+  return toldMessages(passages).map((message) => message.content);
+}
+
+// What the table itself writes, for the foreign script check
+// (narration-tidy-logic.ts withoutForeignScript): the names of its heroes and
+// its people and its own languages (a line whose label was taken for a slip
+// lost it, and its words went out to everyone), and the lines its players wrote
+// lately with the premise they play. A script found there is theirs, never the
+// model's slip.
+export function tableSpelling(campaign: Campaign): { names: string[]; written: string[] } {
+  return {
+    names: [...listSheets(campaign.id).map((sheet) => sheet.name), ...listNpcs(campaign.id).map((npc) => npc.name), ...languagesOnShelves(tableAuthors(campaign.id)).map((entry) => entry.name)],
+    written: [
+      ...listRecentMessages(campaign.id, 60)
+        .filter((message) => message.authorType === "player")
+        .map((message) => message.content),
+      campaign.description,
+      campaign.scene,
+    ].filter(Boolean),
+  };
+}
+
+// Every message of the GM's last stretch of the story, for the paragraph
+// check (narration-tidy-logic.ts withoutRepeatedParagraphs): a paragraph
+// pasted from a scene's early turns lies far beyond the newest eight.
+const PARAGRAPH_WINDOW = 40;
+export function recentGmMessages(campaignId: string): string[] {
+  const passages = listRecentMessages(campaignId, PARAGRAPH_WINDOW * 4)
+    .filter((message) => message.authorType === "dm")
+    .slice(-PARAGRAPH_WINDOW);
+  // As they were told, or a paragraph with a line in a language of the world
+  // was never known again.
+  return toldMessages(passages).map((message) => message.content);
 }

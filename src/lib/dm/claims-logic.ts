@@ -11,13 +11,13 @@ import { z } from "zod";
 import { replyJsonObject } from "../reply-json-logic.ts";
 import { DELIVERIES, type Delivery } from "./delivery-logic.ts";
 import type { Speaker } from "./speech.ts";
-import { QUOTE, QUOTE_OPEN, quotedText, speakerMatchers } from "./speech-prose.ts";
+import { QUOTE, QUOTE_OPEN, quotedText, speakerMatchers, tagCarriesOn } from "./speech-prose.ts";
 import { namesPattern, textKey, WORD_CHAR, words } from "../language/text-logic.ts";
 import type { TableLanguage } from "../schemas/game-settings-options.ts";
 import { DEED_KINDS, type DeedKind } from "./companion-values-logic.ts";
 import { BOND_MOVES, bondClaim, bondKindLine, type BondClaim } from "./story-moves-logic.ts";
 import { ARC_MARKER } from "./tool-text.ts";
-import { speechMarkLeft, withoutCutSentences, type SentenceCut } from "./quote-logic.ts";
+import { cutPieces, enoughLeft, speechMarkLeft, withoutCutSentences, type SentenceCut } from "./quote-logic.ts";
 
 export const CLAIM_KINDS = ["hit", "miss", "dies", "downed", "amount", "cast", "fight_start", "fight_end", "flees", "roll_ask", "aside", "speaker", "turn_over", "deed", "bond", "settled", "arrived", "rested", "elapsed"] as const;
 
@@ -272,7 +272,7 @@ const KIND_LINES: Record<Exclude<ClaimKind, "bond">, string> = {
 // ("I'm done for", "that's all I've got" say something else): beside a
 // turned-down attack ("No more attacks, I'm done.") they were asked again
 // instead of ending it (issue 761).
-const ENGLISH_ENDS_TURN =
+export const ENGLISH_ENDS_TURN =
   /\b(?:end(?:s|ing)?|finish(?:es|ing)?) (?:(?:my|the|his|her|their) )?turn\b|\bthat['’]?s (?:it for )?my turn\b|\bmy turn is (?:over|done)\b|\b(?:i['’]?m|i am) (?:all )?(?:done|finished)(?: for (?:now|this turn|the turn))?(?=\s*(?:[.!;\n]|$))|\bthat(?:['’]?s| is) all(?: for (?:me|now|this turn))?(?=\s*(?:[.!;\n]|$))/gi;
 
 // Words before the phrase, in its own clause, that say the turn is not ending
@@ -292,13 +292,22 @@ function namedDone(names: readonly string[]): RegExp | null {
     : null;
 }
 
+// "Turn" as a movement, not the combat turn: "Grusha finishes the turn of the
+// axe through the last of them" ended her turn with 30 feet still to walk
+// (arc run 2026-12-26, F48), where the two rounds before, worded otherwise,
+// had waited for her. A turn "of" something, or one made toward something,
+// is the swing or the pivot.
+const TURN_AS_MOTION = /^\s+(?:of|towards?)\b/i;
+
 export function englishEndsTurn(text: string, names: readonly string[] = []): boolean {
   const named = namedDone(names);
   return [...text.matchAll(ENGLISH_ENDS_TURN), ...(named ? text.matchAll(named) : [])].some((match) => {
     const before = text.slice(0, match.index);
     const clause = before.slice(Math.max(...[".", "!", "?", ";", ",", "\n"].map((mark) => before.lastIndexOf(mark))) + 1);
-    const asks = /^[^.!;\n]*\?/.test(text.slice(match.index + match[0].length));
-    return !asks && !ENGLISH_NOT_YET.test(clause);
+    const after = text.slice(match.index + match[0].length);
+    const asks = /^[^.!;\n]*\?/.test(after);
+    const motion = /turn$/i.test(match[0]) && TURN_AS_MOTION.test(after);
+    return !asks && !motion && !ENGLISH_NOT_YET.test(clause);
   });
 }
 
@@ -603,10 +612,17 @@ export type ClaimContext = {
 // is a weapon, not Old Pike.
 export function namedSpeakers(text: string, speakers: ReadonlyMap<string, Speaker>): Map<string, Speaker> {
   const prose = text.replace(QUOTE, " ");
+  // Read against the whole list, as the lines themselves are (speech.ts
+  // attributeSpeech): a word two listed names share stands for neither. Each
+  // read alone, "Corl" in the prose named the tracked Corl and the plan's
+  // "Ferryman Corl" both, the reader was offered the two and gave the line to
+  // the one with no row, who was then registered as a second person (arc run
+  // 2026-12-26, F207).
+  const matchers = new Map(speakerMatchers([...speakers.values()]).map((matcher) => [matcher.speaker, matcher]));
   return new Map(
     [...speakers].filter(([, speaker]) => {
-      const [{ pattern, short }] = speakerMatchers([speaker]);
-      return [...prose.matchAll(pattern)].some((found) => !short.has(textKey(found[0])) || /^\p{Lu}/u.test(found[0]));
+      const matcher = matchers.get(speaker);
+      return matcher !== undefined && [...prose.matchAll(matcher.pattern)].some((found) => !matcher.short.has(textKey(found[0])) || /^\p{Lu}/u.test(found[0]));
     }),
   );
 }
@@ -616,14 +632,38 @@ function listedNamed(speakers: ReadonlyMap<string, Speaker>, name: string): Spea
   return [...speakers.values()].find((speaker) => [speaker.name, ...(speaker.aliases ?? [])].some((known) => textKey(known) === textKey(name)));
 }
 
-// The quoted line a speaker claim's quote comes from, when exactly one line
-// of the passage holds it. A quote copied with the line's own quotation
-// marks («…», as small local models do) stands for the words inside them.
-function speakerLine(text: string, quote: string): string | null {
+// The quoted lines a speaker claim's quote comes from. A quote copied with
+// the line's own quotation marks («…», as small local models do) stands for
+// the words inside them. One line holds it: that line. Several do: the one
+// that is the quote word for word, when there is one ("It is a ward," beside two longer
+// lines that open on the same words; the claim was dropped, and the hero's
+// line went to somebody else: arc run 2026-12-26, F206). None does: the
+// halves of a line its tag splits, when the quote is those halves joined
+// ("Two vials of healing draught," she says again, "and tinctures..."),
+// which the reader copies as the one sentence it is.
+function speakerLines(text: string, quote: string): string[] {
   const [marked] = quote.trim().matchAll(QUOTE);
   const words = marked?.[0] === quote.trim() ? quotedText(marked) : quote;
-  const lines = [...text.matchAll(QUOTE)].map(quotedText).filter((line) => squash(line).includes(squash(words)));
-  return lines.length === 1 ? lines[0] : null;
+  const quotes = [...text.matchAll(QUOTE)].map((match) => ({ line: quotedText(match), start: match.index, end: match.index + match[0].length }));
+  const holding = [...new Set(quotes.map((entry) => entry.line).filter((line) => squash(line).includes(squash(words))))];
+  if (holding.length === 1) {
+    return holding;
+  }
+  if (holding.length > 1) {
+    const whole = holding.filter((line) => squash(line) === squash(words));
+    return whole.length === 1 ? whole : [];
+  }
+  for (let from = 0; from + 1 < quotes.length; from += 1) {
+    let to = from;
+    while (to + 1 < quotes.length && tagCarriesOn(text.slice(quotes[to].end, quotes[to + 1].start))) {
+      to += 1;
+      const halves = quotes.slice(from, to + 1).map((entry) => entry.line);
+      if (squash(halves.join(" ")) === squash(words)) {
+        return halves;
+      }
+    }
+  }
+  return [];
 }
 
 // The second person, in the table's languages: the reader is told that
@@ -650,6 +690,80 @@ export function experienceFigure(quote: string, value: number): boolean {
   return after.test(quote);
 }
 
+// Coin counted is a purse's, never a wound: "Es sind zehn Goldstücke" was
+// read as ten damage or healing, and the party left while the narrator was
+// sent back (play tests r18 D#7, r19 F#5, r22 J#4). A figure in digits is
+// coin when a word for coin follows it within a word ("12 Münzen", "20 pièces
+// d'or", "15 shiny coins"). One the prose spells out ("zehn") cannot be found
+// in the quote, so there the quote must name coin and hold no word of harm or
+// healing. A metal by itself counts only right after the figure, or closing
+// the phrase: a golden blade may well strike for ten.
+const COIN_NOUNS = [
+  "(?:gold|silver|copper|platinum|electrum)\\s+(?:pieces?|coins?)(?!\\p{L})|coins?(?!\\p{L})",
+  "(?:gold|silber|kupfer|platin|elektrum)?(?:stücke?n?(?!\\p{L})|münz)",
+  "pièces?(?!\\p{L})|monedas?(?!\\p{L})|monet[ae](?!\\p{L})|moedas?(?!\\p{L})|peças?(?!\\p{L})",
+  "(?:goud|zilver|koper)stuk|munt(?:en|stuk|je)|(?:guld|gull|sølv|silver|kobber|koppar)?(?:mønt|mynt|stykke)",
+  "kolik|raha|érmé|érme|koin|keping|bonn|монет|червон|sikke",
+].join("|");
+const COIN_METALS = "gold|silver|copper|silber|kupfer|or|oro|plata|cobre|argento|ouro|goud|guld|gull|kulta|kultaa|arany|emas|óir|золот\\p{L}*|altın|gp|sp|cp|pp|gm|sm|km|po|mo|gs";
+const HARM_STEMS =
+  "schaden|treffer|trifft|treffen|getroffen|verletz|verwund|heil|damage|hit|strike|struck|bite|wound|heal|dégât|degat|bless|soin|soign|touch|daño|dano|herid|hiere|golpe|cura|dann[oi]|ferit|colpi|ferid|schade|gewond|raakt|genez|skade|skada|såre|sårar|ramme|træff|träff|läk|vahin|osuu|osum|paran|sebz|sérül|gyógy|talál|kerusakan|luka|sembuh|damáiste|gortaí|урон|ран[аеиуы]|ранит|леч|исцел|удар|hasar|yara|iyileş|vur|hp|tp|pv|pf|lp";
+export function coinFigure(quote: string, value: number): boolean {
+  const word = (body: string) => `(?<!\\p{L})(?:${body})`;
+  if (new RegExp(`(?<!\\d)${value}(?!\\d)`, "u").test(quote)) {
+    return new RegExp(`(?<!\\d)${value}\\s*(?:\\p{L}+['’]?\\s+)?${word(`${COIN_NOUNS}|(?:${COIN_METALS})(?![\\p{L}-])`)}`, "iu").test(quote);
+  }
+  return new RegExp(`${word(COIN_NOUNS)}|${word(COIN_METALS)}(?=\\s*(?:[.,;:!?]|$))`, "iu").test(quote) && !new RegExp(word(HARM_STEMS), "iu").test(quote);
+}
+
+// Whether the place an arrival names is the one the map already has: by its
+// longer words, so an article or a part of the place makes no other place of
+// it. A campaign's opening scene told "The ferry touches the Harrowmere
+// wharf" with the map at "Harrowmere wharf"; the reader filed an arrival at
+// "the Harrowmere wharf", the two texts differed by the article, and the
+// first turn of the campaign was sent back for a move to where it stood (full
+// arc run 2026-12-26). "The wharf" and "the wharf's far end" are the wharf
+// too; "the far side" and "the bell chamber" are not.
+const placeWords = (name: string) => squash(name).split(" ").filter((word) => word.length >= 4);
+export function samePlace(place: string, location: string): boolean {
+  if (squash(place) === squash(location)) {
+    return true;
+  }
+  const named = placeWords(place);
+  const here = placeWords(location);
+  if (!named.length || !here.length) {
+    return false;
+  }
+  return named.every((word) => here.includes(word)) || here.every((word) => named.includes(word));
+}
+
+// A place the narration only shows from where the party stands, or has them
+// heading for, is no arrival: "The passage opens ahead into a wider, lower
+// chamber, and the pulse is louder there", "beyond it is the bell chamber",
+// "turning the boat toward the lake's centre" were each filed as one, and
+// each sent a turn back to move_party for a room nobody had entered (the
+// redraft after the last one lost a check's answer, same run). The reader is
+// told so and files them anyway, so the quote is held to it here: words of
+// sight or heading, in a sentence where nobody of the party moves. "They take
+// it together, and the antechamber opens ahead of them" has them moving and
+// stays an arrival. English phrasings; any other quote is the reader's alone.
+const SEEN_OR_HEADED = /\bopens?\s+(?:up\s+)?ahead\b|\b(?:lies?|waits?|stands?|looms?)\s+ahead\b|\bbeyond\s+(?:it|them|that|this|the\s+\p{L}+)\s+(?:is|lies|stands|waits|opens)\b|\btowards?\b|\bin\s+the\s+distance\b|\bcomes?\s+into\s+(?:view|sight)\b|\bcan\s+(?:see|make\s+out)\b/iu;
+const PARTY_MOVES = /\b(?:they|you|we|the\s+party|everyone|all\s+(?:two|three|four|five|six|seven|eight)(?:\s+of\s+them)?)\s+(?:all\s+|both\s+|then\s+|now\s+)?(?:take|go|walk|climb|step|cross|follow|descend|come|file|move|pass|wade|row|ride|reach|enter|arrive|emerge|push|head|make\s+(?:their|your|our)\s+way)s?\b/iu;
+
+// `names`: the party's characters. A sentence that names one of them may be
+// their arrival ("Grusha leads them toward the door and through it"), so the
+// claim stays the reader's, as it was.
+export function onlySeen(text: string, quote: string, names: readonly string[] = []): boolean {
+  if (!SEEN_OR_HEADED.test(quote)) {
+    return false;
+  }
+  const key = squash(quote);
+  const holding = (text.match(/[^.!?\n]+[.!?]*/g) ?? []).filter((sentence) => squash(sentence).includes(key) || key.includes(squash(sentence)));
+  const heroes = names.flatMap((name) => words(name).slice(0, 1)).filter((name) => name.length >= 3).map((name) => squash(name));
+  const named = (sentence: string) => squash(sentence).split(" ").some((word) => heroes.includes(word));
+  return !(holding.length ? holding : [quote]).some((sentence) => PARTY_MOVES.test(sentence) || named(sentence));
+}
+
 // The claims that may act: shaped as their kind, asked for, quoting the
 // narration word for word, and naming only refs, spells, skills and
 // abilities the engine knows. Anything else is dropped, so an invented
@@ -667,7 +781,10 @@ export function checkClaims(raw: readonly unknown[], context: ClaimContext): Nar
     const quote = squash(claim.quote);
     const inNarration = text.includes(quote);
     // A bond may quote the players' words; every other kind the narration.
-    if (!asked.has(claim.kind) || (!inNarration && claim.kind !== "bond")) {
+    // A speaker's quote is held to the passage's own quoted lines below
+    // (speakerLines), where the halves of a line its tag splits may be
+    // copied as the one sentence they are.
+    if (!asked.has(claim.kind) || (!inNarration && claim.kind !== "bond" && claim.kind !== "speaker")) {
       continue;
     }
     switch (claim.kind) {
@@ -705,7 +822,7 @@ export function checkClaims(raw: readonly unknown[], context: ClaimContext): Nar
         }
         break;
       case "amount":
-        if (!experienceFigure(claim.quote, claim.value)) {
+        if (!experienceFigure(claim.quote, claim.value) && !coinFigure(claim.quote, claim.value)) {
           kept.push(claim);
         }
         break;
@@ -769,7 +886,7 @@ export function checkClaims(raw: readonly unknown[], context: ClaimContext): Nar
       // ("Do you cross to the pasture?").
       case "arrived": {
         const place = claim.place?.trim() ?? "";
-        if (!quoteAsks(context.text, claim.quote) && !(place && context.location && squash(place) === squash(context.location))) {
+        if (!quoteAsks(context.text, claim.quote) && !(place && context.location && samePlace(place, context.location)) && !onlySeen(context.text, claim.quote, [...context.party.values()])) {
           kept.push({ kind: "arrived", place, quote: claim.quote });
         }
         break;
@@ -806,8 +923,7 @@ export function checkClaims(raw: readonly unknown[], context: ClaimContext): Nar
         const named = claim.name ? listedNamed(context.speakers, claim.name) : undefined;
         const speaker = (claim.ref ? context.speakers.get(claim.ref) : undefined) ?? named;
         const proposed: Speaker | undefined = !speaker && claim.name && !claim.ref ? { kind: "npc", id: "", name: claim.name, proposed: true } : undefined;
-        const line = speaker || proposed ? speakerLine(context.text, claim.quote) : null;
-        if (line && (speaker || proposed)) {
+        for (const line of speaker || proposed ? speakerLines(context.text, claim.quote) : []) {
           kept.push({ kind: "speaker", line, speaker: (speaker ?? proposed) as Speaker, ...(claim.how ? { how: claim.how } : {}) });
         }
         break;
@@ -845,25 +961,25 @@ export function withoutSentences(text: string, quotes: readonly string[]): strin
   // Where each cut sentence starts, where it ends, and the speech mark it
   // leaves for the sentences of its speech that stay (quote-logic.ts).
   const removals = new Map<number, SentenceCut>();
-  const sentences = [...text.matchAll(CUT_SENTENCE)];
+  const sentences = cutPieces(text, CUT_SENTENCE);
   const cut = (quote: string) => {
-    const sentence = sentences.find((match) => squash(match[0]).includes(quote));
-    if (sentence?.index === undefined) {
+    const sentence = sentences.find((match) => squash(match.text).includes(quote));
+    if (!sentence) {
       return false;
     }
     // Swallow trailing bold markers so no orphan ** litters the narration
     // (leading ones sit inside the sentence match already).
-    let end = sentence.index + sentence[0].length;
+    let end = sentence.index + sentence.text.length;
     if (text.slice(end, end + 2) === "**") {
       end += 2;
     }
     // And the closers of a bracket the sentence left open: a sentence stops at
     // its full stop, so cutting "*(I'll set the hour first.)*" left ")*" in the
     // story (issue 744). One opened in a sentence that stays keeps its closers.
-    if (count(sentence[0], /[([]/g) > count(sentence[0], /[)\]]/g)) {
+    if (count(sentence.text, /[([]/g) > count(sentence.text, /[)\]]/g)) {
       end += /^[)\]]+[*_]*/.exec(text.slice(end))?.[0].length ?? 0;
     }
-    removals.set(sentence.index, { end, ...speechMarkLeft(sentence[0]) });
+    removals.set(sentence.index, { end, ...speechMarkLeft(sentence.text) });
     return true;
   };
   for (const quote of quotes) {
@@ -880,6 +996,37 @@ export function withoutSentences(text: string, quotes: readonly string[]): strin
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+const sentenceCount = (text: string) => (text.match(/[^.!?\n]+[.!?]*/g) ?? []).filter((piece) => words(piece).length > 0).length;
+
+// The parts with the sentences the quotes name cut out, as far as enough of
+// the story is left (enoughLeft). A quote that runs over several sentences
+// names a hand-off only in its last one, so when cutting all of them takes
+// the answer, only each such quote's last sentence goes. When even that
+// leaves too little, the narration stays whole, unless it was a single
+// sentence to begin with: then it is the hand-off and nothing else. Null
+// when nothing is cut.
+export function cutKeepingEnough(parts: readonly string[], quotes: readonly string[]): { parts: string[]; how: "all" | "last" | "whole" } | null {
+  const wanted = quotes.filter((quote) => squash(quote));
+  if (!wanted.length) {
+    return null;
+  }
+  const before = parts.join("\n\n").trim();
+  const cutWith = (cuts: readonly string[]) => parts.map((part) => withoutSentences(part, cuts).trim()).filter(Boolean);
+  const all = cutWith(wanted);
+  if (all.join("\n\n") === before) {
+    return null;
+  }
+  if (enoughLeft(before, all.join("\n\n"))) {
+    return { parts: all, how: "all" };
+  }
+  const last = wanted.map((quote) => (quote.match(/[^.!?\n]+[.!?]*/g) ?? []).filter((piece) => squash(piece)).at(-1) ?? quote);
+  const trailing = cutWith(last);
+  if (trailing.join("\n\n") !== before && enoughLeft(before, trailing.join("\n\n"))) {
+    return { parts: trailing, how: "last" };
+  }
+  return sentenceCount(before) <= 1 ? { parts: all, how: "all" } : { parts: [...parts], how: "whole" };
 }
 
 // A reply's prose with the narrator's asides cut out, by the reader's aside

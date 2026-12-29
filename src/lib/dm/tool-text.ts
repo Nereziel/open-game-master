@@ -118,6 +118,9 @@ const SYSTEM_OPENINGS = [
   "Narrate this moment again",
   // refused-calls-logic.ts undoneLine.
   "Not done this turn",
+  // ooc-question.ts: an out-of-character answer that promised a change and
+  // called no tool is asked once to make it.
+  "That answer says you will change the record",
   "That reply ",
   "The Game Master ran this stretch",
   "The newest table talk asks you",
@@ -126,6 +129,8 @@ const SYSTEM_OPENINGS = [
   "You have not yet privately answered",
   "Your last attempt at this turn",
   "Your narration ",
+  // model-tuning-logic.ts DECIDE_NOW_NOTE.
+  "Your thinking ran too long",
   // intent-logic.ts intentCorrection, INTENT_CORRECTION_MARK.
   "[^\\n]*?, and nothing resolved it",
   // asked-check-logic.ts askedCheckPrompt, which opens on the players' names:
@@ -133,6 +138,9 @@ const SYSTEM_OPENINGS = [
   // reached the table whole (audit 2026-12-06, C14). Every "[System]" line in
   // src/ is held to this list by scripts/test-server-line-openings.mjs.
   "[^\\n]*? asked for a check, and nothing this turn rolled it",
+  // turn-end-words-logic.ts declaredTurnPrompt, which opens on the
+  // character's name.
+  "[^\\n]*?'s player declared what ",
 ];
 const SERVER_TAGS = [
   "Table note\\]",

@@ -17,7 +17,7 @@ import type { Campaign } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { getEncounter, getEnemy, listEnemies, setEnemyBroken, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
 import { normalizeCreatureType } from "@/lib/bestiary/creature-type";
-import { nerveBroken, sideOf, standingOn } from "@/lib/dm/combatant";
+import { foeRows, nerveBroken, standingOn } from "@/lib/dm/combatant";
 import { immuneToCondition } from "@/lib/dm/damage-logic";
 import { rollEnemySave } from "@/lib/dm/forced-save";
 import { isDefeated } from "@/lib/dm/knockout";
@@ -46,6 +46,7 @@ const asCreature = (enemy: EncounterEnemy): MoraleCreature => ({
   maxHp: enemy.maxHp,
   standing: !isDefeated(enemy),
   broken: enemy.broken === true,
+  leads: enemy.leads === true,
   kind: normalizeCreatureType(enemy.stats.type),
   intelligence: enemy.stats.abilities?.int ?? null,
   fearless: immuneToCondition(enemy, "frightened"),
@@ -53,11 +54,10 @@ const asCreature = (enemy: EncounterEnemy): MoraleCreature => ({
 });
 
 // The side whose nerve is tested together: every enemy row fighting against
-// the party, fallen ones included. Not the ones fighting for the party (a
-// creature it dominates, an NPC at its side), and not a mount its rider
-// steers, which has no turn and no will of its own in the fight.
+// the party, fallen ones included (combatant.ts foeRows says who is left
+// out).
 export function moraleSide(encounter: Pick<Encounter, "id" | "sides">): EncounterEnemy[] {
-  return listEnemies(encounter.id).filter((enemy) => !enemy.ledBy && sideOf(encounter, "enemy", enemy.id, enemy) === "foe");
+  return foeRows(encounter, listEnemies(encounter.id));
 }
 
 // After a blow has landed on `struck` (each creature as it stood before): the
