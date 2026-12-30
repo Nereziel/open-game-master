@@ -103,6 +103,14 @@ function prepare() {
   append("src/components/ui/LanguageFlag.tsx", '  ru: horizontal("#fff", "#0039A6", "#D52B1E"),',
     '\n  cs: (\n    <>\n      <rect width="30" height="20" fill="#fff" />\n      <rect y="10" width="30" height="10" fill="#D7141A" />\n      <path d="M0 0L15 10L0 20Z" fill="#11457E" />\n    </>\n  ),');
 
+  // The bundled WOFF2 faces are Latin-only subsets, not Latin Extended.
+  // Choose complete local font families for the whole Czech UI rather than
+  // mixing fallback glyphs with the original faces. Other locales and the
+  // user's Plain reading-font preference remain unchanged.
+  append("src/app/globals.css",
+    'html {\n  --font-book-display: var(--font-display);\n}',
+    '\n\n/* Czech typography: use complete local faces without downloading fonts. */\nhtml:lang(cs) {\n  --font-ui: "Segoe UI", system-ui, sans-serif;\n  --font-display: Georgia, "Times New Roman", serif;\n  --font-source-serif: Georgia, "Times New Roman", serif;\n  --font-code-face: Consolas, ui-monospace, monospace;\n}');
+
   // Use the existing locale-independent name table and the same opt-ins as
   // Russian for class, lineage, language and gender labels.
   edit("src/lib/content/names.ts", 'locale !== "ru")', 'locale !== "ru" && locale !== "cs")');
