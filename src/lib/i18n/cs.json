@@ -25945,7 +25945,9 @@
     "Your patron's kind (Dao, Djinni, Efreeti or Marid) sets your Genie's Wrath damage type and part of your expanded spells. Your vessel is a Tiny object (AC equal to your spell save DC, hit points equal to your warlock level + your proficiency bonus) and your spellcasting focus. Bottled Respite: as an action, vanish into it for up to twice your proficiency bonus in hours, leaving early as a bonus action; once per long rest. Genie's Wrath: once on each of your turns, a hit with an attack roll deals extra damage of your patron's type equal to your proficiency bonus (bludgeoning for a dao, thunder for a djinni, fire for an efreeti, cold for a marid).": "Druh tvého patrona (dao, džin, ifrít nebo márid) určuje typ zranění Hněvu džina a část rozšířeného seznamu kouzel. Tvá nádoba je drobný předmět (OČ rovné SO záchrany tvého kouzla, životy rovné tvé úrovni černokněžníka + zdatnostní bonus) a slouží jako sesílací ohniskový předmět. Odpočinek v láhvi: akcí v ní zmizíš až na tolik hodin, kolik je dvojnásobek tvého zdatnostního bonusu; můžeš ji dříve opustit bonusovou akcí. Jednou za dlouhý odpočinek. Hněv džina: jednou v každém svém tahu při zásahu hodem na útok způsobíš dodatečné zranění typu patrona ve výši zdatnostního bonusu (drtivé u daa, hromové u džina, ohnivé u ifríta, chladové u márida).",
     "Your speed increases by 10 feet, difficult terrain costs no extra movement when you Dash, and when you make a melee attack against a creature it cannot make opportunity attacks against you for the rest of the turn.": "Tvá rychlost se zvýší o 10 stop, těžký terén tě při Sprintu nestojí žádný pohyb navíc a když zaútočíš na tvora na blízko, nemůže proti tobě tento tvor do konce tahu provádět příležitostné útoky.",
     "Your spellbook gains a mind and becomes your spellcasting focus. When you cast a wizard spell with a slot you can change its damage type to one found in another spell in your book of the slot's level; once per long rest you can cast a ritual spell from the book at its normal casting time rather than adding 10 minutes; and over a short rest your quill can turn a blank book into a new home for its mind.": "Tvá kniha kouzel získá vlastní mysl a stane se tvým sesílacím ohniskovým předmětem. Když sešleš kouzelnické kouzlo pomocí pozice kouzla, můžeš změnit jeho typ zranění na typ obsažený v jiném kouzlu v tvé knize stejné úrovně, jako je použitá pozice. Jednou za dlouhý odpočinek můžeš seslat rituální kouzlo z knihy v jeho běžné době sesílání namísto přidání 10 minut. Během krátkého odpočinku může tvůj brk přenést mysl knihy do nové prázdné knihy.",
-    "Your teeth lengthen, or your nails do, dripping acid. Make a melee spell attack against a creature within 5 feet; a hit deals 1d10 acid damage. The change fades once the attack is resolved.": "Tvé zuby nebo nehty se prodlouží a odkapává z nich kyselina. Proveď útok na blízko kouzlem proti tvorovi do 5 stop; při zásahu způsobíš 1k10 kyselinového zranění. Změna odezní po vyhodnocení útoku."
+    "Your teeth lengthen, or your nails do, dripping acid. Make a melee spell attack against a creature within 5 feet; a hit deals 1d10 acid damage. The change fades once the attack is resolved.": "Tvé zuby nebo nehty se prodlouží a odkapává z nich kyselina. Proveď útok na blízko kouzlem proti tvorovi do 5 stop; při zásahu způsobíš 1k10 kyselinového zranění. Změna odezní po vyhodnocení útoku.",
+    "of": "z",
+    "this": "tento"
   },
   "contexts": {
     "second": {
@@ -35018,6 +35020,12 @@
     },
     "What the table resolves: ": {
       "workshop.option": "Co tabulka určuje: "
+    },
+    " Of ": {
+      "workshop.option": " z "
+    },
+    " of ": {
+      "workshop.option": " z "
     }
   },
   "plurals": {
