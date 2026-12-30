@@ -13,7 +13,7 @@ const files = [
   "scripts/apply-czech.mjs",
   "src/lib/i18n/cs.json", "src/lib/content/names-cs.json", "src/lib/rulebook/srd-5.1-cs.json",
   "src/lib/i18n/translate.ts", "src/lib/i18n/catalog-loader.ts", "src/app/layout.tsx",
-  "src/lib/request-locale.ts", "src/instrumentation.ts", "src/lib/messages-logic.ts",
+  "src/app/globals.css", "src/lib/request-locale.ts", "src/instrumentation.ts", "src/lib/messages-logic.ts",
   "src/app/settings/LanguageSection.tsx", "src/components/ui/LanguageFlag.tsx",
   "src/lib/content/names.ts", "src/lib/characters/class-words.ts",
   "src/app/characters/builder/LineageCarousel.tsx", "src/lib/gender.ts",
@@ -44,6 +44,15 @@ try {
   const patched = snapshot();
   assert.match(readFileSync(windowsFile, "utf8"), /"ru", "cs"/);
   assert.ok(existsSync(join(dir, "src/lib/i18n/cs-catalog.ts")));
+  const css = readFileSync(join(dir, "src/app/globals.css"), "utf8");
+  const fonts = css.match(/html:lang\(cs\)\s*\{([^}]+)\}/)?.[1];
+  assert.ok(fonts, "Czech font override is language-scoped");
+  assert.match(fonts, /--font-ui: "Segoe UI", system-ui, sans-serif;/);
+  assert.match(fonts, /--font-display: Georgia,/);
+  assert.match(fonts, /--font-source-serif: Georgia,/);
+  assert.match(fonts, /--font-code-face: Consolas,/);
+  assert.match(css, /html\[data-lettering="plain"\] body \{/);
+
   assert.match(success(), /already applied/);
   assert.deepEqual(snapshot(), patched, "repeated apply is a no-op");
   assert.match(success("--undo", "--check"), /Preflight OK/);
