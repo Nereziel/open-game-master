@@ -10,7 +10,11 @@ import { spawnSync } from "node:child_process";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "ogm-czech-patch-"));
 const files = [
-  "scripts/apply-czech.mjs",
+  "scripts/apply-czech.mjs", "scripts/czech-fonts.json",
+  ...["ysabeau-office", "ysabeau-office-italic", "source-serif-4",
+    "source-serif-4-italic", "cinzel", "geist-mono"].flatMap(name =>
+      [`src/app/fonts/${name}.woff2`, `src/app/fonts/cs-${name}.woff2`]),
+  "src/app/fonts/cs-fonts-LICENSE.txt",
   "src/lib/i18n/cs.json", "src/lib/content/names-cs.json", "src/lib/rulebook/srd-5.1-cs.json",
   "src/lib/i18n/translate.ts", "src/lib/i18n/catalog-loader.ts", "src/app/layout.tsx",
   "src/app/globals.css", "src/lib/request-locale.ts", "src/instrumentation.ts", "src/lib/messages-logic.ts",
@@ -27,7 +31,7 @@ const success = (...args) => {
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 };
-const snapshot = () => files.map(file => existsSync(join(dir, file)) ? readFileSync(join(dir, file), "utf8") : null);
+const snapshot = () => files.map(file => existsSync(join(dir, file)) ? readFileSync(join(dir, file)) : null);
 try {
   for (const file of files) {
     if (!existsSync(join(root, file))) continue;
@@ -47,11 +51,19 @@ try {
   const css = readFileSync(join(dir, "src/app/globals.css"), "utf8");
   const fonts = css.match(/html:lang\(cs\)\s*\{([^}]+)\}/)?.[1];
   assert.ok(fonts, "Czech font override is language-scoped");
-  assert.match(fonts, /--font-ui: "Segoe UI", system-ui, sans-serif;/);
-  assert.match(fonts, /--font-display: Georgia,/);
-  assert.match(fonts, /--font-source-serif: Georgia,/);
-  assert.match(fonts, /--font-code-face: Consolas,/);
+  assert.match(fonts, /--font-ui: "OGM Czech Ysabeau Office", system-ui, sans-serif;/);
+  assert.match(fonts, /--font-display: "OGM Czech Cinzel",/);
+  assert.match(fonts, /--font-source-serif: "OGM Czech Source Serif 4",/);
+  assert.match(fonts, /--font-code-face: "OGM Czech Geist Mono",/);
   assert.match(css, /html\[data-lettering="plain"\] body \{/);
+  const bundle = JSON.parse(readFileSync(join(dir, "scripts/czech-fonts.json"), "utf8"));
+  for (const font of bundle.fonts) {
+    assert.deepEqual(readFileSync(join(dir, "src/app/fonts", font.name)), Buffer.from(font.data, "base64"));
+    assert.ok(css.includes(font.unicodeRange));
+    assert.ok(css.includes(`url("./fonts/${font.name}")`));
+  }
+  assert.ok(existsSync(join(dir, "src/app/fonts/cs-fonts-LICENSE.txt")));
+
 
   assert.match(success(), /already applied/);
   assert.deepEqual(snapshot(), patched, "repeated apply is a no-op");
