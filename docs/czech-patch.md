@@ -48,10 +48,14 @@ catalog still falls back to English; this is not an automatic translator.
 
 The patch enables Czech menus, the character builder, translated names,
 the SRD rulebook and Czech as a story-reading locale (where the existing
-story translation feature is enabled). For Czech only, it selects complete
-local system fonts (Segoe UI, Georgia and Consolas, with portable fallbacks)
-instead of the bundled Latin-only subsets. This avoids mixed Czech glyphs
-and works offline; other languages and Plain lettering remain unchanged.
+story translation feature is enabled). For Czech only, it combines the
+original Latin subsets with matching Latin Extended WOFF2 subsets of
+Ysabeau Office, Cinzel, Source Serif 4 and Geist Mono. The pinned Fontsource
+assets and their OFL licenses are contained in scripts/czech-fonts.json;
+the patch extracts them locally and verifies their checksums. No downloads
+are needed during patching or building. Other languages and Plain lettering
+remain unchanged. If upstream changes the original font files, the patch
+refuses to mix different versions until its bundle is updated.
 Czech is not added as a native
 campaign/server language: upstream's Snowball language support has no
 Czech stemmer/stop list. Rulebook searching uses its existing English index
