@@ -25947,7 +25947,278 @@
     "Your spellbook gains a mind and becomes your spellcasting focus. When you cast a wizard spell with a slot you can change its damage type to one found in another spell in your book of the slot's level; once per long rest you can cast a ritual spell from the book at its normal casting time rather than adding 10 minutes; and over a short rest your quill can turn a blank book into a new home for its mind.": "Tvá kniha kouzel získá vlastní mysl a stane se tvým sesílacím ohniskovým předmětem. Když sešleš kouzelnické kouzlo pomocí pozice kouzla, můžeš změnit jeho typ zranění na typ obsažený v jiném kouzlu v tvé knize stejné úrovně, jako je použitá pozice. Jednou za dlouhý odpočinek můžeš seslat rituální kouzlo z knihy v jeho běžné době sesílání namísto přidání 10 minut. Během krátkého odpočinku může tvůj brk přenést mysl knihy do nové prázdné knihy.",
     "Your teeth lengthen, or your nails do, dripping acid. Make a melee spell attack against a creature within 5 feet; a hit deals 1d10 acid damage. The change fades once the attack is resolved.": "Tvé zuby nebo nehty se prodlouží a odkapává z nich kyselina. Proveď útok na blízko kouzlem proti tvorovi do 5 stop; při zásahu způsobíš 1k10 kyselinového zranění. Změna odezní po vyhodnocení útoku.",
     "of": "z",
-    "this": "tento"
+    "this": "tento",
+    "+10 feet of speed while not wearing heavy armor.": "+10 stop k rychlosti, pokud nemáš těžkou zbroj.",
+    "5-6 acts": "5–6 dějství",
+    "A false belief names no culture: it is what the world thinks, not how they were raised.": "Mylná představa neurčuje kulturu: vyjadřuje, co si svět myslí, nikoli v jakém prostředí vyrůstali.",
+    "A false belief names no homeland: {name} stays a subject of whoever rules where they truly are from or live.": "Mylná představa neurčuje domovinu: {name} zůstává poddaným toho, kdo vládne jejich skutečné domovině nebo místu pobytu.",
+    "A god has no culture of its own: this link stays a plain fact.": "Božstvo nemá vlastní kulturu: vazba zůstává pouhým faktem.",
+    "A homebrew collection": "Sbírka vlastní tvorby",
+    "A place that is not on the map yet is added to it.": "Místo, které dosud není na mapě, se na ni přidá.",
+    "A short note": "Krátká poznámka",
+    "A usual company lists up to {max} creatures.": "Obvyklá družina může obsahovat nejvýše {max} tvorů.",
+    "A workshop has no party to place. The party is placed at the table, as it travels.": "Dílna nemá družinu, kterou by bylo možné umístit. Družina se umisťuje u herního stolu během putování.",
+    "Ability Scores:": "Hodnoty vlastností:",
+    "An action: move one loose object that is Large or smaller, or one willing creature other than yourself within 30 feet that you can see (any size), up to 30 feet with the mind. Free once per short rest; after that each use spends a Psionic Energy die. Spend it with use_resource \"Telekinetic Movement\": the server takes the free use first, then a die.": "Za akci přesuň silou mysli jeden volný předmět velikosti Velké či menší nebo jednoho souhlasícího tvora kromě sebe, kterého vidíš do 30 stop (libovolné velikosti), až o 30 stop. Jednou za krátký odpočinek zdarma, poté každé použití spotřebuje kostku psionické energie. Použij use_resource \"Telekinetic Movement\": server nejprve využije použití zdarma a poté kostku.",
+    "Apocrypha and Seventh Seal": "Apokryfy a sedmá pečeť",
+    "Armor:": "Zbroj:",
+    "As ruler of their homeland": "Jako vládce jejich domoviny",
+    "As ruler of where they live": "Jako vládce místa, kde žijí",
+    "Built-in themes": "Vestavěné motivy",
+    "Cast these as rituals only: ten minutes longer, with no spell slot. They do not count against the spells you know, and a ritual found on the road can be copied in for 50 gp and 2 hours a level.": "Tato kouzla sesílej pouze jako rituály: o 10 minut déle a bez spotřebování pozice kouzla. Nepočítají se mezi známá kouzla. Rituál nalezený na cestách lze opsat za 50 zl a 2 hodiny za každý stupeň kouzla.",
+    "Casting Time:": "Doba vyvolání:",
+    "Choose what goes in, or add your name and credits": "Vyber obsah nebo přidej své jméno a poděkování",
+    "Classes:": "Povolání:",
+    "Clues that lead here:": "Stopy vedoucí sem:",
+    "Components:": "Složky:",
+    "Correct the place": "Opravit polohu",
+    "Correction. At {place}, not at {from}: {names}.": "Oprava. V místě {place}, nikoli {from}: {names}.",
+    "Correction. At {place}: {names}.": "Oprava. V místě {place}: {names}.",
+    "Correction: the party is at {place}, not at {from}.": "Oprava: družina se nachází v místě {place}, nikoli {from}.",
+    "Correction: the party is at {place}.": "Oprava: družina se nachází v místě {place}.",
+    "Creatures and homebrew come along with whatever uses them.": "Tvorové a vlastní obsah se přidají ke všemu, co je používá.",
+    "Delete {name}? {source} stays as it is.": "Smazat {name}? Zdroj {source} zůstane beze změny.",
+    "Deleting...": "Mazání...",
+    "Discard this copy": "Zahodit tuto kopii",
+    "Download the book": "Stáhnout knihu",
+    "Duration:": "Trvání:",
+    "Each clock counts toward something the players may still stop. Shade a box whenever it moves on.": "Každé počítadlo odměřuje postup k něčemu, čemu hráči ještě mohou zabránit. Při každém posunu vybarvi jedno políčko.",
+    "Each player takes their share on their own screen.": "Každý hráč si převezme svůj podíl na své obrazovce.",
+    "Enhancement": "Vylepšení",
+    "Enhancements": "Vylepšení",
+    "Epic (one long quest to level 20, dozens of sessions)": "Epická (jedna dlouhá výprava až na 20. úroveň, desítky sezení)",
+    "Everything in the workshop": "Vše v dílně",
+    "Everything in this workshop as a book, under the workshop's own title.": "Celý obsah této dílny jako kniha pod jejím vlastním názvem.",
+    "Export creatures and homebrew": "Exportovat tvory a vlastní obsah",
+    "Fill from faction": "Naplnit z frakce",
+    "Fill the roster": "Naplnit soupisku",
+    "Fill the roster with a faction's or a culture's usual company, sized to the party": "Naplnit soupisku obvyklou družinou frakce či kultury podle velikosti družiny hráčů",
+    "Filled from {name}. No mix of this company makes a medium fight for this party of {count}; this is the nearest.": "Naplněno podle {name}. Žádná kombinace této skupiny nevytvoří středně obtížný boj pro družinu o {count} členech; tato je nejbližší.",
+    "Filled from {name}: a medium fight for this party of {count}.": "Naplněno podle {name}: středně obtížný boj pro družinu o {count} členech.",
+    "Find a ritual": "Najít rituál",
+    "Fold away": "Sbalit",
+    "For when the map has the party in the wrong place": "Pro případ, kdy je družina na mapě na nesprávném místě",
+    "From the GM": "Od GM",
+    "From the year": "Od roku",
+    "Give a song and its name ({max} characters at most), or a cue and its songs in order.": "Zadej skladbu a její název (nejvýše {max} znaků), nebo zvukový motiv a pořadí jeho skladeb.",
+    "Goes on:": "Nanáší se na:",
+    "Hit Die:": "Kostka životů:",
+    "Homeland": "Domovina",
+    "How long the GM's secret main story is. Every story has a main villain, a person or a group, whose plan moves along while you play.\n\n**Short**: three acts, one focused adventure. About three levels, in a handful of sessions.\n\n**Standard**: five or six acts. About five levels, in six to ten sessions.\n\n**Epic**: one main quest that ends near level 20, in up to four parts: trouble close to home, a danger to a whole region, one to the world, and the villain at the end. Every part is an adventure you can win. Count on dozens of sessions.\n\nThe sessions are a guess, for evenings of about four hours: your table sets the pace. After the finale you can keep playing, and a new story is written from where this one ended": "Délka hlavního tajného příběhu GM. Každý příběh má hlavního padoucha, jednotlivce či skupinu, jehož plán se během hry posouvá.\n\n**Krátká**: tři dějství, jedno soustředěné dobrodružství. Přibližně tři úrovně během několika sezení.\n\n**Standardní**: pět či šest dějství. Přibližně pět úrovní během šesti až deseti sezení.\n\n**Epická**: jedna hlavní výprava končící poblíž 20. úrovně, až ve čtyřech částech: potíže blízko domova, hrozba pro celý kraj, hrozba pro svět a nakonec padouch. Každá část je dobrodružství, které lze vyhrát. Počítej s desítkami sezení.\n\nPočty sezení jsou orientační pro večery dlouhé přibližně čtyři hodiny; tempo určuje váš herní stůl. Po finále můžete hrát dál a nový příběh naváže tam, kde tento skončil",
+    "How long the main story is. After its finale you can keep playing, and a new story is written from where this one ended.": "Délka hlavního příběhu. Po jeho finále můžete hrát dál a nový příběh naváže tam, kde tento skončil.",
+    "How long the main story is. Epic is one main quest in up to four parts, against one villain, that ends near level 20. A change mid-campaign applies when the next story is planned. After a finale you can keep playing, and a new story is written.": "Délka hlavního příběhu. Epická varianta je jedna hlavní výprava až ve čtyřech částech proti jednomu padouchovi, končící poblíž 20. úrovně. Změna uprostřed kampaně se projeví při plánování dalšího příběhu. Po finále můžete hrát dál a vznikne nový příběh.",
+    "How many of {name}": "Kolik od {name}",
+    "If they fall early, {name} carries the plan on.": "Pokud padnou předčasně, v plánu pokračuje {name}.",
+    "In play:": "Ve hře:",
+    "Is the party at {name}?": "Nachází se družina v místě {name}?",
+    "It is named first, and it is the one read where one culture must answer.": "Uvádí se jako první a použije se tam, kde je třeba zvolit jedinou kulturu.",
+    "It moves on when the GM says so.": "Posune se, když tak rozhodne GM.",
+    "It moves on with every day that passes.": "Posune se s každým uplynulým dnem.",
+    "It moves on with every week that passes.": "Posune se s každým uplynulým týdnem.",
+    "It reads \"{words}\". The game acts on nothing that has ended: it is kept as history.": "Zní „{words}“. Hra již ukončené věci neuplatňuje; uchovává je jako historii.",
+    "Its author has not said yet what it is inspired by.": "Autor zatím neuvedl, čím se dílo inspirovalo.",
+    "Its name": "Název",
+    "Its place is not on this Region, so nothing moves with this pin.": "Místo není v tomto regionu, takže se s touto značkou nic nepřesune.",
+    "Job of {name}": "Povolání postavy {name}",
+    "Keep the table on this room sound until the room changes. Next picks another for everybody, which then repeats.": "Ponechá u stolu tento zvuk prostředí, dokud se prostředí nezmění. Další vybere pro všechny jiný zvuk, který se pak opakuje.",
+    "Keep the table on this song until the music changes. Next picks another for everybody, which then repeats.": "Ponechá u stolu tuto skladbu, dokud se hudba nezmění. Další vybere pro všechny jinou skladbu, která se pak opakuje.",
+    "Kept as history, with \"formerly\" before its words. The game acts on nothing that has ended.": "Uchováno jako historie s označením „dříve“. Hra již ukončené věci neuplatňuje.",
+    "Kept from before the fight: “{deed}” Say go to do it, or say something else.": "Uchováno z doby před bojem: „{deed}“ Řekni, že chceš pokračovat, nebo popiš něco jiného.",
+    "Languages:": "Jazyky:",
+    "Left after the purge": "Zbývá po vyčištění",
+    "Left at home so it fits: {who}.": "Aby se vše vešlo, zůstávají doma: {who}.",
+    "Legendary action:": "Legendární akce:",
+    "Level {level} rituals ({count} of your choice)": "Rituály {level}. stupně ({count} dle tvého výběru)",
+    "Loading the rituals...": "Načítání rituálů...",
+    "Main quest: {title}": "Hlavní výprava: {title}",
+    "Make a PDF book": "Vytvořit knihu PDF",
+    "Making your book...": "Příprava knihy...",
+    "Mentioned in": "Zmíněno v",
+    "More Clues": "Další stopy",
+    "More Homebrew": "Další vlastní obsah",
+    "Move one loose object that is Large or smaller, or one willing creature other than yourself, 30 feet with your mind, free once per short rest or by spending a die.": "Přesuň silou mysli jeden volný předmět velikosti Velké či menší nebo jednoho souhlasícího tvora kromě sebe o 30 stop, jednou za krátký odpočinek zdarma nebo za spotřebování kostky.",
+    "Name of the place": "Název místa",
+    "Name of {song}": "Název skladby {song}",
+    "Name the layer and the song that ended.": "Uveď zvukovou vrstvu a skladbu, která skončila.",
+    "News the party has not heard, people not yet met, hidden rolls, the story's plan, the World tab and the prep stay a surprise. You keep every control that keeps the table running.": "Zprávy, které družina ještě neslyšela, dosud nepoznané postavy, skryté hody, plán příběhu, záložka Svět a příprava zůstanou překvapením. Zachováš si všechny ovládací prvky potřebné k vedení hry.",
+    "No other creature stands where it could take the hit.": "Žádný další tvor nestojí v místě, kde by mohl utrpět zásah.",
+    "No ritual written yet.": "Zatím není zapsán žádný rituál.",
+    "No sheet has a field called {fields}, so nothing was changed. The fields are: {known}.": "Žádný deník postavy nemá pole {fields}, takže se nic nezměnilo. Dostupná pole: {known}.",
+    "None of that company's creatures can be found at this table any more.": "Žádného tvora z této skupiny již nelze u tohoto stolu najít.",
+    "Nothing on this sheet lets you cast from this book now.": "V deníku nyní není nic, co by umožňovalo sesílat z této knihy.",
+    "Off: you see the Game Master's side": "Vypnuto: vidíš stranu GM",
+    "On: you see what a player sees": "Zapnuto: vidíš totéž co hráč",
+    "One book of everything ticked, laid out to read, print and hand to anybody.": "Jedna kniha se vším zaškrtnutým, připravená ke čtení, tisku a předání ostatním.",
+    "One of this group's cultures. A fight of theirs is fought their first culture's way where neither they nor a group they serve says how they fight.": "Jedna z kultur této skupiny. Pokud sama ani skupina, které slouží, neurčila svůj způsob boje, bojuje podle své první kultury.",
+    "One of {name}'s cultures: how they were raised. It carries no duty, so enemies can share one.": "Jedna z kultur postavy {name}: prostředí, v němž vyrůstala. Nezakládá žádné závazky, takže ji mohou sdílet i nepřátelé.",
+    "Only an entry filed under Culture is a culture: this link stays a plain fact.": "Kulturou je pouze záznam zařazený pod Kulturu; tato vazba zůstává pouhým faktem.",
+    "Only “{story}”": "Pouze „{story}“",
+    "Open the pages": "Otevřít stránky",
+    "Option Lists": "Seznamy možností",
+    "Option list": "Seznam možností",
+    "Pact magic": "Magie paktu",
+    "Paid for {title}: {shares}.": "Zaplaceno za {title}: {shares}.",
+    "Parts of the main quest": "Části hlavní výpravy",
+    "Pay the party": "Vyplatit družině odměnu",
+    "Pay the party for {title}": "Vyplatit družině odměnu za {title}",
+    "Pays {amount} each": "Vyplatí každému {amount}",
+    "Pays {amount} each, from {giver}": "Vyplatí každému {amount} od {giver}",
+    "Pays {amount} to share": "Vyplatí {amount} k rozdělení",
+    "Pays {amount} to share, from {giver}": "Vyplatí {amount} k rozdělení od {giver}",
+    "Pick a creature from the rulebook": "Vybrat tvora z pravidel",
+    "Play keeps its own {field} for {name}. Ending this link leaves it as it is: change it in the Cast.": "Hra vede vlastní údaj {field} pro postavu {name}. Ukončením vazby se nezmění; uprav ho v seznamu postav.",
+    "Play unspoiled": "Hrát bez vyzrazení děje",
+    "Play {song}": "Přehrát {song}",
+    "Playing with friends? One of them can take the Game Master seat and hold the secrets for the table.": "Hraješ s přáteli? Jeden z nich může převzít roli GM a uchovávat tajemství herního stolu.",
+    "Pregenerated characters": "Předpřipravené postavy",
+    "Premise and house rules": "Východisko a domácí pravidla",
+    "Prerequisite:": "Předpoklad:",
+    "Price:": "Cena:",
+    "Progress Clocks": "Počítadla postupu",
+    "Promised pay (optional)": "Slíbená odměna (nepovinné)",
+    "Put them in": "Vložit",
+    "Quick PDF export": "Rychlý export PDF",
+    "Range:": "Dosah:",
+    "Region maps": "Mapy regionů",
+    "Replace the roster": "Nahradit soupisku",
+    "Ritual book": "Kniha rituálů",
+    "Ritual only": "Pouze jako rituál",
+    "Saving Throws:": "Záchranné hody:",
+    "Say where the party is": "Určit polohu družiny",
+    "Say where the party is.": "Urči polohu družiny.",
+    "Say which faction or culture to fill the fight from.": "Urči frakci nebo kulturu, z níž se má naplnit soupiska boje.",
+    "Search rituals to write in the ritual book": "Vyhledat rituály k zápisu do knihy rituálů",
+    "Senses:": "Smysly:",
+    "Setting the pages...": "Sazba stránek...",
+    "Short (3 acts, about 3 levels, a few sessions)": "Krátká (3 dějství, asi 3 úrovně, několik sezení)",
+    "Show the Game Master's side?": "Zobrazit stranu GM?",
+    "Size:": "Velikost:",
+    "Some Game Master work waits while this is on: names to merge, world changes from finished sessions, and writing lore.": "Některá práce GM během tohoto režimu počká: slučování jmen, změny světa po dokončených sezeních i psaní příběhového pozadí.",
+    "Some of its creatures are not at this table any more and were left out.": "Někteří tvorové již nejsou u tohoto stolu a byli vynecháni.",
+    "Someone else changed this usual company meanwhile. Here it is as it is now; try again.": "Někdo mezitím obvyklou družinu změnil. Zde je její aktuální podoba; zkus to znovu.",
+    "Someone is somewhere else": "Skladby v",
+    "Songs in": "Zní jako:",
+    "Sounds like:": "Předčítání",
+    "Speed:": "Rychlost:",
+    "Spell list:": "Seznam kouzel:",
+    "Spellcasting:": "Sesílání kouzel:",
+    "Spells at level {level}:": "Kouzla {level}. stupně:",
+    "Spoken by:": "Namluvil:",
+    "Standard (5-6 acts, about 5 levels, 6 to 10 sessions)": "Standardní (5–6 dějství, asi 5 úrovní, 6 až 10 sezení)",
+    "Stop {song}": "Zastavit {song}",
+    "Story cards": "Karty příběhu",
+    "Subclass at level:": "Obor od úrovně:",
+    "Subject of": "Poddaný",
+    "Supplied locally": "Dodáno místně",
+    "Take it down": "Stáhnout z nabídky",
+    "Take it out of the list; the creature itself stays": "Odebrat ze seznamu; samotný tvor zůstane zachován",
+    "Take {name} out of the usual company": "Odebrat {name} z obvyklé skupiny",
+    "Tap a square to send {name} there. Back beside you, it follows you again.": "Klepni na pole a pošli tam {name}. Jakmile se vrátí k tobě, znovu tě následuje.",
+    "Tap the new tile": "Klepni na nové pole",
+    "That character is not with this party.": "Tato postava není s družinou.",
+    "That creature is not on this board, or is not yours to send.": "Tento tvor není na bojišti nebo jej nemůžeš ovládat.",
+    "That export is no longer here. Start it again.": "Export již není k dispozici. Spusť jej znovu.",
+    "That faction or culture lists no usual company.": "Tato frakce nebo kultura neuvádí žádnou obvyklou skupinu.",
+    "The GM is still answering. Correct the place once the turn is done, or stop it first.": "GM ještě odpovídá. Oprav polohu po skončení tahu nebo jej nejprve zastav.",
+    "The cover, frames, scenery and colours of the pages.": "Obálka, rámečky, scenérie a barvy stránek.",
+    "The fight could not be filled from that company.": "Boj se z této skupiny nepodařilo sestavit.",
+    "The fight goes by turns now. Kept for their own turn (say go when it comes):": "Boj nyní probíhá po tazích. Odloženo na vlastní tah (až přijde, řekni, že chceš pokračovat):",
+    "The file is no longer kept. Export it again.": "Soubor již není uložen. Exportuj jej znovu.",
+    "The name could not be saved. Try again.": "Jméno se nepodařilo uložit. Zkus to znovu.",
+    "The next one, for the whole table.": "Další skladba pro celý stůl.",
+    "The next one, just for you. You are back with the table at the next song.": "Další jen pro tebe. Při následující skladbě se znovu připojíš ke stolu.",
+    "The original": "Originál",
+    "The pages could not be drawn here. The file is ready all the same.": "Stránky zde nebylo možné vykreslit. Soubor je přesto připraven.",
+    "The party is already at {place}.": "Družina se již nachází v místě {place}.",
+    "The party is somewhere else": "Družina je někde jinde",
+    "The party's place cannot be corrected during a fight. End the fight first.": "Polohu družiny nelze opravit během boje. Nejprve ukonči boj.",
+    "The party's place could not be corrected.": "Polohu družiny se nepodařilo opravit.",
+    "The pay for {title} is the party's: {shares}.": "Odměna za {title} náleží družině: {shares}.",
+    "The quest was not saved.": "Výprava nebyla uložena.",
+    "The quiet seclusion of your hermitage gave you access to a unique and powerful discovery: a great truth, a hidden site, a lost fact, or a secret whose reveal could shake the powerful. Work with the GM to determine what it is and what it means for the campaign.": "Klidné odloučení v poustevně ti umožnilo učinit jedinečný a významný objev: velkou pravdu, skryté místo, zapomenutou skutečnost nebo tajemství, jehož odhalení by otřáslo mocnými. S GM urči, o co jde a co to znamená pro kampaň.",
+    "The region map keeps its own Part of for {name}. Ending this link leaves it as it is: change it on the region map.": "Mapa regionu vede pro {name} vlastní údaj o příslušnosti. Ukončením vazby se nezmění; uprav jej na mapě regionu.",
+    "The songs in the folder have changed. Rescan the folder, then try again.": "Skladby ve složce se změnily. Znovu prohledej složku a zkus to znovu.",
+    "The songs play in this order. Type a name to change what the table sees; clear it to go back to the file's own title.": "Skladby se přehrávají v tomto pořadí. Zadej název, který uvidí hráči; vymazáním obnovíš původní název souboru.",
+    "The story stays at {place}, with {names}.": "Příběh zůstává v místě {place} s postavami {names}.",
+    "The truth, for the GM:": "Pravda pro GM:",
+    "The two may wait: the character sheet offers them until they are chosen.": "Obě volby mohou počkat: deník postavy je nabízí, dokud je nevybereš.",
+    "The usual company did not save.": "Obvyklá družina nebyla uložena.",
+    "The villain behind it all: {name}": "Padouch stojící za vším: {name}",
+    "The whole table is on the same song: Next and Repeat move everybody when whoever steers the story presses them, and a player's own Next is just for them until the next song.": "Celý stůl poslouchá stejnou skladbu: Další a Opakovat posunou přehrávání všem, když je stiskne ten, kdo vede příběh. Hráčovo vlastní Další platí jen pro něj do následující skladby.",
+    "The whole workshop as a PDF book, in its theme": "Celá dílna jako kniha PDF ve vlastním motivu",
+    "The world does not know whose subject": "Svět neví, komu je poddaný",
+    "Their plan, step by step": "Jejich plán krok za krokem",
+    "There is nothing in this workshop to put in a book yet.": "V dílně zatím není nic, co by se dalo vložit do knihy.",
+    "They are already at {place}.": "Již se nacházejí v místě {place}.",
+    "This adventure is a fan-created work and is not affiliated with, sponsored by, or endorsed by {holder}.": "Toto dobrodružství je dílem fanoušků a není spojeno s {holder}, sponzorováno ani schváleno tímto držitelem práv.",
+    "This adventure is community-created content and does not ship with Open Game Master.": "Toto dobrodružství vytvořila komunita a není součástí Open Game Master.",
+    "This collection is community-created content and does not ship with Open Game Master.": "Tuto sbírku vytvořila komunita a není součástí Open Game Master.",
+    "This corrects the record, for when the story has the party in one place and the map in another. It takes no turn, no time passes and nothing is narrated. The GM reads the new place on its next turn.": "Tímto opravíš záznam, když je družina v příběhu na jiném místě než na mapě. Nespotřebuje se tah, neuplyne čas a nic se nevypráví. GM použije novou polohu při příštím tahu.",
+    "This device cannot draw the picture.": "Toto zařízení neumí obrázek vykreslit.",
+    "This has ended": "Toto skončilo",
+    "This is a machine translation, provided to make this page easier to read. Only the original English version is authoritative.": "Toto je strojový překlad usnadňující čtení stránky. Závazné je pouze původní anglické znění.",
+    "This is {name}'s first culture": "Toto je první kultura postavy {name}",
+    "This page could not be drawn here. The download still holds it.": "Tuto stránku zde nebylo možné vykreslit. Ve staženém souboru je přesto obsažena.",
+    "This song could not be played.": "Tuto skladbu se nepodařilo přehrát.",
+    "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.": "Toto dílo obsahuje materiál převzatý z Referenčního dokumentu systému 5.1 („SRD 5.1“) společnosti Wizards of the Coast LLC, dostupného na https://dnd.wizards.com/resources/systems-reference-document. SRD 5.1 je poskytován pod mezinárodní licencí Creative Commons Uveďte původ 4.0, dostupnou na https://creativecommons.org/licenses/by/4.0/legalcode.",
+    "To disarm:": "K zneškodnění:",
+    "To notice:": "K odhalení:",
+    "Tools:": "Nástroje:",
+    "Trigger:": "Spouštěč:",
+    "Until the year": "Do roku",
+    "Weapons:": "Zbraně:",
+    "What is this book?": "Co je to za knihu?",
+    "What this workshop holds could not be read. Try again.": "Obsah dílny se nepodařilo načíst. Zkus to znovu.",
+    "What you ticked uses these, and they stay out: {names}.": "Zaškrtnutý obsah používá tyto položky, které zůstanou vynechány: {names}.",
+    "What {name} chose brings picks of its own:": "Volba postavy {name} přináší vlastní další volby:",
+    "When you attempt to learn or recall a piece of lore, if you do not know it, you often know where and from whom you can obtain it: a library, scriptorium, university, a sage or another learned person or creature. The GM might rule that the knowledge is secret or found only in a hard to reach place.": "Když se pokoušíš zjistit nebo si vybavit nějakou znalost a neznáš ji, často víš, kde a od koho ji získat: v knihovně, skriptoriu, na univerzitě, od mudrce či jiného učeného člověka nebo tvora. GM může rozhodnout, že jde o tajemství či znalost dostupnou jen na těžko přístupném místě.",
+    "Where is the party?": "Kde je družina?",
+    "Who else is at {name}?": "Kdo další je v místě {name}?",
+    "Who is at {name}?": "Kdo je v místě {name}?",
+    "Who is here": "Kdo je zde",
+    "Who is somewhere else?": "Kdo je jinde?",
+    "Who is there": "Kdo je tam",
+    "Who moves": "Kdo se přesouvá",
+    "Whom they bring to a fight. A prepared fight can be filled from this list, sized to the party.": "Koho přivádějí do boje. Připravený boj lze naplnit z tohoto seznamu podle velikosti družiny.",
+    "Whose usual company": "Čí obvyklá skupina",
+    "Write the pay as an amount of coin, like \"50 gp each from Mira\".": "Zapiš odměnu jako množství mincí, například „50 zl každému od Miry“.",
+    "Written in the ritual book: cast as rituals only, ten minutes longer and with no spell slot, and never counted among the spells known.": "Zapsáno v knize rituálů: sesílej pouze jako rituály, o 10 minut déle a bez pozice kouzla; nepočítají se mezi známá kouzla.",
+    "You are shown the story's secrets as the Game Master is. Turn this on to meet your own campaign as a player does.": "Tajemství příběhu vidíš stejně jako GM. Zapni tuto možnost, abys vlastní kampaň poznával jako hráč.",
+    "You choose what goes in: everything, one story, or thing by thing.": "Vyber obsah: vše, jeden příběh nebo jednotlivé položky.",
+    "You will see the story's secrets: news the party has not heard, people not yet met, hidden rolls and the plan for what comes next. What you read cannot be unseen.": "Uvidíš tajemství příběhu: zprávy, které družina ještě neslyšela, dosud nepoznané postavy, skryté hody a plány dalších událostí. Co jednou přečteš, už nelze odčíst.",
+    "Your creatures": "Tvoji tvorové",
+    "advantage on Dexterity saving throws against effects they can see, such as traps and spells, but not while blinded, deafened or incapacitated. The server applies it.": "výhoda k záchranným hodům na Obratnost proti účinkům, které vidí, například pastem a kouzlům, nikoli však při oslepení, ohlušení nebo neschopnosti. Server ji uplatní.",
+    "after a melee weapon hit, spend a spell slot for 2d8 radiant damage, +1d8 per slot level above 1st and +1d8 against undead or fiends. Call pc_attack with smite set so the server spends the slot and rolls it.": "po zásahu zbraní na blízko spotřebuj pozici kouzla za 2k8 zářivého zranění, +1k8 za každý stupeň pozice nad 1. a +1k8 proti nemrtvým či běsům. Zavolej pc_attack s nastaveným smite, aby server spotřeboval pozici a hodil kostkami.",
+    "ends on: {name}": "končí při: {name}",
+    "extra d6s once per turn on a finesse or ranged attack made with advantage, or while an ally is adjacent to the target and the attack is not at disadvantage. The server checks the conditions and adds the dice.": "dodatečné kostky k6 jednou za tah při útoku vytříbenou zbraní či zbraní na dálku s výhodou, nebo pokud spojenec sousedí s cílem a útok není s nevýhodou. Server zkontroluje podmínky a přičte kostky.",
+    "extra speed while wearing no armor and no shield, and from 9th level they run up walls and across water.": "vyšší rychlost bez zbroje a štítu a od 9. úrovně lze běhat po stěnách a po vodě.",
+    "for any ability check they are proficient in, a d20 roll of 9 or lower counts as a 10. The server applies it.": "při ověření vlastnosti, v němž je postava zdatná, se výsledek hodu k20 9 či nižší počítá jako 10. Uplatní server.",
+    "from {year}": "od roku {year}",
+    "just for you": "jen pro tebe",
+    "on a Dexterity save for half damage they instead take none on a success and half on a failure. The server applies it on aoe_damage, cast_at_player and apply_hazard; send the full damage and halfOnSave.": "při záchranném hodu na Obratnost za poloviční zranění neutrpí při úspěchu žádné zranění a při neúspěchu poloviční. Server to uplatňuje u aoe_damage, cast_at_player a apply_hazard; pošli plné zranění a halfOnSave.",
+    "the paladin and every ally within 10 feet (30 from paladin 18) add the paladin's Charisma modifier (minimum +1) to their saving throws while the paladin is conscious. The server applies it to every save it rolls: from token positions on a battle map, and to the whole party off the map. Never add it yourself.": "paladin a každý spojenec v dosahu 10 stop (30 stop od 18. úrovně paladina) přičítají opravu jeho Charismatu (minimálně +1) ke svým záchranným hodům, dokud je paladin při vědomí. Server ji uplatňuje při každé záchraně, kterou hází: na bojišti podle poloh žetonů a mimo něj pro celou družinu. Nepřičítej ji ručně.",
+    "their weapon attacks crit on a natural 18, 19, or 20.": "útoky zbraní kriticky zasahují při přirozeném hodu 18, 19 či 20.",
+    "their weapon attacks crit on a natural 19 or 20.": "útoky zbraní kriticky zasahují při přirozeném hodu 19 či 20.",
+    "this creature": "tento tvor",
+    "to level 20": "do 20. úrovně",
+    "unarmed strikes and monk weapons use DEX and a growing damage die, with a bonus-action unarmed strike after the Attack action.": "údery beze zbraně a mnišské zbraně používají Obratnost a postupně rostoucí kostku zranění; po akci Útok lze jako bonusovou akci provést úder beze zbraně.",
+    "until {year}": "do roku {year}",
+    "{amount} paid so far": "dosud vyplaceno {amount}",
+    "{coin}, {each} each": "{coin}, každému {each}",
+    "{feature} takes creatures {name} can see, and there is none in reach.": "{feature} vyžaduje tvory, které {name} vidí, a žádný není v dosahu.",
+    "{feat} rituals": "Rituály odbornosti {feat}",
+    "{giver} pays for {title}: {shares}.": "{giver} vyplácí odměnu za {title}: {shares}.",
+    "{item} for {name}": "{item} pro {name}",
+    "{job} (from its stat block)": "{job} (z bloku statistik)",
+    "{name} carries no {weapon}, and no other weapon.": "{name} nemá zbraň {weapon} ani žádnou jinou zbraň.",
+    "{name} carries no {weapon}. Their weapons: {weapons}.": "{name} nemá zbraň {weapon}. Dostupné zbraně: {weapons}.",
+    "{name} has no movement left this turn.": "{name} již v tomto tahu nemá zbývající pohyb.",
+    "{name} is a subject of whoever rules this place, wherever they live now. With no homeland named, of whoever rules where they live.": "{name} je poddaným vládce tohoto místa bez ohledu na svůj současný pobyt. Pokud nemá určenou domovinu, je poddaným vládce místa, kde žije.",
+    "{name} is not at {place}. Its shelf is for looking until they get there.": "{name} není v místě {place}. Nabídku zboží lze pouze prohlížet, dokud tam nedorazí.",
+    "{name} is part of {within}, and the Region shows the two as one dot, so nothing moves with this pin.": "{name} je součástí {within} a mapa regionu je zobrazuje jako jediný bod, takže se s touto značkou nic nepřesune.",
+    "{since} to {until}": "{since} až {until}",
+    "· part {part} of {total}": "· část {part} z {total}",
+    "Speaking it": "Předčítá se"
   },
   "contexts": {
     "second": {
@@ -26047,7 +26318,8 @@
     },
     "Dragonborn": {
       "content.featPrerequisite": "Drakorozený",
-      "workshop.option": "Drakorozený"
+      "workshop.option": "Drakorozený",
+      "builder.class.option": "Drakorozený"
     },
     "Dwarf": {
       "content.featPrerequisite": "Trpaslík",
@@ -26103,11 +26375,13 @@
     },
     "exotic": {
       "item.weaponCategory": "exotická",
-      "weapon.category": "exotická"
+      "weapon.category": "exotická",
+      "workshop.option": "exotická"
     },
     "firearm": {
       "item.weaponCategory": "palná",
-      "weapon.category": "palná"
+      "weapon.category": "palná",
+      "workshop.option": "palná zbraň"
     },
     "martial": {
       "item.weaponCategory": "vojenská",
@@ -26529,7 +26803,8 @@
       "workshop.option": "Hluchý"
     },
     "exhaustion": {
-      "glossary.option": "Únava"
+      "glossary.option": "Únava",
+      "workshop.option": "únava"
     },
     "frightened": {
       "glossary.option": "Vystrašený",
@@ -26614,7 +26889,8 @@
     },
     "double-headed": {
       "glossary.option": "Dvouhlavá",
-      "weapon.property": "Dvouhlavá"
+      "weapon.property": "Dvouhlavá",
+      "workshop.option": "dvouhlavá"
     },
     "finesse": {
       "glossary.option": "Vytříbená",
@@ -26623,7 +26899,8 @@
     },
     "gunpowder": {
       "glossary.option": "Střelný prach",
-      "weapon.property": "Střelný prach"
+      "weapon.property": "Střelný prach",
+      "workshop.option": "střelný prach"
     },
     "heavy": {
       "item.armorCategory": "těžká",
@@ -26644,7 +26921,8 @@
     },
     "magazine": {
       "glossary.option": "Zásobník",
-      "weapon.property": "Zásobník"
+      "weapon.property": "Zásobník",
+      "workshop.option": "zásobník"
     },
     "reach": {
       "glossary.option": "S dosahem",
@@ -26655,7 +26933,8 @@
       "glossary.option": "Speciální",
       "weapon.property": "Speciální",
       "spell.metadata.range": "Zvláštní",
-      "spell.metadata.duration": "Zvláštní"
+      "spell.metadata.duration": "Zvláštní",
+      "workshop.option": "zvláštní"
     },
     "thrown": {
       "glossary.option": "Vrhací",
@@ -26675,62 +26954,74 @@
     "acid": {
       "glossary.option": "Kyselinové",
       "workshop.option": "Kyselinové",
-      "damage.type": "kyselinové"
+      "damage.type": "kyselinové",
+      "builder.weapon.damage": "kyselinové"
     },
     "bludgeoning": {
       "glossary.option": "Drtivé",
       "workshop.option": "Drtivé",
-      "damage.type": "drtivé"
+      "damage.type": "drtivé",
+      "builder.weapon.damage": "drtivé"
     },
     "cold": {
       "glossary.option": "Chladné",
       "workshop.option": "Chladné",
-      "damage.type": "chladné"
+      "damage.type": "chladné",
+      "builder.weapon.damage": "chladné"
     },
     "fire": {
       "glossary.option": "Ohnivé",
       "workshop.option": "Ohnivé",
-      "damage.type": "ohnivé"
+      "damage.type": "ohnivé",
+      "builder.weapon.damage": "ohnivé"
     },
     "force": {
       "glossary.option": "Silové",
       "workshop.option": "Silové",
-      "damage.type": "silové"
+      "damage.type": "silové",
+      "builder.weapon.damage": "silové"
     },
     "lightning": {
       "glossary.option": "Bleskové",
       "workshop.option": "Bleskové",
-      "damage.type": "bleskové"
+      "damage.type": "bleskové",
+      "builder.weapon.damage": "bleskové"
     },
     "necrotic": {
       "glossary.option": "Nekrotické",
       "workshop.option": "Nekrotické",
-      "damage.type": "nekrotické"
+      "damage.type": "nekrotické",
+      "builder.weapon.damage": "nekrotické"
     },
     "piercing": {
       "glossary.option": "Bodné",
       "workshop.option": "Bodné",
-      "damage.type": "bodné"
+      "damage.type": "bodné",
+      "builder.weapon.damage": "bodné"
     },
     "poison": {
       "glossary.option": "Jedové",
       "workshop.option": "Jedové",
-      "damage.type": "jedové"
+      "damage.type": "jedové",
+      "builder.weapon.damage": "jedové"
     },
     "psychic": {
       "glossary.option": "Psychické",
       "workshop.option": "Psychické",
-      "damage.type": "psychické"
+      "damage.type": "psychické",
+      "builder.weapon.damage": "psychické"
     },
     "radiant": {
       "glossary.option": "Zářivé",
       "workshop.option": "Zářivé",
-      "damage.type": "zářivé"
+      "damage.type": "zářivé",
+      "builder.weapon.damage": "zářivé"
     },
     "thunder": {
       "glossary.option": "Hromové",
       "workshop.option": "Hromové",
-      "damage.type": "hromové"
+      "damage.type": "hromové",
+      "builder.weapon.damage": "hromové"
     },
     "Paint one": {
       "campaign.cover.paint": "Vytvořit obrázek"
@@ -26740,7 +27031,8 @@
     },
     "Light": {
       "appearance.brightness": "Světlý",
-      "appearance.brightness.light": "Světlý"
+      "appearance.brightness.light": "Světlý",
+      "workshop.option": "Lehká"
     },
     "Arcane": {
       "appearance.theme": "Arkánní",
@@ -26841,7 +27133,8 @@
       "creator.genre.custom": "Vlastní"
     },
     "deadly": {
-      "workbench.band.deadly": "smrtící"
+      "workbench.band.deadly": "smrtící",
+      "campaign.difficulty": "smrtící"
     },
     "The first roll stands": {
       "admin.accounts.rolled.first": "Platí první hod"
@@ -27359,7 +27652,8 @@
       "glossary.option": "Sečné",
       "workshop.bestiary.attack.typePlaceholder": "sečné",
       "workshop.option": "Sečné",
-      "damage.type": "sečné"
+      "damage.type": "sečné",
+      "builder.weapon.damage": "sečné"
     },
     " and ": {
       "auth.legal.and": " a ",
@@ -27562,7 +27856,8 @@
       "art.prose.medium": "Středně podrobné",
       "overworld.size.medium": "Střední",
       "workshop.option": "Střední",
-      "fight.difficulty": "Střední"
+      "fight.difficulty": "Střední",
+      "builder.lineage.variant": "Střední"
     },
     "Vast": {
       "art.prose.huge": "Rozsáhlé"
@@ -27933,17 +28228,20 @@
       "workshop.option": "OBR"
     },
     "CON": {
-      "sheet.ability.short": "ODL"
+      "sheet.ability.short": "ODL",
+      "workshop.option": "ODL"
     },
     "INT": {
       "sheet.ability.short": "INT",
       "workshop.option": "INT"
     },
     "WIS": {
-      "sheet.ability.short": "MDR"
+      "sheet.ability.short": "MDR",
+      "workshop.option": "MDR"
     },
     "CHA": {
-      "sheet.ability.short": "CHA"
+      "sheet.ability.short": "CHA",
+      "workshop.option": "CHA"
     },
     "Revert this turn": {
       "table.log.revertTurn": "Vrátit tento tah"
@@ -28940,7 +29238,8 @@
       "workshop.adjust.element": "Šílenství vyvolávající"
     },
     "Radiant": {
-      "workshop.adjust.element": "Zářivý"
+      "workshop.adjust.element": "Zářivý",
+      "workshop.option": "Zářivé"
     },
     "Thundering": {
       "workshop.adjust.element": "Hřmotný"
@@ -28974,7 +29273,8 @@
     "Fey": {
       "workshop.adjust.creature": "Vílí tvor",
       "builder.lineage.trait": "Vílí bytost",
-      "monster.creature-type": "Vílí tvor"
+      "monster.creature-type": "Vílí tvor",
+      "builder.class.option": "Víly"
     },
     "Fiend": {
       "workshop.adjust.creature": "Běs",
@@ -28998,7 +29298,8 @@
     },
     "Undead": {
       "workshop.adjust.creature": "Nemrtvý",
-      "monster.creature-type": "Nemrtvý"
+      "monster.creature-type": "Nemrtvý",
+      "builder.class.option": "Nemrtví"
     },
     "Common": {
       "sheet.training.language": "Obecná řeč",
@@ -30515,7 +30816,8 @@
     },
     "Special": {
       "spell.metadata.duration": "Zvláštní",
-      "spell.metadata.range": "Zvláštní"
+      "spell.metadata.range": "Zvláštní",
+      "workshop.option": "Zvláštní"
     },
     "Special (see below)": {
       "spell.metadata.duration": "Zvláštní (viz níže)"
@@ -30807,7 +31109,8 @@
       "spell.metadata.duration": "Do rozptýlení nebo spuštění"
     },
     "untyped": {
-      "damage.type": "bez typu"
+      "damage.type": "bez typu",
+      "builder.weapon.damage": "bez typu"
     },
     "up to 1 hour": {
       "spell.metadata.duration": "Až 1 hodina"
@@ -32432,7 +32735,8 @@
       "workshop.option": "Zvýšení"
     },
     "Intelligence": {
-      "workshop.option": "Inteligence"
+      "workshop.option": "Inteligence",
+      "builder.lineage.variant": "Inteligence"
     },
     "It is also a weapon": {
       "workshop.option": "Je to také zbraň"
@@ -33174,7 +33478,8 @@
       "workshop.option": "Jako Spánek: bez záchrany, nejslabší napřed"
     },
     "Small": {
-      "workshop.option": "Malý"
+      "workshop.option": "Malý",
+      "builder.lineage.variant": "Malý"
     },
     "Smith's tools": {
       "workshop.option": "Kovářské nářadí"
@@ -33691,7 +33996,8 @@
       "workshop.option": "Co družinu motivuje k dobrodružství. Z tohoto námětu vznikne úkol."
     },
     "Wisdom": {
-      "workshop.option": "Moudrost"
+      "workshop.option": "Moudrost",
+      "builder.lineage.variant": "Moudrost"
     },
     "With the size, lays the area on the board and on the card.": {
       "workshop.option": "Spolu s velikostí určuje oblast účinku na mapě a na kartě kouzla."
@@ -34236,7 +34542,8 @@
       "workshop.option": "žádné: pouze popis pro GM"
     },
     "normal": {
-      "workshop.option": "normální"
+      "workshop.option": "normální",
+      "campaign.difficulty": "normální"
     },
     "nothing": {
       "workshop.option": "nic"
@@ -34644,7 +34951,8 @@
       "workshop.system": "Více než čtyři volitelné dovednosti: čtyři dovednosti tuláka jsou v SRD nejvyšší počet ze všech povolání."
     },
     "Multiattack Defense": {
-      "workshop.option": "Obrana proti vícenásobným útokům"
+      "workshop.option": "Obrana proti vícenásobným útokům",
+      "builder.class.option": "Obrana proti vícenásobným útokům"
     },
     "No attacks and no extra damage per round: the engine will have this monster do nothing on its turn.": {
       "workshop.system": "Žádné útoky ani dodatečné zranění za kolo: engine nenechá tuto nestvůru v jejím tahu nic dělat."
@@ -34989,7 +35297,8 @@
       "workshop.option": "Bard"
     },
     "Charisma": {
-      "workshop.option": "Charisma"
+      "workshop.option": "Charisma",
+      "builder.lineage.variant": "Charisma"
     },
     "Druid": {
       "workshop.option": "Druid"
@@ -35026,6 +35335,1198 @@
     },
     " of ": {
       "workshop.option": " z "
+    },
+    "Later": {
+      "book.page": "Další"
+    },
+    "5e Core Rules": {
+      "builder.book": "Základní pravidla 5e"
+    },
+    "Open Game Master Expanded Options": {
+      "builder.book": "Rozšířené možnosti Open Game Master"
+    },
+    "Other books": {
+      "builder.book": "Ostatní knihy"
+    },
+    "Aberrations": {
+      "builder.class.option": "Aberace"
+    },
+    "Agonizing Blast": {
+      "builder.class.option": "Trýznivý výšleh"
+    },
+    "Ambush": {
+      "builder.class.option": "Přepadení"
+    },
+    "Animal Lord": {
+      "builder.class.option": "Zvířecí vládce"
+    },
+    "Arc Lamp": {
+      "builder.class.option": "Oblouková lampa"
+    },
+    "Arcane Archer Lore cantrip": {
+      "builder.class.option": "Trik Nauky mystického lučištníka"
+    },
+    "Arcane Propulsion Armor": {
+      "builder.class.option": "Mystická pohonná zbroj"
+    },
+    "Arcane Shot option": {
+      "builder.class.option": "Volba mystického výstřelu"
+    },
+    "Arctic": {
+      "builder.class.option": "Arktické oblasti"
+    },
+    "Armor of Magical Strength": {
+      "builder.class.option": "Zbroj magické síly"
+    },
+    "Armor of Shadows": {
+      "builder.class.option": "Zbroj stínů"
+    },
+    "Ascendant Step": {
+      "builder.class.option": "Vzestupný krok"
+    },
+    "Aspect of the Beast": {
+      "builder.class.option": "Aspekt zvířete"
+    },
+    "Aspect of the Moon": {
+      "builder.class.option": "Aspekt měsíce"
+    },
+    "Bait and Switch": {
+      "builder.class.option": "Nalákat a vyměnit pozice"
+    },
+    "Banishing Arrow": {
+      "builder.class.option": "Zapuzující šíp"
+    },
+    "Bat King": {
+      "builder.class.option": "Král netopýrů"
+    },
+    "Bear": {
+      "builder.class.option": "Medvěd"
+    },
+    "Beast Speech": {
+      "builder.class.option": "Řeč zvířat"
+    },
+    "Beasts": {
+      "builder.class.option": "Zvířata"
+    },
+    "Beguiling Arrow": {
+      "builder.class.option": "Podmanivý šíp"
+    },
+    "Beguiling Influence": {
+      "builder.class.option": "Okouzlující vliv"
+    },
+    "Bewitching Whispers": {
+      "builder.class.option": "Podmanivý šepot"
+    },
+    "Black": {
+      "builder.class.option": "Černá",
+      "builder.draconic.ancestry": "Černý"
+    },
+    "Blue": {
+      "builder.class.option": "Modrá",
+      "builder.draconic.ancestry": "Modrý"
+    },
+    "Book of Ancient Secrets": {
+      "builder.class.option": "Kniha dávných tajemství"
+    },
+    "Boots of the Winding Path": {
+      "builder.class.option": "Boty klikaté cesty"
+    },
+    "Brace": {
+      "builder.class.option": "Zapření"
+    },
+    "Brass": {
+      "builder.class.option": "Mosazný",
+      "builder.draconic.ancestry": "Mosazný"
+    },
+    "Breath of Winter": {
+      "builder.class.option": "Dech zimy"
+    },
+    "Bronze": {
+      "builder.class.option": "Bronzový",
+      "builder.draconic.ancestry": "Bronzový"
+    },
+    "Brother Ox": {
+      "builder.class.option": "Bratr Vůl"
+    },
+    "Bugbears": {
+      "builder.class.option": "Bugbearové"
+    },
+    "Bursting Arrow": {
+      "builder.class.option": "Výbušný šíp"
+    },
+    "Careful Spell": {
+      "builder.class.option": "Opatrné kouzlo"
+    },
+    "Celestials": {
+      "builder.class.option": "Nebeské bytosti"
+    },
+    "Chains of Carceri": {
+      "builder.class.option": "Carcerijské řetězy"
+    },
+    "Chaos": {
+      "builder.class.option": "Chaos"
+    },
+    "Circle of the Land terrain": {
+      "builder.class.option": "Terén Kruhu země"
+    },
+    "Clench of the North Wind": {
+      "builder.class.option": "Sevření severního větru"
+    },
+    "Cloak of Flies": {
+      "builder.class.option": "Plášť much"
+    },
+    "Cloud Rune": {
+      "builder.class.option": "Oblačná runa"
+    },
+    "Coast": {
+      "builder.class.option": "Pobřeží"
+    },
+    "Colossus Slayer": {
+      "builder.class.option": "Zabiják velikánů"
+    },
+    "Commander's Strike": {
+      "builder.class.option": "Velitelův úder"
+    },
+    "Commanding Presence": {
+      "builder.class.option": "Velitelská autorita"
+    },
+    "Constructs": {
+      "builder.class.option": "Konstrukty"
+    },
+    "Copper": {
+      "builder.class.option": "Měděný",
+      "builder.draconic.ancestry": "Měděný"
+    },
+    "Dao": {
+      "builder.class.option": "Dao"
+    },
+    "Defensive Tactics": {
+      "builder.class.option": "Obranná taktika"
+    },
+    "Desert": {
+      "builder.class.option": "Poušť"
+    },
+    "Devil's Sight": {
+      "builder.class.option": "Ďáblův zrak"
+    },
+    "Disarming Attack": {
+      "builder.class.option": "Odzbrojující útok"
+    },
+    "Distant Spell": {
+      "builder.class.option": "Vzdálené kouzlo"
+    },
+    "Distracting Strike": {
+      "builder.class.option": "Rozptylující úder"
+    },
+    "Divine Magic affinity": {
+      "builder.class.option": "Afinita božské magie"
+    },
+    "Djinni": {
+      "builder.class.option": "Džin"
+    },
+    "Dragon Ancestor": {
+      "builder.class.option": "Dračí předek"
+    },
+    "Dragons": {
+      "builder.class.option": "Draci"
+    },
+    "Dreadful Word": {
+      "builder.class.option": "Hrozné slovo"
+    },
+    "Druidcraft": {
+      "builder.class.option": "Druidství"
+    },
+    "Dwarves": {
+      "builder.class.option": "Trpaslíci"
+    },
+    "Eagle": {
+      "builder.class.option": "Orel"
+    },
+    "Ear Trumpet": {
+      "builder.class.option": "Naslouchátko"
+    },
+    "Efreeti": {
+      "builder.class.option": "Efreet"
+    },
+    "Eldritch Blast cantrip": {
+      "builder.class.option": "Trik Tajemný výšleh"
+    },
+    "Eldritch Invocation": {
+      "builder.class.option": "Tajemné vzývání"
+    },
+    "Eldritch Mind": {
+      "builder.class.option": "Tajemná mysl"
+    },
+    "Eldritch Sight": {
+      "builder.class.option": "Tajemný zrak"
+    },
+    "Eldritch Spear": {
+      "builder.class.option": "Tajemné kopí"
+    },
+    "Elemental Attunement": {
+      "builder.class.option": "Splynutí s živly"
+    },
+    "Elemental Discipline": {
+      "builder.class.option": "Živelná disciplína"
+    },
+    "Elementals": {
+      "builder.class.option": "Elementálové"
+    },
+    "Elk": {
+      "builder.class.option": "Los"
+    },
+    "Elves": {
+      "builder.class.option": "Elfové"
+    },
+    "Empowered Spell": {
+      "builder.class.option": "Posílené kouzlo"
+    },
+    "Enfeebling Arrow": {
+      "builder.class.option": "Oslabující šíp"
+    },
+    "Enhanced Arcane Focus": {
+      "builder.class.option": "Vylepšené mystické ohnisko"
+    },
+    "Enhanced Defense": {
+      "builder.class.option": "Vylepšená obrana"
+    },
+    "Enhanced Weapon": {
+      "builder.class.option": "Vylepšená zbraň"
+    },
+    "Escape the Horde": {
+      "builder.class.option": "Únik před hordou"
+    },
+    "Eternal Mountain Defense": {
+      "builder.class.option": "Obrana věčné hory"
+    },
+    "Evasion": {
+      "builder.class.option": "Vyváznutí"
+    },
+    "Evasive Footwork": {
+      "builder.class.option": "Úhybný krok"
+    },
+    "Evil": {
+      "builder.class.option": "Zlo"
+    },
+    "Extended Spell": {
+      "builder.class.option": "Prodloužené kouzlo"
+    },
+    "Eyes of the Rune Keeper": {
+      "builder.class.option": "Oči správce run"
+    },
+    "Fangs of the Fire Snake": {
+      "builder.class.option": "Tesáky ohnivého hada"
+    },
+    "Favored Enemy": {
+      "builder.class.option": "Úhlavní nepřítel"
+    },
+    "Favored Terrain": {
+      "builder.class.option": "Terén rozeného průzkumníka"
+    },
+    "Feinting Attack": {
+      "builder.class.option": "Klamný útok"
+    },
+    "Fiendish Vigor": {
+      "builder.class.option": "Běsovská vitalita"
+    },
+    "Fiends": {
+      "builder.class.option": "Běsové"
+    },
+    "Fire Rune": {
+      "builder.class.option": "Ohnivá runa"
+    },
+    "Fist of Four Thunders": {
+      "builder.class.option": "Pěst čtyř hromů"
+    },
+    "Fist of Unbroken Air": {
+      "builder.class.option": "Pěst nezlomného vzduchu"
+    },
+    "Flames of the Phoenix": {
+      "builder.class.option": "Plameny fénixe"
+    },
+    "Forest": {
+      "builder.class.option": "Les"
+    },
+    "Frost Rune": {
+      "builder.class.option": "Mrazivá runa"
+    },
+    "Gadget": {
+      "builder.class.option": "Vynález"
+    },
+    "Gaze of Two Minds": {
+      "builder.class.option": "Pohled dvou myslí"
+    },
+    "Genie kind": {
+      "builder.class.option": "Druh džina"
+    },
+    "Ghostly Gaze": {
+      "builder.class.option": "Přízračný pohled"
+    },
+    "Giant Killer": {
+      "builder.class.option": "Zabiják obrů"
+    },
+    "Giant's Power cantrip": {
+      "builder.class.option": "Trik obří moci"
+    },
+    "Giants": {
+      "builder.class.option": "Obři"
+    },
+    "Gift of the Depths": {
+      "builder.class.option": "Dar hlubin"
+    },
+    "Gift of the Ever-Living Ones": {
+      "builder.class.option": "Dar věčně živých"
+    },
+    "Gnolls": {
+      "builder.class.option": "Gnollové"
+    },
+    "Gnomes": {
+      "builder.class.option": "Gnómové"
+    },
+    "Goading Attack": {
+      "builder.class.option": "Provokující útok"
+    },
+    "Goblins": {
+      "builder.class.option": "Goblini"
+    },
+    "Gold": {
+      "builder.class.option": "Zlatý",
+      "builder.draconic.ancestry": "Zlatý"
+    },
+    "Gong of the Summit": {
+      "builder.class.option": "Gong vrcholu"
+    },
+    "Good": {
+      "builder.class.option": "Dobro"
+    },
+    "Grapnel": {
+      "builder.class.option": "Vrhací hák"
+    },
+    "Grappling Strike": {
+      "builder.class.option": "Uchvacující úder"
+    },
+    "Grasp of Hadar": {
+      "builder.class.option": "Hadarovo sevření"
+    },
+    "Grasping Arrow": {
+      "builder.class.option": "Svíravý šíp"
+    },
+    "Grassland": {
+      "builder.class.option": "Travnaté pláně"
+    },
+    "Green": {
+      "builder.class.option": "Zelená",
+      "builder.draconic.ancestry": "Zelený"
+    },
+    "Grimlocks": {
+      "builder.class.option": "Grimloci"
+    },
+    "Halflings": {
+      "builder.class.option": "Půlčíci"
+    },
+    "Heightened Spell": {
+      "builder.class.option": "Zostřené kouzlo"
+    },
+    "Helm of Awareness": {
+      "builder.class.option": "Helma bdělosti"
+    },
+    "Hill Rune": {
+      "builder.class.option": "Kopcová runa"
+    },
+    "Hobgoblins": {
+      "builder.class.option": "Hobgoblini"
+    },
+    "Homunculus Servant": {
+      "builder.class.option": "Homunkulův služebník"
+    },
+    "Horde Breaker": {
+      "builder.class.option": "Ničitel hord"
+    },
+    "Humans": {
+      "builder.class.option": "Lidé"
+    },
+    "Hunter's Multiattack": {
+      "builder.class.option": "Lovcův vícenásobný útok"
+    },
+    "Hunter's Prey": {
+      "builder.class.option": "Lovcova kořist"
+    },
+    "Improved Pact Weapon": {
+      "builder.class.option": "Vylepšená zbraň paktu"
+    },
+    "Improved Smuggler's Legerdemain spell": {
+      "builder.class.option": "Kouzlo vylepšených pašerákových kejklí"
+    },
+    "Infusion": {
+      "builder.class.option": "Infuze"
+    },
+    "Investment of the Chain Master": {
+      "builder.class.option": "Investitura mistra řetězu"
+    },
+    "Kobolds": {
+      "builder.class.option": "Koboldi"
+    },
+    "Law": {
+      "builder.class.option": "Řád"
+    },
+    "Lifedrinker": {
+      "builder.class.option": "Životasaj"
+    },
+    "Lizardfolk": {
+      "builder.class.option": "Ještěrčí lid"
+    },
+    "Lord of Vultures": {
+      "builder.class.option": "Pán supů"
+    },
+    "Lunging Attack": {
+      "builder.class.option": "Výpad"
+    },
+    "Maddening Hex": {
+      "builder.class.option": "Zešílující kletba"
+    },
+    "Maneuver": {
+      "builder.class.option": "Manévr"
+    },
+    "Maneuvering Attack": {
+      "builder.class.option": "Manévrovací útok"
+    },
+    "Marid": {
+      "builder.class.option": "Marid"
+    },
+    "Mask of Many Faces": {
+      "builder.class.option": "Maska mnoha tváří"
+    },
+    "Master of Myriad Forms": {
+      "builder.class.option": "Mistr nespočtu podob"
+    },
+    "Menacing Attack": {
+      "builder.class.option": "Hrozivý útok"
+    },
+    "Merfolk": {
+      "builder.class.option": "Mořský lid"
+    },
+    "Metamagic": {
+      "builder.class.option": "Metamagie"
+    },
+    "Mind Sharpener": {
+      "builder.class.option": "Brousek mysli"
+    },
+    "Minions of Chaos": {
+      "builder.class.option": "Přisluhovači chaosu"
+    },
+    "Mire the Mind": {
+      "builder.class.option": "Zatmění mysli"
+    },
+    "Mist Stance": {
+      "builder.class.option": "Mlžný postoj"
+    },
+    "Misty Visions": {
+      "builder.class.option": "Mlžné vidiny"
+    },
+    "Monstrosities": {
+      "builder.class.option": "Obludy"
+    },
+    "Mountain": {
+      "builder.class.option": "Hory"
+    },
+    "Mouse King": {
+      "builder.class.option": "Král myší"
+    },
+    "Neutrality": {
+      "builder.class.option": "Neutralita"
+    },
+    "One with Shadows": {
+      "builder.class.option": "Splynutí se stíny"
+    },
+    "Oozes": {
+      "builder.class.option": "Slizy"
+    },
+    "Orcs": {
+      "builder.class.option": "Skřeti"
+    },
+    "Otherworldly Leap": {
+      "builder.class.option": "Nadpozemský skok"
+    },
+    "Pact Boon": {
+      "builder.class.option": "Dar paktu"
+    },
+    "Pact of the Blade": {
+      "builder.class.option": "Pakt čepele"
+    },
+    "Pact of the Chain": {
+      "builder.class.option": "Pakt řetězu"
+    },
+    "Pact of the Talisman": {
+      "builder.class.option": "Pakt talismanu"
+    },
+    "Pact of the Tome": {
+      "builder.class.option": "Pakt rukověti"
+    },
+    "Parry": {
+      "builder.class.option": "Kryt"
+    },
+    "Piercing Arrow": {
+      "builder.class.option": "Průrazný šíp"
+    },
+    "Plants": {
+      "builder.class.option": "Rostliny"
+    },
+    "Pocket Shield": {
+      "builder.class.option": "Kapesní štít"
+    },
+    "Precision Attack": {
+      "builder.class.option": "Přesný útok"
+    },
+    "Prestidigitation": {
+      "builder.class.option": "Kejkle"
+    },
+    "Protection of the Talisman": {
+      "builder.class.option": "Ochrana talismanu"
+    },
+    "Pushing Attack": {
+      "builder.class.option": "Odtlačující útok"
+    },
+    "Queen of Birds": {
+      "builder.class.option": "Královna ptáků"
+    },
+    "Queen of Cats": {
+      "builder.class.option": "Královna koček"
+    },
+    "Queen of Scorpions": {
+      "builder.class.option": "Královna škorpionů"
+    },
+    "Queen of Serpents": {
+      "builder.class.option": "Královna hadů"
+    },
+    "Quick Toss": {
+      "builder.class.option": "Rychlý hod"
+    },
+    "Quickened Spell": {
+      "builder.class.option": "Zrychlené kouzlo"
+    },
+    "Radiant Weapon": {
+      "builder.class.option": "Zářivá zbraň"
+    },
+    "Rally": {
+      "builder.class.option": "Povzbuzení"
+    },
+    "Rebuke of the Talisman": {
+      "builder.class.option": "Pokárání talismanu"
+    },
+    "Red": {
+      "builder.class.option": "Červená",
+      "builder.draconic.ancestry": "Červený"
+    },
+    "Relentless Hex": {
+      "builder.class.option": "Neúprosná kletba"
+    },
+    "Repeating Shot": {
+      "builder.class.option": "Opakovací výstřel"
+    },
+    "Repelling Blast": {
+      "builder.class.option": "Odpuzující výšleh"
+    },
+    "Replicate Magic Item": {
+      "builder.class.option": "Napodobení kouzelného předmětu"
+    },
+    "Repulsion Shield": {
+      "builder.class.option": "Odpudivý štít"
+    },
+    "Resistant Armor": {
+      "builder.class.option": "Odolná zbroj"
+    },
+    "Returning Weapon": {
+      "builder.class.option": "Vracející se zbraň"
+    },
+    "Ride the Wind": {
+      "builder.class.option": "Jízda na větru"
+    },
+    "Riposte": {
+      "builder.class.option": "Odveta"
+    },
+    "River of Hungry Flame": {
+      "builder.class.option": "Řeka hladového plamene"
+    },
+    "Rune": {
+      "builder.class.option": "Runa"
+    },
+    "Rush of the Gale Spirits": {
+      "builder.class.option": "Nápor vichřičných duchů"
+    },
+    "Sahuagin": {
+      "builder.class.option": "Sahuagin"
+    },
+    "Sculptor of Flesh": {
+      "builder.class.option": "Sochař těla"
+    },
+    "Sea": {
+      "builder.class.option": "Moře"
+    },
+    "Seeking Arrow": {
+      "builder.class.option": "Vyhledávací šíp"
+    },
+    "Seeking Spell": {
+      "builder.class.option": "Vyhledávací kouzlo"
+    },
+    "Shadow Arrow": {
+      "builder.class.option": "Stínový šíp"
+    },
+    "Shape the Flowing River": {
+      "builder.class.option": "Tvarování tekoucí řeky"
+    },
+    "Shroud of Shadow": {
+      "builder.class.option": "Závoj stínů"
+    },
+    "Sign of Ill Omen": {
+      "builder.class.option": "Špatné znamení"
+    },
+    "Signature Spells": {
+      "builder.class.option": "Typická kouzla"
+    },
+    "Silver": {
+      "builder.class.option": "Stříbro",
+      "builder.draconic.ancestry": "Stříbrný"
+    },
+    "Skeleton Key": {
+      "builder.class.option": "Paklíč"
+    },
+    "Smoke Bomb": {
+      "builder.class.option": "Dýmovnice"
+    },
+    "Smuggler's Legerdemain cantrip": {
+      "builder.class.option": "Trik pašerákových kejklí"
+    },
+    "Smuggler's Legerdemain spell": {
+      "builder.class.option": "Kouzlo pašerákových kejklí"
+    },
+    "Spell Mastery: 1st-level spell": {
+      "builder.class.option": "Mistrovství v kouzlech: kouzlo 1. stupně"
+    },
+    "Spell Mastery: 2nd-level spell": {
+      "builder.class.option": "Mistrovství v kouzlech: kouzlo 2. stupně"
+    },
+    "Spell-Refueling Ring": {
+      "builder.class.option": "Prsten obnovování kouzel"
+    },
+    "Stand Against the Tide": {
+      "builder.class.option": "Proti proudu"
+    },
+    "Steel Will": {
+      "builder.class.option": "Železné nervy"
+    },
+    "Stone Rune": {
+      "builder.class.option": "Kamenná runa"
+    },
+    "Storm Aura environment": {
+      "builder.class.option": "Prostředí bouřlivé aury"
+    },
+    "Storm Rune": {
+      "builder.class.option": "Bouřková runa"
+    },
+    "Subtle Spell": {
+      "builder.class.option": "Záludné kouzlo"
+    },
+    "Superior Hunter's Defense": {
+      "builder.class.option": "Dokonalá obrana lovce"
+    },
+    "Swamp": {
+      "builder.class.option": "Bažina"
+    },
+    "Sweeping Attack": {
+      "builder.class.option": "Rozmáchlý útok"
+    },
+    "Sweeping Cinder Strike": {
+      "builder.class.option": "Rozmáchlý ohnivý úder"
+    },
+    "Tactical Assessment": {
+      "builder.class.option": "Taktické posouzení"
+    },
+    "Thaumaturgy": {
+      "builder.class.option": "Divotvorství"
+    },
+    "Thief of Five Fates": {
+      "builder.class.option": "Zloděj pěti osudů"
+    },
+    "Thirsting Blade": {
+      "builder.class.option": "Žíznivá čepel"
+    },
+    "Tieflings": {
+      "builder.class.option": "Tieflingové"
+    },
+    "Tiger": {
+      "builder.class.option": "Tygr"
+    },
+    "Toad King": {
+      "builder.class.option": "Král ropuch"
+    },
+    "Tomb of Levistus": {
+      "builder.class.option": "Levistova hrobka"
+    },
+    "Totem Spirit": {
+      "builder.class.option": "Duch totemu"
+    },
+    "Totemic Attunement": {
+      "builder.class.option": "Totemová spřízněnost"
+    },
+    "Transmuted Spell": {
+      "builder.class.option": "Proměněné kouzlo"
+    },
+    "Trickster's Escape": {
+      "builder.class.option": "Šejdířův únik"
+    },
+    "Trip Attack": {
+      "builder.class.option": "Podrážející útok"
+    },
+    "Tundra": {
+      "builder.class.option": "Tundra"
+    },
+    "Twinned Spell": {
+      "builder.class.option": "Zdvojené kouzlo"
+    },
+    "Uncanny Dodge": {
+      "builder.class.option": "Neskutečné uhýbání"
+    },
+    "Underdark": {
+      "builder.class.option": "Podtemno"
+    },
+    "Visions of Distant Realms": {
+      "builder.class.option": "Vize vzdálených říší"
+    },
+    "Voice of the Chain Master": {
+      "builder.class.option": "Hlas řetězového mistra"
+    },
+    "Volley": {
+      "builder.class.option": "Salva"
+    },
+    "Water Whip": {
+      "builder.class.option": "Vodní bič"
+    },
+    "Wave of Rolling Earth": {
+      "builder.class.option": "Vlna valící se země"
+    },
+    "Whirlwind Attack": {
+      "builder.class.option": "Vířivý útok"
+    },
+    "Whispers of the Grave": {
+      "builder.class.option": "Šepot ze záhrobí"
+    },
+    "White": {
+      "builder.class.option": "Bílá",
+      "builder.draconic.ancestry": "Bílý"
+    },
+    "Witch Sight": {
+      "builder.class.option": "Čarodějnický zrak"
+    },
+    "Wolf": {
+      "builder.class.option": "Vlk"
+    },
+    "hex or a curse feature": {
+      "builder.class.option": "kletba nebo schopnost uvalující kletbu"
+    },
+    "level 10": {
+      "builder.class.option": "10. úroveň"
+    },
+    "level 11": {
+      "builder.class.option": "11. úroveň"
+    },
+    "level 12, Pact of the Blade": {
+      "builder.class.option": "12. úroveň, Pakt čepele"
+    },
+    "level 14": {
+      "builder.class.option": "14. úroveň"
+    },
+    "level 15": {
+      "builder.class.option": "15. úroveň"
+    },
+    "level 15, Pact of the Chain": {
+      "builder.class.option": "15. úroveň, Pakt řetězu"
+    },
+    "level 17": {
+      "builder.class.option": "17. úroveň"
+    },
+    "level 5": {
+      "builder.class.option": "5. úroveň"
+    },
+    "level 5, Pact of the Blade": {
+      "builder.class.option": "5. úroveň, Pakt čepele"
+    },
+    "level 5, hex or a curse feature": {
+      "builder.class.option": "5. úroveň, kletba nebo schopnost uvalující kletbu"
+    },
+    "level 6": {
+      "builder.class.option": "6. úroveň"
+    },
+    "level 7": {
+      "builder.class.option": "7. úroveň"
+    },
+    "level 7, Pact of the Talisman": {
+      "builder.class.option": "7. úroveň, Pakt talismanu"
+    },
+    "level 7, hex or a curse feature": {
+      "builder.class.option": "7. úroveň, kletba nebo schopnost uvalující kletbu"
+    },
+    "level 9": {
+      "builder.class.option": "9. úroveň"
+    },
+    "+1 DEX, +2 WIS, Survival, Wildhunt": {
+      "builder.lineage.variant": "+1 OBR, +2 MDR, Přežití, Divoký lov"
+    },
+    "+1 Dexterity, +2 Wisdom; proficient in Survival; Wildhunt (shifted: advantage on Wisdom checks; no attack within 30 ft has it)": {
+      "builder.lineage.variant": "+1 k Obratnosti, +2 k Moudrosti; zdatnost v Přežití; Divoký lov (v proměně: výhoda k ověřením Moudrosti; žádný útok z dosahu 30 stop proti tobě nemá výhodu)"
+    },
+    "+1 STR, +2 CON, Athletics, Beasthide": {
+      "builder.lineage.variant": "+1 SÍL, +2 ODL, Atletika, Zvířecí kůže"
+    },
+    "+1 Strength, +2 Constitution; proficient in Athletics; Beasthide (shifted: an extra 1d6 temporary hit points and 1 more AC)": {
+      "builder.lineage.variant": "+1 k Síle, +2 k Odolnosti; zdatnost v Atletice; Zvířecí kůže (v proměně: 1k6 dočasných životů navíc a +1 k OČ)"
+    },
+    "+2 DEX, +1 CHA, Acrobatics, Swiftstride": {
+      "builder.lineage.variant": "+2 OBR, +1 CHA, Akrobacie, Rychlonohý krok"
+    },
+    "+2 Dexterity, +1 Charisma; proficient in Acrobatics; Swiftstride (shifted: 10 more feet of speed, and a 10-foot step as a reaction)": {
+      "builder.lineage.variant": "+2 k Obratnosti, +1 k Charismatu; zdatnost v Akrobacii; Rychlonohý krok (v proměně: rychlost o 10 stop vyšší a krok o 10 stop jako reakce)"
+    },
+    "+2 STR, +1 DEX, Intimidation, Longtooth, Fangs": {
+      "builder.lineage.variant": "+2 SÍL, +1 OBR, Zastrašování, Dlouhý tesák, Tesáky"
+    },
+    "+2 Strength, +1 Dexterity; proficient in Intimidation; Longtooth (shifted: a Fangs attack as a bonus action); Fangs (while shifted, 1d6 piercing unarmed strike)": {
+      "builder.lineage.variant": "+2 k Síle, +1 k Obratnosti; zdatnost v Zastrašování; Dlouhý tesák (v proměně: útok tesáky jako bonusová akce); Tesáky (v proměně: úder beze zbraně za 1k6 bodného zranění)"
+    },
+    "Beasthide": {
+      "builder.lineage.variant": "Zvířecí kůže"
+    },
+    "Fairy Magic ability": {
+      "builder.lineage.variant": "Sesílací vlastnost vílí magie"
+    },
+    "Longtooth": {
+      "builder.lineage.variant": "Dlouhý tesák"
+    },
+    "Shifter subtype": {
+      "builder.lineage.variant": "Podtyp měňavce"
+    },
+    "Size": {
+      "builder.lineage.variant": "Velikost"
+    },
+    "Swiftstride": {
+      "builder.lineage.variant": "Rychlonohý krok"
+    },
+    "Wildhunt": {
+      "builder.lineage.variant": "Divoký lov"
+    },
+    "From": {
+      "builder.math": "Od"
+    },
+    "Number": {
+      "builder.math": "Číslo"
+    },
+    "chosen": {
+      "builder.purse": "zvolené"
+    },
+    "easy": {
+      "campaign.difficulty": "snadná"
+    },
+    "hard": {
+      "campaign.difficulty": "těžká"
+    },
+    "A blighted land under a dying sun where old powers stir": {
+      "campaign.theme": "Zpustošená země pod umírajícím sluncem, kde se probouzejí prastaré síly"
+    },
+    "A rain-slick megacity where corporations own everything but the shadows": {
+      "campaign.theme": "Deštěm smáčená megapolis, kde korporace vlastní vše kromě stínů"
+    },
+    "A shattered world generations after the Fall, where ruins hold both treasure and death": {
+      "campaign.theme": "Rozvrácený svět generace po Pádu, v jehož ruinách číhají poklady i smrt"
+    },
+    "A smoke-wreathed empire of invention on the brink of a power struggle": {
+      "campaign.theme": "Kouřem zahalená říše vynálezů na pokraji boje o moc"
+    },
+    "A storied realm of kingdoms, wild frontiers, and buried ruins": {
+      "campaign.theme": "Země plná dávných příběhů, království, divokých pohraničí a pohřbených ruin"
+    },
+    "A tangled web of secrets in a town where everyone has something to hide": {
+      "campaign.theme": "Spletitá síť tajemství v městečku, kde má každý co skrývat"
+    },
+    "An isolated place where something ancient and hungry has woken": {
+      "campaign.theme": "Odlehlé místo, kde se probudilo cosi prastarého a hladového"
+    },
+    "At the table": {
+      "rulebook.quick": "U herního stolu"
+    },
+    "Aarakocra": {
+      "sheet.training.language": "Aarakokra"
+    },
+    "One Of Your Choice": {
+      "sheet.training.language": "Jeden dle vlastního výběru"
+    },
+    "1 reaction, which you take at the start of another creature’s turn": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš na začátku tahu jiného tvora"
+    },
+    "1 reaction, which you take immediately before initiative is rolled": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš bezprostředně před hodem na iniciativu"
+    },
+    "1 reaction, which you take in response to being damaged by a creature within 60 feet of you that you can see": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tě zraní tvor do 60 stop, kterého vidíš"
+    },
+    "1 reaction, which you take just before a creature makes a death saving throw": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš těsně před záchranným hodem proti smrti jiného tvora"
+    },
+    "1 reaction, which you take when a creature makes an attack roll, saving throw, or skill check": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tvor provádí hod na útok, záchranný hod nebo ověření dovednosti"
+    },
+    "1 reaction, which you take when a creature within 30 feet of you provokes an opportunity attack": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tvor do 30 stop od tebe vyvolá příležitostný útok"
+    },
+    "1 reaction, which you take when a creature within range makes an attack roll, saving throw, or ability check": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tvor v dosahu provádí hod na útok, záchranný hod nebo ověření vlastnosti"
+    },
+    "1 reaction, which you take when a friendly creature within 60 feet drops to 0 hit points": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když přátelskému tvorovi do 60 stop klesnou životy na 0"
+    },
+    "1 reaction, which you take when a weapon attack reduces you to 0 hit points": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když ti následkem útoku zbraní klesnou životy na 0"
+    },
+    "1 reaction, which you take when an ally declares an attack against an enemy you can see": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když spojenec ohlásí útok na nepřítele, kterého vidíš"
+    },
+    "1 reaction, which you take when an ally makes an attack roll, ability check, or saving throw": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když spojenec provádí hod na útok, ověření vlastnosti nebo záchranný hod"
+    },
+    "1 reaction, which you take when an enemy approaches to within 5 feet of you": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se nepřítel přiblíží na vzdálenost 5 stop od tebe"
+    },
+    "1 reaction, which you take when an enemy makes a ranged attack that hits": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když nepřítel zasáhne útokem na dálku"
+    },
+    "1 reaction, which you take when an enemy makes an attack roll, ability check, or saving throw": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když nepřítel provádí hod na útok, ověření vlastnosti nebo záchranný hod"
+    },
+    "1 reaction, which you take when an enemy starts its turn": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš na začátku tahu nepřítele"
+    },
+    "1 reaction, which you take when an enemy targets you with a ranged attack": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se staneš cílem nepřítelova útoku na dálku"
+    },
+    "1 reaction, which you take when an enemy tries to cast a spell": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se nepřítel pokusí seslat kouzlo"
+    },
+    "1 reaction, which you take when an enemy tries to make a surprise attack against you": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se tě nepřítel pokusí překvapit útokem"
+    },
+    "1 reaction, which you take when an enemy you can see casts a spell": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když nepřítel, kterého vidíš, sesílá kouzlo"
+    },
+    "1 reaction, which you take when an enemy’s attack deals piercing or slashing damage to you": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když ti nepřítelův útok způsobí bodné či sečné zranění"
+    },
+    "1 reaction, which you take when an injured ally is attacked": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když je napaden zraněný spojenec"
+    },
+    "1 reaction, which you take when nonmagical debris fall within 120 feet of you": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když do 120 stop od tebe padají nemagické trosky"
+    },
+    "1 reaction, which you take when you are attacked but before the attack roll is made": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když na tebe někdo zaútočí, ale před hodem na útok"
+    },
+    "1 reaction, which you take when you are hit by an attack": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tě zasáhne útok"
+    },
+    "1 reaction, which you take when you are hit by an attack or targeted by the *magic missile* spell": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tě zasáhne útok nebo se staneš cílem kouzla *magická střela*"
+    },
+    "1 reaction, which you take when you are reduced to 0 hit points": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když ti životy klesnou na 0"
+    },
+    "1 reaction, which you take when you are struck by a critical hit": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když utrpíš kritický zásah"
+    },
+    "1 reaction, which you take when you are targeted by a ranged attack from a magic weapon but before the attack roll is made": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se staneš cílem útoku na dálku kouzelnou zbraní, ale před hodem na útok"
+    },
+    "1 reaction, which you take when you are targeted by an attack but before the roll is made": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se staneš cílem útoku, ale před hodem"
+    },
+    "1 reaction, which you take when you are the target of a spell that deals cold, fire, force, lightning, necrotic, psychic, radiant, or thunder damage": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když se staneš cílem kouzla způsobujícího chladné, ohnivé, silové, bleskové, nekrotické, psychické, zářivé či hromové zranění"
+    },
+    "1 reaction, which you take when you make a saving throw against a breath weapon attack": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když házíš záchranný hod proti dechové zbrani"
+    },
+    "1 reaction, which you take when you or a creature within 30 feet of you is hit by an attack from an undead creature": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tebe nebo tvora do 30 stop od tebe zasáhne útok nemrtvého tvora"
+    },
+    "1 reaction, which you take when you or a creature within 30 feet of you takes an Attack action": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když ty nebo tvor do 30 stop od tebe provede akci Útok"
+    },
+    "1 reaction, which you take when you or a creature within 60 feet of you drops to 0 hit points.": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tobě nebo tvorovi do 60 stop od tebe klesnou životy na 0."
+    },
+    "1 reaction, which you take when you or a creature within 60 feet of you falls": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když ty nebo tvor do 60 stop od tebe padá"
+    },
+    "1 reaction, which you take when you see a creature cast a healing spell": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když vidíš tvora sesílat léčivé kouzlo"
+    },
+    "1 reaction, which you take when you see a creature within 30 feet of you die": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když vidíš tvora do 30 stop od tebe zemřít"
+    },
+    "1 reaction, which you take when you see a creature within 30 feet of you make an attack": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když vidíš tvora do 30 stop od tebe zaútočit"
+    },
+    "1 reaction, which you take when you see a creature within 60 feet of you casting a spell": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když vidíš tvora do 60 stop od tebe sesílat kouzlo"
+    },
+    "1 reaction, which you take when you see a creature within range about to consume a liquid": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když vidíš tvora v dosahu chystat se vypít kapalinu"
+    },
+    "1 reaction, which you take when you take cold damage from magic": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když utrpíš chladné zranění způsobené magií"
+    },
+    "1 reaction, which you take when your ally is hit by an attack or is targeted by a spell that deals damage other than psychic damage": {
+      "spell.metadata.casting_time": "1 reakce, kterou provedeš, když tvého spojence zasáhne útok nebo se stane cílem kouzla způsobujícího jiné než psychické zranění"
+    },
+    "A new person in the Cast. Generate in the editor drafts one from a line.": {
+      "workshop.option": "Nová postava v obsazení. Generování v editoru ji navrhne podle jedné věty."
+    },
+    "Abjuration": {
+      "workshop.option": "Vymítání"
+    },
+    "Acid": {
+      "workshop.option": "Kyselinové"
+    },
+    "Ammunition": {
+      "workshop.option": "Munice"
+    },
+    "Blinded": {
+      "workshop.option": "Slepý"
+    },
+    "Bludgeoning": {
+      "workshop.option": "Drtivé"
+    },
+    "Charmed": {
+      "workshop.option": "Zmámený"
+    },
+    "Cold": {
+      "workshop.option": "Chladné"
+    },
+    "Conjuration": {
+      "workshop.option": "Vyvolávání"
+    },
+    "Deafened": {
+      "workshop.option": "Hluchý"
+    },
+    "Divination": {
+      "workshop.option": "Věštění"
+    },
+    "Double-headed": {
+      "workshop.option": "Dvouhlavá"
+    },
+    "Enchantment": {
+      "workshop.option": "Očarování"
+    },
+    "Evocation": {
+      "workshop.option": "Zaklínání"
+    },
+    "Exhaustion": {
+      "workshop.option": "Únava"
+    },
+    "Finesse": {
+      "workshop.option": "Vytříbená"
+    },
+    "Fire": {
+      "workshop.option": "Ohnivé"
+    },
+    "Force": {
+      "workshop.option": "Silové"
+    },
+    "Frightened": {
+      "workshop.option": "Vystrašený"
+    },
+    "Grappled": {
+      "workshop.option": "Uchvácený"
+    },
+    "Gunpowder": {
+      "workshop.option": "Střelný prach"
+    },
+    "Heavy": {
+      "workshop.option": "Těžká"
+    },
+    "Illusion": {
+      "workshop.option": "Iluze"
+    },
+    "Incapacitated": {
+      "workshop.option": "Neschopný"
+    },
+    "Invisible": {
+      "workshop.option": "Neviditelný"
+    },
+    "Lightning": {
+      "workshop.option": "Bleskové"
+    },
+    "Loading": {
+      "workshop.option": "Nabíjecí"
+    },
+    "Magazine": {
+      "workshop.option": "Zásobník"
+    },
+    "Name the shop, where it stands and who keeps it, then stock its shelf from the content pack or line by line.": {
+      "workshop.option": "Zadej název obchodu, jeho polohu a obchodníka, pak naplň nabídku z balíčku obsahu nebo po jednotlivých položkách."
+    },
+    "Necromancy": {
+      "workshop.option": "Nekromancie"
+    },
+    "Necrotic": {
+      "workshop.option": "Nekrotické"
+    },
+    "Paralyzed": {
+      "workshop.option": "Paralyzovaný"
+    },
+    "Petrified": {
+      "workshop.option": "Zkamenělý"
+    },
+    "Pick monsters from your Bestiary or the rulebook, and a map to fight on.": {
+      "workshop.option": "Vyber nestvůry z bestiáře nebo pravidel a mapu pro boj."
+    },
+    "Piercing": {
+      "workshop.option": "Bodné"
+    },
+    "Poisoned": {
+      "workshop.option": "Otrávený"
+    },
+    "Prone": {
+      "workshop.option": "Ležící"
+    },
+    "Psychic": {
+      "workshop.option": "Psychické"
+    },
+    "Restrained": {
+      "workshop.option": "Zadržený"
+    },
+    "Slashing": {
+      "workshop.option": "Sečné"
+    },
+    "Stunned": {
+      "workshop.option": "Ochromený"
+    },
+    "Thrown": {
+      "workshop.option": "Vrhací"
+    },
+    "Thunder": {
+      "workshop.option": "Hromové"
+    },
+    "Transmutation": {
+      "workshop.option": "Obouruční"
+    },
+    "Two-handed": {
+      "workshop.option": "Obouruční"
+    },
+    "Unconscious": {
+      "workshop.option": "V bezvědomí"
+    },
+    "Versatile": {
+      "workshop.option": "Všestranná"
+    },
+    "Write the rows, or have them drafted from a line.": {
+      "workshop.option": "Napiš řádky nebo si je nech navrhnout podle jedné věty."
     }
   },
   "plurals": {
@@ -36960,6 +38461,21 @@
       "one": "Poskytuje {count} dovednost: každé zázemí v SRD poskytuje přesně dvě.",
       "few": "Poskytuje {count} dovednosti: každé zázemí v SRD poskytuje přesně dvě.",
       "other": "Poskytuje {count} dovedností: každé zázemí v SRD poskytuje přesně dvě."
+    },
+    "{count} damage\u0000{count} damage": {
+      "one": "{count} zranění",
+      "few": "{count} zranění",
+      "other": "{count} zranění"
+    },
+    "{count} strike\u0000{count} strikes": {
+      "one": "{count} úder",
+      "few": "{count} údery",
+      "other": "{count} úderů"
+    },
+    "{count} to check\u0000{count} to check": {
+      "one": "{count} ke kontrole",
+      "few": "{count} ke kontrole",
+      "other": "{count} ke kontrole"
     }
   }
 }
