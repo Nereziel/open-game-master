@@ -105,7 +105,7 @@
     "Its part in the fight": "Role v boji",
     "Minion": "Pěšák",
     "Elite": "Elitní",
-    "Boss": "Boss",
+    "Boss": "Hlavní protivník",
     "Its attacks and abilities deal the new type, and take its name where they had the old one.": "Útoky a schopnosti používají nový typ zranění a odpovídajícím způsobem se přejmenují.",
     "Damage it deals now": "Současné zranění",
     "Damage it should deal": "Požadované zranění",
@@ -4329,7 +4329,7 @@
     "Casting time": "Doba seslání",
     "How long it takes to cast. Most spells take one action.": "Jak dlouho trvá seslání. Většina kouzel vyžaduje jednu akci.",
     "How far away the target can be. Self means the caster only.": "Maximální vzdálenost cíle. „Sesilatel“ znamená, že kouzlo cílí pouze na něj.",
-    "Components": "Komponenty",
+    "Components": "Složky",
     "Duration": "Trvání",
     "Concentration": "Soustředění",
     "Ritual": "Rituál",
@@ -10932,7 +10932,7 @@
     "with the party": "s družinou",
     "With the party": "S družinou",
     "Skip this beat": "Přeskočit tento okamžik",
-    "· boss: {name}": "· boss: {name}",
+    "· boss: {name}": "· hlavní protivník: {name}",
     "Finale: {text}": "Finále: {text}",
     "Recurring cast": "Opakující se postavy",
     "when {trigger}": "když {trigger}",
@@ -13402,8 +13402,8 @@
     "What seems off? The server checks the passage against everything on record: facts, chapter archives, past scenes, and NPC states.": "Co nesedí? Server porovná úryvek s fakty, archivem kapitol, minulými scénami a stavem CP.",
     "": "",
     ". ": ". ",
-    "HP": "HP",
-    "XP": "XP",
+    "HP": "Životy",
+    "XP": "ZK",
     "How the GM should write for this table, e.g. \"Keep the pacing slow. Never decide what my character does next. Less purple prose.\"": "Jak má GM vyprávět pro tuto hru, například „Drž pomalé tempo. Nikdy nerozhoduj za mou postavu. Méně květnatého jazyka.“",
     "This server has audio for {bedDone} of {bedTotal} rooms, {musicDone} of {musicTotal} moods and {stingDone} of {stingTotal} sounds.": "Server má zvuky pro {bedDone} z {bedTotal} prostředí, {musicDone} z {musicTotal} nálad a {stingDone} z {stingTotal} efektů.",
     "Came in from a WorldForge file. Opening that file again updates this card rather than adding another; what you change here stands.": "Pochází ze souboru WorldForge. Opětovné otevření souboru tuto kartu aktualizuje místo přidání další; zdejší úpravy zůstávají.",
@@ -26218,7 +26218,11 @@
     "{name} is part of {within}, and the Region shows the two as one dot, so nothing moves with this pin.": "{name} je součástí {within} a mapa regionu je zobrazuje jako jediný bod, takže se s touto značkou nic nepřesune.",
     "{since} to {until}": "{since} až {until}",
     "· part {part} of {total}": "· část {part} z {total}",
-    "Speaking it": "Předčítá se"
+    "Speaking it": "Předčítá se",
+    "50 gp each from Mira": "50 zl od Miry pro každého",
+    "{on} of {total}": "{on} z {total}",
+    "{names} and {count} more": "{names} a další ({count})",
+    "“{name}”, laid out like a published adventure to read or print. Its cover and credits are what you wrote on the Share page.": "„{name}“ v podobě vydaného dobrodružství ke čtení nebo tisku. Obálka a údaje o autorech vycházejí z toho, co jsi zadal na stránce Sdílení."
   },
   "contexts": {
     "second": {
@@ -29281,7 +29285,7 @@
       "monster.creature-type": "Běs"
     },
     "Humanoid": {
-      "workshop.adjust.creature": "Humanoid",
+      "workshop.adjust.creature": "Humanoidní tvor",
       "monster.creature-type": "Humanoid"
     },
     "Monstrosity": {
@@ -32246,7 +32250,7 @@
       "workshop.option": "Komunikuje pomocí"
     },
     "Components": {
-      "workshop.option": "Komponenty"
+      "workshop.option": "Složky"
     },
     "Condition": {
       "workshop.option": "Stav"

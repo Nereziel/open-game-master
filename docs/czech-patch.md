@@ -53,6 +53,19 @@ and duration when a matching catalog entry exists. The original source
 values remain unchanged for spell rules, exports and saves; unfamiliar
 material descriptions fall back to English.
 
+The Czech-only UI anchor table (scripts/czech-ui-patch.json) enables
+existing catalog translations in previously hard-coded labels. It does not
+replace command examples or mechanical identifiers. The publication reader
+also loads src/lib/content/reading-cs for spells, items and feats. These
+readings use the same source fingerprint and source-qualified name checks
+as upstream; a changed English field reads in English, not a stale Czech
+translation. The current readings cover verified matches to the bundled
+English/Czech SRD 5.1 rulebook and the project's authored English feats and selected spells.
+Additional external content packs require their matching English data before
+their descriptions can be translated. The reference book already includes
+the Czech SRD text; the reading catalogs expose that text in content dialogs
+without changing canonical mechanics, saves or exports.
+
 The patch enables Czech menus, the character builder, translated names,
 the SRD rulebook and Czech as a story-reading locale (where the existing
 story translation feature is enabled). For Czech only, it combines the

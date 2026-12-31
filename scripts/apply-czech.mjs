@@ -139,6 +139,16 @@ function validateData() {
       !Array.isArray(book.pages) || book.pages.length === 0) {
     throw new Error("Missing or incompatible Czech translation data.");
   }
+  for (const kind of ["feats", "items", "spells"]) {
+    const table = JSON.parse(read(`src/lib/content/reading-cs/${kind}.json`));
+    if (!table || typeof table !== "object" || Array.isArray(table) || !Object.keys(table).length ||
+        Object.entries(table).some(([key, record]) => !key.includes(":") || typeof record?.name !== "string" ||
+          !Array.isArray(record.fields) || !record.fields.length || record.fields.some(field =>
+            !Array.isArray(field.path) || !field.path.length || typeof field.source !== "string" ||
+            typeof field.translated !== "string" || !field.translated.trim()))) {
+      throw new Error(`Missing or incompatible Czech publication data: ${kind}`);
+    }
+  }
 }
 
 function prepare() {
@@ -228,6 +238,35 @@ function prepare() {
     '    if (typeof data.duration === "string" && data.duration.trim()) parts.push("**" + t("Duration") + ":** " + translateContext(t.locale, data.duration.trim(), "spell.metadata.duration"));\n' +
     '  }\n' +
     '  for (const key of ["desc", "description", "traits", "benefits"]) {');
+
+  // These are unique, verified UI-only source witnesses. The English is
+  // unchanged for other locales; command examples and data IDs are excluded.
+  const uiEdits = JSON.parse(read("scripts/czech-ui-patch.json"));
+  for (const { file, before, after } of uiEdits) {
+    if (!/^src\/[^\\]+\.tsx$/.test(file) || file.split("/").includes("..")) throw new Error("Invalid Czech UI patch path");
+    edit(file, before, after);
+  }
+
+  // Publication translations are read witnesses, never mechanical data.
+  // Limit requests to the kinds actually present in the Czech catalog.
+  const publications = "src/lib/content/publication-locales.ts";
+  edit(publications, '["ru", "zh"] as const', '["ru", "zh", "cs"] as const');
+  append(publications, '  zh: ["archetypes", "backgrounds", "classes", "conditions", "feats", "items", "monsters", "races", "spells"],',
+    '\n  cs: ["feats", "items", "spells"],');
+  const readers = "src/lib/content/publication-catalogs.ts";
+  append(readers, '  ru: { entry: russianEntry, entries: russianEntries, features: russianFeatures },',
+    '\n  cs: publicationReaders({\n' +
+    '    feats: () => import("./reading-cs/feats.json" as string),\n' +
+    '    items: () => import("./reading-cs/items.json" as string),\n' +
+    '    spells: () => import("./reading-cs/spells.json" as string),\n' +
+    '  }, { preserveMonsterData: true }),');
+  // SRD/Open5e keep higher-level scaling in its own field. The reader
+  // otherwise only displays desc and discards this translated field.
+  edit(help, '  // A Level Up feat keeps its flavor line in desc and its rules in',
+    '  if (t?.locale === "cs" && (data.school !== undefined || data.casting_time !== undefined) && typeof data.higher_level === "string" && data.higher_level.trim()) {\n' +
+    '    parts.push(data.higher_level);\n' +
+    '  }\n' +
+    '  // A Level Up feat keeps its flavor line in desc and its rules in');
 
   // Czech is a reader language, not a new Snowball campaign language. The
   // rulebook uses the same fallback index as Chinese. Never pretend that

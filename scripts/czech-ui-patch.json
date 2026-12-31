@@ -1,0 +1,860 @@
+[
+  {
+    "file": "src/app/admin/AdminAddonCard.tsx",
+    "before": "            Remove",
+    "after": "            {(t.locale === \"cs\" ? t(\"Remove\") : \"Remove\")}",
+    "keys": [
+      "Remove"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/AddonViewSwitch.tsx",
+    "before": "            Options",
+    "after": "            {(t.locale === \"cs\" ? t(\"Options\") : \"Options\")}",
+    "keys": [
+      "Options"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CharacterSheetDialog.tsx",
+    "before": "              <span className=\"font-mono text-xs\">AC {sheet.wildShape.beastAc}</span>",
+    "after": "              <span className=\"font-mono text-xs\">{(t.locale === \"cs\" ? t(\"AC\") : \"AC\")} {sheet.wildShape.beastAc}</span>",
+    "keys": [
+      "AC"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                : \"AI companion · acts as they see fit\"",
+    "after": "                : (t.locale === \"cs\" ? t(\"AI companion · acts as they see fit\") : \"AI companion · acts as they see fit\")",
+    "keys": [
+      "AI companion · acts as they see fit"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                ? \"Checking the new order\"",
+    "after": "                ? (t.locale === \"cs\" ? t(\"Checking the new order\") : \"Checking the new order\")",
+    "keys": [
+      "Checking the new order"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                Ready",
+    "after": "                {(t.locale === \"cs\" ? t(\"Ready\") : \"Ready\")}",
+    "keys": [
+      "Ready"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                Share draft",
+    "after": "                {(t.locale === \"cs\" ? t(\"Share draft\") : \"Share draft\")}",
+    "keys": [
+      "Share draft"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                Pass",
+    "after": "                {(t.locale === \"cs\" ? t(\"Pass\") : \"Pass\")}",
+    "keys": [
+      "Pass"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "            Change",
+    "after": "            {(t.locale === \"cs\" ? t(\"Change\") : \"Change\")}",
+    "keys": [
+      "Change"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "              {draftOf(entry).trim() ? \"Ask\" : \"Withdraw\"}",
+    "after": "              {draftOf(entry).trim() ? (t.locale === \"cs\" ? t(\"Ask\") : \"Ask\") : (t.locale === \"cs\" ? t(\"Withdraw\") : \"Withdraw\")}",
+    "keys": [
+      "Withdraw",
+      "Ask"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "    <section className=\"panel ornate reveal mb-2 rounded-lg border-amber-500/40 p-3\" data-coordination={phase.id} data-ordered={sequence ? \"\" : undefined} aria-label=\"Coordinated plan\">",
+    "after": "    <section className=\"panel ornate reveal mb-2 rounded-lg border-amber-500/40 p-3\" data-coordination={phase.id} data-ordered={sequence ? \"\" : undefined} aria-label={(t.locale === \"cs\" ? t(\"Coordinated plan\") : \"Coordinated plan\")}>",
+    "keys": [
+      "Coordinated plan"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "        title=\"The party acts together\"",
+    "after": "        title={(t.locale === \"cs\" ? t(\"The party acts together\") : \"The party acts together\")}",
+    "keys": [
+      "The party acts together"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "          ? \"The lead has set the order: each step happens after the one before it, and characters in one step act at the same time. Write what your character does at their step. Nothing happens until every player is ready; then the GM resolves the plan as one scene, step by step.\"",
+    "after": "          ? (t.locale === \"cs\" ? t(\"The lead has set the order: each step happens after the one before it, and characters in one step act at the same time. Write what your character does at their step. Nothing happens until every player is ready; then the GM resolves the plan as one scene, step by step.\") : \"The lead has set the order: each step happens after the one before it, and characters in one step act at the same time. Write what your character does at their step. Nothing happens until every player is ready; then the GM resolves the plan as one scene, step by step.\")",
+    "keys": [
+      "The lead has set the order: each step happens after the one before it, and characters in one step act at the same time. Write what your character does at their step. Nothing happens until every player is ready; then the GM resolves the plan as one scene, step by step."
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "          : 'Say what each character does in the same moment, with any \"while\", \"after\" or \"if\". Nothing happens until every player is ready; then the GM resolves the plan as one moment.'}",
+    "after": "          : (t.locale === \"cs\" ? t(\"Say what each character does in the same moment, with any \\\"while\\\", \\\"after\\\" or \\\"if\\\". Nothing happens until every player is ready; then the GM resolves the plan as one moment.\") : \"Say what each character does in the same moment, with any \\\"while\\\", \\\"after\\\" or \\\"if\\\". Nothing happens until every player is ready; then the GM resolves the plan as one moment.\")}",
+    "keys": [
+      "Say what each character does in the same moment, with any \"while\", \"after\" or \"if\". Nothing happens until every player is ready; then the GM resolves the plan as one moment."
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "        <ol className=\"stagger space-y-2\" aria-label=\"The plan's order\">",
+    "after": "        <ol className=\"stagger space-y-2\" aria-label={(t.locale === \"cs\" ? t(\"The plan's order\") : \"The plan's order\")}>",
+    "keys": [
+      "The plan's order"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                  {index === 0 ? \"First\" : `After step ${index}`}",
+    "after": "                  {index === 0 ? (t.locale === \"cs\" ? t(\"First\") : \"First\") : `After step ${index}`}",
+    "keys": [
+      "First"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                  {members.length > 1 ? <span className=\"normal-case tracking-normal text-stone-400\">· at the same time</span> : null}",
+    "after": "                  {members.length > 1 ? <span className=\"normal-case tracking-normal text-stone-400\">{(t.locale === \"cs\" ? t(\"· at the same time\") : \"· at the same time\")}</span> : null}",
+    "keys": [
+      "· at the same time"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "            label=\"The order the characters act in\"",
+    "after": "            label={(t.locale === \"cs\" ? t(\"The order the characters act in\") : \"The order the characters act in\")}",
+    "keys": [
+      "The order the characters act in"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "              {ordering.length > 1 ? \"Save the order\" : \"Save: all at once\"}",
+    "after": "              {ordering.length > 1 ? (t.locale === \"cs\" ? t(\"Save the order\") : \"Save the order\") : (t.locale === \"cs\" ? t(\"Save: all at once\") : \"Save: all at once\")}",
+    "keys": [
+      "Save: all at once",
+      "Save the order"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                All at once",
+    "after": "                {(t.locale === \"cs\" ? t(\"All at once\") : \"All at once\")}",
+    "keys": [
+      "All at once"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "              Cancel",
+    "after": "              {(t.locale === \"cs\" ? t(\"Cancel\") : \"Cancel\")}",
+    "keys": [
+      "Cancel"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "              {sequence ? \"Change the order\" : \"Set an order\"}",
+    "after": "              {sequence ? (t.locale === \"cs\" ? t(\"Change the order\") : \"Change the order\") : (t.locale === \"cs\" ? t(\"Set an order\") : \"Set an order\")}",
+    "keys": [
+      "Set an order",
+      "Change the order"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "                  : \"Hand the plan to the GM now\"",
+    "after": "                  : (t.locale === \"cs\" ? t(\"Hand the plan to the GM now\") : \"Hand the plan to the GM now\")",
+    "keys": [
+      "Hand the plan to the GM now"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "            {waiting.length ? `Resolve now (${waiting.join(\", \")} pass)` : \"Resolve now\"}",
+    "after": "            {waiting.length ? `Resolve now (${waiting.join(\", \")} pass)` : (t.locale === \"cs\" ? t(\"Resolve now\") : \"Resolve now\")}",
+    "keys": [
+      "Resolve now"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/CoordinationPanel.tsx",
+    "before": "            Set aside",
+    "after": "            {(t.locale === \"cs\" ? t(\"Set aside\") : \"Set aside\")}",
+    "keys": [
+      "Set aside"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmBeatComposer.tsx",
+    "before": "    <DeskCard glyph=\"tab-journal\" title=\"Write down what happened\">",
+    "after": "    <DeskCard glyph=\"tab-journal\" title={(t.locale === \"cs\" ? t(\"Write down what happened\") : \"Write down what happened\")}>",
+    "keys": [
+      "Write down what happened"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmBeatComposer.tsx",
+    "before": "        label=\"What happened\"",
+    "after": "        label={(t.locale === \"cs\" ? t(\"What happened\") : \"What happened\")}",
+    "keys": [
+      "What happened"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmBeatComposer.tsx",
+    "before": "          aria-label=\"What happened\"",
+    "after": "          aria-label={(t.locale === \"cs\" ? t(\"What happened\") : \"What happened\")}",
+    "keys": [
+      "What happened"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "          The board",
+    "after": "          {(t.locale === \"cs\" ? t(\"The board\") : \"The board\")}",
+    "keys": [
+      "The board"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      title={state.board ? \"Replace the board's ground with this map\" : \"Nothing is on the table yet\"}",
+    "after": "                      title={state.board ? (t.locale === \"cs\" ? t(\"Replace the board's ground with this map\") : \"Replace the board's ground with this map\") : \"Nothing is on the table yet\"}",
+    "keys": [
+      "Replace the board's ground with this map"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      <Upload className=\"size-3.5\" /> Put it on the table",
+    "after": "                      <Upload className=\"size-3.5\" /> {(t.locale === \"cs\" ? t(\"Put it on the table\") : \"Put it on the table\")}",
+    "keys": [
+      "Put it on the table"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      title={state.board ? \"Something is already on the table\" : \"Put the party on this map with nobody to fight\"}",
+    "after": "                      title={state.board ? (t.locale === \"cs\" ? t(\"Something is already on the table\") : \"Something is already on the table\") : (t.locale === \"cs\" ? t(\"Put the party on this map with nobody to fight\") : \"Put the party on this map with nobody to fight\")}",
+    "keys": [
+      "Put the party on this map with nobody to fight",
+      "Something is already on the table"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      <Play className=\"size-3\" /> Open it as a scene",
+    "after": "                      <Play className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Open it as a scene\") : \"Open it as a scene\")}",
+    "keys": [
+      "Open it as a scene"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      Go to the forge",
+    "after": "                      {(t.locale === \"cs\" ? t(\"Go to the forge\") : \"Go to the forge\")}",
+    "keys": [
+      "Go to the forge"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmMapStudioPanel.tsx",
+    "before": "                      <span className=\"font-display text-[8px] uppercase tracking-[0.16em] text-stone-600\">Seed</span>",
+    "after": "                      <span className=\"font-display text-[8px] uppercase tracking-[0.16em] text-stone-600\">{(t.locale === \"cs\" ? t(\"Seed\") : \"Seed\")}</span>",
+    "keys": [
+      "Seed"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "          {busy ? <Loader2 className=\"size-4 animate-spin\" /> : null} Save them",
+    "after": "          {busy ? <Loader2 className=\"size-4 animate-spin\" /> : null} {(t.locale === \"cs\" ? t(\"Save them\") : \"Save them\")}",
+    "keys": [
+      "Save them"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "                <Sparkles className=\"size-3\" /> Paint one",
+    "after": "                <Sparkles className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Paint one\") : \"Paint one\")}",
+    "keys": [
+      "Paint one"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "                <ImageOff className=\"size-3\" /> Use placeholder",
+    "after": "                <ImageOff className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Use placeholder\") : \"Use placeholder\")}",
+    "keys": [
+      "Use placeholder"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "                  <ArchiveRestore className=\"size-3\" /> Bring back",
+    "after": "                  <ArchiveRestore className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Bring back\") : \"Bring back\")}",
+    "keys": [
+      "Bring back"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "                  <Archive className=\"size-3\" /> Set aside",
+    "after": "                  <Archive className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Set aside\") : \"Set aside\")}",
+    "keys": [
+      "Set aside"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "              <Copy className=\"size-3\" /> Duplicate",
+    "after": "              <Copy className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Duplicate\") : \"Duplicate\")}",
+    "keys": [
+      "Duplicate"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "              <Trash2 className=\"size-3\" /> Forget them",
+    "after": "              <Trash2 className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Forget them\") : \"Forget them\")}",
+    "keys": [
+      "Forget them"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/DmNpcForgePanel.tsx",
+    "before": "        {showGraph ? \"Hide who knows whom\" : \"Who knows whom\"}",
+    "after": "        {showGraph ? (t.locale === \"cs\" ? t(\"Hide who knows whom\") : \"Hide who knows whom\") : (t.locale === \"cs\" ? t(\"Who knows whom\") : \"Who knows whom\")}",
+    "keys": [
+      "Who knows whom",
+      "Hide who knows whom"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "      title=\"Edit campaign\"",
+    "after": "      title={(t.locale === \"cs\" ? t(\"Edit campaign\") : \"Edit campaign\")}",
+    "keys": [
+      "Edit campaign"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "        <Group glyph=\"tab-story\" title=\"The story\">",
+    "after": "        <Group glyph=\"tab-story\" title={(t.locale === \"cs\" ? t(\"The story\") : \"The story\")}>",
+    "keys": [
+      "The story"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <span className=\"mb-1 block text-stone-400\">Title</span>",
+    "after": "            <span className=\"mb-1 block text-stone-400\">{(t.locale === \"cs\" ? t(\"Title\") : \"Title\")}</span>",
+    "keys": [
+      "Title"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "              Premise",
+    "after": "              {(t.locale === \"cs\" ? t(\"Premise\") : \"Premise\")}",
+    "keys": [
+      "Premise"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <span className=\"mb-1 block text-stone-400\">World or theme notes</span>",
+    "after": "            <span className=\"mb-1 block text-stone-400\">{(t.locale === \"cs\" ? t(\"World or theme notes\") : \"World or theme notes\")}</span>",
+    "keys": [
+      "World or theme notes"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "        <Group glyph=\"tab-party\" title=\"The table\">",
+    "after": "        <Group glyph=\"tab-party\" title={(t.locale === \"cs\" ? t(\"The table\") : \"The table\")}>",
+    "keys": [
+      "The table"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <NumberStepper label=\"Players\" value={maxPlayers} min={1} max={8} onChange={setMaxPlayers} />",
+    "after": "            <NumberStepper label={(t.locale === \"cs\" ? t(\"Players\") : \"Players\")} value={maxPlayers} min={1} max={8} onChange={setMaxPlayers} />",
+    "keys": [
+      "Players"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <NumberStepper label=\"Start level\" value={startingLevel} min={1} max={20} onChange={setStartingLevel} />",
+    "after": "            <NumberStepper label={(t.locale === \"cs\" ? t(\"Start level\") : \"Start level\")} value={startingLevel} min={1} max={20} onChange={setStartingLevel} />",
+    "keys": [
+      "Start level"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <span className=\"mb-1 block text-stone-400\">Difficulty</span>",
+    "after": "            <span className=\"mb-1 block text-stone-400\">{(t.locale === \"cs\" ? t(\"Difficulty\") : \"Difficulty\")}</span>",
+    "keys": [
+      "Difficulty"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "        <Group glyph=\"tab-handout\" title=\"Cover art\">",
+    "after": "        <Group glyph=\"tab-handout\" title={(t.locale === \"cs\" ? t(\"Cover art\") : \"Cover art\")}>",
+    "keys": [
+      "Cover art"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "              Upload",
+    "after": "              {(t.locale === \"cs\" ? t(\"Upload\") : \"Upload\")}",
+    "keys": [
+      "Upload"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "                {coverPending ? \"Painting\" : \"Paint one\"}",
+    "after": "                {coverPending ? (t.locale === \"cs\" ? t(\"Painting\") : \"Painting\") : (t.locale === \"cs\" ? t(\"Paint one\") : \"Paint one\")}",
+    "keys": [
+      "Paint one",
+      "Painting"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "                Remove",
+    "after": "                {(t.locale === \"cs\" ? t(\"Remove\") : \"Remove\")}",
+    "keys": [
+      "Remove"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "            <p className=\"motion-shake text-xs text-red-400\">The cover did not paint. Try again, or upload one.</p>",
+    "after": "            <p className=\"motion-shake text-xs text-red-400\">{(t.locale === \"cs\" ? t(\"The cover did not paint. Try again, or upload one.\") : \"The cover did not paint. Try again, or upload one.\")}</p>",
+    "keys": [
+      "The cover did not paint. Try again, or upload one."
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/EditCampaignDialog.tsx",
+    "before": "          Save changes",
+    "after": "          {(t.locale === \"cs\" ? t(\"Save changes\") : \"Save changes\")}",
+    "keys": [
+      "Save changes"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/MapInspector.tsx",
+    "before": "            <Fact name=\"Seen by\">{selected.dmOnly ? \"Only you\" : \"Everyone who has been there\"}</Fact>",
+    "after": "            <Fact name=\"Seen by\">{selected.dmOnly ? (t.locale === \"cs\" ? t(\"Only you\") : \"Only you\") : \"Everyone who has been there\"}</Fact>",
+    "keys": [
+      "Only you"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/MapTilesetPanel.tsx",
+    "before": "          Painted",
+    "after": "          {(t.locale === \"cs\" ? t(\"Painted\") : \"Painted\")}",
+    "keys": [
+      "Painted"
+    ]
+  },
+  {
+    "file": "src/app/campaigns/[campaignId]/RollCard.tsx",
+    "before": "              DC {roll.dc} · {roll.success ? \"success\" : \"failure\"}",
+    "after": "              {(t.locale === \"cs\" ? t(\"DC\") : \"DC\")} {roll.dc} · {roll.success ? (t.locale === \"cs\" ? t(\"success\") : \"success\") : (t.locale === \"cs\" ? t(\"failure\") : \"failure\")}",
+    "keys": [
+      "failure",
+      "success",
+      "DC"
+    ]
+  },
+  {
+    "file": "src/app/characters/[characterId]/SheetSections.tsx",
+    "before": "              { glyph: \"rest-hp\", label: <GameTerm id=\"hit_points\">Hit points</GameTerm>, value: sheet.maxHp },",
+    "after": "              { glyph: \"rest-hp\", label: <GameTerm id=\"hit_points\">{(t.locale === \"cs\" ? t(\"Hit points\") : \"Hit points\")}</GameTerm>, value: sheet.maxHp },",
+    "keys": [
+      "Hit points"
+    ]
+  },
+  {
+    "file": "src/app/characters/[characterId]/SheetSections.tsx",
+    "before": "              { glyph: \"rest-ac\", label: <GameTerm id=\"armor_class\">Armor class</GameTerm>, value: sheet.ac },",
+    "after": "              { glyph: \"rest-ac\", label: <GameTerm id=\"armor_class\">{(t.locale === \"cs\" ? t(\"Armor class\") : \"Armor class\")}</GameTerm>, value: sheet.ac },",
+    "keys": [
+      "Armor class"
+    ]
+  },
+  {
+    "file": "src/app/characters/[characterId]/SheetSections.tsx",
+    "before": "                label: <GameTerm id=\"initiative\">Initiative</GameTerm>,",
+    "after": "                label: <GameTerm id=\"initiative\">{(t.locale === \"cs\" ? t(\"Initiative\") : \"Initiative\")}</GameTerm>,",
+    "keys": [
+      "Initiative"
+    ]
+  },
+  {
+    "file": "src/app/characters/[characterId]/SheetSections.tsx",
+    "before": "                label: <GameTerm id=\"passive_perception\">Passive perception</GameTerm>,",
+    "after": "                label: <GameTerm id=\"passive_perception\">{(t.locale === \"cs\" ? t(\"Passive perception\") : \"Passive perception\")}</GameTerm>,",
+    "keys": [
+      "Passive perception"
+    ]
+  },
+  {
+    "file": "src/app/characters/[characterId]/SheetSections.tsx",
+    "before": "      <SheetPanel title={<GameTerm id=\"skill\">Skills</GameTerm>}>",
+    "after": "      <SheetPanel title={<GameTerm id=\"skill\">{(t.locale === \"cs\" ? t(\"Skills\") : \"Skills\")}</GameTerm>}>",
+    "keys": [
+      "Skills"
+    ]
+  },
+  {
+    "file": "src/app/characters/builder/steps/BackgroundPanel.tsx",
+    "before": "        <GameTerm id=\"skill\">Skill</GameTerm>",
+    "after": "        <GameTerm id=\"skill\">{(t.locale === \"cs\" ? t(\"Skill\") : \"Skill\")}</GameTerm>",
+    "keys": [
+      "Skill"
+    ]
+  },
+  {
+    "file": "src/app/settings/DeleteAccountDialog.tsx",
+    "before": "            Cancel",
+    "after": "            {(t.locale === \"cs\" ? t(\"Cancel\") : \"Cancel\")}",
+    "keys": [
+      "Cancel"
+    ]
+  },
+  {
+    "file": "src/app/workshop/encounters/OpenTestFight.tsx",
+    "before": "          End it",
+    "after": "          {(t.locale === \"cs\" ? t(\"End it\") : \"End it\")}",
+    "keys": [
+      "End it"
+    ]
+  },
+  {
+    "file": "src/app/workshop/lore/LoreEntryActions.tsx",
+    "before": "          <Pencil className=\"size-3\" /> Edit",
+    "after": "          <Pencil className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Edit\") : \"Edit\")}",
+    "keys": [
+      "Edit"
+    ]
+  },
+  {
+    "file": "src/app/workshop/lore/LoreEntryActions.tsx",
+    "before": "          entry.pinned ? \"Unpin: retrieved only when relevant\" : \"Pin: included in every GM turn\"",
+    "after": "          entry.pinned ? (t.locale === \"cs\" ? t(\"Unpin: retrieved only when relevant\") : \"Unpin: retrieved only when relevant\") : (t.locale === \"cs\" ? t(\"Pin: included in every GM turn\") : \"Pin: included in every GM turn\")",
+    "keys": [
+      "Pin: included in every GM turn",
+      "Unpin: retrieved only when relevant"
+    ]
+  },
+  {
+    "file": "src/app/workshop/lore/LoreEntryActions.tsx",
+    "before": "        <Pin className=\"size-3\" /> {entry.pinned ? \"Pinned\" : \"Pin\"}",
+    "after": "        <Pin className=\"size-3\" /> {entry.pinned ? (t.locale === \"cs\" ? t(\"Pinned\") : \"Pinned\") : (t.locale === \"cs\" ? t(\"Pin\") : \"Pin\")}",
+    "keys": [
+      "Pin",
+      "Pinned"
+    ]
+  },
+  {
+    "file": "src/app/workshop/lore/LoreEntryActions.tsx",
+    "before": "        <Copy className=\"size-3\" /> Duplicate",
+    "after": "        <Copy className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Duplicate\") : \"Duplicate\")}",
+    "keys": [
+      "Duplicate"
+    ]
+  },
+  {
+    "file": "src/app/workshop/lore/LoreEntryActions.tsx",
+    "before": "        <Trash2 className=\"size-3\" /> Delete",
+    "after": "        <Trash2 className=\"size-3\" /> {(t.locale === \"cs\" ? t(\"Delete\") : \"Delete\")}",
+    "keys": [
+      "Delete"
+    ]
+  },
+  {
+    "file": "src/app/workshop/maps/AddonMapGenerator.tsx",
+    "before": "              <textarea value={summary} onChange={(event) => setSummary(event.target.value)} maxLength={600} rows={2} placeholder=\"A flooded crypt with two ways in\" className={cn(ui.input, \"text-xs\")} />",
+    "after": "              <textarea value={summary} onChange={(event) => setSummary(event.target.value)} maxLength={600} rows={2} placeholder={(t.locale === \"cs\" ? t(\"A flooded crypt with two ways in\") : \"A flooded crypt with two ways in\")} className={cn(ui.input, \"text-xs\")} />",
+    "keys": [
+      "A flooded crypt with two ways in"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"The Sunken Coast\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"The Sunken Coast\") : \"The Sunken Coast\")}",
+    "keys": [
+      "The Sunken Coast"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"A drowned dwarven kingdom and the tide-cults that kept living in it.\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"A drowned dwarven kingdom and the tide-cults that kept living in it.\") : \"A drowned dwarven kingdom and the tide-cults that kept living in it.\")}",
+    "keys": [
+      "A drowned dwarven kingdom and the tide-cults that kept living in it."
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"An original world, or the setting this is a homage to\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"An original world, or the setting this is a homage to\") : \"An original world, or the setting this is a homage to\")}",
+    "keys": [
+      "An original world, or the setting this is a homage to"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Leave empty if this is your own world\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Leave empty if this is your own world\") : \"Leave empty if this is your own world\")}",
+    "keys": [
+      "Leave empty if this is your own world"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Defaults to the name\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Defaults to the name\") : \"Defaults to the name\")}",
+    "keys": [
+      "Defaults to the name"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Empty for a single-era world\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Empty for a single-era world\") : \"Empty for a single-era world\")}",
+    "keys": [
+      "Empty for a single-era world"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Salvage, faith and the things under the water\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Salvage, faith and the things under the water\") : \"Salvage, faith and the things under the water\")}",
+    "keys": [
+      "Salvage, faith and the things under the water"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Where a new campaign in this world starts, in a paragraph.\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Where a new campaign in this world starts, in a paragraph.\") : \"Where a new campaign in this world starts, in a paragraph.\")}",
+    "keys": [
+      "Where a new campaign in this world starts, in a paragraph."
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Tone, what magic feels like, what the stakes are, what the narrator must never do.\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Tone, what magic feels like, what the stakes are, what the narrator must never do.\") : \"Tone, what magic feels like, what the stakes are, what the narrator must never do.\")}",
+    "keys": [
+      "Tone, what magic feels like, what the stakes are, what the narrator must never do."
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Painted, weathered, brine-stained leathers\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Painted, weathered, brine-stained leathers\") : \"Painted, weathered, brine-stained leathers\")}",
+    "keys": [
+      "Painted, weathered, brine-stained leathers"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Inked nautical charts, kelp-green wash\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Inked nautical charts, kelp-green wash\") : \"Inked nautical charts, kelp-green wash\")}",
+    "keys": [
+      "Inked nautical charts, kelp-green wash"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Salt-washed illustration, grey overcast light\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Salt-washed illustration, grey overcast light\") : \"Salt-washed illustration, grey overcast light\")}",
+    "keys": [
+      "Salt-washed illustration, grey overcast light"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Dwarven names with tide-words; surnames are the ship they were born on\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Dwarven names with tide-words; surnames are the ship they were born on\") : \"Dwarven names with tide-words; surnames are the ship they were born on\")}",
+    "keys": [
+      "Dwarven names with tide-words; surnames are the ship they were born on"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/IdentityFields.tsx",
+    "before": "        placeholder=\"Most people are dwarves or sea-elves; humans are traders from upriver\"",
+    "after": "        placeholder={(t.locale === \"cs\" ? t(\"Most people are dwarves or sea-elves; humans are traders from upriver\") : \"Most people are dwarves or sea-elves; humans are traders from upriver\")}",
+    "keys": [
+      "Most people are dwarves or sea-elves; humans are traders from upriver"
+    ]
+  },
+  {
+    "file": "src/app/workshop/plugin/SettingSection.tsx",
+    "before": "          placeholder=\"A tide-priest offers to pay for a relic nobody else will touch.\"",
+    "after": "          placeholder={(t.locale === \"cs\" ? t(\"A tide-priest offers to pay for a relic nobody else will touch.\") : \"A tide-priest offers to pay for a relic nobody else will touch.\")}",
+    "keys": [
+      "A tide-priest offers to pay for a relic nobody else will touch."
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/AskView.tsx",
+    "before": "      <section aria-label=\"Sources\" className=\"mt-2.5 border-t border-stone-800/80 pt-2\">",
+    "after": "      <section aria-label={(t.locale === \"cs\" ? t(\"Sources\") : \"Sources\")} className=\"mt-2.5 border-t border-stone-800/80 pt-2\">",
+    "keys": [
+      "Sources"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/AskView.tsx",
+    "before": "        <h4 className=\"text-[11px] uppercase tracking-[0.12em] text-stone-500\">Sources</h4>",
+    "after": "        <h4 className=\"text-[11px] uppercase tracking-[0.12em] text-stone-500\">{(t.locale === \"cs\" ? t(\"Sources\") : \"Sources\")}</h4>",
+    "keys": [
+      "Sources"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/AskView.tsx",
+    "before": "          <p className=\"mt-1 text-xs text-stone-400\">The answer cites no passage. Check it against the world before you use it.</p>",
+    "after": "          <p className=\"mt-1 text-xs text-stone-400\">{(t.locale === \"cs\" ? t(\"The answer cites no passage. Check it against the world before you use it.\") : \"The answer cites no passage. Check it against the world before you use it.\")}</p>",
+    "keys": [
+      "The answer cites no passage. Check it against the world before you use it."
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/AtlasView.tsx",
+    "before": "                <PointFields at={selectedPin} label=\"Pin\" onCommit={(to) => movePin(selectedPin.id, to)} />",
+    "after": "                <PointFields at={selectedPin} label={(t.locale === \"cs\" ? t(\"Pin\") : \"Pin\")} onCommit={(to) => movePin(selectedPin.id, to)} />",
+    "keys": [
+      "Pin"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "        <section className=\"flex flex-col gap-2 animate-fade-up\" aria-label=\"What the forge found\">",
+    "after": "        <section className=\"flex flex-col gap-2 animate-fade-up\" aria-label={(t.locale === \"cs\" ? t(\"What the forge found\") : \"What the forge found\")}>",
+    "keys": [
+      "What the forge found"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "          <h3 className=\"eyebrow text-[10px] text-amber-400/80\">Found {rows.length}: tick what to keep</h3>",
+    "after": "          <h3 className=\"eyebrow text-[10px] text-amber-400/80\">{(t.locale === \"cs\" ? t(\"Found\") : \"Found\")} {rows.length}: tick what to keep</h3>",
+    "keys": [
+      "Found"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "                  <input className={cn(ui.input, \"w-48 py-1 text-sm\")} aria-label=\"Name\" maxLength={80} value={row.name} disabled={Boolean(row.existing)} onChange={(event) => set(index, { name: event.target.value })} />",
+    "after": "                  <input className={cn(ui.input, \"w-48 py-1 text-sm\")} aria-label={(t.locale === \"cs\" ? t(\"Name\") : \"Name\")} maxLength={80} value={row.name} disabled={Boolean(row.existing)} onChange={(event) => set(index, { name: event.target.value })} />",
+    "keys": [
+      "Name"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "                    <button type=\"button\" onClick={() => onOpen(row.existing)} className=\"pk-chip text-[11px] text-stone-400\">already in the world</button>",
+    "after": "                    <button type=\"button\" onClick={() => onOpen(row.existing)} className=\"pk-chip text-[11px] text-stone-400\">{(t.locale === \"cs\" ? t(\"already in the world\") : \"already in the world\")}</button>",
+    "keys": [
+      "already in the world"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "                      <Select label=\"Type\" size=\"sm\" value={row.typeId} onChange={(typeId) => set(index, { typeId })} options={doc.types.map((type) => ({ value: type.id, label: type.name }))} />",
+    "after": "                      <Select label={(t.locale === \"cs\" ? t(\"Type\") : \"Type\")} size=\"sm\" value={row.typeId} onChange={(typeId) => set(index, { typeId })} options={doc.types.map((type) => ({ value: type.id, label: type.name }))} />",
+    "keys": [
+      "Type"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "              <h3 className=\"eyebrow mt-1 text-[10px] text-amber-400/80\">Links</h3>",
+    "after": "              <h3 className=\"eyebrow mt-1 text-[10px] text-amber-400/80\">{(t.locale === \"cs\" ? t(\"Links\") : \"Links\")}</h3>",
+    "keys": [
+      "Links"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/ForgeView.tsx",
+    "before": "            <KitButton tone=\"small\" onClick={reader.drop}>Throw it away</KitButton>",
+    "after": "            <KitButton tone=\"small\" onClick={reader.drop}>{(t.locale === \"cs\" ? t(\"Throw it away\") : \"Throw it away\")}</KitButton>",
+    "keys": [
+      "Throw it away"
+    ]
+  },
+  {
+    "file": "src/app/workshop/world/WebView.tsx",
+    "before": "            links",
+    "after": "            {(t.locale === \"cs\" ? t(\"links\") : \"links\")}",
+    "keys": [
+      "links"
+    ]
+  },
+  {
+    "file": "src/components/CommandPalette.tsx",
+    "before": "                aria-label=\"Close\"",
+    "after": "                aria-label={(t.locale === \"cs\" ? t(\"Close\") : \"Close\")}",
+    "keys": [
+      "Close"
+    ]
+  },
+  {
+    "file": "src/components/CommandPalette.tsx",
+    "before": "              <span><span className=\"kbd-key\">↑</span> <span className=\"kbd-key\">↓</span> move</span>",
+    "after": "              <span><span className=\"kbd-key\">↑</span> <span className=\"kbd-key\">↓</span> {(t.locale === \"cs\" ? t(\"move\") : \"move\")}</span>",
+    "keys": [
+      "move"
+    ]
+  },
+  {
+    "file": "src/components/sheet/SheetState.tsx",
+    "before": "    <div role=\"group\" aria-label=\"Your hit die roll\" className=\"hit-dice-entry animate-fade-up rounded-lg border border-stone-800 bg-stone-950/40 px-2.5 py-2\">",
+    "after": "    <div role=\"group\" aria-label={(t.locale === \"cs\" ? t(\"Your hit die roll\") : \"Your hit die roll\")} className=\"hit-dice-entry animate-fade-up rounded-lg border border-stone-800 bg-stone-950/40 px-2.5 py-2\">",
+    "keys": [
+      "Your hit die roll"
+    ]
+  },
+  {
+    "file": "src/components/ui/DateTimePicker.tsx",
+    "before": "              <NumberStepper label=\"Hour\" size=\"sm\" min={0} max={23} value={chosen?.getHours() ?? 19} onChange={(hours) => setTime(hours, chosen?.getMinutes() ?? 0)} />",
+    "after": "              <NumberStepper label={(t.locale === \"cs\" ? t(\"Hour\") : \"Hour\")} size=\"sm\" min={0} max={23} value={chosen?.getHours() ?? 19} onChange={(hours) => setTime(hours, chosen?.getMinutes() ?? 0)} />",
+    "keys": [
+      "Hour"
+    ]
+  }
+]
