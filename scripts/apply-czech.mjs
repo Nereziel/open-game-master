@@ -274,6 +274,9 @@ function prepare() {
     '      if (text.trim() && !parts.includes(text)) parts.push(text);\n' +
     '    }\n' +
     '  }\n' +
+    '  if (t?.locale === "cs" && !effects.trim() && typeof data.prerequisite === "string" && data.prerequisite.trim()) {\n' +
+    '    parts.push(parts.length ? `*${t("Prerequisite: {text}", { text: data.prerequisite.trim() })}*` : data.prerequisite.trim());\n' +
+    '  }\n' +
     '  // A background\'s feature is a field of its own.');
   edit(help, '  const joined = normalizeRulesText(parts.join("\\n\\n"));',
     '  if (t?.locale === "cs" && typeof data.suggested_characteristics === "string" && data.suggested_characteristics.trim()) {\n' +

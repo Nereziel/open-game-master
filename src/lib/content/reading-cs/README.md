@@ -20,3 +20,9 @@ the actual English source of the installed pack, not a translated catalog
 or an inferred source fingerprint. See docs/czech-patch.md and the upstream
 translation guide. The SRD 5.1 attribution and CC-BY-4.0 licence remain in
 the rulebook and application licence page.
+
+All current nonempty spell material fields are localized except Legend Lore,
+whose v0.51.1 entry contains the malformed price “250 inches”. The
+source is intentionally left English rather than inventing a currency.
+The Level Up feat fields use the actual served English rules and separate
+its expertise dice and exertion from the SRD's proficiency bonus.

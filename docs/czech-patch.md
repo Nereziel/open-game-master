@@ -64,7 +64,9 @@ translation. The current readings cover verified matches to the bundled
 English/Czech SRD 5.1 rulebook and the project's authored English feats and all 189 spells. Additional spell
 readings and material components are matched to the upstream v0.51.1
 content database and verified against the current English reader. The matched SRD bestiary includes 308 monster records, and all 13 SRD
-species rows carry translated prose. More third-party content remains
+species rows carry translated prose. All other current nonempty material components are covered, except the
+malformed Legend Lore entry, and the remaining Level Up feat descriptions,
+requirements and benefits are translated. More third-party content remains
 untranslated. The reference book already includes
 the Czech SRD text; the reading catalogs expose that text in content dialogs
 without changing canonical mechanics, saves or exports.

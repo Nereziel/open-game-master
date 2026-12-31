@@ -49,7 +49,12 @@ for (const spell of authoredSpells) {
   const slug = "odm-" + textKey(spell.name).replace(/[^a-z0-9]+/g, "-");
   const record = tables.spells["odm-expanded:" + slug];
   assert.ok(record, spell.name);
-  for (const field of record.fields) assert.equal(field.source, sourcePrint(spell[field.path[0]]), spell.name);
+  for (const field of record.fields) {
+    // The served entry may receive a material component from the live pack
+    // even when the bundled authored spell has no material field.
+    if (field.path[0] === "material" && spell.material === undefined) continue;
+    assert.equal(field.source, sourcePrint(spell[field.path[0]]), spell.name);
+  }
   const row = { source: "open5e", documentSlug: "odm-expanded", slug, name: spell.name, data: spell };
   const entry = await reader.entry("spells", row);
   assert.deepEqual(entry.data, spell);
@@ -60,7 +65,7 @@ for (const spell of authoredSpells) {
 // must show the live English in that case, not a stale translation.
 const packPath = process.env.CONTENT_DB_PATH || new URL("../data/content/open5e.sqlite", import.meta.url);
 if (existsSync(packPath)) {
-  const { getEntryDetail } = await import("../src/lib/content/index.ts");
+  const { getEntryDetail, allPackSpells } = await import("../src/lib/content/index.ts");
   const reference = createHash("sha256").update(readFileSync(packPath)).digest("hex") ===
     "5aa2c66610515fbbfa89d508580da2c7f41a12e2bca0398bda46e6ee50379b63";
   let matched = 0;
@@ -83,6 +88,21 @@ if (existsSync(packPath)) {
     }
   }
   console.log(`Pack spell readings: ${matched} active fields, ${external} third-party fields`);
+  const materialMissing = [];
+  let materialCount = 0;
+  for (const row of allPackSpells()) {
+    if (typeof row.data.material !== "string" || !row.data.material.trim()) continue;
+    const field = tables.spells[row.documentSlug + ":" + row.slug]?.fields.find(f => f.path.join(".") === "material" && f.source === sourcePrint(row.data.material));
+    if (field) {
+      materialCount++;
+      const projected = await reader.entry("spells", row);
+      assert.equal(contentReadingData(projected).material, field.translated, row.name);
+      assert.deepEqual(projected.data, row.data, row.name);
+    } else materialMissing.push(row.documentSlug + ":" + row.slug);
+  }
+  if (reference) assert.deepEqual(materialMissing, ["wotc-srd:legend-lore"], "only the malformed English component remains untranslated");
+  console.log(`Spell components: ${materialCount} active, ${materialMissing.length} missing`);
+
   // Every new kind is fingerprinted against the actual served English row.
   // Never project a changed value or return localized data to the engine.
   for (const kind of ["archetypes", "backgrounds", "classes", "feats", "monsters", "races"]) {
@@ -123,6 +143,10 @@ if (existsSync(packPath)) {
     const acolyte = describeContentEntry(await dataFor("backgrounds", "acolyte"), undefined, t);
     assert.match(acolyte, /Útočiště věřících/);
     assert.match(acolyte, /Doporučené charakteristiky akolyty/);
+    const fighter = describeContentEntry(await dataFor("feats", "tenacious"), undefined, t);
+    assert.match(fighter, /záchranných hodech/);
+    const power = describeContentEntry(await dataFor("feats", "power-caster"), undefined, t);
+    assert.match(power, /Zdvojnásob dosah/);
     const goblin = monsterBlockText(await dataFor("monsters", "goblin"), t);
     assert.match(goblin, /Hbitý únik/);
     assert.match(goblin, /Krátký luk/);
@@ -147,6 +171,8 @@ const shown = await reader.entry("spells", source);
 assert.deepEqual(shown.data, source.data);
 assert.match(contentReadingData(shown).desc, /Požehnáš/);
 installNameTables("cs", names);
+assert.equal(contentName("feats", "Destiny’s Call", "cs"), "Volání osudu");
+assert.equal(contentName("feats", "Power Caster", "cs"), "Mocný sesilatel");
 assert.equal(contentName("spells", "Booming Blade", "cs"), "Dunivé ostří");
 assert.equal(contentName("feats", "Athlete", "cs"), "Atlet");
 assert.equal(subclassName("fighter", "Battle Master", "cs"), "Mistr boje");
