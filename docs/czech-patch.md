@@ -60,9 +60,10 @@ also loads src/lib/content/reading-cs for spells, items and feats. These
 readings use the same source fingerprint and source-qualified name checks
 as upstream; a changed English field reads in English, not a stale Czech
 translation. The current readings cover verified matches to the bundled
-English/Czech SRD 5.1 rulebook and the project's authored English feats and selected spells.
-Additional external content packs require their matching English data before
-their descriptions can be translated. The reference book already includes
+English/Czech SRD 5.1 rulebook and the project's authored English feats and all 189 spells. Additional spell
+readings and material components are matched to the upstream v0.51.1
+content database and verified against the current English reader. More
+third-party content remains untranslated. The reference book already includes
 the Czech SRD text; the reading catalogs expose that text in content dialogs
 without changing canonical mechanics, saves or exports.
 

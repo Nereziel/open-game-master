@@ -6,11 +6,13 @@ They are kept separate from upstream application code and canonical rules.
 The SRD spell and item fields are drawn from the existing Czech SRD 5.1
 rulebook and its English counterpart. A record is included only where the
 current English page yields the source fingerprint used by the published
-reader. The authored feats and selected spells are translations of
+reader. The authored feats and spells are translations of
 src/lib/srd/authored-feats.json and src/lib/srd/authored-spells.json. No Russian translated prose is reused.
 
 Source names and fingerprints must match the live English content; edited
-or mismatched fields remain English. For future third-party readings, use
+or mismatched fields remain English. Third-party spell readings are checked against the upstream v0.51.1
+content pack (SHA-256 of the decompressed SQLite:
+`5aa2c66610515fbbfa89d508580da2c7f41a12e2bca0398bda46e6ee50379b63`) and the current served English records. For future readings, use
 the actual English source of the installed pack, not a translated catalog
 or an inferred source fingerprint. See docs/czech-patch.md and the upstream
 translation guide. The SRD 5.1 attribution and CC-BY-4.0 licence remain in

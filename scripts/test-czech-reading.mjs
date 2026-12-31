@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { register } from "node:module";
 register("./lib/register-routes.mjs", import.meta.url);
 
@@ -47,12 +48,45 @@ const authoredSpells = read("src/lib/srd/authored-spells.json").spells;
 for (const spell of authoredSpells) {
   const slug = "odm-" + textKey(spell.name).replace(/[^a-z0-9]+/g, "-");
   const record = tables.spells["odm-expanded:" + slug];
-  if (!record) continue;
+  assert.ok(record, spell.name);
   for (const field of record.fields) assert.equal(field.source, sourcePrint(spell[field.path[0]]), spell.name);
   const row = { source: "open5e", documentSlug: "odm-expanded", slug, name: spell.name, data: spell };
   const entry = await reader.entry("spells", row);
   assert.deepEqual(entry.data, spell);
   assert.notEqual(contentReadingData(entry).desc, spell.desc);
+}
+// Optional integration test against the upstream reference pack. A newer
+// release may legitimately invalidate individual fingerprints; the reader
+// must show the live English in that case, not a stale translation.
+const packPath = process.env.CONTENT_DB_PATH || new URL("../data/content/open5e.sqlite", import.meta.url);
+if (existsSync(packPath)) {
+  const { getEntryDetail } = await import("../src/lib/content/index.ts");
+  const reference = createHash("sha256").update(readFileSync(packPath)).digest("hex") ===
+    "5aa2c66610515fbbfa89d508580da2c7f41a12e2bca0398bda46e6ee50379b63";
+  let matched = 0;
+  let external = 0;
+  for (const [key, record] of Object.entries(tables.spells)) {
+    const row = getEntryDetail("spells", key.slice(key.indexOf(":") + 1));
+    if (!row || row.documentSlug + ":" + row.slug !== key || row.name !== record.name) continue;
+    const projected = await reader.entry("spells", row);
+    assert.deepEqual(projected.data, row.data, key);
+    const shown = contentReadingData(projected);
+    for (const field of record.fields) {
+      const at = (data) => field.path.reduce((node, part) => node?.[part], data);
+      const english = at(row.data);
+      const valid = sourcePrint(english) === field.source;
+      assert.deepEqual(at(shown), valid ? field.translated : english, key + ":" + field.path.join("."));
+      if (valid) {
+        matched++;
+        if (!["odm-expanded", "wotc-srd"].includes(row.documentSlug)) external++;
+      }
+    }
+  }
+  console.log(`Pack spell readings: ${matched} active fields, ${external} third-party fields`);
+  if (reference) {
+    assert.ok(matched >= 650, "reference pack should activate at least 650 spell fields");
+    assert.ok(external >= 90, "reference pack should activate third-party spell fields");
+  }
 }
 const book = read("src/lib/rulebook/srd-5.1.json");
 const bless = book.pages.find(row => row.id === "bless");
