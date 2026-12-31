@@ -36527,6 +36527,1827 @@
     },
     "Write the rows, or have them drafted from a line.": {
       "workshop.option": "Napiš řádky nebo si je nech navrhnout podle jedné věty."
+    },
+    "1 copper piece, which the spell consumes": {
+      "spell.metadata.material": "jedna měděná mince, kterou kouzlo spotřebuje"
+    },
+    "1 foot of iron chain": {
+      "spell.metadata.material": "1 stopa železného řetězu"
+    },
+    "1 ounce of pure water": {
+      "spell.metadata.material": "1 unce čisté vody"
+    },
+    "100 miniature axes": {
+      "spell.metadata.material": "100 miniaturních seker"
+    },
+    "100gp worth of incense mixed with humanoid blood, which is consumed in the casting": {
+      "spell.metadata.material": "kadidlo v hodnotě 100 zl smíchané s krví humanoida, které se při sesílání spotřebuje"
+    },
+    "11 gilded human skulls worth 150 gp each, which are consumed by the spell": {
+      "spell.metadata.material": "11 pozlacených lidských lebek v hodnotě 150 zl za kus, které kouzlo spotřebuje"
+    },
+    "25 feet of rope, consumed": {
+      "spell.metadata.material": "25 stop lana, které se spotřebuje"
+    },
+    "25 gp of powdered silver, which the spell consumes": {
+      "spell.metadata.material": "práškové stříbro v hodnotě 25 zl, které kouzlo spotřebuje"
+    },
+    "250 gp worth of diamond dust, which the spell consumes": {
+      "spell.metadata.material": "diamantový prach v hodnotě 250 zl, který kouzlo spotřebuje"
+    },
+    "500 gp worth of diamond dust, which the spell consumes": {
+      "spell.metadata.material": "diamantový prach v hodnotě 500 zl, který kouzlo spotřebuje"
+    },
+    "500 gp worth of gem dust, dependent on effect, which the spell consumes": {
+      "spell.metadata.material": "prach z drahokamů v hodnotě 500 zl podle účinku kouzla, který kouzlo spotřebuje"
+    },
+    "A bit of bat fur.": {
+      "spell.metadata.material": "kousek netopýří srsti"
+    },
+    "A bit of fleece and jade dust worth at least 25 gp.": {
+      "spell.metadata.material": "kousek ovčího rouna a nefritový prach v hodnotě alespoň 25 zl"
+    },
+    "A bit of fleece.": {
+      "spell.metadata.material": "kousek ovčího rouna"
+    },
+    "A bit of fur and a rod of amber, crystal, or glass.": {
+      "spell.metadata.material": "kousek srsti a tyčinka z jantaru, křišťálu nebo skla"
+    },
+    "A bit of fur from a bloodhound.": {
+      "spell.metadata.material": "trocha srsti loveckého psa"
+    },
+    "A bit of fur; a piece of amber, glass, or a crystal rod; and three silver pins.": {
+      "spell.metadata.material": "kousek srsti; kus jantaru, skla nebo křišťálová tyčinka; a tři stříbrné špendlíky"
+    },
+    "A bit of gauze and a wisp of smoke.": {
+      "spell.metadata.material": "kousek gázy a obláček kouře"
+    },
+    "A bit of phosphorus or wychwood, or a glowworm.": {
+      "spell.metadata.material": "trocha fosforu nebo dřevo vilínovníku či světluška"
+    },
+    "A bit of pork rind or butter.": {
+      "spell.metadata.material": "kousek vepřové kůže nebo másla"
+    },
+    "A bit of spiderweb.": {
+      "spell.metadata.material": "kousek pavučiny"
+    },
+    "A bit of tallow, a pinch of brimstone, and a dusting of powdered iron.": {
+      "spell.metadata.material": "kousek loje, špetka síry a trocha práškového železa"
+    },
+    "A burst of mica.": {
+      "spell.metadata.material": "trocha slídy"
+    },
+    "A caterpillar cocoon.": {
+      "spell.metadata.material": "kukla housenky"
+    },
+    "A copper coin.": {
+      "spell.metadata.material": "měděná mince"
+    },
+    "A dash of talc and a small amount of silver powder.": {
+      "spell.metadata.material": "trocha mastku a malé množství stříbrného prášku"
+    },
+    "A diamond worth at least 1,000 gp and at least 1 cubic inch of flesh of the creature that is to be cloned, which the spell consumes, and a vessel worth at least 2,000 gp that has a sealable lid and is large enough to hold a Medium creature, such as a huge urn, coffin, mud-filled cyst in the ground, or crystal container filled with salt water.": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 1 000 zl a alespoň 1 krychlový palec masa klonovaného tvora, obojí kouzlo spotřebuje; dále uzavíratelná nádoba v hodnotě alespoň 2 000 zl, do níž se vejde Střední tvor, například obrovská urna, rakev, dutina v zemi naplněná bahnem nebo křišťálová nádrž se slanou vodou"
+    },
+    "A diamond worth at least 1,000gp, which the spell consumes.": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 1 000 zl, který kouzlo spotřebuje"
+    },
+    "A diamond worth at least 5,000gp.": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 5 000 zl"
+    },
+    "A diamond worth at least 500gp, which the spell consumes.": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 500 zl, který kouzlo spotřebuje"
+    },
+    "A drop of bitumen and a spider.": {
+      "spell.metadata.material": "kapka smoly a pavouk"
+    },
+    "A drop of blood, a piece of flesh, and a pinch of bone dust.": {
+      "spell.metadata.material": "kapka krve, kousek masa a špetka kostního prachu"
+    },
+    "A drop of blood.": {
+      "spell.metadata.material": "kapka krve"
+    },
+    "A drop of mercury, a dollop of gum arabic, and a wisp of smoke.": {
+      "spell.metadata.material": "kapka rtuti, trocha arabské gumy a pramínek kouře"
+    },
+    "A drop of mercury.": {
+      "spell.metadata.material": "kapka rtuti"
+    },
+    "A drop of molasses.": {
+      "spell.metadata.material": "kapka melasy"
+    },
+    "A drop of water and a pinch of dust.": {
+      "spell.metadata.material": "kapka vody a špetka prachu"
+    },
+    "A drop of water if creating water, or a few grains of sand if destroying it.": {
+      "spell.metadata.material": "kapka vody při tvoření vody nebo několik zrnek písku při jejím ničení"
+    },
+    "A few grains of sugar, some kernels of grain, and a smear of fat.": {
+      "spell.metadata.material": "několik zrnek cukru, několik obilných zrn a trocha tuku"
+    },
+    "A firefly or phosphorescent moss.": {
+      "spell.metadata.material": "světluška nebo světélkující mech"
+    },
+    "A focus worth at least 1,000 gp, such as a crystal ball, a silver mirror, or a font filled with holy water.": {
+      "spell.metadata.material": "zaměřovací předmět v hodnotě alespoň 1 000 zl, například křišťálová koule, stříbrné zrcadlo nebo nádoba se svěcenou vodou"
+    },
+    "A focus worth at least 100gp, either a jeweled horn for hearing or a glass eye for seeing.": {
+      "spell.metadata.material": "zaměřovací předmět v hodnotě alespoň 100 zl: zdobený roh pro naslouchání nebo skleněné oko pro vidění"
+    },
+    "A forked twig.": {
+      "spell.metadata.material": "rozeklaný proutek"
+    },
+    "A forked, metal rod worth at least 250 gp, attuned to a particular plane of existence.": {
+      "spell.metadata.material": "vidlicovitá kovová tyč v hodnotě alespoň 250 zl naladěná na konkrétní sféru existence"
+    },
+    "A gem, crystal, reliquary, or some other ornamental container worth at least 500 gp.": {
+      "spell.metadata.material": "drahokam, křišťál, relikviář nebo jiná ozdobná schránka v hodnotě nejméně 500 zl"
+    },
+    "A gem-encrusted bowl worth at least 1,000gp, which the spell consumes.": {
+      "spell.metadata.material": "miska zdobená drahokamy v hodnotě nejméně 1 000 zl, kterou kouzlo spotřebuje"
+    },
+    "A glass or crystal bead that shatters when the spell ends.": {
+      "spell.metadata.material": "skleněná nebo křišťálová kulička, která se při skončení kouzla roztříští"
+    },
+    "A glowing stick of incense or a crystal vial filled with phosphorescent material.": {
+      "spell.metadata.material": "žhnoucí vonná tyčinka nebo křišťálová lahvička naplněná světélkující látkou"
+    },
+    "A grasshopper's hind leg.": {
+      "spell.metadata.material": "zadní noha kobylky"
+    },
+    "A handful of clay, crystal, glass, or mineral spheres.": {
+      "spell.metadata.material": "hrst hliněných, křišťálových, skleněných nebo nerostných kuliček"
+    },
+    "A handful of oak bark.": {
+      "spell.metadata.material": "hrst dubové kůry"
+    },
+    "A handful of sand, a dab of ink, and a writing quill plucked from a sleeping bird.": {
+      "spell.metadata.material": "hrst písku, kapka inkoustu a psací brk vytržený spícímu ptáku"
+    },
+    "A handful of thorns.": {
+      "spell.metadata.material": "hrst trnů"
+    },
+    "A hemispherical piece of clear crystal and a matching hemispherical piece of gum arabic.": {
+      "spell.metadata.material": "průhledná křišťálová polokoule a stejně velká polokoule z arabské gumy"
+    },
+    "A holy symbol.": {
+      "spell.metadata.material": "svatý symbol"
+    },
+    "A hummingbird feather.": {
+      "spell.metadata.material": "kolibří pírko"
+    },
+    "A jade circlet worth at least 1,500 gp, which you must place on your head before you cast the spell.": {
+      "spell.metadata.material": "nefritová čelenka v hodnotě alespoň 1 500 zl, kterou si musíš nasadit na hlavu před sesláním kouzla"
+    },
+    "A jewel worth at least 1,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "drahokam v hodnotě alespoň 1 000 zl, který kouzlo spotřebuje"
+    },
+    "A lead-based ink worth at least 10gp, which the spell consumes": {
+      "spell.metadata.material": "inkoust obsahující olovo v hodnotě alespoň 10 zl, který se při sesílání spotřebuje"
+    },
+    "A lead-based ink worth at least 10gp, which this spell consumes.": {
+      "spell.metadata.material": "inkoust na bázi olova v hodnotě alespoň 10 zl, který kouzlo spotřebuje"
+    },
+    "A leather strap, bound around the arm or a similar appendage.": {
+      "spell.metadata.material": "kožený řemínek uvázaný kolem paže nebo podobné končetiny"
+    },
+    "A legume seed.": {
+      "spell.metadata.material": "semeno luštěniny"
+    },
+    "A little phosphorus or a firefly.": {
+      "spell.metadata.material": "trocha fosforu nebo světluška"
+    },
+    "A lodestone and a pinch of dust.": {
+      "spell.metadata.material": "magnetovec a špetka prachu"
+    },
+    "A lodestone and iron filings.": {
+      "spell.metadata.material": "magnetovec a železné piliny"
+    },
+    "A magnifying glass.": {
+      "spell.metadata.material": "lupa"
+    },
+    "A miniature cloak.": {
+      "spell.metadata.material": "miniaturní plášť"
+    },
+    "A miniature platinum sword with a grip and pommel of copper and zinc, worth 250 gp.": {
+      "spell.metadata.material": "miniaturní platinový meč s rukojetí a hlavicí z mědi a zinku v hodnotě 250 zl"
+    },
+    "A miniature portal carved from ivory, a small piece of polished marble, and a tiny silver spoon, each item worth at least 5 gp.": {
+      "spell.metadata.material": "miniaturní portál vyřezaný ze slonoviny, malý kus leštěného mramoru a drobná stříbrná lžička, každý předmět v hodnotě alespoň 5 zl"
+    },
+    "A morsel of food.": {
+      "spell.metadata.material": "sousto potravy"
+    },
+    "A pair of platinum rings worth at least 50gp each, which you and the target must wear for the duration.": {
+      "spell.metadata.material": "dva platinové prsteny, každý v hodnotě nejméně 50 zl; ty i cíl je musíte nosit po celou dobu kouzla"
+    },
+    "A pearl worth at least 100gp and an owl feather.": {
+      "spell.metadata.material": "perla v hodnotě alespoň 100 zl a soví pírko"
+    },
+    "A piece of cork.": {
+      "spell.metadata.material": "kousek korku"
+    },
+    "A piece of cured leather.": {
+      "spell.metadata.material": "kousek vyčiněné kůže"
+    },
+    "A piece of iron and a flame.": {
+      "spell.metadata.material": "kousek železa a plamen"
+    },
+    "A piece of string and a bit of wood.": {
+      "spell.metadata.material": "kousek provázku a kousek dřeva"
+    },
+    "A piece of tentacle from a giant octopus or a giant squid": {
+      "spell.metadata.material": "kousek chapadla obří chobotnice nebo obří krakatice"
+    },
+    "A pinch iron powder.": {
+      "spell.metadata.material": "špetka práškového železa"
+    },
+    "A pinch of diamond dust worth 25 gp sprinkled over the target, which the spell consumes.": {
+      "spell.metadata.material": "špetka diamantového prachu v hodnotě 25 zl, kterou nasypeš na cíl a kouzlo ji spotřebuje"
+    },
+    "A pinch of dirt, a piece of rock, and a lump of clay.": {
+      "spell.metadata.material": "špetka hlíny, kamínek a hrudka jílu"
+    },
+    "A pinch of dirt.": {
+      "spell.metadata.material": "špetka hlíny"
+    },
+    "A pinch of dust and a few drops of water.": {
+      "spell.metadata.material": "špetka prachu a několik kapek vody"
+    },
+    "A pinch of fine sand, rose petals, or a cricket.": {
+      "spell.metadata.material": "špetka jemného písku, okvětní lístky růže nebo cvrček"
+    },
+    "A pinch of lime, water, and earth.": {
+      "spell.metadata.material": "špetka vápna, vody a hlíny"
+    },
+    "A pinch of powder made by crushing a clear gemstone.": {
+      "spell.metadata.material": "špetka prášku z rozdrceného průhledného drahokamu"
+    },
+    "A pinch of powder or sand that is colored red, yellow, and blue.": {
+      "spell.metadata.material": "špetka prášku nebo písku obarvená červeně, žlutě a modře"
+    },
+    "A pinch of powdered iron or iron filings.": {
+      "spell.metadata.material": "špetka železného prášku nebo železných pilin"
+    },
+    "A pinch of salt and one copper piece placed on each of the corpse's eyes, which must remain there for the duration.": {
+      "spell.metadata.material": "špetka soli a měděná mince položená na každém oku mrtvoly; mince tam musí po celou dobu zůstat"
+    },
+    "A pinch of sesame seeds.": {
+      "spell.metadata.material": "špetka sezamových semínek"
+    },
+    "A pinch of soot and salt.": {
+      "spell.metadata.material": "špetka sazí a soli"
+    },
+    "A powder composed of diamond, emerald, ruby, and sapphire dust worth at least 5,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "směs práškového diamantu, smaragdu, rubínu a safíru v hodnotě alespoň 5 000 zl, kterou kouzlo spotřebuje"
+    },
+    "A prayer wheel and holy water.": {
+      "spell.metadata.material": "modlitební mlýnek a svěcená voda"
+    },
+    "A rotten egg or several skunk cabbage leaves.": {
+      "spell.metadata.material": "zkažené vejce nebo několik listů toulcovky"
+    },
+    "A sapphire worth 1,000 gp.": {
+      "spell.metadata.material": "safír v hodnotě 1 000 zl"
+    },
+    "A set of divinatory tools-such as bones, ivory sticks, cards, teeth, or carved runes-worth 100gp and an object from the location you wish to find.": {
+      "spell.metadata.material": "věštecké pomůcky v hodnotě 100 zl, například kosti, slonovinové hůlky, karty, zuby nebo vyřezávané runy, a předmět z místa, které chceš najít"
+    },
+    "A shaving of licorice root.": {
+      "spell.metadata.material": "hoblinka kořene lékořice"
+    },
+    "A short piece of copper wire.": {
+      "spell.metadata.material": "krátký kousek měděného drátu"
+    },
+    "A short piece of fine copper wire.": {
+      "spell.metadata.material": "krátký kousek tenkého měděného drátu"
+    },
+    "A short piece of reed or straw.": {
+      "spell.metadata.material": "krátký kousek rákosu nebo stébla slámy"
+    },
+    "A small amount of alcohol or distilled spirits.": {
+      "spell.metadata.material": "malé množství alkoholu nebo destilátu"
+    },
+    "A small bit of honeycomb and jade dust worth at least 10 gp, which the spell consumes": {
+      "spell.metadata.material": "kousek plástve a nefritový prach v hodnotě nejméně 10 zl, který kouzlo spotřebuje"
+    },
+    "A small block of granite.": {
+      "spell.metadata.material": "malý kus žuly"
+    },
+    "A small clay model of a ziggurat.": {
+      "spell.metadata.material": "malý hliněný model stupňovitého chrámu"
+    },
+    "A small crystal bead.": {
+      "spell.metadata.material": "malá křišťálová kulička"
+    },
+    "A small crystal or glass cone.": {
+      "spell.metadata.material": "drobný kužel z křišťálu nebo skla"
+    },
+    "A small crystal sphere.": {
+      "spell.metadata.material": "drobná křišťálová koule"
+    },
+    "A small feather or a piece of down.": {
+      "spell.metadata.material": "drobné pírko nebo chmýří"
+    },
+    "A small parchment with a bit of holy text written on it.": {
+      "spell.metadata.material": "kousek pergamenu s krátkým posvátným textem"
+    },
+    "A small piece of iron.": {
+      "spell.metadata.material": "malý kousek železa"
+    },
+    "A small piece of phosphorus.": {
+      "spell.metadata.material": "kousek fosforu"
+    },
+    "A small piece of quartz.": {
+      "spell.metadata.material": "malý kousek křemene"
+    },
+    "A small replica of you made from materials worth at least 5 gp.": {
+      "spell.metadata.material": "malá napodobenina tvé osoby vyrobená z materiálu v hodnotě alespoň 5 zl"
+    },
+    "A small silver mirror.": {
+      "spell.metadata.material": "malé stříbrné zrcátko"
+    },
+    "A small square of silk.": {
+      "spell.metadata.material": "malý čtvereček hedvábí"
+    },
+    "A small, straight piece of iron.": {
+      "spell.metadata.material": "malý rovný kus železa"
+    },
+    "A snake's tongue and either a bit of honeycomb or a drop of sweet oil.": {
+      "spell.metadata.material": "hadí jazyk a kousek plástve nebo kapka sladkého oleje"
+    },
+    "A sprig of mistletoe.": {
+      "spell.metadata.material": "snítka jmelí"
+    },
+    "A sprinkle of holy water and diamonds worth at least 25,000gp, which the spell consumes.": {
+      "spell.metadata.material": "trocha svěcené vody a diamanty v hodnotě alespoň 25 000 zl, které kouzlo spotřebuje"
+    },
+    "A sprinkling of holy water, rare incense, and powdered ruby worth at least 1,000 gp.": {
+      "spell.metadata.material": "trocha svěcené vody, vzácné kadidlo a rubínový prach v hodnotě nejméně 1 000 zl"
+    },
+    "A sprinkling of holy water.": {
+      "spell.metadata.material": "trocha svěcené vody k pokropení"
+    },
+    "A statuette of yourself carved from ivory and decorated with gems worth at least 1,500 gp.": {
+      "spell.metadata.material": "slonovinová soška tvé osoby zdobená drahokamy v hodnotě alespoň 1 500 zl"
+    },
+    "A stone, a twig, and a bit of green plant.": {
+      "spell.metadata.material": "kámen, větvička a kousek zelené rostliny"
+    },
+    "A thin sheet of lead, a piece of opaque glass, a wad of cotton or cloth, and powdered chrysolite.": {
+      "spell.metadata.material": "tenký plát olova, kus neprůhledného skla, chomáč bavlny nebo látky a práškový chryzolit"
+    },
+    "A tiny ball of bat guano and sulfur.": {
+      "spell.metadata.material": "malá kulička z netopýřího trusu a síry"
+    },
+    "A tiny bell and a piece of fine silver wire.": {
+      "spell.metadata.material": "drobný zvonek a kousek tenkého stříbrného drátu"
+    },
+    "A tiny fan and a feather of exotic origin.": {
+      "spell.metadata.material": "drobný vějíř a pírko exotického původu"
+    },
+    "A tiny piece of matter of the same type of the item you plan to create.": {
+      "spell.metadata.material": "drobné množství stejné látky, z jaké chceš vytvořit předmět"
+    },
+    "A tiny reliquary worth at least 1,000gp containing a sacred relic, such as a scrap of cloth from a saint's robe or a piece of parchment from a religious text.": {
+      "spell.metadata.material": "drobný relikviář v hodnotě alespoň 1 000 zl obsahující posvátnou relikvii, například útržek roucha světce či pergamenu z náboženského textu"
+    },
+    "A tiny silver whistle, a piece of bone, and a thread": {
+      "spell.metadata.material": "drobná stříbrná píšťalka, kousek kosti a nit"
+    },
+    "A tiny strip of white cloth.": {
+      "spell.metadata.material": "úzký proužek bílé látky"
+    },
+    "A vellum depiction or a carved statuette in the likeness of the target, and a special component that varies according to the version of the spell you choose, worth at least 500gp per Hit Die of the target.": {
+      "spell.metadata.material": "pergamenový obraz nebo vyřezávaná soška zobrazující cíl a zvláštní materiální složka podle zvoleného způsobu uvěznění v hodnotě alespoň 500 zl za každou Kostku životů cíle"
+    },
+    "A white feather or the heart of a hen.": {
+      "spell.metadata.material": "bílé pírko nebo srdce slepice"
+    },
+    "A wing feather from any bird.": {
+      "spell.metadata.material": "letka z křídla libovolného ptáka"
+    },
+    "A yew leaf.": {
+      "spell.metadata.material": "tisový list"
+    },
+    "An agate worth at least 1,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "achát v hodnotě nejméně 1 000 zl, který kouzlo spotřebuje"
+    },
+    "An eggshell and a snakeskin glove.": {
+      "spell.metadata.material": "skořápka vejce a rukavice z hadí kůže"
+    },
+    "An exquisite chest, 3 feet by 2 feet by 2 feet, constructed from rare materials worth at least 5,000 gp, and a Tiny replica made from the same materials worth at least 50 gp.": {
+      "spell.metadata.material": "nádherná truhla o rozměrech 3 × 2 × 2 stopy vyrobená ze vzácných materiálů v hodnotě alespoň 5 000 zl a její drobná napodobenina ze stejných materiálů v hodnotě alespoň 50 zl"
+    },
+    "An eyelash encased in gum arabic.": {
+      "spell.metadata.material": "řasa zalitá arabskou gumou"
+    },
+    "An iron blade and a small bag containing a mixture of soils-clay, loam, and sand.": {
+      "spell.metadata.material": "železná čepel a malý váček se směsí jílu, hlíny a písku"
+    },
+    "An item distasteful to the target.": {
+      "spell.metadata.material": "předmět, který je cíli odporný"
+    },
+    "An ointment for the eyes that costs 25gp; is made from mushroom powder, saffron, and fat; and is consumed by the spell.": {
+      "spell.metadata.material": "oční mast v hodnotě 25 zl vyrobená z houbového prášku, šafránu a tuku, kterou kouzlo spotřebuje"
+    },
+    "Ashes from a burned leaf of mistletoe and a sprig of spruce.": {
+      "spell.metadata.material": "popel ze spáleného listu jmelí a snítka smrku"
+    },
+    "Bat fur and a drop of pitch or piece of coal.": {
+      "spell.metadata.material": "netopýří srst a kapka smoly nebo kousek uhlí"
+    },
+    "Burning incense and bits of earth and wood mixed in water.": {
+      "spell.metadata.material": "hořící kadidlo a kousky zeminy a dřeva rozmíchané ve vodě"
+    },
+    "Burning incense for air, soft clay for earth, sulfur and phosphorus for fire, or water and sand for water.": {
+      "spell.metadata.material": "hořící kadidlo pro vzduch, měkká hlína pro zemi, síra a fosfor pro oheň nebo voda a písek pro vodu"
+    },
+    "Burning incense, a small measure of brimstone and oil, a knotted string, a small amount of umber hulk blood, and a small silver rod worth at least 10 gp.": {
+      "spell.metadata.material": "hořící kadidlo, trochu síry a oleje, zauzlovaná šňůrka, trochu krve umber hulka a malá stříbrná tyčinka v hodnotě alespoň 10 zl"
+    },
+    "Burning incense.": {
+      "spell.metadata.material": "hořící kadidlo"
+    },
+    "Diamond dust worth 100 gp, which the spell consumes.": {
+      "spell.metadata.material": "diamantový prach v hodnotě 100 zl, který kouzlo spotřebuje"
+    },
+    "Diamond dust worth at least 100gp, which the spell consumes.": {
+      "spell.metadata.material": "diamantový prach v hodnotě alespoň 100 zl, který kouzlo spotřebuje"
+    },
+    "Diamonds worth 300gp, which the spell consumes.": {
+      "spell.metadata.material": "diamanty v hodnotě 300 zl, které kouzlo spotřebuje"
+    },
+    "Either a lump of alum soaked in vinegar for the antipathy effect or a drop of honey for the sympathy effect.": {
+      "spell.metadata.material": "hrouda kamence namočená v octu pro účinek antipatie nebo kapka medu pro účinek sympatie"
+    },
+    "Either a pinch of dried carrot or an agate.": {
+      "spell.metadata.material": "špetka sušené mrkve nebo achát"
+    },
+    "Either a small leather loop or a piece of golden wire bent into a cup shape with a long shank on one end.": {
+      "spell.metadata.material": "malá kožená smyčka nebo zlatý drátek zahnutý do tvaru kalíšku s dlouhou stopkou"
+    },
+    "Fire and a piece of sunstone.": {
+      "spell.metadata.material": "oheň a kousek slunečního kamene"
+    },
+    "Fire and holy water.": {
+      "spell.metadata.material": "oheň a svěcená voda"
+    },
+    "For each creature you affect with this spell, you must provide one jacinth worth at least 1,000gp and one ornately carved bar of silver worth at least 100gp, all of which the spell consumes.": {
+      "spell.metadata.material": "za každého tvora ovlivněného kouzlem jeden hyacint v hodnotě alespoň 1 000 zl a jedna bohatě vyřezávaná stříbrná tyčinka v hodnotě alespoň 100 zl; všechny tyto složky kouzlo spotřebuje"
+    },
+    "Fur or a feather from a beast.": {
+      "spell.metadata.material": "srst nebo pero zvířete"
+    },
+    "Gold dust worth at least 25gp, which the spell consumes.": {
+      "spell.metadata.material": "zlatý prach v hodnotě nejméně 25 zl, který kouzlo spotřebuje"
+    },
+    "Herbs, oils, and incense worth at least 1,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "byliny, oleje a kadidlo v hodnotě alespoň 1 000 zl, které kouzlo spotřebuje"
+    },
+    "Holy water or powdered silver and iron worth at least 100 gp, which the spell consumes.": {
+      "spell.metadata.material": "svěcená voda nebo práškové stříbro a železo v hodnotě nejméně 100 zl, které kouzlo spotřebuje"
+    },
+    "Holy water or powdered silver and iron, which the spell consumes.": {
+      "spell.metadata.material": "svěcená voda nebo práškové stříbro a železo, které kouzlo spotřebuje"
+    },
+    "Holy water or powdered silver and iron.": {
+      "spell.metadata.material": "svěcená voda nebo práškové stříbro a železo"
+    },
+    "Incense and a sacrificial offering appropriate to your religion, together worth at least 25gp, which the spell consumes.": {
+      "spell.metadata.material": "kadidlo a oběť odpovídající tvému náboženství, v celkové hodnotě alespoň 25 zl, které kouzlo spotřebuje"
+    },
+    "Incense and a vial of holy or unholy water.": {
+      "spell.metadata.material": "kadidlo a lahvička svěcené nebo znesvěcené vody"
+    },
+    "Incense and powdered diamond worth at least 200 gp, which the spell consumes.": {
+      "spell.metadata.material": "kadidlo a diamantový prach v hodnotě nejméně 200 zl, které kouzlo spotřebuje"
+    },
+    "Incense worth 250 inches that fate consumes and four sticks of ivory worth 50 gp each.": {
+      "spell.metadata.material": "kadidlo v hodnotě 250 palců [chyba v originálu], které kouzlo spotřebuje, a čtyři slonovinové hůlky v hodnotě 50 zl za kus"
+    },
+    "Leaf of sumac.": {
+      "spell.metadata.material": "list škumpy"
+    },
+    "Mercury, phosphorus, and powdered diamond and opal with a total value of at least 1,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "rtuť, fosfor a práškový diamant a opál v celkové hodnotě alespoň 1 000 zl, které kouzlo spotřebuje"
+    },
+    "Mistletoe, a shamrock leaf, and a club or quarterstaff.": {
+      "spell.metadata.material": "jmelí, lístek jetele a kyj nebo hůl"
+    },
+    "One clay pot filled with grave dirt, one clay pot filled with brackish water, and one 150 gp black onyx stone for each corpse.": {
+      "spell.metadata.material": "hliněná nádoba s hřbitovní hlínou, hliněná nádoba s brakickou vodou a černý onyx v hodnotě 150 zl za každou mrtvolu"
+    },
+    "One holly berry per creature summoned.": {
+      "spell.metadata.material": "jedna bobule cesmíny za každého vyvolaného tvora"
+    },
+    "Pieces of eggshell from two different kinds of creatures": {
+      "spell.metadata.material": "kousky vaječných skořápek dvou různých druhů tvorů"
+    },
+    "Pinch of sulfur.": {
+      "spell.metadata.material": "špetka síry"
+    },
+    "Powdered corn extract and a twisted loop of parchment.": {
+      "spell.metadata.material": "práškový kukuřičný výtažek a stočený proužek pergamenu"
+    },
+    "Powdered rhubarb leaf and an adder's stomach.": {
+      "spell.metadata.material": "rozdrcený list rebarbory a žaludek zmije"
+    },
+    "Rare chalks and inks infused with precious gems with 50 gp, which the spell consumes.": {
+      "spell.metadata.material": "vzácné křídy a inkousty obsahující drahokamy v hodnotě alespoň 50 zl, které kouzlo spotřebuje"
+    },
+    "Rare oils and unguents worth at least 1,000 gp, which the spell consumes.": {
+      "spell.metadata.material": "vzácné oleje a masti v hodnotě alespoň 1 000 zl, které kouzlo spotřebuje"
+    },
+    "Ruby dust worth 1,500 gp.": {
+      "spell.metadata.material": "rubínový prach v hodnotě 1 500 zl"
+    },
+    "Ruby dust worth 50 gp, which the spell consumes.": {
+      "spell.metadata.material": "rubínový prach v hodnotě 50 zl, který kouzlo spotřebuje"
+    },
+    "Seven sharp spines or seven twigs cut peak.": {
+      "spell.metadata.material": "sedm ostrých trnů nebo sedm větviček seříznutých do špičky"
+    },
+    "Several seeds of any moonseed plant and a piece of opalescent feldspar.": {
+      "spell.metadata.material": "několik semen měsíčnice a kousek opalizujícího živce"
+    },
+    "Snow or ice in quantities sufficient to made a life-size copy of the duplicated creature; some hair, fingernail clippings, or other piece of that creature's body placed inside the snow or ice; and powdered ruby worth 1,500 gp, sprinkled over the duplicate and consumed by the spell.": {
+      "spell.metadata.material": "dostatek sněhu nebo ledu k vytvoření kopie cíle v životní velikosti, část jeho těla, například vlasy či odstřižky nehtů, vložená do sněhu nebo ledu, a rubínový prášek v hodnotě 1 500 zl, který se rozsype na kopii a kouzlo jej spotřebuje"
+    },
+    "Soft clay, to be crudely worked into the desired shape for the stone object.": {
+      "spell.metadata.material": "měkký jíl nahrubo vytvarovaný do požadovaného tvaru kamenného předmětu"
+    },
+    "Specially marked sticks, bones, or similar tokens worth at least 25gp.": {
+      "spell.metadata.material": "označené dřívka, kůstky nebo jiné věštecké pomůcky v hodnotě alespoň 25 zl"
+    },
+    "The powder of a crushed black pearl worth at least 500 gp.": {
+      "spell.metadata.material": "prášek z rozdrcené černé perly v hodnotě alespoň 500 zl"
+    },
+    "Three walnut shells.": {
+      "spell.metadata.material": "tři ořechové skořápky"
+    },
+    "Tiny tarts and a feather that is waved in the air.": {
+      "spell.metadata.material": "drobné koláčky a pírko, kterým máváš ve vzduchu"
+    },
+    "Two lodestones.": {
+      "spell.metadata.material": "dva magnetovce"
+    },
+    "a 1-inch piece of green vine that is consumed in the casting": {
+      "spell.metadata.material": "palcový kousek zelené liány, který se při sesílání spotřebuje"
+    },
+    "a beetle carapace": {
+      "spell.metadata.material": "krovka brouka"
+    },
+    "a bell and a copper piece": {
+      "spell.metadata.material": "zvonek a měděná mince"
+    },
+    "a biscuit baked out of meat and grain": {
+      "spell.metadata.material": "sušenka upečená z masa a obilí"
+    },
+    "a bit of fool's gold, sulfur, and water": {
+      "spell.metadata.material": "trocha pyritu, síry a vody"
+    },
+    "a bit of fur from a bat’s ear": {
+      "spell.metadata.material": "kousek srsti z netopýřího ucha"
+    },
+    "a bit of fur from a carnivorous animal": {
+      "spell.metadata.material": "kousek srsti masožravého zvířete"
+    },
+    "a bit of fur from a game animal": {
+      "spell.metadata.material": "kousek srsti lovné zvěře"
+    },
+    "a bit of fur or hair from a young beast or humanoid": {
+      "spell.metadata.material": "kousek srsti nebo vlasů mladého zvířete či humanoida"
+    },
+    "a bit of fur wrapped in a cloth": {
+      "spell.metadata.material": "kousek srsti zabalený v látce"
+    },
+    "a bit of peat and quicklime": {
+      "spell.metadata.material": "trocha rašeliny a nehašeného vápna"
+    },
+    "a bit of rotten food": {
+      "spell.metadata.material": "kousek zkaženého jídla"
+    },
+    "a bit of sponge": {
+      "spell.metadata.material": "kousek houby"
+    },
+    "a bit of tungsten or hickory, or a firefly": {
+      "spell.metadata.material": "trocha wolframu nebo dřeva ořechovce či světluška"
+    },
+    "a black marble": {
+      "spell.metadata.material": "černá skleněnka"
+    },
+    "a black opal worth 500 gp, carved with a Void glyph": {
+      "spell.metadata.material": "černý opál v hodnotě 500 zl s vyrytým glyfem Prázdnoty"
+    },
+    "a blank page": {
+      "spell.metadata.material": "prázdná stránka"
+    },
+    "a blessed candle": {
+      "spell.metadata.material": "požehnaná svíce"
+    },
+    "a bloodied bandage and a vial of sulfurous liquid worth at least 600 gp": {
+      "spell.metadata.material": "zakrvácený obvaz a lahvička sirné tekutiny v hodnotě alespoň 600 zl"
+    },
+    "a bloodstone worth 100 gp, which the spell consumes": {
+      "spell.metadata.material": "heliotrop v hodnotě 100 zl, který kouzlo spotřebuje"
+    },
+    "a blue crystal": {
+      "spell.metadata.material": "modrý křišťál"
+    },
+    "a boat or ship of 10,000 gp value or less": {
+      "spell.metadata.material": "člun nebo loď v hodnotě nejvýše 10 000 zl"
+    },
+    "a book worth at least 25 gp": {
+      "spell.metadata.material": "kniha v hodnotě alespoň 25 zl"
+    },
+    "a bowl of fresh rainwater and a tree branch": {
+      "spell.metadata.material": "miska čerstvé dešťové vody a větev stromu"
+    },
+    "a brass wand": {
+      "spell.metadata.material": "mosazná hůlka"
+    },
+    "a broken bone and a square of black silk": {
+      "spell.metadata.material": "zlomená kost a čtverec černého hedvábí"
+    },
+    "a broken chain link": {
+      "spell.metadata.material": "prasklý článek řetězu"
+    },
+    "a broken compass": {
+      "spell.metadata.material": "rozbitý kompas"
+    },
+    "a broken rabbit’s foot": {
+      "spell.metadata.material": "zlomená králičí tlapka"
+    },
+    "a canvas tent": {
+      "spell.metadata.material": "plátěný stan"
+    },
+    "a chip of bone pitted by acid": {
+      "spell.metadata.material": "úlomek kosti naleptaný kyselinou"
+    },
+    "a chip of granite": {
+      "spell.metadata.material": "úlomek žuly"
+    },
+    "a chip of whetstone or lodestone": {
+      "spell.metadata.material": "úlomek brousku nebo magnetovce"
+    },
+    "a clay figurine shaped like a bird": {
+      "spell.metadata.material": "hliněná figurka ve tvaru ptáka"
+    },
+    "a clear piece of quartz": {
+      "spell.metadata.material": "čirý kousek křemene"
+    },
+    "a cloth doll filled with herbs and diamond dust worth 100 gp": {
+      "spell.metadata.material": "látková panenka naplněná bylinami a diamantovým prachem v hodnotě 100 zl"
+    },
+    "a clump of dried clay": {
+      "spell.metadata.material": "hrouda vyschlého jílu"
+    },
+    "a clump of mud": {
+      "spell.metadata.material": "hrouda bahna"
+    },
+    "a clump of soil from a forest": {
+      "spell.metadata.material": "hrouda lesní půdy"
+    },
+    "a coffin nail": {
+      "spell.metadata.material": "hřebík z rakve"
+    },
+    "a container or pool of blood": {
+      "spell.metadata.material": "nádoba s krví nebo kaluž krve"
+    },
+    "a crow’s eye": {
+      "spell.metadata.material": "vraní oko"
+    },
+    "a crude model of the stand": {
+      "spell.metadata.material": "hrubý model stojanu"
+    },
+    "a crystal prism": {
+      "spell.metadata.material": "křišťálový hranol"
+    },
+    "a crystal ring": {
+      "spell.metadata.material": "křišťálový prsten"
+    },
+    "a cup of water": {
+      "spell.metadata.material": "pohár vody"
+    },
+    "a dagger": {
+      "spell.metadata.material": "dýka"
+    },
+    "a dagger shaped like an icicle": {
+      "spell.metadata.material": "dýka ve tvaru rampouchu"
+    },
+    "a dead coal or a fistful of ashes": {
+      "spell.metadata.material": "vyhaslý uhlík nebo hrst popela"
+    },
+    "a dead mouse": {
+      "spell.metadata.material": "mrtvá myš"
+    },
+    "a dead spider": {
+      "spell.metadata.material": "mrtvý pavouk"
+    },
+    "a dead toad and a dram of arsenic worth 10 gp": {
+      "spell.metadata.material": "mrtvá ropucha a drachma arsenu v hodnotě 10 zl"
+    },
+    "a deck of cards": {
+      "spell.metadata.material": "balíček karet"
+    },
+    "a desiccated horse heart": {
+      "spell.metadata.material": "vysušené koňské srdce"
+    },
+    "a diamond worth at least 50 gp": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 50 zl"
+    },
+    "a diamond worth at least 500 gp, consumed": {
+      "spell.metadata.material": "diamant v hodnotě alespoň 500 zl, který se spotřebuje"
+    },
+    "a discolored pearl, which the spell consumes": {
+      "spell.metadata.material": "perla se změněnou barvou, kterou kouzlo spotřebuje"
+    },
+    "a dog collar": {
+      "spell.metadata.material": "psí obojek"
+    },
+    "a dog’s tooth": {
+      "spell.metadata.material": "psí zub"
+    },
+    "a doll": {
+      "spell.metadata.material": "panenka"
+    },
+    "a dragon scale": {
+      "spell.metadata.material": "dračí šupina"
+    },
+    "a dried leaf, crumpled and released": {
+      "spell.metadata.material": "suchý list, který zmačkáš a pustíš"
+    },
+    "a dried lizard's eye": {
+      "spell.metadata.material": "vysušené ještěrčí oko"
+    },
+    "a dried snakeskin": {
+      "spell.metadata.material": "vysušená hadí kůže"
+    },
+    "a drop of a creature’s blood": {
+      "spell.metadata.material": "kapka tvorovy krve"
+    },
+    "a drop of acid": {
+      "spell.metadata.material": "kapka kyseliny"
+    },
+    "a drop of ammonia": {
+      "spell.metadata.material": "kapka amoniaku"
+    },
+    "a drop of blood from the target": {
+      "spell.metadata.material": "kapka krve cíle"
+    },
+    "a drop of blood smeared on a silver rod worth 100 gp": {
+      "spell.metadata.material": "kapka krve rozetřená po stříbrné tyčince v hodnotě 100 zl"
+    },
+    "a drop of bright paint": {
+      "spell.metadata.material": "kapka jasné barvy"
+    },
+    "a drop of giant slug bile": {
+      "spell.metadata.material": "kapka žluči obřího slimáka"
+    },
+    "a drop of glue": {
+      "spell.metadata.material": "kapka lepidla"
+    },
+    "a drop of honey": {
+      "spell.metadata.material": "kapka medu"
+    },
+    "a drop of oil": {
+      "spell.metadata.material": "kapka oleje"
+    },
+    "a drop of pitch": {
+      "spell.metadata.material": "kapka smoly"
+    },
+    "a drop of snake venom": {
+      "spell.metadata.material": "kapka hadího jedu"
+    },
+    "a drop of snake venom or a patch of snakeskin": {
+      "spell.metadata.material": "kapka hadího jedu nebo kousek hadí kůže"
+    },
+    "a drop of tar, pitch, or oil": {
+      "spell.metadata.material": "kapka dehtu, smoly nebo oleje"
+    },
+    "a drop of the caster’s blood, and the exoskeleton of a scarab beetle": {
+      "spell.metadata.material": "kapka krve sesilatele a krunýř vrubouna"
+    },
+    "a drop of the quarry’s blood": {
+      "spell.metadata.material": "kapka krve pronásledovaného tvora"
+    },
+    "a drop of water": {
+      "spell.metadata.material": "kapka vody"
+    },
+    "a drop of water or a piece of ice": {
+      "spell.metadata.material": "kapka vody nebo kousek ledu"
+    },
+    "a drop of your blood": {
+      "spell.metadata.material": "kapka tvé krve"
+    },
+    "a droplet of water": {
+      "spell.metadata.material": "kapka vody"
+    },
+    "a feather": {
+      "spell.metadata.material": "pírko"
+    },
+    "a feather from a black swan": {
+      "spell.metadata.material": "pero černé labutě"
+    },
+    "a feather, tuft of fur and fish tail inside a gilded acorn worth at least 200 gp": {
+      "spell.metadata.material": "pírko, chomáček srsti a rybí ocas uvnitř pozlaceného žaludu v hodnotě alespoň 200 zl"
+    },
+    "a few flower petals or a piece of fruit, which the spell consumes": {
+      "spell.metadata.material": "několik okvětních lístků nebo kousek ovoce, které kouzlo spotřebuje"
+    },
+    "a few hairs from a bull": {
+      "spell.metadata.material": "několik chlupů z býka"
+    },
+    "a few hairs from a wolf": {
+      "spell.metadata.material": "několik vlčích chlupů"
+    },
+    "a finely crafted hollow glass sphere and incense worth 50 gp, which the spell consumes": {
+      "spell.metadata.material": "jemně zpracovaná dutá skleněná koule a kadidlo v hodnotě 50 zl, které kouzlo spotřebuje"
+    },
+    "a fingernail, lock of hair, bit of fur, or drop of blood from the target, if unfamiliar": {
+      "spell.metadata.material": "nehet, pramen vlasů, kousek srsti nebo kapka krve cíle, pokud jej neznáš"
+    },
+    "a fire the size of a small campfire or larger": {
+      "spell.metadata.material": "oheň velikosti alespoň malého táboráku"
+    },
+    "a firefly": {
+      "spell.metadata.material": "světluška"
+    },
+    "a fistful of fine sand and a drop of blood": {
+      "spell.metadata.material": "hrst jemného písku a kapka krve"
+    },
+    "a fistful of grave earth and a vial of child’s blood": {
+      "spell.metadata.material": "hrst hlíny z hrobu a lahvička dětské krve"
+    },
+    "a fistful of iron filings": {
+      "spell.metadata.material": "hrst železných pilin"
+    },
+    "a flake of tortoise shell": {
+      "spell.metadata.material": "úlomek želvího krunýře"
+    },
+    "a flask of alchemist's fire and 5 gp worth of brimstone": {
+      "spell.metadata.material": "lahvička alchymistického ohně a síra v hodnotě 5 zl"
+    },
+    "a fleck of quartz": {
+      "spell.metadata.material": "drobný úlomek křemene"
+    },
+    "a flower petal or a drop of blood": {
+      "spell.metadata.material": "okvětní lístek nebo kapka krve"
+    },
+    "a fragment of stone, wood or other building material": {
+      "spell.metadata.material": "úlomek kamene, dřeva nebo jiného stavebního materiálu"
+    },
+    "a freshly dug up tree root that is consumed by the spell": {
+      "spell.metadata.material": "čerstvě vykopaný kořen stromu, který kouzlo spotřebuje"
+    },
+    "a game animal, which must be sacrificed as part of casting the spell": {
+      "spell.metadata.material": "lovná zvěř, kterou je nutné obětovat při sesílání"
+    },
+    "a gilded flower worth at least 300 gp": {
+      "spell.metadata.material": "pozlacený květ v hodnotě alespoň 300 zl"
+    },
+    "a gilded skull worth at least 300 gp": {
+      "spell.metadata.material": "pozlacená lebka v hodnotě alespoň 300 zl"
+    },
+    "a goat’s hoof": {
+      "spell.metadata.material": "kozí kopýtko"
+    },
+    "a gold coin": {
+      "spell.metadata.material": "zlatá mince"
+    },
+    "a gourd with a face carved on it": {
+      "spell.metadata.material": "tykev s vyřezanou tváří"
+    },
+    "a hand mirror": {
+      "spell.metadata.material": "ruční zrcátko"
+    },
+    "a handful of ash": {
+      "spell.metadata.material": "hrst popela"
+    },
+    "a handful of bone chips": {
+      "spell.metadata.material": "hrst kostních úlomků"
+    },
+    "a handful of bone dust, a crystal prism worth at least 100 gp, and a platinum coin": {
+      "spell.metadata.material": "hrst kostního prachu, křišťálový hranol v hodnotě alespoň 100 zl a platinová mince"
+    },
+    "a handful of bone dust, a crystal prism, and a silver coin": {
+      "spell.metadata.material": "hrst kostního prachu, křišťálový hranol a stříbrná mince"
+    },
+    "a handful of dirt or sand": {
+      "spell.metadata.material": "hrst hlíny nebo písku"
+    },
+    "a handful of gears and sprockets worth 5 gp": {
+      "spell.metadata.material": "hrst ozubených koleček a řetězových kol v hodnotě 5 zl"
+    },
+    "a handful of grain or corn": {
+      "spell.metadata.material": "hrst obilí nebo kukuřice"
+    },
+    "a handful of metal shavings": {
+      "spell.metadata.material": "hrst kovových pilin"
+    },
+    "a handful of paper confetti": {
+      "spell.metadata.material": "hrst papírových konfet"
+    },
+    "a handful of red rose petals": {
+      "spell.metadata.material": "hrst lístků červené růže"
+    },
+    "a handful of rice and water": {
+      "spell.metadata.material": "hrst rýže a voda"
+    },
+    "a handful of saltpeter and some copper shavings": {
+      "spell.metadata.material": "hrst ledku a trocha měděných pilin"
+    },
+    "a handful of sand": {
+      "spell.metadata.material": "hrst písku"
+    },
+    "a handful of sand or dirt thrown in the air": {
+      "spell.metadata.material": "hrst písku nebo hlíny vyhozená do vzduchu"
+    },
+    "a handful of snow": {
+      "spell.metadata.material": "hrst sněhu"
+    },
+    "a hazel or oak wand": {
+      "spell.metadata.material": "lísková nebo dubová hůlka"
+    },
+    "a holy symbol worth at least 5 gp": {
+      "spell.metadata.material": "svatý symbol v hodnotě alespoň 5 zl"
+    },
+    "a hot pepper": {
+      "spell.metadata.material": "pálivá paprička"
+    },
+    "a humanoid skull": {
+      "spell.metadata.material": "lebka humanoida"
+    },
+    "a jeweled skull statuette worth at least 300gp": {
+      "spell.metadata.material": "soška lebky zdobená drahokamy v hodnotě alespoň 300 zl"
+    },
+    "a kobold scale": {
+      "spell.metadata.material": "koboldí šupina"
+    },
+    "a lead nail": {
+      "spell.metadata.material": "olověný hřebík"
+    },
+    "a length of wire, string, cord, or rope worth at least 5 sp, which the spell consumes": {
+      "spell.metadata.material": "kus drátu, provázku, šňůry nebo lana v hodnotě alespoň 5 st, který kouzlo spotřebuje"
+    },
+    "a little makeup dabbed on the face": {
+      "spell.metadata.material": "trocha líčidla naneseného na tvář"
+    },
+    "a live maggot": {
+      "spell.metadata.material": "živá larva mouchy"
+    },
+    "a living flea": {
+      "spell.metadata.material": "živá blecha"
+    },
+    "a lizard's tail": {
+      "spell.metadata.material": "ještěrčí ocas"
+    },
+    "a lock of hair from a fey creature": {
+      "spell.metadata.material": "pramen vlasů vílího tvora"
+    },
+    "a lodestone": {
+      "spell.metadata.material": "magnetovec"
+    },
+    "a loop of twine": {
+      "spell.metadata.material": "smyčka z motouzu"
+    },
+    "a lump of clay": {
+      "spell.metadata.material": "hrouda jílu"
+    },
+    "a magnetized needle": {
+      "spell.metadata.material": "zmagnetovaná jehla"
+    },
+    "a magnifying lens": {
+      "spell.metadata.material": "zvětšovací čočka"
+    },
+    "a map": {
+      "spell.metadata.material": "mapa"
+    },
+    "a maple catkin": {
+      "spell.metadata.material": "javorová jehněda"
+    },
+    "a melee weapon": {
+      "spell.metadata.material": "zbraň na blízko"
+    },
+    "a melee weapon that has been used to injure the target": {
+      "spell.metadata.material": "zbraň na blízko, kterou byl cíl zraněn"
+    },
+    "a melee weapon worth at least 1 sp": {
+      "spell.metadata.material": "zbraň na blízko v hodnotě alespoň 1 st"
+    },
+    "a melee weapon you are proficient with worth at least 1 sp": {
+      "spell.metadata.material": "zbraň na blízko v hodnotě alespoň 1 st, se kterou máš zdatnost"
+    },
+    "a metal loop": {
+      "spell.metadata.material": "kovová smyčka"
+    },
+    "a metal ring": {
+      "spell.metadata.material": "kovový kroužek"
+    },
+    "a miniature dagger": {
+      "spell.metadata.material": "miniaturní dýka"
+    },
+    "a miniature dagger shaped like an icicle": {
+      "spell.metadata.material": "miniaturní dýka ve tvaru rampouchu"
+    },
+    "a miniature hammer carved from ice or glass": {
+      "spell.metadata.material": "miniaturní kladivo vytesané z ledu nebo skla"
+    },
+    "a miniature hand sculpted from clay": {
+      "spell.metadata.material": "miniaturní ruka vymodelovaná z jílu"
+    },
+    "a miniature keep carved from ice or glass that is consumed in the casting": {
+      "spell.metadata.material": "miniaturní tvrz vytesaná z ledu nebo skla, která se při sesílání spotřebuje"
+    },
+    "a mixture of salt and silver powder worth at least 100gp, which the spell consumes": {
+      "spell.metadata.material": "směs soli a stříbrného prášku v hodnotě alespoň 100 zl, kterou kouzlo spotřebuje"
+    },
+    "a moonstone": {
+      "spell.metadata.material": "měsíční kámen"
+    },
+    "a nail": {
+      "spell.metadata.material": "hřebík"
+    },
+    "a nonmagical cloak and a dram of quicksilver worth 10 gp": {
+      "spell.metadata.material": "nemagický plášť a drachma rtuti v hodnotě 10 zl"
+    },
+    "a pair of linked silver rings": {
+      "spell.metadata.material": "dva spojené stříbrné prsteny"
+    },
+    "a pair of platinum bands worth 250 gp each": {
+      "spell.metadata.material": "dvě platinové obroučky v hodnotě 250 zl za kus"
+    },
+    "a palmful of water and a piece of iron": {
+      "spell.metadata.material": "hrst vody a kousek železa"
+    },
+    "a paper ring": {
+      "spell.metadata.material": "papírový kroužek"
+    },
+    "a paper straw": {
+      "spell.metadata.material": "papírové brčko"
+    },
+    "a pebble": {
+      "spell.metadata.material": "oblázek"
+    },
+    "a pickled octopus tentacle": {
+      "spell.metadata.material": "nakládané chapadlo chobotnice"
+    },
+    "a pickled tentacle and an eyeball in a gem-set vial worth at least 400 gp": {
+      "spell.metadata.material": "nakládané chapadlo a oční bulva v lahvičce osazené drahokamy v hodnotě alespoň 400 zl"
+    },
+    "a piece of a broken mirror": {
+      "spell.metadata.material": "úlomek rozbitého zrcadla"
+    },
+    "a piece of a dragon’s tooth": {
+      "spell.metadata.material": "úlomek dračího zubu"
+    },
+    "a piece of a tentacle": {
+      "spell.metadata.material": "kousek chapadla"
+    },
+    "a piece of alexandrite": {
+      "spell.metadata.material": "kousek alexandritu"
+    },
+    "a piece of ammunition or weapon worth at least 1 cp": {
+      "spell.metadata.material": "kus střeliva nebo zbraň v hodnotě alespoň 1 md"
+    },
+    "a piece of blank parchment": {
+      "spell.metadata.material": "kus nepopsaného pergamenu"
+    },
+    "a piece of clear quartz": {
+      "spell.metadata.material": "kousek čirého křemene"
+    },
+    "a piece of coal": {
+      "spell.metadata.material": "kousek uhlí"
+    },
+    "a piece of cracked glass": {
+      "spell.metadata.material": "kousek popraskaného skla"
+    },
+    "a piece of crust from an apple pie": {
+      "spell.metadata.material": "kousek kůrky jablečného koláče"
+    },
+    "a piece of dragon egg shell": {
+      "spell.metadata.material": "kousek skořápky dračího vejce"
+    },
+    "a piece of driftwood": {
+      "spell.metadata.material": "kus naplaveného dřeva"
+    },
+    "a piece of flesh from a creature of the target’s race": {
+      "spell.metadata.material": "kousek masa tvora stejné rasy jako cíl"
+    },
+    "a piece of ice": {
+      "spell.metadata.material": "kousek ledu"
+    },
+    "a piece of ice or a small white rock chip": {
+      "spell.metadata.material": "kousek ledu nebo malý úlomek bílého kamene"
+    },
+    "a piece of ice preserved from the plane of elemental ice": {
+      "spell.metadata.material": "kousek ledu uchovaný ze Sféry elementálního ledu"
+    },
+    "a piece of lead": {
+      "spell.metadata.material": "kousek olova"
+    },
+    "a piece of lightning-fused glass": {
+      "spell.metadata.material": "kousek skla vzniklého úderem blesku"
+    },
+    "a piece of obsidian": {
+      "spell.metadata.material": "kousek obsidiánu"
+    },
+    "a piece of onion and a droplet of water": {
+      "spell.metadata.material": "kousek cibule a kapka vody"
+    },
+    "a piece of polished glass": {
+      "spell.metadata.material": "kousek leštěného skla"
+    },
+    "a piece of quartz and a bit of fine dust": {
+      "spell.metadata.material": "kousek křemene a trocha jemného prachu"
+    },
+    "a piece of reflective obsidian": {
+      "spell.metadata.material": "kousek lesklého obsidiánu"
+    },
+    "a piece of ribbon": {
+      "spell.metadata.material": "kousek stuhy"
+    },
+    "a piece of rope twisted into a loop": {
+      "spell.metadata.material": "kus lana stočený do smyčky"
+    },
+    "a piece of rotten meat": {
+      "spell.metadata.material": "kousek shnilého masa"
+    },
+    "a piece of rotting food": {
+      "spell.metadata.material": "kousek hnijícího jídla"
+    },
+    "a piece of sea coral and a spiderweb": {
+      "spell.metadata.material": "kousek mořského korálu a pavučina"
+    },
+    "a piece of shale or slate": {
+      "spell.metadata.material": "kousek břidlice"
+    },
+    "a piece of spoiled food": {
+      "spell.metadata.material": "kousek zkaženého jídla"
+    },
+    "a piece of straw": {
+      "spell.metadata.material": "stéblo slámy"
+    },
+    "a piece of sunstone": {
+      "spell.metadata.material": "kousek slunečního kamene"
+    },
+    "a piece of tattered black silk": {
+      "spell.metadata.material": "kousek potrhaného černého hedvábí"
+    },
+    "a piece of the dragon whose lair you are raiding": {
+      "spell.metadata.material": "část draka, do jehož doupěte pronikáš"
+    },
+    "a piece of the target terrain": {
+      "spell.metadata.material": "kousek cílového terénu"
+    },
+    "a piece of turquoise mounted in silver": {
+      "spell.metadata.material": "kousek tyrkysu zasazený do stříbra"
+    },
+    "a pinch of ash and a cotton bud": {
+      "spell.metadata.material": "špetka popela a chomáček vaty"
+    },
+    "a pinch of ash from burnt incense": {
+      "spell.metadata.material": "špetka popela ze spáleného kadidla"
+    },
+    "a pinch of black sand, a tallow candle, and a drop of cephalopod ink": {
+      "spell.metadata.material": "špetka černého písku, lojová svíce a kapka inkoustu hlavonožce"
+    },
+    "a pinch of blue sand": {
+      "spell.metadata.material": "špetka modrého písku"
+    },
+    "a pinch of bone dust": {
+      "spell.metadata.material": "špetka kostního prachu"
+    },
+    "a pinch of chalk, water, and dirt": {
+      "spell.metadata.material": "špetka křídy, voda a hlína"
+    },
+    "a pinch of dirt from a freshly dug grave": {
+      "spell.metadata.material": "špetka hlíny z čerstvě vykopaného hrobu"
+    },
+    "a pinch of dust": {
+      "spell.metadata.material": "špetka prachu"
+    },
+    "a pinch of earth and a drop of water": {
+      "spell.metadata.material": "špetka hlíny a kapka vody"
+    },
+    "a pinch of earth from a grave": {
+      "spell.metadata.material": "špetka hlíny z hrobu"
+    },
+    "a pinch of grave dirt": {
+      "spell.metadata.material": "špetka hlíny z hrobu"
+    },
+    "a pinch of graveyard dirt": {
+      "spell.metadata.material": "špetka hřbitovní hlíny"
+    },
+    "a pinch of iron shavings": {
+      "spell.metadata.material": "špetka železných pilin"
+    },
+    "a pinch of powdered gemstone": {
+      "spell.metadata.material": "špetka prášku z drahokamu"
+    },
+    "a pinch of powdered lead": {
+      "spell.metadata.material": "špetka práškového olova"
+    },
+    "a pinch of rust and metal shavings": {
+      "spell.metadata.material": "špetka rzi a kovových pilin"
+    },
+    "a pinch of salt and a drop of the caster’s blood": {
+      "spell.metadata.material": "špetka soli a kapka krve sesilatele"
+    },
+    "a pinch of salt worth 1 sp, which is consumed during the casting": {
+      "spell.metadata.material": "špetka soli v hodnotě 1 st, která se při sesílání spotřebuje"
+    },
+    "a pinch of sand": {
+      "spell.metadata.material": "špetka písku"
+    },
+    "a pinch of sulfur and a live rodent": {
+      "spell.metadata.material": "špetka síry a živý hlodavec"
+    },
+    "a pint of blood and a black sapphire worth at least 2,500 gp": {
+      "spell.metadata.material": "pinta krve a černý safír v hodnotě alespoň 2 500 zl"
+    },
+    "a pint of blood, a pound of flesh, and an ounce of bone dust, all of which the spell consumes": {
+      "spell.metadata.material": "pinta krve, libra masa a unce kostního prachu, které kouzlo všechny spotřebuje"
+    },
+    "a platinum dagger and a powdered black pearl worth 500 gp, which the spell consumes": {
+      "spell.metadata.material": "platinová dýka a rozdrcená černá perla v hodnotě 500 zl, kterou kouzlo spotřebuje"
+    },
+    "a platinum-plated dragon scale": {
+      "spell.metadata.material": "platinou pokovená dračí šupina"
+    },
+    "a prism and silver coin": {
+      "spell.metadata.material": "hranol a stříbrná mince"
+    },
+    "a profane object that has been bathed in blood": {
+      "spell.metadata.material": "znesvěcený předmět omytý krví"
+    },
+    "a quarterstaff": {
+      "spell.metadata.material": "hůl"
+    },
+    "a quill jabbed into your own body": {
+      "spell.metadata.material": "brk zabodnutý do vlastního těla"
+    },
+    "a quiver holding at least one piece of ammunition": {
+      "spell.metadata.material": "toulec obsahující alespoň jeden kus střeliva"
+    },
+    "a rebuke of evil, written in Celestial": {
+      "spell.metadata.material": "odsouzení zla napsané v nebeštině"
+    },
+    "a red dragon's scale": {
+      "spell.metadata.material": "šupina rudého draka"
+    },
+    "a reliquary worth at least 500 gp": {
+      "spell.metadata.material": "relikviář v hodnotě alespoň 500 zl"
+    },
+    "a ring carved from chalk or white stone": {
+      "spell.metadata.material": "prsten vyřezaný z křídy nebo bílého kamene"
+    },
+    "a ring worth at least 200 gp, which the spell consumes": {
+      "spell.metadata.material": "prsten v hodnotě alespoň 200 zl, který kouzlo spotřebuje"
+    },
+    "a ringed lock of hair from an undead creature": {
+      "spell.metadata.material": "stočený pramen vlasů nemrtvého tvora"
+    },
+    "a rotting piece of flesh from an undead creature": {
+      "spell.metadata.material": "hnijící kousek masa nemrtvého tvora"
+    },
+    "a ruby worth 500 gp, which is consumed during the casting": {
+      "spell.metadata.material": "rubín v hodnotě 500 zl, který se při sesílání spotřebuje"
+    },
+    "a ruby worth at least 1,000 gp, which the spell consumes": {
+      "spell.metadata.material": "rubín v hodnotě alespoň 1 000 zl, který kouzlo spotřebuje"
+    },
+    "a ruby worth at least 999 gp": {
+      "spell.metadata.material": "rubín v hodnotě alespoň 999 zl"
+    },
+    "a scrap of paper and 10 gp, consumed": {
+      "spell.metadata.material": "útržek papíru a 10 zl, které se spotřebují"
+    },
+    "a scrap of parchment with Void glyph scrawlings": {
+      "spell.metadata.material": "útržek pergamenu popsaný glyfy Prázdnoty"
+    },
+    "a sculpted or painted likeness of the target, and black emeralds worth at least 200gp per Hit Die of the target, which are consumed": {
+      "spell.metadata.material": "vytesaná nebo namalovaná podoba cíle a černé smaragdy v hodnotě alespoň 200 zl za každou Kostku životů cíle, které se spotřebují"
+    },
+    "a seed encased in ice or glass": {
+      "spell.metadata.material": "semínko uzavřené v ledu nebo skle"
+    },
+    "a set of clockworker’s tools": {
+      "spell.metadata.material": "sada hodinářského náčiní"
+    },
+    "a set of fine animal statuettes, worth at least 200gp altogether": {
+      "spell.metadata.material": "sada jemně vypracovaných sošek zvířat v celkové hodnotě alespoň 200 zl"
+    },
+    "a set of mithral darts worth 25 gp": {
+      "spell.metadata.material": "sada mitrilových šipek v hodnotě 25 zl"
+    },
+    "a shard of bone or crystal": {
+      "spell.metadata.material": "úlomek kosti nebo křišťálu"
+    },
+    "a shard of obsidian": {
+      "spell.metadata.material": "úlomek obsidiánu"
+    },
+    "a shard of onyx and a drop of blood": {
+      "spell.metadata.material": "úlomek onyxu a kapka krve"
+    },
+    "a signet ring worth 25 gp": {
+      "spell.metadata.material": "pečetní prsten v hodnotě 25 zl"
+    },
+    "a silver acorn worth 500 gp, which is consumed in the casting": {
+      "spell.metadata.material": "stříbrný žalud v hodnotě 500 zl, který se při sesílání spotřebuje"
+    },
+    "a silver dish and a glass tube filled with quicksilver": {
+      "spell.metadata.material": "stříbrná miska a skleněná trubička naplněná rtutí"
+    },
+    "a silver locket": {
+      "spell.metadata.material": "stříbrný medailon"
+    },
+    "a silver scroll describing the spell’s target worth at least 1,000 gp, which the spell consumes": {
+      "spell.metadata.material": "stříbrný svitek popisující cíl kouzla v hodnotě alespoň 1 000 zl, který kouzlo spotřebuje"
+    },
+    "a silver wire": {
+      "spell.metadata.material": "stříbrný drát"
+    },
+    "a sling stone": {
+      "spell.metadata.material": "kámen do praku"
+    },
+    "a sliver of glass": {
+      "spell.metadata.material": "střep skla"
+    },
+    "a sliver of metal from a gong": {
+      "spell.metadata.material": "úlomek kovu z gongu"
+    },
+    "a small bar of silver worth 15 sp, which the spell consumes": {
+      "spell.metadata.material": "malá stříbrná tyčinka v hodnotě 15 st, kterou kouzlo spotřebuje"
+    },
+    "a small berry or a piece of fruit": {
+      "spell.metadata.material": "malá bobule nebo kousek ovoce"
+    },
+    "a small brass whistle": {
+      "spell.metadata.material": "malá mosazná píšťalka"
+    },
+    "a small glass bottle": {
+      "spell.metadata.material": "malá skleněná lahvička"
+    },
+    "a small glass prism": {
+      "spell.metadata.material": "malý skleněný hranol"
+    },
+    "a small golden crown worth 50 gp": {
+      "spell.metadata.material": "malá zlatá koruna v hodnotě 50 zl"
+    },
+    "a small golden wheel worth 250 gp": {
+      "spell.metadata.material": "malé zlaté kolečko v hodnotě 250 zl"
+    },
+    "a small heart-shaped piece of wood": {
+      "spell.metadata.material": "malý kus dřeva ve tvaru srdce"
+    },
+    "a small party favor": {
+      "spell.metadata.material": "drobný dárek z oslavy"
+    },
+    "a small pearl or quartz disc": {
+      "spell.metadata.material": "malá perla nebo křemenný kotouček"
+    },
+    "a small pendulum or metronome made of brass and rosewood worth 10 gp": {
+      "spell.metadata.material": "malé kyvadlo nebo metronom z mosazi a palisandru v hodnotě 10 zl"
+    },
+    "a small piece of flotsam or seaweed": {
+      "spell.metadata.material": "malý kus naplaveného předmětu nebo mořské řasy"
+    },
+    "a small piece of lambs' wool": {
+      "spell.metadata.material": "kousek jehněčí vlny"
+    },
+    "a small platinum lever and fulcrum worth 400 gp": {
+      "spell.metadata.material": "malá platinová páka a opěrný bod v hodnotě 400 zl"
+    },
+    "a small silver cup filled with the caster’s blood": {
+      "spell.metadata.material": "malý stříbrný pohárek naplněný krví sesilatele"
+    },
+    "a small silver horn worth at least 10gp, which is consumed": {
+      "spell.metadata.material": "malý stříbrný roh v hodnotě alespoň 10 zl, který se spotřebuje"
+    },
+    "a small statuette of a warrior": {
+      "spell.metadata.material": "malá soška válečníka"
+    },
+    "a small, nearly-black marble": {
+      "spell.metadata.material": "malá téměř černá skleněnka"
+    },
+    "a spiked metal ring": {
+      "spell.metadata.material": "kovový kroužek s ostny"
+    },
+    "a spool of fine copper wire and a gem worth at least 100 gp for each target": {
+      "spell.metadata.material": "cívka jemného měděného drátu a drahokam v hodnotě alespoň 100 zl za každý cíl"
+    },
+    "a spoon": {
+      "spell.metadata.material": "lžíce"
+    },
+    "a sprig of wormwood": {
+      "spell.metadata.material": "snítka pelyňku"
+    },
+    "a sprinkle of gold dust worth 400 gp": {
+      "spell.metadata.material": "trocha zlatého prachu v hodnotě 400 zl"
+    },
+    "a sprinkle of unholy water": {
+      "spell.metadata.material": "trocha nesvaté vody"
+    },
+    "a sprinkling of silver dust worth 20 gp": {
+      "spell.metadata.material": "trocha stříbrného prachu v hodnotě 20 zl"
+    },
+    "a statuette carved in the likeness of the victim worth 1,250 gp": {
+      "spell.metadata.material": "soška vyřezaná do podoby oběti v hodnotě 1 250 zl"
+    },
+    "a statuette of a keep worth 250 gp, which is consumed in the casting": {
+      "spell.metadata.material": "soška tvrze v hodnotě 250 zl, která se při sesílání spotřebuje"
+    },
+    "a stick of incense worth 20 gp": {
+      "spell.metadata.material": "vonná tyčinka v hodnotě 20 zl"
+    },
+    "a stone extracted from glacial ice": {
+      "spell.metadata.material": "kámen vyňatý z ledovcového ledu"
+    },
+    "a stone or iron statuette worth at least 400gp": {
+      "spell.metadata.material": "kamenná nebo železná soška v hodnotě alespoň 400 zl"
+    },
+    "a string tied in a knot": {
+      "spell.metadata.material": "provázek svázaný do uzlu"
+    },
+    "a strip of dried flesh that has been frozen at least once": {
+      "spell.metadata.material": "proužek sušeného masa, které bylo alespoň jednou zmrazeno"
+    },
+    "a strip of paper with writing on it": {
+      "spell.metadata.material": "popsaný proužek papíru"
+    },
+    "a sunburst pendant worth at least 100 gp": {
+      "spell.metadata.material": "přívěsek ve tvaru paprskovitého slunce v hodnotě alespoň 100 zl"
+    },
+    "a tearful mask worth at least 300 gp": {
+      "spell.metadata.material": "maska plačící tváře v hodnotě alespoň 300 zl"
+    },
+    "a thin piece of copper twisted around itself": {
+      "spell.metadata.material": "tenký kousek mědi stočený kolem sebe"
+    },
+    "a thorn": {
+      "spell.metadata.material": "trn"
+    },
+    "a thread of flax covered with powder from precious gems worth at least 1000 gp per target, which the spell consumes": {
+      "spell.metadata.material": "lněná nit pokrytá prachem z drahokamů v hodnotě alespoň 1 000 zl za každý cíl, kterou kouzlo spotřebuje"
+    },
+    "a tiny copper kettle or boiler": {
+      "spell.metadata.material": "malinká měděná konvice nebo kotlík"
+    },
+    "a tiny orange flag": {
+      "spell.metadata.material": "malinká oranžová vlajka"
+    },
+    "a tiny ornate container worth at least 500 gp": {
+      "spell.metadata.material": "drobná zdobená nádoba v hodnotě alespoň 500 zl"
+    },
+    "a tiny silver cage worth 100 gp": {
+      "spell.metadata.material": "malinká stříbrná klec v hodnotě 100 zl"
+    },
+    "a tiny silver pickaxe": {
+      "spell.metadata.material": "malinký stříbrný krumpáč"
+    },
+    "a tiny silver watering can": {
+      "spell.metadata.material": "malinká stříbrná konvička na zalévání"
+    },
+    "a topaz worth at least 10 gp": {
+      "spell.metadata.material": "topaz v hodnotě alespoň 10 zl"
+    },
+    "a toy soldier": {
+      "spell.metadata.material": "vojáček"
+    },
+    "a toy top": {
+      "spell.metadata.material": "hračka káča"
+    },
+    "a transparent crystal": {
+      "spell.metadata.material": "průhledný křišťál"
+    },
+    "a treatise worth at least 250 gp": {
+      "spell.metadata.material": "pojednání v hodnotě alespoň 250 zl"
+    },
+    "a tuft of fur from a hunting dog": {
+      "spell.metadata.material": "chomáček srsti loveckého psa"
+    },
+    "a tuft of fur, feathers, or dried skin of the beast the spell mimics)": {
+      "spell.metadata.material": "chomáček srsti, peří nebo vysušené kůže zvířete, které kouzlo napodobuje"
+    },
+    "a tuft of hound's fur": {
+      "spell.metadata.material": "chomáček srsti loveckého psa"
+    },
+    "a twig from a lightning-struck tree": {
+      "spell.metadata.material": "větvička ze stromu zasaženého bleskem"
+    },
+    "a vial of acid and a polished silver mirror worth 125 gp": {
+      "spell.metadata.material": "lahvička kyseliny a leštěné stříbrné zrcadlo v hodnotě 125 zl"
+    },
+    "a vial of acid, poison, or alchemist's fire": {
+      "spell.metadata.material": "lahvička kyseliny, jedu nebo alchymistického ohně"
+    },
+    "a vial of air from a tomb": {
+      "spell.metadata.material": "lahvička vzduchu z hrobky"
+    },
+    "a vial of blood": {
+      "spell.metadata.material": "lahvička krve"
+    },
+    "a vial of blood and an obsidian chalice worth at least 665 gp": {
+      "spell.metadata.material": "lahvička krve a obsidiánový kalich v hodnotě alespoň 665 zl"
+    },
+    "a vial of blood from a humanoid killed within the past 24 hours": {
+      "spell.metadata.material": "lahvička krve humanoida zabitého během posledních 24 hodin"
+    },
+    "a vial of blood from a humanoid killed within the previous 24 hours": {
+      "spell.metadata.material": "lahvička krve humanoida zabitého během předchozích 24 hodin"
+    },
+    "a vial of corpse wax": {
+      "spell.metadata.material": "lahvička mrtvolného vosku"
+    },
+    "a vial of holy water that is consumed in the casting": {
+      "spell.metadata.material": "lahvička svěcené vody, která se při sesílání spotřebuje"
+    },
+    "a vial of meltwater": {
+      "spell.metadata.material": "lahvička vody z tajícího ledu"
+    },
+    "a vial of oil": {
+      "spell.metadata.material": "lahvička oleje"
+    },
+    "a vial of poison": {
+      "spell.metadata.material": "lahvička jedu"
+    },
+    "a vial of pure water": {
+      "spell.metadata.material": "lahvička čisté vody"
+    },
+    "a vial of sand mixed with water": {
+      "spell.metadata.material": "lahvička písku smíchaného s vodou"
+    },
+    "a vial of snowmelt": {
+      "spell.metadata.material": "lahvička vody z tajícího sněhu"
+    },
+    "a vial of the caster’s blood and a silver dagger": {
+      "spell.metadata.material": "lahvička krve sesilatele a stříbrná dýka"
+    },
+    "a warrior's amulet worth 5 gp": {
+      "spell.metadata.material": "amulet válečníka v hodnotě 5 zl"
+    },
+    "a white pearl worth at least 100 gp, consumed": {
+      "spell.metadata.material": "bílá perla v hodnotě alespoň 100 zl, která se spotřebuje"
+    },
+    "a withered vine twisted into a loop": {
+      "spell.metadata.material": "uschlá liána stočená do smyčky"
+    },
+    "a wooden or metal whistle": {
+      "spell.metadata.material": "dřevěná nebo kovová píšťalka"
+    },
+    "air, a pebble, ash and water inside a gold-inlaid vial worth at least 400 gp": {
+      "spell.metadata.material": "vzduch, oblázek, popel a voda ve zlatem vykládané lahvičce v hodnotě alespoň 400 zl"
+    },
+    "an acorn or nut": {
+      "spell.metadata.material": "žalud nebo ořech"
+    },
+    "an amethyst worth 250 gp, which the spell consumes": {
+      "spell.metadata.material": "ametyst v hodnotě 250 zl, který kouzlo spotřebuje"
+    },
+    "an apple or a sugar cube": {
+      "spell.metadata.material": "jablko nebo kostka cukru"
+    },
+    "an arrow or a thrown weapon": {
+      "spell.metadata.material": "šíp nebo vrhací zbraň"
+    },
+    "an arrow or crossbow bolt": {
+      "spell.metadata.material": "šíp nebo šipka do kuše"
+    },
+    "an arrow, bolt, or other missile": {
+      "spell.metadata.material": "šíp, šipka do kuše nebo jiná střela"
+    },
+    "an emerald worth at least 100 gp": {
+      "spell.metadata.material": "smaragd v hodnotě alespoň 100 zl"
+    },
+    "an empty glass container": {
+      "spell.metadata.material": "prázdná skleněná nádoba"
+    },
+    "an ever-wound spring worth 50 gp": {
+      "spell.metadata.material": "pružina, která zůstává stále natažená, v hodnotě 50 zl"
+    },
+    "an hourglass": {
+      "spell.metadata.material": "přesýpací hodiny"
+    },
+    "an hourglass filled with diamond dust worth at least 5,000 gp, consumed": {
+      "spell.metadata.material": "přesýpací hodiny naplněné diamantovým prachem v hodnotě alespoň 5 000 zl, které se spotřebují"
+    },
+    "an icicle": {
+      "spell.metadata.material": "rampouch"
+    },
+    "an insect that froze to death": {
+      "spell.metadata.material": "hmyz, který umrzl"
+    },
+    "an ioun stone": {
+      "spell.metadata.material": "iounův kámen"
+    },
+    "an iron chain link dipped in blood": {
+      "spell.metadata.material": "článek železného řetězu namočený v krvi"
+    },
+    "an iron key": {
+      "spell.metadata.material": "železný klíč"
+    },
+    "an iron ring": {
+      "spell.metadata.material": "železný prsten"
+    },
+    "an iron ring worth 200 gp, which the spell consumes": {
+      "spell.metadata.material": "železný prsten v hodnotě 200 zl, který kouzlo spotřebuje"
+    },
+    "an item from another world": {
+      "spell.metadata.material": "předmět z jiného světa"
+    },
+    "an item the target abhors": {
+      "spell.metadata.material": "předmět, který cíl nesnáší"
+    },
+    "an object engraved with a symbol of the Outer Planes worth at least 500 gp": {
+      "spell.metadata.material": "předmět s vyrytým symbolem Vnějších sfér v hodnotě alespoň 500 zl"
+    },
+    "an object with a dragon depiction worth at least 500 gp": {
+      "spell.metadata.material": "předmět s vyobrazením draka v hodnotě alespoň 500 zl"
+    },
+    "an object worth at least 75 gp": {
+      "spell.metadata.material": "předmět v hodnotě alespoň 75 zl"
+    },
+    "an obsidian acorn worth 500 gp, which is consumed in the casting": {
+      "spell.metadata.material": "obsidiánový žalud v hodnotě 500 zl, který se při sesílání spotřebuje"
+    },
+    "an ornate stone and metal lockbox worth at least 400 gp": {
+      "spell.metadata.material": "zdobená uzamykatelná schránka z kamene a kovu v hodnotě alespoň 400 zl"
+    },
+    "an undead eyeball encased in a gem worth at least 150 gp": {
+      "spell.metadata.material": "oko nemrtvého tvora uzavřené v drahokamu v hodnotě alespoň 150 zl"
+    },
+    "an unlit candle": {
+      "spell.metadata.material": "nezapálená svíce"
+    },
+    "any seed": {
+      "spell.metadata.material": "libovolné semínko"
+    },
+    "ashes from a wooden statue of you, made into ink and used to draw your portrait, worth 50 gp": {
+      "spell.metadata.material": "popel z tvé dřevěné sochy, z něhož se vyrobí inkoust na tvůj portrét, v hodnotě 50 zl"
+    },
+    "bacon fat": {
+      "spell.metadata.material": "tuk ze slaniny"
+    },
+    "burning candles of planar origin worth 500 gp": {
+      "spell.metadata.material": "hořící svíce pocházející z jiné sféry v hodnotě 500 zl"
+    },
+    "charcoal": {
+      "spell.metadata.material": "dřevěné uhlí"
+    },
+    "clay and water": {
+      "spell.metadata.material": "jíl a voda"
+    },
+    "clay, ash, mandrake root and a gem-encrusted dagger": {
+      "spell.metadata.material": "jíl, popel, kořen mandragory a dýka osazená drahokamy"
+    },
+    "corvid entrails, a dried opium poppy, and a glass dagger": {
+      "spell.metadata.material": "vnitřnosti krkavcovitého ptáka, sušený opiový mák a skleněná dýka"
+    },
+    "crystalline statue of a polar bear worth at least 25 gp": {
+      "spell.metadata.material": "křišťálová socha ledního medvěda v hodnotě alespoň 25 zl"
+    },
+    "emeralds worth 100 gp, which the spell consumes": {
+      "spell.metadata.material": "smaragdy v hodnotě 100 zl, které kouzlo spotřebuje"
+    },
+    "five flowers of different colors": {
+      "spell.metadata.material": "pět květů různých barev"
+    },
+    "five teeth from a still-living humanoid and a vial of the caster’s blood": {
+      "spell.metadata.material": "pět zubů dosud žijícího humanoida a lahvička krve sesilatele"
+    },
+    "fletching from an arrow": {
+      "spell.metadata.material": "opeření šípu"
+    },
+    "four or more arrows or bolts": {
+      "spell.metadata.material": "čtyři nebo více šípů či šipek do kuše"
+    },
+    "gold dust worth at least 25 gp, consumed": {
+      "spell.metadata.material": "zlatý prach v hodnotě alespoň 25 zl, který se spotřebuje"
+    },
+    "humanoid tooth": {
+      "spell.metadata.material": "zub humanoida"
+    },
+    "incense and special inks worth 250 gp, which the spell consumes": {
+      "spell.metadata.material": "kadidlo a zvláštní inkousty v hodnotě 250 zl, které kouzlo spotřebuje"
+    },
+    "incense and special inks worth 500 gp, which the spell consumes": {
+      "spell.metadata.material": "kadidlo a zvláštní inkousty v hodnotě 500 zl, které kouzlo spotřebuje"
+    },
+    "ink": {
+      "spell.metadata.material": "inkoust"
+    },
+    "ink made from the blood of a raven": {
+      "spell.metadata.material": "inkoust vyrobený z krkavčí krve"
+    },
+    "ink, chalk, or some other writing medium": {
+      "spell.metadata.material": "inkoust, křída nebo jiný psací prostředek"
+    },
+    "intricately folded paper or parchment": {
+      "spell.metadata.material": "složitě poskládaný papír nebo pergamen"
+    },
+    "melee weapon owned by a dead ally of the target": {
+      "spell.metadata.material": "zbraň na blízko, která patřila mrtvému spojenci cíle"
+    },
+    "mistletoe from a druid's hand": {
+      "spell.metadata.material": "jmelí z ruky druida"
+    },
+    "mummy dust": {
+      "spell.metadata.material": "prach z mumie"
+    },
+    "nitre, sulfur and pine tar in a bag": {
+      "spell.metadata.material": "ledek, síra a borovicový dehet ve váčku"
+    },
+    "one flake of dried chili pepper": {
+      "spell.metadata.material": "jeden úlomek sušené chilli papričky"
+    },
+    "one humanoid body, which the spell consumes": {
+      "spell.metadata.material": "jedno tělo humanoida, které kouzlo spotřebuje"
+    },
+    "one piece of ammunition or a thrown weapon": {
+      "spell.metadata.material": "jeden kus střeliva nebo vrhací zbraň"
+    },
+    "paper or leaf in the shape of a funnel": {
+      "spell.metadata.material": "papír nebo list ve tvaru nálevky"
+    },
+    "piece of rotting flesh and an onyx gemstone worth 100 gp": {
+      "spell.metadata.material": "kousek hnijícího masa a onyx v hodnotě 100 zl"
+    },
+    "powdered diamond worth at least 50 gp, which the spell consumes": {
+      "spell.metadata.material": "diamantový prach v hodnotě alespoň 50 zl, který kouzlo spotřebuje"
+    },
+    "powdered silver worth 250 gp": {
+      "spell.metadata.material": "práškové stříbro v hodnotě 250 zl"
+    },
+    "rare gems worth at least 250 gp, which the spell consumes, and a jeweled notebook worth at least 200 gp": {
+      "spell.metadata.material": "vzácné drahokamy v hodnotě alespoň 250 zl, které kouzlo spotřebuje, a zápisník zdobený drahokamy v hodnotě alespoň 200 zl"
+    },
+    "raw materials with a value in gp equal to the hit points of the siege weapon to be created": {
+      "spell.metadata.material": "suroviny v hodnotě tolika zlatých, kolik má vytvořený obléhací stroj životů"
+    },
+    "root of deadly nightshade and a drop of the caster’s blood": {
+      "spell.metadata.material": "kořen rulíku zlomocného a kapka krve sesilatele"
+    },
+    "seven black candles and a circle of powdered charred bone or basalt": {
+      "spell.metadata.material": "sedm černých svící a kruh z prášku zuhelnatělých kostí nebo čediče"
+    },
+    "seven irregular pieces of colored cloth that you throw into the air": {
+      "spell.metadata.material": "sedm nepravidelných kousků barevné látky, které vyhodíš do vzduchu"
+    },
+    "shard of metal from a weapon": {
+      "spell.metadata.material": "úlomek kovu ze zbraně"
+    },
+    "silver powder worth at least 100gp, which the spell consumes": {
+      "spell.metadata.material": "stříbrný prášek v hodnotě alespoň 100 zl, který kouzlo spotřebuje"
+    },
+    "six sugar crystals": {
+      "spell.metadata.material": "šest krystalků cukru"
+    },
+    "the bill of a platypus": {
+      "spell.metadata.material": "zobák ptakopyska"
+    },
+    "the embalmed body of a millipede with its right legs removed, worth at least 50 gp": {
+      "spell.metadata.material": "nabalzamované tělo mnohonožky s odstraněnými pravými nohami v hodnotě alespoň 50 zl"
+    },
+    "the heart of a chaotic creature of challenge rating 5 or higher, worth 500 gp": {
+      "spell.metadata.material": "srdce chaotického tvora s nebezpečností 5 nebo vyšší v hodnotě 500 zl"
+    },
+    "the petrified eye of a newt": {
+      "spell.metadata.material": "zkamenělé oko čolka"
+    },
+    "the stem of a plant with thorns": {
+      "spell.metadata.material": "stonek trnité rostliny"
+    },
+    "treasure worth at least 500 gp, which is not consumed in casting": {
+      "spell.metadata.material": "poklad v hodnotě alespoň 500 zl, který se při sesílání nespotřebuje"
+    },
+    "tupilak idol": {
+      "spell.metadata.material": "modla tupilaka"
+    },
+    "two divinatory tools to indicate direction or display an image, such as a pendulum and a mirror, worth 100 gp": {
+      "spell.metadata.material": "dvě věštecké pomůcky k určení směru nebo zobrazení obrazu, například kyvadlo a zrcadlo, v hodnotě 100 zl"
+    },
+    "two metal rings": {
+      "spell.metadata.material": "dva kovové kroužky"
+    },
+    "two or more matching carved totems": {
+      "spell.metadata.material": "dva nebo více stejných vyřezávaných totemů"
+    },
+    "up to 10 pieces of freshly-picked fruit": {
+      "spell.metadata.material": "až 10 kusů čerstvě natrhaného ovoce"
+    },
+    "vial of water": {
+      "spell.metadata.material": "lahvička vody"
+    },
+    "water from a melted icicle": {
+      "spell.metadata.material": "voda z roztátého rampouchu"
+    },
+    "water within a glass globe": {
+      "spell.metadata.material": "voda ve skleněné kouli"
+    },
+    "you must have just struck a foe with a melee weapon": {
+      "spell.metadata.material": "musíš právě zasáhnout nepřítele zbraní na blízko"
     }
   },
   "plurals": {

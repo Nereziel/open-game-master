@@ -46,6 +46,13 @@ changing files instead of guessing. Update the helper's anchors for that
 version before trying again. A new English string missing from the Czech
 catalog still falls back to English; this is not an automatic translator.
 
+The patch also enables Czech labels for class choices, lineage variants,
+spell and equipment pickers, and character creation. Spell detail dialogs
+display translated material components (including costs and consumption)
+and duration when a matching catalog entry exists. The original source
+values remain unchanged for spell rules, exports and saves; unfamiliar
+material descriptions fall back to English.
+
 The patch enables Czech menus, the character builder, translated names,
 the SRD rulebook and Czech as a story-reading locale (where the existing
 story translation feature is enabled). For Czech only, it combines the

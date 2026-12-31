@@ -23,6 +23,16 @@ const files = [
   "src/app/characters/builder/LineageCarousel.tsx", "src/lib/gender.ts",
   "src/lib/rulebook/book.ts", "src/lib/pdf-import/vocabulary.ts",
   "src/lib/story-language-logic.ts", "src/lib/story-translation-logic.ts",
+  "src/app/characters/builder/steps/ClassChoices.tsx",
+  "src/app/characters/builder/RacialChoicesSection.tsx",
+  "src/app/characters/builder/buildMath.ts",
+  "src/app/characters/builder/steps/CallingStep.tsx",
+  "src/app/characters/builder/steps/IdentityStep.tsx",
+  "src/app/characters/builder/ContentPicker.tsx",
+  "src/app/characters/builder/RacialCantripPicker.tsx",
+  "src/app/characters/builder/BackgroundKitSection.tsx",
+  "src/app/characters/builder/steps/SpellsGearStep.tsx",
+  "src/lib/help/index.ts",
   "src/lib/dm/direct-npc-question.ts", "src/app/licenses/page.tsx", "src/lib/i18n/cs-catalog.ts",
 ];
 const run = (...args) => spawnSync(process.execPath, [join(dir, files[0]), ...args], { encoding: "utf8" });
@@ -48,6 +58,16 @@ try {
   const patched = snapshot();
   assert.match(readFileSync(windowsFile, "utf8"), /"ru", "cs"/);
   assert.ok(existsSync(join(dir, "src/lib/i18n/cs-catalog.ts")));
+  const classChoices = readFileSync(join(dir, "src/app/characters/builder/steps/ClassChoices.tsx"), "utf8");
+  assert.ok(classChoices.includes('(locale === "zh" || locale === "cs") && !isPoolKind(slot.kind)'));
+  const lineageChoices = readFileSync(join(dir, "src/app/characters/builder/RacialChoicesSection.tsx"), "utf8");
+  assert.ok(lineageChoices.includes('(locale === "zh" || locale === "cs") && !race.id.startsWith("homebrew:")'));
+  const help = readFileSync(join(dir, "src/lib/help/index.ts"), "utf8");
+  assert.ok(help.includes('translateContext(t.locale, material, "spell.metadata.material")'));
+  const catalog = JSON.parse(readFileSync(join(dir, "src/lib/i18n/cs.json"), "utf8"));
+  assert.equal(catalog.contexts["A bit of bat fur."]["spell.metadata.material"], "kousek netopýří srsti");
+  assert.equal(catalog.contexts["a diamond worth at least 50 gp"]["spell.metadata.material"], "diamant v hodnotě alespoň 50 zl");
+  assert.equal(catalog.contexts["a diamond worth at least 500 gp, consumed"]["spell.metadata.material"], "diamant v hodnotě alespoň 500 zl, který se spotřebuje");
   const css = readFileSync(join(dir, "src/app/globals.css"), "utf8");
   const fonts = css.match(/html:lang\(cs\)\s*\{([^}]+)\}/)?.[1];
   assert.ok(fonts, "Czech font override is language-scoped");

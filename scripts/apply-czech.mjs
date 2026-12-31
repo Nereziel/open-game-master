@@ -186,6 +186,49 @@ function prepare() {
   edit("src/app/characters/builder/LineageCarousel.tsx", 'locale === "ru" ?', 'locale === "ru" || locale === "cs" ?');
   edit("src/lib/gender.ts", 'locale === "ru" ?', 'locale === "ru" || locale === "cs" ?');
 
+  // Enable existing translated labels without changing stored names or the
+  // Chinese-only punctuation / grammar paths.
+  edit("src/app/characters/builder/steps/ClassChoices.tsx", "locale === \"zh\" && !isPoolKind(slot.kind)", "(locale === \"zh\" || locale === \"cs\") && !isPoolKind(slot.kind)");
+  edit("src/app/characters/builder/RacialChoicesSection.tsx", "locale === \"zh\" && !race.id.startsWith(\"homebrew:\")", "(locale === \"zh\" || locale === \"cs\") && !race.id.startsWith(\"homebrew:\")");
+  edit("src/app/characters/builder/RacialChoicesSection.tsx", "                placeholder={locale === \"zh\" ? t(\"Choose a weapon...\") : \"Choose a weapon...\"}", "                placeholder={(locale === \"zh\" || locale === \"cs\") ? t(\"Choose a weapon...\") : \"Choose a weapon...\"}");
+  edit("src/app/characters/builder/RacialChoicesSection.tsx", "                  { value: \"\", label: locale === \"zh\" ? t(\"Choose a weapon...\") : \"Choose a weapon...\" },", "                  { value: \"\", label: (locale === \"zh\" || locale === \"cs\") ? t(\"Choose a weapon...\") : \"Choose a weapon...\" },");
+  edit("src/app/characters/builder/RacialChoicesSection.tsx", "locale === \"zh\" ? contentName(\"weapons\", weapon, locale) : weapon", "(locale === \"zh\" || locale === \"cs\") ? contentName(\"weapons\", weapon, locale) : weapon");
+  edit("src/app/characters/builder/RacialChoicesSection.tsx", "locale === \"zh\" ? t(\"Expertise\") : \"Expertise\"", "(locale === \"zh\" || locale === \"cs\") ? t(\"Expertise\") : \"Expertise\"");
+  edit("src/app/characters/builder/buildMath.ts", "locale === \"zh\" ? translateContext(locale, race.variants.label", "(locale === \"zh\" || locale === \"cs\") ? translateContext(locale, race.variants.label");
+  edit("src/app/characters/builder/buildMath.ts", "locale === \"zh\" && variant ? translateContext", "(locale === \"zh\" || locale === \"cs\") && variant ? translateContext");
+  edit("src/app/characters/builder/buildMath.ts", "locale === \"zh\" ? say(english, {}, english)", "(locale === \"zh\" || locale === \"cs\") ? say(english, {}, english)");
+  edit("src/app/characters/builder/steps/CallingStep.tsx", "locale === \"zh\" ? subclassName", "(locale === \"zh\" || locale === \"cs\") ? subclassName");
+  edit("src/app/characters/builder/steps/CallingStep.tsx", "locale === \"zh\" && klass ? contentName", "(locale === \"zh\" || locale === \"cs\") && klass ? contentName");
+  edit("src/app/characters/builder/steps/IdentityStep.tsx", "background && locale === \"zh\"", "background && (locale === \"zh\" || locale === \"cs\")");
+  edit("src/app/characters/builder/ContentPicker.tsx", "kind === \"feats\" || locale === \"zh\" ? contentName", "kind === \"feats\" || (locale === \"zh\" || locale === \"cs\") ? contentName");
+  edit("src/app/characters/builder/RacialCantripPicker.tsx", "t.locale === \"zh\" ? contentName(\"classes\"", "(t.locale === \"zh\" || t.locale === \"cs\") ? contentName(\"classes\"");
+  edit("src/app/characters/builder/RacialCantripPicker.tsx", "t.locale === \"zh\" ? contentName(\"spells\"", "(t.locale === \"zh\" || t.locale === \"cs\") ? contentName(\"spells\"");
+  edit("src/app/characters/builder/RacialCantripPicker.tsx", "t.locale === \"zh\" && entry.school", "(t.locale === \"zh\" || t.locale === \"cs\") && entry.school");
+  edit("src/app/characters/builder/BackgroundKitSection.tsx", "t.locale === \"zh\" ? contentName(\"items\"", "(t.locale === \"zh\" || t.locale === \"cs\") ? contentName(\"items\"");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" && spellAdvice?.sum", "(locale === \"zh\" || locale === \"cs\") && spellAdvice?.sum");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? contentName(\"classes\"", "(locale === \"zh\" || locale === \"cs\") ? contentName(\"classes\"");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? t : interpolate", "(locale === \"zh\" || locale === \"cs\") ? t : interpolate");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" && spellAdvice ? t(spellAdvice.label)", "(locale === \"zh\" || locale === \"cs\") && spellAdvice ? t(spellAdvice.label)");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? t(\"Arcanum chosen\")", "(locale === \"zh\" || locale === \"cs\") ? t(\"Arcanum chosen\")");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? source ?? poolByName", "(locale === \"zh\" || locale === \"cs\") ? source ?? poolByName");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "  const noticeName = (name: string) => locale === \"zh\" ? spellLabel(name) : name;", "  const noticeName = (name: string) => (locale === \"zh\" || locale === \"cs\") ? spellLabel(name) : name;");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "              label={(name) => locale === \"zh\" ? spellLabel(name) : contentName(\"spells\", displayName(pack, \"spells\", name), locale)}", "              label={(name) => (locale === \"zh\" || locale === \"cs\") ? spellLabel(name) : contentName(\"spells\", displayName(pack, \"spells\", name), locale)}");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? t(name) : name", "(locale === \"zh\" || locale === \"cs\") ? t(name) : name");
+  edit("src/app/characters/builder/steps/SpellsGearStep.tsx", "locale === \"zh\" ? { ...swap, name: spellLabel(swap.name) }", "(locale === \"zh\" || locale === \"cs\") ? { ...swap, name: spellLabel(swap.name) }");
+  // Keep the canonical material text for cost/consumption parsing. Only
+  // decorate the spell detail shown to Czech readers (2014, 2024, homebrew).
+  const help = "src/lib/help/index.ts";
+  append(help, 'import { translateContext } from "@/lib/i18n/translate";',
+    '\nimport { materialOf } from "@/lib/srd/spell-facts";');
+  edit(help, '  const parts: string[] = [];\n  for (const key of ["desc", "description", "traits", "benefits"]) {',
+    '  const parts: string[] = [];\n' +
+    '  if (t?.locale === "cs" && (data.school !== undefined || data.casting_time !== undefined)) {\n' +
+    '    const material = materialOf(data).text;\n' +
+    '    if (material) parts.push("**" + t("Material") + ":** " + translateContext(t.locale, material, "spell.metadata.material"));\n' +
+    '    if (typeof data.duration === "string" && data.duration.trim()) parts.push("**" + t("Duration") + ":** " + translateContext(t.locale, data.duration.trim(), "spell.metadata.duration"));\n' +
+    '  }\n' +
+    '  for (const key of ["desc", "description", "traits", "benefits"]) {');
+
   // Czech is a reader language, not a new Snowball campaign language. The
   // rulebook uses the same fallback index as Chinese. Never pretend that
   // Czech is Russian or change the language stored for a table.
