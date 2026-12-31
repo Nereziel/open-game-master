@@ -18,7 +18,7 @@ const names = read("src/lib/content/names-cs.json");
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 for (const feat of feats) assert.ok(names.feats[slug(feat.name)], feat.name);
 for (const spell of spellNames) assert.ok(names.spells[slug(spell.n)], spell.n);
-const tables = Object.fromEntries(["feats", "items", "spells"].map(kind => [kind, read("src/lib/content/reading-cs/" + kind + ".json")]));
+const tables = Object.fromEntries(["archetypes", "backgrounds", "classes", "feats", "items", "monsters", "races", "spells"].map(kind => [kind, read("src/lib/content/reading-cs/" + kind + ".json")]));
 const fixtureReaders = publicationReaders(Object.fromEntries(Object.entries(tables).map(([kind, data]) => [kind, async () => ({ default: data })])), { preserveMonsterData: true });
 // Also run this in the clean repository without an applied patch. Once
 // applied, verify the real registration, not just an injected fixture.
@@ -28,7 +28,7 @@ assert.ok(reader);
 if (active) {
   assert.ok(hasPublicationKind("cs", "spells"));
   assert.ok(hasPublicationKind("cs", "items"));
-  assert.equal(hasPublicationKind("cs", "monsters"), false);
+  for (const kind of Object.keys(tables)) assert.ok(hasPublicationKind("cs", kind), kind);
 }
 for (const feat of feats) {
   const key = "odm-expanded:" + slug(feat.name);
@@ -83,11 +83,62 @@ if (existsSync(packPath)) {
     }
   }
   console.log(`Pack spell readings: ${matched} active fields, ${external} third-party fields`);
+  // Every new kind is fingerprinted against the actual served English row.
+  // Never project a changed value or return localized data to the engine.
+  for (const kind of ["archetypes", "backgrounds", "classes", "feats", "monsters", "races"]) {
+    let count = 0;
+    for (const [key, record] of Object.entries(tables[kind])) {
+      if (kind === "feats" && key.startsWith("odm-expanded:")) continue;
+      const row = getEntryDetail(kind, key.slice(key.indexOf(":") + 1));
+      if (!row || row.documentSlug + ":" + row.slug !== key || row.name !== record.name) {
+        assert.ok(!reference, "missing reference row: " + key);
+        continue;
+      }
+      const projected = await reader.entry(kind, row);
+      assert.deepEqual(projected.data, row.data, key);
+      const shown = contentReadingData(projected);
+      const paths = new Set();
+      for (const field of record.fields) {
+        const path = field.path.join(".");
+        assert.ok(!paths.has(path), key + ":" + path);
+        paths.add(path);
+        const at = (data) => field.path.reduce((node, part) => node?.[part], data);
+        const english = at(row.data);
+        const valid = sourcePrint(english) === field.source;
+        if (reference) assert.ok(valid, key + ":" + path);
+        assert.deepEqual(at(shown), valid ? field.translated : english, key + ":" + path);
+        if (valid) count++;
+      }
+    }
+    console.log(`Pack ${kind} readings: ${count} active fields`);
+  }
+  if (active && reference) {
+    const { describeContentEntry } = await import("../src/lib/help/index.ts");
+    const { monsterBlockText } = await import("../src/lib/help/monster-block-text.ts");
+    const t = Object.assign((key, vars) => key.replace(/\{([^}]+)\}/g, (_, name) => String(vars?.[name] ?? "")), { locale: "cs" });
+    const dataFor = async (kind, slug) => contentReadingData(await reader.entry(kind, getEntryDetail(kind, slug)));
+    const elf = describeContentEntry(await dataFor("races", "elf"), undefined, t);
+    assert.match(elf, /Vidění ve tmě/);
+    assert.match(elf, /Bystré smysly/);
+    const acolyte = describeContentEntry(await dataFor("backgrounds", "acolyte"), undefined, t);
+    assert.match(acolyte, /Útočiště věřících/);
+    assert.match(acolyte, /Doporučené charakteristiky akolyty/);
+    const goblin = monsterBlockText(await dataFor("monsters", "goblin"), t);
+    assert.match(goblin, /Hbitý únik/);
+    assert.match(goblin, /Krátký luk/);
+  }
   if (reference) {
     assert.ok(matched >= 650, "reference pack should activate at least 650 spell fields");
     assert.ok(external >= 90, "reference pack should activate third-party spell fields");
   }
 }
+const wolf = tables.monsters["wotc-srd:wolf"];
+const bite = wolf.fields.find(field => field.path.join(".") === "actions.0.desc");
+assert.ok(bite);
+const changedWolf = { source: "open5e", documentSlug: "wotc-srd", slug: "wolf", name: "Wolf",
+  data: { actions: [{ name: "Bite", desc: "Changed attack", attack_bonus: 99 }] } };
+assert.deepEqual(contentReadingData(await reader.entry("monsters", changedWolf)).actions[0].desc, "Changed attack");
+assert.equal((await reader.entry("monsters", changedWolf)).data.actions[0].attack_bonus, 99);
 const book = read("src/lib/rulebook/srd-5.1.json");
 const bless = book.pages.find(row => row.id === "bless");
 const desc = bless.md.split("\n\n").slice(5).join("\n\n").split("\n\n***At Higher Levels***")[0];

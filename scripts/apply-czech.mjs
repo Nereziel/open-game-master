@@ -139,7 +139,7 @@ function validateData() {
       !Array.isArray(book.pages) || book.pages.length === 0) {
     throw new Error("Missing or incompatible Czech translation data.");
   }
-  for (const kind of ["feats", "items", "spells"]) {
+  for (const kind of ["archetypes", "backgrounds", "classes", "feats", "items", "monsters", "races", "spells"]) {
     const table = JSON.parse(read(`src/lib/content/reading-cs/${kind}.json`));
     if (!table || typeof table !== "object" || Array.isArray(table) || !Object.keys(table).length ||
         Object.entries(table).some(([key, record]) => !key.includes(":") || typeof record?.name !== "string" ||
@@ -252,14 +252,34 @@ function prepare() {
   const publications = "src/lib/content/publication-locales.ts";
   edit(publications, '["ru", "zh"] as const', '["ru", "zh", "cs"] as const');
   append(publications, '  zh: ["archetypes", "backgrounds", "classes", "conditions", "feats", "items", "monsters", "races", "spells"],',
-    '\n  cs: ["feats", "items", "spells"],');
+    '\n  cs: ["archetypes", "backgrounds", "classes", "feats", "items", "monsters", "races", "spells"],');
   const readers = "src/lib/content/publication-catalogs.ts";
   append(readers, '  ru: { entry: russianEntry, entries: russianEntries, features: russianFeatures },',
     '\n  cs: publicationReaders({\n' +
+    '    archetypes: () => import("./reading-cs/archetypes.json" as string),\n' +
+    '    backgrounds: () => import("./reading-cs/backgrounds.json" as string),\n' +
+    '    classes: () => import("./reading-cs/classes.json" as string),\n' +
     '    feats: () => import("./reading-cs/feats.json" as string),\n' +
+    '    monsters: () => import("./reading-cs/monsters.json" as string),\n' +
+    '    races: () => import("./reading-cs/races.json" as string),\n' +
     '    items: () => import("./reading-cs/items.json" as string),\n' +
     '    spells: () => import("./reading-cs/spells.json" as string),\n' +
     '  }, { preserveMonsterData: true }),');
+  // The reference reader normally stops at desc. For Czech species and
+  // backgrounds, show the additional published prose without modifying data.
+  edit(help, '  // A background\'s feature is a field of its own.',
+    '  if (t?.locale === "cs" && (data.asi_desc !== undefined || data.speed_desc !== undefined)) {\n' +
+    '    for (const key of ["asi_desc", "age", "alignment", "size", "speed_desc", "vision", "languages", "traits"]) {\n' +
+    '      const text = textOf(data[key]);\n' +
+    '      if (text.trim() && !parts.includes(text)) parts.push(text);\n' +
+    '    }\n' +
+    '  }\n' +
+    '  // A background\'s feature is a field of its own.');
+  edit(help, '  const joined = normalizeRulesText(parts.join("\\n\\n"));',
+    '  if (t?.locale === "cs" && typeof data.suggested_characteristics === "string" && data.suggested_characteristics.trim()) {\n' +
+    '    parts.push(data.suggested_characteristics);\n' +
+    '  }\n' +
+    '  const joined = normalizeRulesText(parts.join("\\n\\n"));');
   // SRD/Open5e keep higher-level scaling in its own field. The reader
   // otherwise only displays desc and discards this translated field.
   edit(help, '  // A Level Up feat keeps its flavor line in desc and its rules in',

@@ -35,7 +35,7 @@ const files = [
   "src/app/characters/builder/steps/SpellsGearStep.tsx",
   "src/lib/help/index.ts",
   "src/lib/content/publication-locales.ts", "src/lib/content/publication-catalogs.ts",
-  "src/lib/content/reading-cs/feats.json", "src/lib/content/reading-cs/items.json", "src/lib/content/reading-cs/spells.json",
+  "src/lib/content/reading-cs/archetypes.json", "src/lib/content/reading-cs/backgrounds.json", "src/lib/content/reading-cs/classes.json", "src/lib/content/reading-cs/feats.json", "src/lib/content/reading-cs/items.json", "src/lib/content/reading-cs/monsters.json", "src/lib/content/reading-cs/races.json", "src/lib/content/reading-cs/spells.json",
   "src/lib/dm/direct-npc-question.ts", "src/app/licenses/page.tsx", "src/lib/i18n/cs-catalog.ts",
 ];
 const run = (...args) => spawnSync(process.execPath, [join(dir, files[0]), ...args], { encoding: "utf8" });
@@ -74,7 +74,7 @@ try {
   const publicationLocales = readFileSync(join(dir, "src/lib/content/publication-locales.ts"), "utf8");
   assert.ok(publicationLocales.includes('["ru", "zh", "cs"] as const'));
   const publicationCatalogs = readFileSync(join(dir, "src/lib/content/publication-catalogs.ts"), "utf8");
-  for (const kind of ["feats", "items", "spells"]) {
+  for (const kind of ["archetypes", "backgrounds", "classes", "feats", "items", "monsters", "races", "spells"]) {
     assert.ok(publicationCatalogs.includes(`./reading-cs/${kind}.json`));
     const reading = JSON.parse(readFileSync(join(dir, `src/lib/content/reading-cs/${kind}.json`), "utf8"));
     assert.ok(Object.keys(reading).length > 0);

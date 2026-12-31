@@ -3,11 +3,14 @@
 The records in this folder are read-only translations for the Czech patch.
 They are kept separate from upstream application code and canonical rules.
 
-The SRD spell and item fields are drawn from the existing Czech SRD 5.1
+The SRD spell, item, monster, species and selected class/archetype fields are drawn from the existing Czech SRD 5.1
 rulebook and its English counterpart. A record is included only where the
 current English page yields the source fingerprint used by the published
 reader. The authored feats and spells are translations of
-src/lib/srd/authored-feats.json and src/lib/srd/authored-spells.json. No Russian translated prose is reused.
+src/lib/srd/authored-feats.json and src/lib/srd/authored-spells.json. Additional feats, species fields and the Acolyte background are translated
+from their served English pack records. The monster ability pairs match both
+the English name and complete description, and are checked against the live
+reader without translating mechanical data. No Russian translated prose is reused.
 
 Source names and fingerprints must match the live English content; edited
 or mismatched fields remain English. Third-party spell readings are checked against the upstream v0.51.1

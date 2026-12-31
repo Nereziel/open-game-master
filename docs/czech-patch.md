@@ -56,14 +56,16 @@ material descriptions fall back to English.
 The Czech-only UI anchor table (scripts/czech-ui-patch.json) enables
 existing catalog translations in previously hard-coded labels. It does not
 replace command examples or mechanical identifiers. The publication reader
-also loads src/lib/content/reading-cs for spells, items and feats. These
+also loads src/lib/content/reading-cs for spells, items, feats, monsters, races,
+classes, archetypes and backgrounds. These
 readings use the same source fingerprint and source-qualified name checks
 as upstream; a changed English field reads in English, not a stale Czech
 translation. The current readings cover verified matches to the bundled
 English/Czech SRD 5.1 rulebook and the project's authored English feats and all 189 spells. Additional spell
 readings and material components are matched to the upstream v0.51.1
-content database and verified against the current English reader. More
-third-party content remains untranslated. The reference book already includes
+content database and verified against the current English reader. The matched SRD bestiary includes 308 monster records, and all 13 SRD
+species rows carry translated prose. More third-party content remains
+untranslated. The reference book already includes
 the Czech SRD text; the reading catalogs expose that text in content dialogs
 without changing canonical mechanics, saves or exports.
 
