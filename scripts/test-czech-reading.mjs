@@ -105,7 +105,7 @@ if (existsSync(packPath)) {
 
   // Every new kind is fingerprinted against the actual served English row.
   // Never project a changed value or return localized data to the engine.
-  for (const kind of ["archetypes", "backgrounds", "classes", "feats", "monsters", "races"]) {
+  for (const kind of ["archetypes", "backgrounds", "classes", "feats", "items", "monsters", "races"]) {
     let count = 0;
     for (const [key, record] of Object.entries(tables[kind])) {
       if (kind === "feats" && key.startsWith("odm-expanded:")) continue;
@@ -147,6 +147,11 @@ if (existsSync(packPath)) {
     assert.match(fighter, /záchranných hodech/);
     const power = describeContentEntry(await dataFor("feats", "power-caster"), undefined, t);
     assert.match(power, /Zdvojnásob dosah/);
+    const acid = await dataFor("items", "srd_acid");
+    assert.match(acid.desc, /2k6 kyselinového zranění/);
+    const orb = await dataFor("items", "orb-of-dragonkind");
+    assert.match(orb.desc, /Přivolání draků/);
+    assert.doesNotMatch(orb.desc, /undefined/);
     const goblin = monsterBlockText(await dataFor("monsters", "goblin"), t);
     assert.match(goblin, /Hbitý únik/);
     assert.match(goblin, /Krátký luk/);
@@ -171,6 +176,8 @@ const shown = await reader.entry("spells", source);
 assert.deepEqual(shown.data, source.data);
 assert.match(contentReadingData(shown).desc, /Požehnáš/);
 installNameTables("cs", names);
+assert.equal(contentName("items", "Orb of Dragonkind", "cs"), "Dračí koule");
+assert.equal(contentName("items", "Assassin's Blood", "cs"), "Vrahova krev");
 assert.equal(contentName("feats", "Destiny’s Call", "cs"), "Volání osudu");
 assert.equal(contentName("feats", "Power Caster", "cs"), "Mocný sesilatel");
 assert.equal(contentName("spells", "Booming Blade", "cs"), "Dunivé ostří");

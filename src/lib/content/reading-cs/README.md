@@ -26,3 +26,9 @@ whose v0.51.1 entry contains the malformed price “250 inches”. The
 source is intentionally left English rather than inventing a currency.
 The Level Up feat fields use the actual served English rules and separate
 its expertise dice and exertion from the SRD's proficiency bonus.
+
+All served nonempty item descriptions in the v0.51.1 wotc-srd and srd-2014
+documents are now covered. The new SRD item readings include 205 equipment
+records and 84 magic item records, matched directly to their canonical
+English descriptions; table entries and rules variants are retained. The
+442 item records are verified against the installed reference pack.
