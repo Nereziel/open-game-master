@@ -27,8 +27,11 @@ source is intentionally left English rather than inventing a currency.
 The Level Up feat fields use the actual served English rules and separate
 its expertise dice and exertion from the SRD's proficiency bonus.
 
-All served nonempty item descriptions in the v0.51.1 wotc-srd and srd-2014
-documents are now covered. The new SRD item readings include 205 equipment
-records and 84 magic item records, matched directly to their canonical
-English descriptions; table entries and rules variants are retained. The
-442 item records are verified against the installed reference pack.
+All 1,593 current served nonempty item descriptions in the v0.51.1
+reference database are covered, including the SRD documents, Vault of
+Magic (805 new readings), Level Up Advanced 5e (316), Tome of Heroes (29)
+and Tal'Dorei (1). Translations preserve the source rules, including dice,
+costs, tables, and variants. Incomplete source descriptions are not
+reconstructed; the obvious source dice typo "a5d8" is rendered as 5k8.
+Third-party names without an established Czech equivalent are translated
+consistently with the Czech D&D terminology.

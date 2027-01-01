@@ -26222,7 +26222,11 @@
     "50 gp each from Mira": "50 zl od Miry pro každého",
     "{on} of {total}": "{on} z {total}",
     "{names} and {count} more": "{names} a další ({count})",
-    "“{name}”, laid out like a published adventure to read or print. Its cover and credits are what you wrote on the Share page.": "„{name}“ v podobě vydaného dobrodružství ke čtení nebo tisku. Obálka a údaje o autorech vycházejí z toho, co jsi zadal na stránce Sdílení."
+    "“{name}”, laid out like a published adventure to read or print. Its cover and credits are what you wrote on the Share page.": "„{name}“ v podobě vydaného dobrodružství ke čtení nebo tisku. Obálka a údaje o autorech vycházejí z toho, co jsi zadal na stránce Sdílení.",
+    "{view}, from {addon} by {author}": "{view}, z doplňku {addon} od {author}",
+    "{view}, from {addon}": "{view}, z doplňku {addon}",
+    "{view} options": "Nastavení: {view}",
+    "For this device only, from {addon}. They change how the board is drawn here, nothing else.": "Pouze pro toto zařízení, z doplňku {addon}. Mění jen způsob zobrazení herní desky."
   },
   "contexts": {
     "second": {

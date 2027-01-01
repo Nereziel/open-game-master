@@ -132,6 +132,27 @@ if (existsSync(packPath)) {
     }
     console.log(`Pack ${kind} readings: ${count} active fields`);
   }
+  const { getContentDb } = await import("../src/lib/content/db.ts");
+  const missingItems = [];
+  let itemCount = 0;
+  for (const sql of getContentDb().prepare("SELECT slug, name, document_slug FROM items").all()) {
+    const row = getEntryDetail("items", sql.slug);
+    if (!row || row.documentSlug !== sql.document_slug || row.slug !== sql.slug || row.name !== sql.name) continue;
+    if (typeof row.data.desc !== "string" || !row.data.desc.trim()) continue;
+    const key = row.documentSlug + ":" + row.slug;
+    const record = tables.items[key];
+    const field = record?.name === row.name && record.fields.find(f => f.path.join(".") === "desc" && f.source === sourcePrint(row.data.desc));
+    if (!field) { missingItems.push(key); continue; }
+    const projected = await reader.entry("items", row);
+    assert.deepEqual(projected.data, row.data, key);
+    assert.equal(contentReadingData(projected).desc, field.translated, key);
+    itemCount++;
+  }
+  if (reference) {
+    assert.deepEqual(missingItems, [], "all served reference item descriptions should be translated");
+    assert.equal(itemCount, 1593);
+  }
+  console.log(`Item descriptions: ${itemCount} active, ${missingItems.length} missing`);
   if (active && reference) {
     const { describeContentEntry } = await import("../src/lib/help/index.ts");
     const { monsterBlockText } = await import("../src/lib/help/monster-block-text.ts");

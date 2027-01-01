@@ -8,14 +8,6 @@
     ]
   },
   {
-    "file": "src/app/campaigns/[campaignId]/AddonViewSwitch.tsx",
-    "before": "            Options",
-    "after": "            {(t.locale === \"cs\" ? t(\"Options\") : \"Options\")}",
-    "keys": [
-      "Options"
-    ]
-  },
-  {
     "file": "src/app/campaigns/[campaignId]/CharacterSheetDialog.tsx",
     "before": "              <span className=\"font-mono text-xs\">AC {sheet.wildShape.beastAc}</span>",
     "after": "              <span className=\"font-mono text-xs\">{(t.locale === \"cs\" ? t(\"AC\") : \"AC\")} {sheet.wildShape.beastAc}</span>",
